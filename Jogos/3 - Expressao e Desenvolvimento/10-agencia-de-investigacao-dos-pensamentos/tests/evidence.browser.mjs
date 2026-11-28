@@ -52,6 +52,7 @@ try {
   assert.match(await classification.innerText(), /Ainda não classificada/);
   await page.getByRole('button', { name: 'Refazer', exact: true }).tap();
   assert.match(await classification.innerText(), /Classificação atual: Fato/);
+  assert.equal(await classify.isDisabled(), true, 'Evidência já classificada não pode ser reclassificada.');
   await activeCard.focus();
   await page.keyboard.press('Escape');
   assert.equal(await facts.evaluate(button => document.activeElement === button), true);
@@ -89,6 +90,10 @@ try {
   await page.getByText('Sessão restaurada.', { exact: true }).waitFor();
   await connectTool.tap();
   await links.getByText(/Não houve resposta até agora.*A mensagem foi enviada às 10h/).waitFor();
+  await page.getByRole('combobox', { name: 'Conclusão provisória' }).selectOption({ label: 'Ainda indeterminado' });
+  await page.getByRole('button', { name: 'Registrar revisão' }).tap();
+  await page.getByText('Experiência registrada.', { exact: false }).waitFor();
+  assert.equal(await links.getByRole('listitem').count(), 1, 'Revisar não altera as conexões existentes.');
   for (const [width, height] of [[390, 844], [844, 390], [1366, 768]]) {
     await page.setViewportSize({ width, height });
     assert.equal(await connectTool.evaluate(button => {

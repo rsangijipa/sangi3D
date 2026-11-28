@@ -66,7 +66,13 @@ export function createEvidenceTools(
       linksList.className = 'evidence-links';
       linksList.setAttribute('aria-label', 'Conexões registradas');
       ui.body.append(linksList);
-      ui.button('Revisar caso', complete);
+      const conclusions = ['Ainda indeterminado', 'Hipótese mais plausível', 'Preciso de mais informações'];
+      const conclusion = ui.select('Conclusão provisória', conclusions,
+        Math.max(0, conclusions.indexOf(store.state.sceneState.strings.conclusion ?? '')), () => {});
+      ui.note('Concluir como indeterminado é uma resposta válida. A revisão não altera as fichas já registradas.');
+      ui.button('Registrar revisão', () => {
+        if (send({ type: 'conclude', text: conclusions[Number(conclusion.value)] })) complete();
+      });
 
       function updateAction() {
         connect.disabled = !destination.value || destination.selectedOptions[0]?.disabled === true;
@@ -114,10 +120,16 @@ export function createEvidenceTools(
       classificationStatus.textContent = !card || card.type === 'pendente'
         ? 'Classificação atual: Ainda não classificada'
         : 'Classificação atual: ' + card.type;
+      const locked = !!card && card.type !== 'pendente';
       const apply = ui.body.querySelector<HTMLButtonElement>('[data-requires-evidence]');
-      if (apply) apply.disabled = !card;
+      if (apply) apply.disabled = !card || locked;
+      if (locked && card && classificationStatus.textContent) {
+        classificationStatus.textContent += ' (registrada; use Desfazer para voltar)';
+      }
       if (edit && document.activeElement !== edit) {
-        edit.disabled = !card;
+        const editable = !!card && card.id.startsWith('hyp');
+        edit.disabled = !editable;
+        edit.title = editable ? '' : 'O texto das fichas do caso não muda após o registro.';
         edit.value = card?.label ?? '';
       }
       updateConnections?.(card);
