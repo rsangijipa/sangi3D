@@ -67,6 +67,24 @@ try {
   await page.screenshot({ path: `${output}/desktop-interacao.png` });
   console.log('✓ Captura 2 gerada: capturas/desktop-interacao.png');
 
+  // 2b. Critério específico: alternativa acessível por instrução + pausa sem penalidade
+  const antes = await page.evaluate(() => window.trilhaQA.stats().stepIndex);
+  await page.click('#btn-alt-complete');
+  const depois = await page.evaluate(() => window.trilhaQA.stats().stepIndex);
+  assert.equal(depois, antes + 1, 'Botão "Concluir sem andar" deve avançar a etapa');
+  const helpAlt = await page.evaluate(() => document.querySelector('#help-body-content').textContent);
+  assert.ok(helpAlt.includes('Sem caminhar'), 'Ajuda deve mostrar a alternativa acessível');
+  await page.click('#btn-pause');
+  const m0 = await page.evaluate(() => window.trilhaQA.metrics());
+  await wait(1200);
+  await page.evaluate(() => window.trilhaQA.completeAlternative());
+  const m1 = await page.evaluate(() => window.trilhaQA.metrics());
+  assert.equal(await page.evaluate(() => window.trilhaQA.stats().stepIndex), depois, 'Pausa não avança etapa');
+  assert.equal(m1.timeActiveSeconds, m0.timeActiveSeconds, 'Pausa não conta tempo');
+  assert.equal(m1.timesFallenSafely, m0.timesFallenSafely);
+  await page.click('#btn-resume');
+  console.log('[E2E] Alternativa acessível e pausa sem penalidade validadas');
+
   // 3. Teste Celular Retrato (390x844, 9:19.5 - Mockup 3)
   const mobile = await browser.newPage({
     viewport: { width: 390, height: 844 },

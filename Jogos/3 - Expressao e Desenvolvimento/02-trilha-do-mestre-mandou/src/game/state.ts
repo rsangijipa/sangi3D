@@ -13,6 +13,7 @@ export interface GameMetrics {
   repeatsRequested: number;
   timesFallenSafely: number;
   timeActiveSeconds: number;
+  alternativesUsed: number;
 }
 
 export interface GameState {
@@ -52,7 +53,8 @@ export class GameStateManager {
         helpsRequested: 0,
         repeatsRequested: 0,
         timesFallenSafely: 0,
-        timeActiveSeconds: 0
+        timeActiveSeconds: 0,
+        alternativesUsed: 0
       }
     };
   }
@@ -118,6 +120,15 @@ export class GameStateManager {
       this.state.feedbackTone = 'success';
     }
     this.notify();
+  }
+
+  /** Alternativa acessível: cumpre a instrução atual sem andar. Ignorada em pausa, modo livre ou trilha concluída. */
+  completeWithAlternative(): boolean {
+    if (this.state.isPaused || this.state.isCompleted || this.state.mode === 'livre') return false;
+    if (!this.getCurrentTarget()) return false;
+    this.state.metrics.alternativesUsed++;
+    this.completeCurrentStep();
+    return true;
   }
 
   repeatInstruction() {

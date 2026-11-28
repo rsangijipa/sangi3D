@@ -9,6 +9,8 @@ export interface TrailTarget {
   command: string;
   actionText: string;
   hint: string;
+  /** Alternativa acessível: cumprir a instrução sem precisar andar/pular até o local. */
+  alternative: string;
   symbol: 'sino' | 'tambor' | 'roda' | 'estrela' | 'espiral' | 'folha' | 'cabana' | 'barco';
   pos: [number, number, number];
   color: string;
@@ -22,6 +24,7 @@ export const TARGETS_CATALOG: Record<string, TrailTarget> = {
     command: 'Toque no sino azul',
     actionText: 'Tocar o sino azul',
     hint: 'Siga pela ponte de madeira até o rochedo suspenso onde o sino azul de bronze está pendurado.',
+    alternative: "Sem caminhar: use o botão \"Concluir sem andar\" para o Mestre tocar o sino azul por você.",
     symbol: 'sino',
     pos: [14.0, 3.2, -6.0],
     color: '#5599A5',
@@ -33,6 +36,7 @@ export const TARGETS_CATALOG: Record<string, TrailTarget> = {
     command: 'Toque o tambor da clareira',
     actionText: 'Tocar o tambor',
     hint: 'Caminhe até a clareira ensolarada à direita, onde fica o tambor de tronco e couro.',
+    alternative: "Sem caminhar: use o botão \"Concluir sem andar\" para o Mestre tocar o tambor por você.",
     symbol: 'tambor',
     pos: [10.0, 0.8, 12.0],
     color: '#B9634B',
@@ -44,6 +48,7 @@ export const TARGETS_CATALOG: Record<string, TrailTarget> = {
     command: "Gire a roda d'água",
     actionText: "Fazer a roda d'água girar",
     hint: 'Desça até a margem do riacho onde as pás de madeira giram com a força da correnteza.',
+    alternative: "Sem caminhar: use o botão \"Concluir sem andar\" para o Mestre girar a roda d'água por você.",
     symbol: 'roda',
     pos: [-8.0, 0.6, -10.0],
     color: '#E5BC58',
@@ -55,6 +60,7 @@ export const TARGETS_CATALOG: Record<string, TrailTarget> = {
     command: 'Pise na plataforma da estrela',
     actionText: 'Alcançar a estrela',
     hint: 'Suba na passarela elevada com o símbolo dourado da estrela gravado na madeira.',
+    alternative: "Sem caminhar: use o botão \"Concluir sem andar\" para o Mestre levar você à plataforma da estrela.",
     symbol: 'estrela',
     pos: [2.0, 2.2, -8.0],
     color: '#E5BC58',
@@ -66,6 +72,7 @@ export const TARGETS_CATALOG: Record<string, TrailTarget> = {
     command: 'Pise na plataforma da espiral',
     actionText: 'Alcançar a espiral',
     hint: 'Vá até a plataforma circular no meio do riacho marcada com a espiral zen.',
+    alternative: "Sem caminhar: use o botão \"Concluir sem andar\" para o Mestre levar você à plataforma da espiral.",
     symbol: 'espiral',
     pos: [-4.0, 1.2, 4.0],
     color: '#81945B',
@@ -77,6 +84,7 @@ export const TARGETS_CATALOG: Record<string, TrailTarget> = {
     command: 'Visite a cabana do mirante',
     actionText: 'Entrar na cabana',
     hint: 'Siga a trilha subindo a colina até a cabana de madeira com vista para o vale.',
+    alternative: "Sem caminhar: use o botão \"Concluir sem andar\" para o Mestre levar você à cabana do mirante.",
     symbol: 'cabana',
     pos: [-14.0, 3.8, 10.0],
     color: '#9A704A',
@@ -88,6 +96,7 @@ export const TARGETS_CATALOG: Record<string, TrailTarget> = {
     command: 'Suba no barco do riacho',
     actionText: 'Explorar o barco',
     hint: 'Caminhe até o píer de madeira na curva calma do riacho.',
+    alternative: "Sem caminhar: use o botão \"Concluir sem andar\" para o Mestre levar você ao barco do riacho.",
     symbol: 'barco',
     pos: [4.0, 0.4, 18.0],
     color: '#5599A5',

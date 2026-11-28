@@ -144,6 +144,8 @@ let currentFps = 60;
     avatarPos: [avatar.pos.x, avatar.pos.y, avatar.pos.z],
     isPaused: gameState.getState().isPaused
   }),
+  completeAlternative: () => gameState.completeWithAlternative(),
+  metrics: () => ({ ...gameState.getState().metrics }),
   moveTo: (x: number, z: number) => {
     avatar.setDestination(x, z);
   },

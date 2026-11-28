@@ -301,6 +301,7 @@ export function createHUD(
       </div>
       <div class="hud-quick-actions ui-interactive">
         <button class="hud-btn" id="btn-interact-action" title="Interagir com o elemento mais próximo (E)">Tocar / Interagir (E)</button>
+        <button class="hud-btn" id="btn-alt-complete" title="Alternativa acessível: concluir a instrução atual sem andar">Concluir sem andar</button>
         <button class="hud-btn" id="btn-respawn" title="Retornar a ponto seguro">Ponto Seguro</button>
       </div>
     </footer>
@@ -386,7 +387,7 @@ export function createHUD(
     } else if (target) {
       commandLabel.textContent = target.command;
       stepBadge.textContent = `Etapa ${s.currentStepIndex + 1} de ${s.sequence.length}`;
-      helpContent.textContent = target.hint;
+      helpContent.textContent = `${target.hint} ${target.alternative}`;
     }
 
     feedbackBanner.textContent = s.feedbackText;
@@ -397,6 +398,9 @@ export function createHUD(
   });
 
   // Event Listeners
+  root.querySelector('#btn-alt-complete')?.addEventListener('click', () => {
+    gameState.completeWithAlternative();
+  });
   root.querySelector('#btn-repeat')?.addEventListener('click', () => gameState.repeatInstruction());
   root.querySelector('#btn-help')?.addEventListener('click', () => gameState.toggleHelp(true));
   root.querySelector('#btn-close-help')?.addEventListener('click', () => gameState.toggleHelp(false));
