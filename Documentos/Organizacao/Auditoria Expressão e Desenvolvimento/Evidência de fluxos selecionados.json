@@ -1,0 +1,162 @@
+[
+  {
+    "project": "09-pavilhao-dos-tecidos-flutuantes",
+    "checks": [
+      "WebGL2 inicializado",
+      "vento e corte restrito ao painel",
+      "pausa congela simulação",
+      "exportação JSON voluntária",
+      "reinício exige confirmação",
+      "1920×1080, 1280×720, 390×844, 360×640, tablet e paisagem",
+      "reload offline com cache local"
+    ],
+    "errors": [],
+    "network": [],
+    "hardware": "Chrome headless · ANGLE SwiftShader (software)",
+    "viewports": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "scroll": false,
+        "canvas": 1920,
+        "header": 93.75
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "scroll": false,
+        "canvas": 390,
+        "header": 111
+      },
+      {
+        "width": 360,
+        "height": 640,
+        "scroll": false,
+        "canvas": 360,
+        "header": 111.0625
+      },
+      {
+        "width": 844,
+        "height": 390,
+        "scroll": false,
+        "canvas": 844,
+        "header": 122.5
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "scroll": false,
+        "canvas": 768,
+        "header": 122.5
+      }
+    ],
+    "pass": true
+  },
+  {
+    "project": "10-agencia-de-investigacao-dos-pensamentos",
+    "checks": [
+      "WebGL2 inicializado",
+      "classificação e grafo de conexões",
+      "pausa congela simulação",
+      "exportação JSON voluntária",
+      "reinício exige confirmação",
+      "1920×1080, 1280×720, 390×844, 360×640, tablet e paisagem",
+      "reload offline com cache local"
+    ],
+    "errors": [],
+    "network": [],
+    "hardware": "Chrome headless · ANGLE SwiftShader (software)",
+    "viewports": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "scroll": false,
+        "canvas": 1920,
+        "header": 93.75
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "scroll": false,
+        "canvas": 390,
+        "header": 111.0625
+      },
+      {
+        "width": 360,
+        "height": 640,
+        "scroll": false,
+        "canvas": 360,
+        "header": 111.0625
+      },
+      {
+        "width": 844,
+        "height": 390,
+        "scroll": false,
+        "canvas": 844,
+        "header": 122.5
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "scroll": false,
+        "canvas": 768,
+        "header": 151.25
+      }
+    ],
+    "pass": true
+  },
+  {
+    "project": "12-maquina-das-consequencias",
+    "checks": [
+      "WebGL2 inicializado",
+      "Rapier: chegada A, reset e chegada B",
+      "pausa congela simulação",
+      "exportação JSON voluntária",
+      "reinício exige confirmação",
+      "1920×1080, 1280×720, 390×844, 360×640, tablet e paisagem",
+      "reload offline com cache local"
+    ],
+    "errors": [],
+    "network": [],
+    "hardware": "Chrome headless · ANGLE SwiftShader (software)",
+    "physicsResult": 0,
+    "viewports": [
+      {
+        "width": 1920,
+        "height": 1080,
+        "scroll": false,
+        "canvas": 1920,
+        "header": 93.75
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "scroll": false,
+        "canvas": 390,
+        "header": 111
+      },
+      {
+        "width": 360,
+        "height": 640,
+        "scroll": false,
+        "canvas": 360,
+        "header": 111
+      },
+      {
+        "width": 844,
+        "height": 390,
+        "scroll": false,
+        "canvas": 844,
+        "header": 93.75
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "scroll": false,
+        "canvas": 768,
+        "header": 122.5
+      }
+    ],
+    "pass": true
+  }
+]

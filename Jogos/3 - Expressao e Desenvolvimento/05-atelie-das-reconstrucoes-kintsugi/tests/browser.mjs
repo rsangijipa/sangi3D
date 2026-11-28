@@ -11,7 +11,7 @@ const browser=await chromium.launch({
   headless:true,
   args:['--enable-webgl','--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-background-timer-throttling','--no-proxy-server'],
 })
-const output='capturas'
+const output=process.env.KINTSUGI_CAPTURES ?? 'capturas'
 await mkdir(output,{recursive:true})
 const errors=[]
 const action=(page,name)=>page.locator(`button[data-action="${name}"]:visible`).last().click()
@@ -183,6 +183,7 @@ try {
   await frame.locator('[data-action="start"]').click()
   await frame.locator('[data-action="pause"]').click()
   await frame.locator('[data-action="resume"]').click()
+  await container.waitForFunction(()=>window.received.some(event=>event.type==='resume'&&event.version===1))
   assert.deepEqual(await container.evaluate(()=>window.received.map(item=>item.type)),['ready','pause','resume'])
   console.log('Iframe de mesma origem e eventos v1: PASS')
   await embedding.close()

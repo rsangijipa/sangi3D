@@ -577,6 +577,7 @@ import {
     pause: () => setPaused(true),
     resume: () => setPaused(false),
     dispose,
+    physics,
   };
 
   initialized = true;

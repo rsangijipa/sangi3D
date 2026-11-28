@@ -38,7 +38,8 @@ export async function mount(id) {
     engine = new EngineRenderer(canvas, { maxPixelRatio: 1, initialQuality: 'BALANCED', shadowMap: false, environmentIntensity: .62 });
   } catch {
     message.hidden = false;
-    message.textContent = 'WebGL 2 indisponível neste navegador. Ative a aceleração gráfica e recarregue para jogar.';
+    message.textContent = 'WebGL 2 indisponível neste navegador. Ative a aceleração gráfica e tente novamente.';
+    retryButton(message);
     return;
   }
 
@@ -53,10 +54,18 @@ export async function mount(id) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let game, raf, disposed = false, last, stepCarry = 0, lost = false, fpsTime = 0, frames = 0;
   let redraw = true;
+  let sayingGoal = false;
   let audio, master, muted = true;
   let moveHandler = null;
   let paintHandler = null;
   const pointers = new Map();
+  const pauseReasons = new Set();
+  const frameTimes = new Float32Array(240); let frameIndex = 0, frameCount = 0;
+  let autoQuality = true, autoGood = 0;
+  const goalKey = storeKey + ':diario';
+  const goalDone = new Set();
+  try { (JSON.parse(localStorage.getItem(goalKey)) || []).forEach(id => goalDone.add(String(id))); } catch {}
+  let goalList = [], goalPending = [], diary;
   const ndc = new THREE.Vector2();
   const ray = new THREE.Raycaster();
 
@@ -143,7 +152,10 @@ export async function mount(id) {
       });
       return input;
     },
-    say(text) { status.textContent = text; },
+    say(text) {
+      status.textContent = text;
+      if (!sayingGoal) game?.sayGoals?.forEach(([pattern, goalId]) => { if (pattern.test(text)) { sayingGoal = true; ctx.goal(goalId); sayingGoal = false; } });
+    },
     hint(text, reticle = false) {
       hint.textContent = text;
       document.querySelector('.crosshair').hidden = !reticle;
@@ -157,6 +169,7 @@ export async function mount(id) {
       catch { return fallback; }
     },
     photo() {
+      ctx.goal('photo');
       engine.render(scene, camera);
       canvas.toBlob(blob => {
         if (blob) download(blob, definition.slug + '.png', 'image/png');
@@ -183,6 +196,22 @@ export async function mount(id) {
       return { audio, master };
     },
     unmute() { setMuted(false); },
+    // Diário de campo: descobertas opcionais, sem placar nem tempo.
+    goal(goalId, note) {
+      if (!goalList.length) { goalPending.push([goalId, note]); return; }
+      const item = goalList.find(g => g.id === goalId);
+      if (!item || goalDone.has(goalId)) return;
+      goalDone.add(goalId);
+      try { localStorage.setItem(goalKey, JSON.stringify([...goalDone])); } catch {}
+      renderDiary();
+      // Aviso próprio (não sobrescreve o status da cena).
+      let toast = view.querySelector('.s3d-note');
+      if (!toast) { toast = node('div', '', 's3d-note'); toast.setAttribute('role', 'status'); view.append(toast); }
+      toast.textContent = 'Diário de campo · ' + item.label + (note ? ' — ' + note : '');
+      toast.hidden = false; clearTimeout(toast.timer);
+      toast.timer = setTimeout(() => { toast.hidden = true; }, note ? 6000 : 3500);
+    },
+    goalDone: goalId => goalDone.has(goalId),
     track(stream) {
       if (disposed) stream.getTracks().forEach(track => track.stop());
       else tracks.add(stream);
@@ -205,12 +234,18 @@ export async function mount(id) {
     game?.mute?.(muted);
   }
   const pause = document.querySelector('#pause');
+  // Pausa arbitrada: usuário, launcher (host), aba oculta, página em cache e perda de contexto.
+  function pauseFor(reason, on) {
+    if (on) pauseReasons.add(reason); else pauseReasons.delete(reason);
+    pause.textContent = pauseReasons.has('user') ? 'Continuar' : 'Pausar';
+    pause.setAttribute('aria-pressed', String(pauseReasons.has('user')));
+    setPaused(pauseReasons.size > 0);
+  }
   function setPaused(value) {
     if (timers.paused === value) return;
     timers.paused = value;
     redraw = true;
-    pause.textContent = value ? 'Continuar' : 'Pausar';
-    pause.setAttribute('aria-pressed', String(value));
+    last = undefined;
     pointers.clear(); keys.clear(); stepCarry = 0;
     if (value) audio?.suspend().catch(() => {});
     else audio?.resume().catch(() => {});
@@ -221,14 +256,18 @@ export async function mount(id) {
     game?.reset?.();
     redraw = true;
   }
-  function setQuality(value) {
-    const tier = String(value || '').toUpperCase();
+  function setQuality(value, fromAuto = false) {
+    let tier = String(value || '').toUpperCase();
+    if (!fromAuto) autoQuality = tier === 'AUTO';
+    if (tier === 'AUTO') tier = innerWidth <= 760 ? 'LOW' : 'BALANCED';
+    autoGood = 0;
     ctx.low = ['LOW', 'ECONOMY'].includes(tier);
     engine.setQuality(ctx.low ? 'LOW' : tier === 'HIGH' ? 'HIGH' : 'BALANCED');
     game?.quality?.(ctx.low);
     redraw = true;
   }
-  on(pause, 'click', () => setPaused(!timers.paused));
+  on(pause, 'click', () => pauseFor('user', !pauseReasons.has('user')));
+  on(document, 'visibilitychange', () => pauseFor('hidden', document.hidden));
   on(sound, 'click', () => {
     try { ctx.audio(); setMuted(!muted); }
     catch (error) { ctx.say(error.message); }
@@ -286,14 +325,14 @@ export async function mount(id) {
   on(window, 'blur', () => { keys.clear(); pointers.clear(); game?.cancel?.(); });
   on(canvas, 'webglcontextlost', event => {
     event.preventDefault(); lost = true;
-    setPaused(true);
+    pauseFor('lost', true);
     message.hidden = false;
     message.textContent = 'Contexto gráfico interrompido. Aguarde a restauração ou recarregue.';
   });
   on(canvas, 'webglcontextrestored', () => {
     lost = false;
     message.hidden = true;
-    setPaused(false);
+    pauseFor('lost', false);
   });
   function resize() {
     const w = view.clientWidth, h = view.clientHeight;
@@ -330,26 +369,98 @@ export async function mount(id) {
   }
   on(window, 'pagehide', event => {
     if (event.persisted) {
-      setPaused(true);
+      pauseFor('page', true);
       game?.releaseMedia?.();
       tracks.forEach(stream => ctx.stop(stream));
     }
     else dispose();
   });
-  on(window, 'pageshow', event => { if (event.persisted) setPaused(false); });
-  on(window, 'sangi:pause', () => setPaused(true));
-  on(window, 'sangi:resume', () => setPaused(false));
+  on(window, 'pageshow', event => { if (event.persisted) pauseFor('page', false); });
+  on(window, 'sangi:pause', () => pauseFor('host', true));
+  on(window, 'sangi:resume', () => pauseFor('host', false));
   on(window, 'sangi:mute', event => setMuted(event.detail.muted));
   on(window, 'sangi:reset', reset);
   on(window, 'sangi:dispose', dispose);
   on(window, 'sangi:quality', event => setQuality(event.detail.quality));
+  function retryButton(box) {
+    box.style.pointerEvents = 'auto';
+    const again = node('button', 'Tentar novamente', 'primary');
+    again.type = 'button'; again.style.marginLeft = '8px';
+    again.addEventListener('click', () => location.reload());
+    box.append(again);
+  }
+  function renderDiary() {
+    if (!diary) return;
+    const done = goalList.filter(g => goalDone.has(g.id)).length;
+    diary.querySelector('summary').textContent = 'Diário de campo · ' + done + ' de ' + goalList.length;
+    diary.querySelector('ul').replaceChildren(...goalList.map(g => {
+      const li = node('li', (goalDone.has(g.id) ? '✓ ' : '○ ') + g.label);
+      if (goalDone.has(g.id)) li.className = 'done';
+      return li;
+    }));
+  }
+  // Tutorial curto, pulável e lembrado por experiência.
+  function tutorial(steps, force = false) {
+    const seenKey = 'sangi3d:15:tutorial:' + id;
+    let seen = false;
+    try { seen = localStorage.getItem(seenKey) === '1'; } catch {}
+    const list = (Array.isArray(steps) && steps.length ? steps : [hint.textContent || document.querySelector('.instructions')?.textContent || definition.title]).slice(0, 4);
+    const help = document.querySelector('#s3d-help') || (() => {
+      const b = node('button', 'Como jogar'); b.id = 's3d-help'; b.type = 'button';
+      document.querySelector('.global').append(b);
+      on(b, 'click', () => tutorial(game?.tutorial, true));
+      return b;
+    })();
+    help.hidden = false;
+    if (seen && !force) return;
+    view.querySelector('.s3d-tutorial')?.remove();
+    const card = node('div', '', 's3d-tutorial');
+    card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', 'Como jogar');
+    const text = node('p'), count = node('small'), row = node('div', '', 'group');
+    const skip = node('button', 'Pular'), next = node('button', 'Próximo', 'primary');
+    skip.type = next.type = 'button';
+    row.append(skip, next); card.append(count, text, row); view.append(card);
+    let at = 0;
+    const show = () => { text.textContent = list[at]; count.textContent = 'Como jogar · ' + (at + 1) + ' de ' + list.length; next.textContent = at === list.length - 1 ? 'Começar' : 'Próximo'; };
+    const close = () => { card.remove(); try { localStorage.setItem(seenKey, '1'); } catch {} canvas.focus({ preventScroll: true }); };
+    skip.addEventListener('click', close);
+    next.addEventListener('click', () => { if (++at >= list.length) close(); else show(); });
+    card.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
+    show();
+  }
+  // Hook de QA (somente leitura + funções de teste que a própria cena expõe).
+  window.__S3D__ = {
+    id, title: definition.title,
+    state: () => ({ paused: timers.paused, reasons: [...pauseReasons], muted, low: ctx.low, auto: autoQuality, quality: document.querySelector('#quality').value, reduced: ctx.reduced, time: timers.time }),
+    stats() {
+      const list = Array.from(frameTimes.slice(0, frameCount)).sort((a, b) => a - b);
+      const at = q => list.length ? +list[Math.min(list.length - 1, Math.floor(q * list.length))].toFixed(2) : null;
+      return { samples: list.length, p50ms: at(.5), p95ms: at(.95), calls: engine.renderer.info.render.calls, triangles: engine.renderer.info.render.triangles, geometries: engine.renderer.info.memory.geometries, textures: engine.renderer.info.memory.textures };
+    },
+    goals: () => goalList.map(g => ({ id: g.id, done: goalDone.has(g.id) })),
+    get qa() { return game?.qa || {}; },
+    pauseFor, reset: () => reset(), step: n => { for (let i = 0; i < (n || 1); i++) { game.step?.(1 / 60); game.update?.(1 / 60, timers.time += 1 / 60); } engine.render(scene, camera); },
+  };
   try {
     const module = await definition.load();
     if (disposed) return;
     game = module[definition.factory](ctx);
     sound.hidden = !game.mute && !game.audio;
-    setQuality(innerWidth <= 760 ? 'LOW' : 'BALANCED');
-    document.querySelector('#quality').value = ctx.low ? 'LOW' : 'BALANCED';
+    const qualitySelect = document.querySelector('#quality');
+    if (!qualitySelect.querySelector('option[value=AUTO]')) {
+      const auto = node('option', 'Automática'); auto.value = 'AUTO'; qualitySelect.prepend(auto);
+    }
+    qualitySelect.value = 'AUTO';
+    setQuality('AUTO');
+    goalList = Array.isArray(game.goals) ? game.goals.filter(g => g && g.id && g.label) : [];
+    if (goalList.length) {
+      diary = node('details', '', 'diary');
+      diary.append(node('summary'), node('ul'));
+      field.prepend(diary);
+      renderDiary();
+      goalPending.splice(0).forEach(([g, n]) => ctx.goal(g, n));
+    }
+    tutorial(game.tutorial);
     resize();
     message.hidden = true;
     window.SangiBridge?.notifyReady({ title: definition.title });
@@ -377,12 +488,17 @@ export async function mount(id) {
       if (!timers.paused && !lost && !ctx.low) {
         fpsTime += elapsed; frames += 1;
         if (fpsTime >= 4) {
-          if (frames / fpsTime < 24 && document.querySelector('#quality').value === 'BALANCED') {
-            setQuality('LOW');
-            document.querySelector('#quality').value = 'LOW';
-          }
+          if (autoQuality && frames / fpsTime < 24) setQuality('LOW', true);
           fpsTime = 0; frames = 0;
         }
+      } else if (!timers.paused && !lost && autoQuality && ctx.low && innerWidth > 760) {
+        // Histerese: só volta ao perfil equilibrado após 8 s estáveis acima de 50 FPS.
+        autoGood = elapsed > 0 && elapsed < 1 / 50 ? autoGood + elapsed : 0;
+        if (autoGood > 8) setQuality('BALANCED', true);
+      }
+      if (!timers.paused && elapsed > 0 && elapsed < .5) {
+        frameTimes[frameIndex] = elapsed * 1000; frameIndex = (frameIndex + 1) % frameTimes.length;
+        frameCount = Math.min(frameTimes.length, frameCount + 1);
       }
       raf = requestAnimationFrame(frame);
     };
@@ -391,7 +507,8 @@ export async function mount(id) {
     console.error(error);
     dispose();
     message.hidden = false;
-    message.textContent = 'Falha na inicialização. Recarregue a página para tentar novamente.';
+    message.textContent = 'Falha na inicialização da cena.';
+    retryButton(message);
   }
 }
 
