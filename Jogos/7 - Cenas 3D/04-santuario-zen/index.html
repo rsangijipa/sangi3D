@@ -3230,7 +3230,7 @@
           { id: 'calm', label: 'Experimente o modo calmo' },
           { id: 'photo', label: 'Fotografe o santuário' }
         ],
-        top: 'calc(max(12px, env(safe-area-inset-top)) + 70px)',
+        below: 'header',
         side: 'left',
         canvas: () => renderer.domElement,
         render: () => renderer.render(scene, camera),

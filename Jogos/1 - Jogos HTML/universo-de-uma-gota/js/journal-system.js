@@ -26,10 +26,21 @@ function openDB() {
 
 export function createJournalSystem() {
   let memoryFallback = [];
+  let dbPromise = null;
+
+  function getDB() {
+    if (!dbPromise) {
+      dbPromise = openDB().catch((err) => {
+        dbPromise = null;
+        throw err;
+      });
+    }
+    return dbPromise;
+  }
 
   async function listEntries() {
     try {
-      const db = await openDB();
+      const db = await getDB();
       return await new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_NAME, 'readonly');
         const req = tx.objectStore(STORE_NAME).getAll();
@@ -49,7 +60,7 @@ export function createJournalSystem() {
       ...entry,
     };
     try {
-      const db = await openDB();
+      const db = await getDB();
       await new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_NAME, 'readwrite');
         tx.objectStore(STORE_NAME).put(record);
@@ -66,7 +77,7 @@ export function createJournalSystem() {
   async function deleteEntry(id) {
     memoryFallback = memoryFallback.filter((e) => e.id !== id);
     try {
-      const db = await openDB();
+      const db = await getDB();
       await new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_NAME, 'readwrite');
         tx.objectStore(STORE_NAME).delete(id);
@@ -81,7 +92,7 @@ export function createJournalSystem() {
   async function clearAll() {
     memoryFallback = [];
     try {
-      const db = await openDB();
+      const db = await getDB();
       await new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_NAME, 'readwrite');
         tx.objectStore(STORE_NAME).clear();

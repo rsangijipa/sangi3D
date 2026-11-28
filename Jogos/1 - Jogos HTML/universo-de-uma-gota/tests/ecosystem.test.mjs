@@ -61,3 +61,20 @@ test('Alimentação forma vacúolo alimentar e eleva energia', () => {
   assert.ok(eaten, 'Organismo deveria ingerir o alimento próximo');
   assert.ok(eaten.vacuoles.length >= 1, 'Deveria formar vacúolo alimentar');
 });
+
+test('Estentor relaxa contração após estímulo e nematódeo preserva espaçamento da cadeia', () => {
+  const sim = createEcosystemSimulation({sampleId: 'musgo', seed: 44112});
+  const stentor = sim.spawnAgent('stentor', 0, 0, 0, 0);
+  const nematode = sim.agents.find((a) => a.speciesId === 'nematode') || sim.spawnAgent('nematode', 1, 1, 0, 0);
+  sim.triggerStimulus(0, 0, 2.0);
+  assert.equal(stentor.contraction, 1.0);
+  for (let i = 0; i < 180; i++) sim.update(FIXED_STEP);
+  assert.ok(stentor.contraction < 0.05, `Estentor deveria relaxar, mas contraction=${stentor.contraction}`);
+
+  for (let i = 1; i < nematode.chain.length; i++) {
+    const a = nematode.chain[i - 1];
+    const b = nematode.chain[i];
+    const d = Math.hypot(b.x - a.x, b.y - a.y);
+    assert.ok(Math.abs(d - nematode.chainSpacing) < 0.001, `Espaçamento do nematódeo desviou: ${d} vs ${nematode.chainSpacing}`);
+  }
+});

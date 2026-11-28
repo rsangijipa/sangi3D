@@ -4,7 +4,7 @@ const http = require('node:http');
 const path = require('node:path');
 const { chromium } = require('playwright');
 
-const repository = path.resolve(__dirname, '..');
+const repository = path.resolve(__dirname, '..', '..');
 const appPath = '/Jogos/5%20-%20Sangi3D%2015%20Experiencias/';
 const mime = { '.js':'text/javascript', '.html':'text/html', '.css':'text/css', '.png':'image/png' };
 const server = http.createServer(async (req,res) => {
@@ -40,7 +40,7 @@ const cases = {
     await click(p,'Registrar Lanterna-rubra');await status(p,/Registrado/);
     await click(p,'Voltar à clareira');await status(p,/Clareira/);
     await p.reload();await ready(p);
-    assert.match(await p.locator('summary').textContent(),/1 de 6/);
+    assert.match(await p.locator('summary',{hasText:'Caderno'}).textContent(),/1 de 6/);
   },
   '04-cidade-da-madrugada':async p=>{
     await click(p,'Atravessar na faixa');await status(p,/Aguarde a luz verde/);
@@ -62,11 +62,17 @@ const cases = {
     await click(p,'Voltar à travessia');await status(p,/Faixa principal/);
   },
   '05-trem-sem-destino':async p=>{
-    await p.getByLabel('Rota').selectOption('2');await status(p,/Rota selecionada/);
-    await click(p,'Sentar à janela');await status(p,/sentado/);await click(p,'Levantar');
-    await p.getByRole('button',{name:'Selecionar xícara',exact:true}).first().click();
-    await p.getByRole('button',{name:'Servir chá',exact:true}).first().click();await status(p,/Chá servido/);
-    await holdUntil(p,'w',()=>[...document.querySelectorAll('.readout')].some(n=>n.textContent.startsWith('Café')));
+    // S3D-093: pausa congela deslocamento e áudio; retomar sem salto.
+    await p.waitForFunction(()=>window.__trem&&__trem.state.s>5);
+    await p.evaluate(()=>{__trem.sfx.setEnabled(true);});
+    await click(p,'Pausar');
+    const a=await p.evaluate(()=>__trem.state.s);await p.waitForTimeout(900);
+    const b=await p.evaluate(()=>({s:__trem.state.s,audio:__trem.sfx.info()}));
+    assert.equal(b.s,a,'trem andou durante a pausa');
+    assert.ok(b.audio.master===null||b.audio.master<.02,'áudio não silenciou na pausa: '+JSON.stringify(b.audio));
+    await click(p,'Retomar');await p.waitForTimeout(250);
+    const c=await p.evaluate(()=>({s:__trem.state.s,v:__trem.state.v}));
+    assert.ok(c.s>b.s&&c.s-b.s<c.v*0.6,'salto ao retomar: '+(c.s-b.s));
   },
   '06-cidade-submersa':async p=>{
     const before=await p.locator('.readout').textContent();
@@ -221,7 +227,7 @@ async function validate(){
           await page.screenshot({path:path.join(shots,slug+'.png'),clip});
         }
         await run(page);
-        await click(page,'Pausar');await click(page,'Continuar');
+        await click(page,'Pausar');await click(page,slug.startsWith('05')?'Retomar':'Continuar');
         assert.deepEqual(issues,[]);
         console.log('OK '+slug);
       }catch(error){

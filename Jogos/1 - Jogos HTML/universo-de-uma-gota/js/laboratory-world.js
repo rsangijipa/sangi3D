@@ -109,11 +109,15 @@ export function createLaboratoryStation(container, onComplete) {
   ro.observe(container);
   resize();
 
+  const targetPipette = new THREE.Vector3(0.05, 1.1, 0);
+  const targetCoverslip = new THREE.Vector3(0, 0.06, 0);
+  const targetSlide = new THREE.Vector3(0, 0.72, -1.35);
+
   function tick() {
     if (disposed) return;
     animProgress = Math.min(1, animProgress + 0.04);
     if (step >= 1) {
-      pipette.position.lerp(new THREE.Vector3(0.05, 1.1, 0), 0.1);
+      pipette.position.lerp(targetPipette, 0.1);
       dropMesh.visible = true;
       const targetScaleY = step >= 2 ? 0.10 : 0.35;
       const targetScaleXZ = step >= 2 ? 1.45 : 1.0;
@@ -122,10 +126,10 @@ export function createLaboratoryStation(container, onComplete) {
       dropMesh.scale.z = dropMesh.scale.x;
     }
     if (step >= 2) {
-      coverslip.position.lerp(new THREE.Vector3(0, 0.06, 0), 0.12);
+      coverslip.position.lerp(targetCoverslip, 0.12);
     }
     if (step >= 3) {
-      slideGroup.position.lerp(new THREE.Vector3(0, 0.72, -1.35), 0.1);
+      slideGroup.position.lerp(targetSlide, 0.1);
     }
     renderer.render(scene, camera);
     raf = requestAnimationFrame(tick);

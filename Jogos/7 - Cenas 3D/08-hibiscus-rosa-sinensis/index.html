@@ -1455,6 +1455,7 @@
             clearcoat: 0.07,
             clearcoatRoughness: 0.69,
             reflectivity: 0.35,
+            sheen: new THREE.Color('#ffb0c8'),
             // Warm botanical subsurface scatter / backlit translucency approximation
             emissive: new THREE.Color('#4a3406'),
             emissiveMap: maps.map,
@@ -1527,6 +1528,7 @@
             metalness: 0.0,
             clearcoat: 0.28,
             clearcoatRoughness: 0.36,
+            sheen: new THREE.Color('#86b457'),
             side: THREE.DoubleSide
           }));
         },
@@ -1541,19 +1543,19 @@
         },
 
         createStemMaterial() {
-          return this.track(new THREE.MeshStandardMaterial({
+          return S3DKit.macroVariation(this.track(new THREE.MeshStandardMaterial({
             color: new THREE.Color('#3d4224'),
             roughness: 0.82,
             metalness: 0.0
-          }));
+          })), 'stem', { scale: 3.0, tone: 0.12, rough: 0.1 });
         },
 
         createWallMaterial() {
-          return this.track(new THREE.MeshStandardMaterial({
+          return S3DKit.macroVariation(this.track(new THREE.MeshStandardMaterial({
             map: TextureGenerator.createConcreteWallMap(256),
             roughness: 0.94,
             metalness: 0.0
-          }));
+          })), 'wall', { scale: 0.45, tone: 0.14, rough: 0.08, grime: 0.28 });
         },
 
         disposeAll() {

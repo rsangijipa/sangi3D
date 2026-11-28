@@ -50,6 +50,10 @@ export function ceramics(ctx) {
   if(validProfile(loaded?.profile))profile=loaded.profile.slice();
   if(Number.isInteger(loaded?.finish)&&loaded.finish>=0&&loaded.finish<=3)finish=loaded.finish;
   fired=loaded?.fired===true;
+  // Estante: até 6 peças guardadas por escolha do usuário.
+  const rack=Array.isArray(loaded?.shelf)?loaded.shelf.filter(p=>validProfile(p?.profile)&&Number.isInteger(p.finish)&&p.finish>=0&&p.finish<=3).slice(0,6):[];
+  let shelfAt=-1;
+  const shelfPots=[];
   const pot=mesh(scene,new THREE.LatheGeometry(profileShape(profile),80),bare,[0,.29,0]);
   const camera=orbit(ctx,5.65,[0,1.40,0],.34,.33);
   const ray=new THREE.Raycaster(),cursor=new THREE.Vector2();
@@ -74,7 +78,7 @@ export function ceramics(ctx) {
   ctx.range('Rotação do torno · rpm',0,100,1,rpm,value=>{rpm=value;});
   ctx.range('Pressão',.1,1,.05,pressure,value=>{pressure=value;});
   const toolButtons=ctx.group();
-  function remember(){history.push(profile.slice());if(history.length>35)history.shift();redo.length=0;}
+  function remember(){history.push(profile.slice());if(history.length>35)history.shift();redo.length=0;ctx.goal('shape');}
   function shape(y,strength){
     fired=false;
     const at=clamp(y,0,1)*(PROFILE_SIZE-1);
@@ -115,7 +119,7 @@ export function ceramics(ctx) {
   }
   ctx.button('Desfazer',undo,toolButtons);
   ctx.button('Refazer',()=>{if(redo.length){history.push(profile.slice());profile=redo.pop();refreshMesh();}},toolButtons);
-  const paints=ctx.select('Acabamento',['Argila crua','Esmalte verde','Esmalte terracota','Esmalte marfim'],index=>{finish=index;fired=false;refreshMesh();});
+  const paints=ctx.select('Acabamento',['Argila crua','Esmalte verde','Esmalte terracota','Esmalte marfim'],index=>{finish=index;fired=false;refreshMesh();if(index)ctx.goal('glaze');});
   paints.value=String(finish);
   const molds=[
     makeProfile(),
@@ -127,23 +131,56 @@ export function ceramics(ctx) {
     remember();profile=molds[index].slice();fired=false;refreshMesh();ctx.say('Molde base aplicado.');
   });
   const files=ctx.group();
-  function state(){return {version:1,profile:profile.slice(),finish,fired};}
+  function state(){return {version:1,profile:profile.slice(),finish,fired,shelf:rack.map(p=>({profile:p.profile.slice(),finish:p.finish}))};}
+  // Miniaturas da estante na prateleira de trás (escala 0,22).
+  function drawShelf(){
+    shelfPots.splice(0).forEach(m=>{scene.remove(m);m.geometry.dispose();});
+    rack.forEach((p,i)=>{
+      const m=mesh(scene,new THREE.LatheGeometry(profileShape(p.profile),40),p.finish?new THREE.MeshPhysicalMaterial({color:finishes[p.finish],roughness:.2,clearcoat:.8}):bare,[-2.4+i*.95,2.09,-5.35]);
+      m.scale.setScalar(.22);shelfPots.push(m);
+    });
+  }
   ctx.button('Simular queima',()=>{
     fired=true;refreshMesh();
+    ctx.goal('fire');
     ctx.say(finish?'Queima concluída. O esmalte revelou um acabamento mais brilhante.':'Queima concluída. A peça mantém o aspecto da argila sem esmalte.');
   },files);
+  const shelfGroup=ctx.group();
+  ctx.button('Guardar na estante',()=>{
+    if(rack.length>=6)rack.shift();
+    rack.push({profile:profile.slice(),finish});drawShelf();
+    if(ctx.save(state())){ctx.goal('rack','A peça aparece em miniatura na prateleira.');ctx.say('Peça guardada na estante ('+rack.length+' de 6).');}
+  },shelfGroup);
+  ctx.button('Retomar da estante',()=>{
+    if(!rack.length){ctx.say('A estante está vazia.');return;}
+    shelfAt=(shelfAt+1)%rack.length;remember();
+    profile=rack[shelfAt].profile.slice();finish=rack[shelfAt].finish;fired=false;paints.value=String(finish);refreshMesh();
+    ctx.say('Peça '+(shelfAt+1)+' de '+rack.length+' de volta ao torno.');
+  },shelfGroup);
   ctx.button('Expor e salvar peça',()=>{
     if(ctx.save(state()))ctx.say('Peça exposta. O perfil e o acabamento foram salvos neste navegador.');
   },files);
-  ctx.button('Exportar perfil',()=>download(JSON.stringify(state(),null,2),'perfil-ceramica.json'),files);
+  ctx.button('Exportar perfil',()=>{download(JSON.stringify(state(),null,2),'perfil-ceramica.json');ctx.goal('export');},files);
   ctx.file('Importar perfil JSON','.json',async file=>{
     const parsed=await readJSON(file);
     if(parsed?.version!==1||!validProfile(parsed.profile)||!Number.isInteger(parsed.finish)||parsed.finish<0||parsed.finish>3)throw new Error('Perfil ou acabamento inválido.');
     remember();profile=parsed.profile.slice();finish=parsed.finish;fired=parsed.fired===true;paints.value=String(finish);refreshMesh();
     ctx.say('Perfil importado.');
   });
-  refreshMesh();
+  refreshMesh();drawShelf();
   return {
+    tutorial:['Arraste sobre a peça para puxar, comprimir ou alisar o perfil. Shift, botão direito ou a ferramenta Orbitar movem a câmera.','Desfazer (U) e Refazer guardam até 35 passos. A rotação do torno não altera a forma.','Esmalte, simule a queima e guarde até 6 peças na estante.'],
+    goals:[{id:'shape',label:'Modele o perfil'},{id:'glaze',label:'Aplique um esmalte'},{id:'fire',label:'Simule a queima'},{id:'rack',label:'Guarde uma peça na estante'},{id:'export',label:'Exporte o perfil (opcional)'}],
+    qa:{
+      profile:()=>profile.map(v=>+v.toFixed(5)),
+      // Gira o torno no máximo por N quadros e confere que o perfil não muda.
+      // Torno no máximo + pinceladas repetidas: o perfil deve continuar finito, dentro dos limites e sem degraus.
+      spin(frames=600){const r=rpm,keep=profile.slice();rpm=100;remember();for(let i=0;i<frames;i++){const a=rpm*(1/60)*Math.PI/30;platter.rotation.y+=a;pot.rotation.y+=a;if(i%10===0)shape(.35+.3*Math.sin(i*.05),1.2);}
+        const finite=profile.every(Number.isFinite),inRange=profile.every(v=>v>=.28&&v<=1.25);let step=0;for(let i=1;i<profile.length;i++)step=Math.max(step,Math.abs(profile[i]-profile[i-1]));
+        profile=keep;rpm=r;refreshMesh();return {finite,inRange,maxStep:+step.toFixed(4)};},
+      undoCheck(){const before=profile.slice();remember();shape(.5,2);const changed=before.join()!==profile.join();undo();return {changed,restored:before.join()===profile.join()};},
+      shelf:()=>rack.length,
+    },
     key(key){if(key==='u')undo();},
     reset(){remember();profile=makeProfile();fired=false;camera.reset();refreshMesh();ctx.say('Perfil inicial restaurado. Use Desfazer para recuperar a forma anterior.');},
     update(dt){const angle=ctx.reduced?0:rpm*dt*Math.PI/30;platter.rotation.y+=angle;pot.rotation.y+=angle;},
@@ -169,6 +206,21 @@ export function planet(ctx) {
   const geo=new THREE.SphereGeometry(2,104,72);
   const positions=geo.attributes.position;
   const original=new Float32Array(positions.array);
+  // A SphereGeometry duplica vértices na longitude 0 e nos polos. Agrupa-os para soldar normais e evitar costura.
+  const seamGroups=(()=>{const groups=new Map();for(let i=0;i<positions.count;i++){const k=Math.round(original[i*3]*1e4)+','+Math.round(original[i*3+1]*1e4)+','+Math.round(original[i*3+2]*1e4);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i);}return [...groups.values()].filter(g=>g.length>1);})();
+  function weldNormals(){
+    const n=geo.attributes.normal;
+    for(const g of seamGroups){let x=0,y=0,z=0;for(const i of g){x+=n.getX(i);y+=n.getY(i);z+=n.getZ(i);}const l=Math.hypot(x,y,z)||1;for(const i of g)n.setXYZ(i,x/l,y/l,z/l);}
+    n.needsUpdate=true;
+  }
+  function seamReport(){
+    const n=geo.attributes.normal;let gap=0,angle=0;
+    for(const g of seamGroups)for(const i of g.slice(1)){
+      const a=g[0];gap=Math.max(gap,Math.hypot(positions.getX(i)-positions.getX(a),positions.getY(i)-positions.getY(a),positions.getZ(i)-positions.getZ(a)));
+      angle=Math.max(angle,Math.acos(clamp(n.getX(i)*n.getX(a)+n.getY(i)*n.getY(a)+n.getZ(i)*n.getZ(a),-1,1)));
+    }
+    return {groups:seamGroups.length,maxGap:+gap.toExponential(2),maxNormalDeg:+(angle*180/Math.PI).toFixed(3)};
+  }
   const colors=new THREE.BufferAttribute(new Float32Array(positions.count*3),3);
   geo.setAttribute('color',colors);
   const earth=mesh(scene,geo,mat(0xffffff,{vertexColors:true,roughness:.81}));
@@ -223,7 +275,7 @@ export function planet(ctx) {
       else color.lerpColors(shore,land,coast).lerp(ice,snow);
       colors.setXYZ(i,color.r,color.g,color.b);
     }
-    positions.needsUpdate=true;colors.needsUpdate=true;geo.computeVertexNormals();
+    positions.needsUpdate=true;colors.needsUpdate=true;geo.computeVertexNormals();weldNormals();
     water.scale.setScalar(2+world.level);
     gauges.textContent=(compare?'Antes das pinceladas · ':cut+' '+(cut===1?'alteração':'alterações')+' · ')+'Seed '+world.seed;
     dirty=false;
@@ -238,7 +290,7 @@ export function planet(ctx) {
     if(Number.isInteger(value)&&value>=0&&value<=999999){world.seed=value;dirty=true;}
     else seed.value=String(world.seed);
   });
-  const level=ctx.range('Nível do mar',-.075,.075,.001,world.level,value=>{world.level=value;dirty=true;});
+  const level=ctx.range('Nível do mar',-.075,.075,.001,world.level,value=>{world.level=value;dirty=true;ctx.goal('sea');});
   ctx.range('Raio do pincel',.05,.5,.01,radius,value=>{radius=value;});
   function sync(){
     preset.value=String(world.preset);seed.value=String(world.seed);
@@ -254,6 +306,7 @@ export function planet(ctx) {
     world.strokes.length=cut;
     world.strokes.push([...direction,radius,tool,.069]);
     cut=world.strokes.length;dirty=true;
+    ctx.goal(['raise','lower','smooth','biome'][tool]);
   }
   let lastStroke=new THREE.Vector3();
   ctx.paint((p,phase)=>{
@@ -290,13 +343,26 @@ export function planet(ctx) {
   const files=ctx.group();
   const state=()=>({...world,strokes:world.strokes.slice(0,cut)});
   ctx.button('Salvar planeta',()=>{if(ctx.save(state()))ctx.say('Mundo salvo neste navegador.');},files);
-  ctx.button('Exportar mundo',()=>download(JSON.stringify(state(),null,2),'planeta.json'),files);
+  ctx.button('Exportar mundo',()=>{download(JSON.stringify(state(),null,2),'planeta.json');ctx.goal('export');},files);
   ctx.file('Importar mundo JSON','.json',async file=>{
     const data=await readJSON(file);
     if(!validWorld(data))throw new Error('Mundo inválido ou incompatível.');
     world=data;cut=world.strokes.length;redo.length=0;sync();ctx.say('Mundo importado com a seed e as pinceladas.');
   });
   sync();rebuild();
-  return {reset(){cut=0;redo.length=0;world=structuredClone(defaults);camera.reset();sync();ctx.say('Planeta restaurado. O arquivo salvo permanece disponível.');},
+  return {
+    tutorial:['Arraste sobre o globo para elevar, rebaixar, suavizar ou pintar biomas. Shift, botão direito ou a ferramenta Orbitar giram a câmera.','Ajuste o nível do mar e compare com a base. Desfazer e Refazer percorrem as pinceladas.','Salve no navegador ou exporte seed + pinceladas em JSON.'],
+    goals:[{id:'raise',label:'Eleve uma montanha'},{id:'lower',label:'Rebaixe um vale'},{id:'biome',label:'Pinte um bioma'},{id:'sea',label:'Ajuste o nível do mar'},{id:'export',label:'Exporte o planeta (opcional)'}],
+    qa:{
+      seam:()=>{rebuild();return seamReport();},
+      // Pincelada sobre a costura (longitude 0 fica em -X), depois desfazer.
+      strokeOnSeam(){
+        rebuild();const before=Float32Array.from(positions.array);const t=tool;tool=0;add([-1,0,0]);tool=t;rebuild();
+        const seam=seamReport();let moved=0;for(let i=0;i<before.length;i++)moved=Math.max(moved,Math.abs(before[i]-positions.array[i]));
+        if(cut){redo.push(world.strokes[--cut]);}rebuild();let diff=0;for(let i=0;i<before.length;i++)diff=Math.max(diff,Math.abs(before[i]-positions.array[i]));
+        return {seam,moved:+moved.toFixed(4),afterUndoMaxDiff:diff};
+      },
+    },
+    reset(){cut=0;redo.length=0;world=structuredClone(defaults);camera.reset();sync();ctx.say('Planeta restaurado. O arquivo salvo permanece disponível.');},
     update(){if(dirty)rebuild();},dispose(){earth.material.dispose();}};
 }

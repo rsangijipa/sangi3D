@@ -1059,7 +1059,7 @@
       $('#mutePlayerBtn .lbl-sound').textContent = state.isMuted ? 'Mudo' : 'Som';
       const iframe = $('#playerFrameContainer iframe');
       if (iframe && iframe.contentWindow) {
-        iframe.contentWindow.postMessage({ type: 'SANGI_APP_MUTE', muted: state.isMuted }, '*');
+        iframe.contentWindow.postMessage({ type: 'SANGI_APP_MUTE', muted: state.isMuted }, location.origin);
       }
     });
 

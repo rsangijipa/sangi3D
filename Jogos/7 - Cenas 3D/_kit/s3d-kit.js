@@ -137,6 +137,16 @@
     [bar, journal, toastEl, flash, tut, pauseOv].forEach(function (n) { document.body.appendChild(n); });
     if (cfg.top) document.documentElement.style.setProperty('--s3dk-top', cfg.top);
     if (cfg.side === 'left') { bar.classList.add('s3dk-left'); journal.classList.add('s3dk-left'); }
+    // Posiciona a barra logo abaixo de um elemento da cena (ex.: cabeçalho que muda de altura no mobile)
+    function placeBelow() {
+      if (!cfg.below) return;
+      var a = document.querySelector(cfg.below);
+      if (!a) return;
+      var r = a.getBoundingClientRect();
+      if (r.height > 0) document.documentElement.style.setProperty('--s3dk-top', Math.round(r.bottom + 10) + 'px');
+    }
+    placeBelow();
+    setTimeout(placeBelow, 300);
     if (cfg.toastBottom) document.documentElement.style.setProperty('--s3dk-toast-bottom', cfg.toastBottom);
 
     // ---------- Toast & sound ----------
@@ -340,6 +350,7 @@
       [bar, journal, toastEl, flash, tut, pauseOv].forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
     }
     on(root, 'sangi:dispose', dispose);
+    on(root, 'resize', placeBelow);
 
     // ---------- Init ----------
     if (!cfg.noQuality) setQuality(root.__SANGI_QUALITY__ || store.quality || 'auto', false);
@@ -362,5 +373,43 @@
     return api;
   }
 
-  root.S3DKit = { create: create, fatal: fatal, webglAvailable: webglAvailable };
+  /* Variação macro ancorada no mundo (tom + rugosidade + sujeira baixa) para superfícies estáticas
+   * (não instanciadas). Three r128. Encadeia com onBeforeCompile existente.
+   * opts: scale (freq. do ruído), tone, rough (amplitudes), grime (escurece perto de y=0). */
+  function macroVariation(material, key, opts) {
+    var o = opts || {};
+    // objeto simples {x,y,z,w}: funciona com THREE global (r128) ou importado como módulo
+    var uv4 = {
+      x: o.scale !== undefined ? o.scale : 0.35, y: o.tone !== undefined ? o.tone : 0.12,
+      z: o.rough !== undefined ? o.rough : 0.12, w: o.grime !== undefined ? o.grime : 0 };
+    var prev = material.onBeforeCompile;
+    material.customProgramCacheKey = function () { return 'macro-' + key; };
+    material.onBeforeCompile = function (shader, renderer) {
+      if (prev) prev(shader, renderer);
+      shader.uniforms.uMacro = { value: uv4 };
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vMacroPos;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMacroPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', [
+          '#include <common>', 'uniform vec4 uMacro;', 'varying vec3 vMacroPos;',
+          'float mHash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }',
+          'float mNoise(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);',
+          ' return mix(mix(mix(mHash(i), mHash(i + vec3(1,0,0)), f.x), mix(mHash(i + vec3(0,1,0)), mHash(i + vec3(1,1,0)), f.x), f.y),',
+          '  mix(mix(mHash(i + vec3(0,0,1)), mHash(i + vec3(1,0,1)), f.x), mix(mHash(i + vec3(0,1,1)), mHash(i + vec3(1,1,1)), f.x), f.y), f.z); }',
+          'float mFbm(vec3 p){ return mNoise(p) * 0.6 + mNoise(p * 2.3) * 0.28 + mNoise(p * 5.1) * 0.12; }'
+        ].join('\n'))
+        .replace('#include <color_fragment>', [
+          '#include <color_fragment>',
+          'float mN = mFbm(vMacroPos * uMacro.x) - 0.5;',
+          'diffuseColor.rgb *= 1.0 + mN * 2.0 * uMacro.y;',
+          'diffuseColor.rgb *= 1.0 - uMacro.w * (1.0 - smoothstep(0.0, 1.4, vMacroPos.y)) * (0.4 + mN);'
+        ].join('\n'))
+        .replace('#include <roughnessmap_fragment>',
+          '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + mN * 2.0 * uMacro.z, 0.04, 1.0);');
+    };
+    return material;
+  }
+
+  root.S3DKit = { create: create, fatal: fatal, webglAvailable: webglAvailable, macroVariation: macroVariation };
 })(window);

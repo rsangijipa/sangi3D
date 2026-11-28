@@ -7,7 +7,7 @@ import {
   FIELD_VERTEX,
   FIELD_FRAGMENT,
 } from './js/optics/optical-shaders.js';
-import {createOrganismAssembly, updateOrganismAssembly} from './js/organisms/organism-meshes.js';
+import {createOrganismAssembly, updateOrganismAssembly, clearGeometryCache} from './js/organisms/organism-meshes.js';
 
 export const OBJECTIVES = [
   {power: 4, total: 40, na: 0.10, zoom: 0.72, label: '4× (NA 0,10)'},
@@ -305,12 +305,25 @@ export function microscope(stage) {
     for (const agent of simulation.agents) {
       const asm = assemblies.get(agent.id);
       if (!asm) continue;
-      projected.set(agent.x, agent.y, agent.z).project(camera);
-      const sx = (projected.x * 0.5 + 0.5) * width;
-      const sy = (-projected.y * 0.5 + 0.5) * height;
-      const extent = (agent.size * 0.45) / Math.max(0.0001, upp);
-      const hitR = Math.max(22, extent);
-      const dist = Math.hypot(x - sx, y - sy) / hitR;
+      let dist = Infinity;
+      if (agent.chain && agent.chain.length > 0) {
+        const hitR = Math.max(22, (agent.size * 0.18) / Math.max(0.0001, upp));
+        for (let i = 0; i < agent.chain.length; i++) {
+          const pt = agent.chain[i];
+          projected.set(pt.x, pt.y, pt.z).project(camera);
+          const sx = (projected.x * 0.5 + 0.5) * width;
+          const sy = (-projected.y * 0.5 + 0.5) * height;
+          const d = Math.hypot(x - sx, y - sy) / hitR;
+          if (d < dist) dist = d;
+        }
+      } else {
+        projected.set(agent.x, agent.y, agent.z).project(camera);
+        const sx = (projected.x * 0.5 + 0.5) * width;
+        const sy = (-projected.y * 0.5 + 0.5) * height;
+        const extent = (agent.size * 0.45) / Math.max(0.0001, upp);
+        const hitR = Math.max(22, extent);
+        dist = Math.hypot(x - sx, y - sy) / hitR;
+      }
       if (dist <= 1.0) {
         candidates.push({agent, dist, zDiff: Math.abs(agent.z - sharedUniforms.uFocus.value)});
       }
@@ -409,6 +422,7 @@ export function microscope(stage) {
     for (const [id, asm] of assemblies.entries()) {
       if (!activeIds.has(id)) {
         scene.remove(asm.group);
+        if (asm.dynamicParts.amoebaGeo?.userData?.ownGeo) asm.dynamicParts.amoebaGeo.dispose();
         for (const m of asm.materials) m.dispose();
         assemblies.delete(id);
       }
@@ -485,9 +499,17 @@ export function microscope(stage) {
     const out = outImg.data;
     const stride = w * 4;
 
-    for (let y = 1; y < h - 1; y++) {
-      for (let x = 1; x < w - 1; x++) {
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
         const idx = (y * w + x) * 4;
+        if (x === 0 || x === w - 1 || y === 0 || y === h - 1) {
+          const base = buffers[2];
+          out[idx] = base[idx];
+          out[idx + 1] = base[idx + 1];
+          out[idx + 2] = base[idx + 2];
+          out[idx + 3] = 255;
+          continue;
+        }
         let bestBuf = buffers[2];
         let bestScore = -1;
         for (let b = 0; b < buffers.length; b++) {
@@ -552,6 +574,7 @@ export function microscope(stage) {
         if (object.material) resource.add(object.material);
       });
       for (const item of resource) item.dispose();
+      clearGeometryCache();
       assemblies.clear();
       renderer.dispose();
       canvas.remove();

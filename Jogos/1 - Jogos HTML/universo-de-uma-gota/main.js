@@ -42,7 +42,6 @@ function start(optics) {
   const audio = createAudioEngine(ui.sound);
   const qualityMgr = createQualityManager('high', (nextProfile) => {
     optics.quality(nextProfile);
-    simulation.setMaxAgents(qualityMgr.getBudget().maxAgents);
   });
 
   let currentSampleId = 'lago';
@@ -1319,8 +1318,7 @@ function start(optics) {
     previous = now;
     qualityMgr.recordFrame(deltaMs);
 
-    const effectiveScale = view.reduced ? Math.min(0.42, timeScale) : timeScale;
-    accumulator += delta * effectiveScale;
+    accumulator += delta * timeScale;
     let iterations = 0;
     const prevCount = simulation.agents.length;
     while (accumulator >= FIXED_STEP && iterations++ < 10) {
@@ -1355,6 +1353,30 @@ function start(optics) {
     render();
     frame = requestAnimationFrame(tick);
   }
+
+  let contextLost = false;
+  on(canvas, 'webglcontextlost', (event) => {
+    event.preventDefault();
+    contextLost = true;
+    cancelAnimationFrame(frame);
+    ui.setStatus('Contexto WebGL perdido. Aguardando recuperação...');
+  });
+  on(canvas, 'webglcontextrestored', () => {
+    contextLost = false;
+    previous = 0;
+    render();
+    if (!paused && !document.hidden) frame = requestAnimationFrame(tick);
+    ui.setStatus('Contexto WebGL restaurado.');
+  });
+  on(document, 'visibilitychange', () => {
+    if (document.hidden) {
+      cancelAnimationFrame(frame);
+      previous = 0;
+    } else if (!paused && !contextLost && !signal.aborted) {
+      previous = 0;
+      frame = requestAnimationFrame(tick);
+    }
+  });
 
   const resize = new ResizeObserver(() => render());
   resize.observe(ui.stage);
@@ -1394,7 +1416,6 @@ function start(optics) {
     quality(value) {
       qualityMgr.setProfile(value);
       optics.quality(value);
-      simulation.setMaxAgents(qualityMgr.getBudget().maxAgents);
       render();
     },
     dispose() {

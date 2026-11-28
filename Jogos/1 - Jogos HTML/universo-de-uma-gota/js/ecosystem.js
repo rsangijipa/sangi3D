@@ -201,8 +201,11 @@ export function createEcosystemSimulation(options = {}) {
         const d = Math.hypot(dx, dy) || 0.001;
         const nx = -dy / d;
         const ny = dx / d;
-        cur.x = prev.x + (dx / d) * agent.chainSpacing + nx * wave * dt * 18;
-        cur.y = prev.y + (dy / d) * agent.chainSpacing + ny * wave * dt * 18;
+        const tx = prev.x + (dx / d) * agent.chainSpacing + nx * wave * dt * 18 - prev.x;
+        const ty = prev.y + (dy / d) * agent.chainSpacing + ny * wave * dt * 18 - prev.y;
+        const td = Math.hypot(tx, ty) || 0.001;
+        cur.x = prev.x + (tx / td) * agent.chainSpacing;
+        cur.y = prev.y + (ty / td) * agent.chainSpacing;
         cur.z += (prev.z - cur.z) * dt * 3;
       }
     } else {
@@ -456,6 +459,9 @@ export function createEcosystemSimulation(options = {}) {
       }
 
       // Atualizações morfológicas específicas
+      if (agent.contraction > 0) {
+        agent.contraction = Math.max(0, agent.contraction - dt * 0.45);
+      }
       if (agent.lobes) updateAmoebaLobes(agent, desiredHeading, Boolean(targetPos), dt);
       if (agent.chain) updateChain(agent, dt);
 

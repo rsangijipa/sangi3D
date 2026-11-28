@@ -90,11 +90,20 @@ function getSpiralGeo() {
   });
 }
 
-function getAmoebaBasePositions() {
-  return cachedGeo('amoeba-base', () => {
-    const g = new THREE.SphereGeometry(0.46, 28, 18);
-    return new Float32Array(g.attributes.position.array);
+function getAmoebaBasePositions(radius = 0.46) {
+  return cachedGeo(`amoeba-base-${radius}`, () => {
+    const g = new THREE.SphereGeometry(radius, 28, 18);
+    const arr = new Float32Array(g.attributes.position.array);
+    g.dispose();
+    return arr;
   });
+}
+
+export function clearGeometryCache() {
+  for (const val of geoCache.values()) {
+    if (val && typeof val.dispose === 'function') val.dispose();
+  }
+  geoCache.clear();
 }
 
 function tag(mesh, organelleId, organelleTag = 0) {
@@ -221,7 +230,9 @@ export function createOrganismAssembly(agent, sharedUniforms, qualityProfile = '
     }
 
     // Malha deformável por pseudópodes
-    const amoebaGeo = new THREE.SphereGeometry(speciesId === 'arcella' ? 0.32 : 0.46, 28, 18);
+    const amoebaRadius = speciesId === 'arcella' ? 0.32 : 0.46;
+    const amoebaGeo = new THREE.SphereGeometry(amoebaRadius, 28, 18);
+    amoebaGeo.userData.ownGeo = true;
     const amoebaMat = mat({
       baseColor: '#3f6e68',
       rimColor: '#b7ede4',
@@ -233,7 +244,7 @@ export function createOrganismAssembly(agent, sharedUniforms, qualityProfile = '
     const body = tag(new THREE.Mesh(amoebaGeo, amoebaMat), speciesId === 'arcella' ? 'pseudopods' : 'membrane', 3);
     group.add(body);
     dynamicParts.amoebaGeo = amoebaGeo;
-    dynamicParts.amoebaBase = getAmoebaBasePositions();
+    dynamicParts.amoebaBase = getAmoebaBasePositions(amoebaRadius);
     if (!dynamicParts.membrane) dynamicParts.membrane = body;
 
     const nuc = tag(new THREE.Mesh(sphereSmall, mat({baseColor: '#6b9485', rimColor: '#cdecd9', opacity: 0.82})), 'nucleus', 2);
@@ -592,12 +603,15 @@ export function updateOrganismAssembly(assembly, agent, time, blur, light, highl
     dynamicParts.mastax.scale.set(0.07 * chew, 0.06 / chew, 0.06);
   }
 
-  // Vorticela: extensão/contração do pedúnculo
+  // Vorticela: extensão/contração do pedúnculo; Estentor: contração trompetiforme
   if (dynamicParts.stalk && dynamicParts.bell) {
     const ext = agent.stalkExtension ?? 1.0;
     dynamicParts.stalk.scale.y = 0.65 * ext;
     dynamicParts.stalk.position.x = -0.22 * ext;
     dynamicParts.bell.position.x = 0.25 * ext;
+  } else if (agent.speciesId === 'stentor' && dynamicParts.bell) {
+    const c = agent.contraction || 0;
+    dynamicParts.bell.scale.set(1 - c * 0.45, 1 + c * 0.28, 1 + c * 0.28);
   }
 
   // Flagelo de Euglena / Clamidomonas

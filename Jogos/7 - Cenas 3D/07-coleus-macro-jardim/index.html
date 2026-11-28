@@ -227,7 +227,7 @@
 
     const mats = [0, 1.8, 3.5].map((p, i) => {
       const [map, bumpMap, roughnessMap] = leafTextures(p, i === 2);
-      const m = new THREE.MeshStandardMaterial({ map, bumpMap, roughnessMap, bumpScale: 0.018, roughness: 0.86, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 0.42 });
+      const m = new THREE.MeshPhysicalMaterial({ map, bumpMap, roughnessMap, bumpScale: 0.018, roughness: 0.86, metalness: 0, clearcoat: 0.08, clearcoatRoughness: 0.5, sheen: new THREE.Color(0xb7d98a), side: THREE.DoubleSide, envMapIntensity: 0.42 });
       if (i !== 2) {
         m.onBeforeCompile = (shader) => {
           shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCw;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvCw = (modelMatrix * vec4(transformed,1.0)).xyz;');
@@ -265,7 +265,7 @@
 
     const plantGroup = new THREE.Group(); scene.add(plantGroup);
     // Natural organic purple-green striated Coleus stem (eliminates flat pale crossbars!)
-    const stemMat = new THREE.MeshStandardMaterial({ color: 0x4f3e32, roughness: 0.78, envMapIntensity: 0.3 });
+    const stemMat = S3DKit.macroVariation(new THREE.MeshStandardMaterial({ color: 0x4f3e32, roughness: 0.78, envMapIntensity: 0.3 }), 'stem', { scale: 3.0, tone: 0.12, rough: 0.1 });
     const youngStem = new THREE.MeshStandardMaterial({ color: 0x6b6c39, roughness: 0.72 });
     const stemCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, -1.86, 0), new THREE.Vector3(0.03, -0.7, 0.02), new THREE.Vector3(-0.02, 0.2, 0.01), new THREE.Vector3(0, 0.85, 0)]);
     const stem = new THREE.Mesh(new THREE.TubeGeometry(stemCurve, 24, 0.075, 8, false), stemMat);
@@ -345,7 +345,7 @@
       const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 6); return t;
     }
     const soilMap = groundTexture(), soilBump = soilMap.clone(); soilBump.encoding = THREE.LinearEncoding; soilBump.needsUpdate = true;
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ map: soilMap, bumpMap: soilBump, bumpScale: 0.055, roughness: 0.96, envMapIntensity: 0.2 }));
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), S3DKit.macroVariation(new THREE.MeshStandardMaterial({ map: soilMap, bumpMap: soilBump, bumpScale: 0.055, roughness: 0.96, envMapIntensity: 0.2 }), 'soil', { scale: 0.9, tone: 0.18, rough: 0.06 }));
     ground.rotation.x = -Math.PI / 2; ground.position.y = -1.86; ground.receiveShadow = true; scene.add(ground);
 
     // Sculpted dark soil/pebble clods with organic angularity
@@ -561,7 +561,7 @@
     let hostMuted = !!window.__SANGI_MUTED__;
     const kit = S3DKit.create({
       id: 's3d123', title: 'Cóleus · Jardim em detalhe', photoName: 'coleus',
-      noQuality: true,
+      noQuality: true, below: '.hud-top',
       tutorial: [
         'Um cóleus visto de perto. Arraste para orbitar; roda, pinça ou setas para aproximar; botão direito move o alvo.',
         'Troque o <b>Cultivar</b> no painel e compare os padrões de pigmento. A <b>Luz violeta</b> destaca as antocianinas.',

@@ -438,6 +438,8 @@ class MaterialFactory {
     };
   }
 
+  addMacroVariation(material, key, opts) { return S3DKit.macroVariation(material, key, opts); }
+
   initMaterials() {
     const bractTex = this.texGen.createBractTextures();
     const leafTex = this.texGen.createLeafTextures();
@@ -456,6 +458,7 @@ class MaterialFactory {
         metalness: 0.0,
         clearcoat: 0.015,
         clearcoatRoughness: 0.7,
+        sheen: new THREE.Color("#ff8fc4"),
         side: THREE.DoubleSide,
         vertexColors: true
       });
@@ -481,12 +484,15 @@ class MaterialFactory {
     }));
 
     // Foliage leaf material (supports instancing colors)
-    this.leafMat = this.assets.trackMaterial(new THREE.MeshStandardMaterial({
+    this.leafMat = this.assets.trackMaterial(new THREE.MeshPhysicalMaterial({
       color: new THREE.Color("#ffffff"),
       map: leafTex.map,
       bumpMap: leafTex.bumpMap,
       bumpScale: 0.0025,
       roughness: 0.55,
+      clearcoat: 0.14,
+      clearcoatRoughness: 0.42,
+      sheen: new THREE.Color("#9fcf6a"),
       side: THREE.DoubleSide
     }));
     this.injectTranslucency(this.leafMat, this.leafSssUniforms, false);
@@ -549,6 +555,10 @@ class MaterialFactory {
       roughness: 0.96,
       metalness: 0.0
     }));
+    this.addMacroVariation(this.soilMat, "soil", { scale: 0.9, tone: 0.18, rough: 0.06, grime: 0.0 });
+    this.addMacroVariation(this.wallMat, "wall", { scale: 0.45, tone: 0.14, rough: 0.08, grime: 0.28 });
+    this.addMacroVariation(this.terracottaMat, "terracotta", { scale: 0.7, tone: 0.16, rough: 0.10, grime: 0.18 });
+    this.addMacroVariation(this.buildingMat, "building", { scale: 0.25, tone: 0.10, rough: 0.08, grime: 0.22 });
 
     this.eaveMat = this.assets.trackMaterial(new THREE.MeshStandardMaterial({
       color: new THREE.Color("#2a2c2b"),
