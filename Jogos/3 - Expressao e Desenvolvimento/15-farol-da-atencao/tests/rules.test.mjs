@@ -2,7 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';import {bui
 import {fileURLToPath} from 'node:url';
 const projectDirectory = fileURLToPath(new URL('../', import.meta.url));
 const result=await build({absWorkingDir:projectDirectory,entryPoints:['src/game/rules.ts'],bundle:true,platform:'node',format:'esm',write:false});
-const {initial,reduce,canPlace,overlap}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));
+const {initial,reduce,canPlace,overlap,bearing,beamHits}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));
 const sr=await build({absWorkingDir:projectDirectory,entryPoints:['src/game/state.ts'],bundle:true,platform:'node',format:'esm',write:false});const {Store}=await import('data:text/javascript;base64,'+Buffer.from(sr.outputFiles[0].text).toString('base64'));
 const cr=await build({absWorkingDir:projectDirectory,entryPoints:['src/game/content.ts'],bundle:true,platform:'node',format:'esm',write:false});const {config}=await import('data:text/javascript;base64,'+Buffer.from(cr.outputFiles[0].text).toString('base64'));
 test('três configurações iniciais distintas e serializáveis',()=>{const states=[0,1,2].map(initial);assert.equal(new Set(states.map(s=>JSON.stringify(s.sceneState))).size,3);for(const s of states)assert.deepEqual(JSON.parse(JSON.stringify(s)),s)});
@@ -19,7 +19,16 @@ switch(config.kind){
  case 12:assert.equal(reduce(s,{type:'switch'}),true);assert.equal(reduce(s,{type:'release'}),true);assert.equal(reduce(s,{type:'switch'}),false);assert.equal(reduce(s,{type:'release'}),false);reduce(s,{type:'resetBall'});assert.equal(v.result,-1);assert.equal(reduce(s,{type:'switch'}),true);break;
  case 13:v.blocked=1;assert.equal(reduce(s,{type:'start'}),false);reduce(s,{type:'switch'});assert.equal(reduce(s,{type:'start'}),true);v.progress=.5;assert.equal(reduce(s,{type:'switch'}),false);v.running=0;v.signal=0;assert.equal(reduce(s,{type:'start'}),false);break;
  case 14:{const a=s.sceneState.entities[0];assert.equal(overlap({x:8,value:2},{x:9,value:1}),true);assert.equal(overlap({x:8,value:1},{x:9,value:1}),false);reduce(s,{type:'duration',id:a.id,value:100});assert.equal(a.value,12);reduce(s,{type:'startTime',id:a.id,value:24});assert.equal(a.x,12);break;}
- case 15:assert.equal(reduce(s,{type:'mark',value:99}),false);assert.equal(reduce(s,{type:'mark',value:0}),true);const t=v.target;reduce(s,{type:'criterion'});assert.equal(v.target,(t+1)%3);assert.equal(v.marked,-1);break;
+ case 15:{const es=s.sceneState.entities;assert.equal(reduce(s,{type:'mark',value:99}),false);
+  assert.equal(beamHits(s.sceneState,0),false);assert.equal(reduce(s,{type:'mark',value:0}),false);assert.equal(v.marked,-1);
+  v.beam=bearing(es[0]);assert.equal(beamHits(s.sceneState,0),true);assert.equal(beamHits(s.sceneState,1),false);assert.equal(reduce(s,{type:'mark',value:1}),false);
+  assert.equal(reduce(s,{type:'mark',value:0}),true);assert.equal(v.marked,0);assert.equal(v.found,es[0].type===['listras','vela','bandeira'][v.target]?1:0);
+  v.beam=bearing(es[0])+Math.PI;assert.equal(beamHits(s.sceneState,0),false);
+  const hit=initial(1);hit.sceneState.values.beam=bearing(hit.sceneState.entities[1]);assert.equal(reduce(hit,{type:'mark',value:1}),true);assert.equal(hit.sceneState.values.found,1);
+  const soft=initial(),sv=soft.sceneState.values;sv.intensity=1;assert.equal(reduce(soft,{type:'soft'}),true);assert.equal(sv.soft,1);assert.ok(sv.intensity<=.3);assert.equal(reduce(soft,{type:'value',id:'intensity',value:1}),true);assert.ok(sv.intensity<=.3);
+  sv.beam=bearing(soft.sceneState.entities[0]);assert.equal(reduce(soft,{type:'mark',value:0}),true);assert.equal(sv.marked,0);
+  assert.equal(reduce(soft,{type:'soft'}),true);assert.equal(sv.soft,0);
+  const t=v.target;reduce(s,{type:'criterion'});assert.equal(v.target,(t+1)%3);assert.equal(v.marked,-1);break;}
  case 16:{const c=s.sceneState.entities[0];reduce(s,{type:'label',id:c.id,text:'a'.repeat(400)});assert.equal(c.label.length,160);for(let i=0;i<10;i++)reduce(s,{type:'walk'});assert.equal(v.walk,6);assert.equal(s.sceneState.entities.length,4);break;}
  case 17:v.speed=2;v.anchored=0;assert.equal(reduce(s,{type:'anchor'}),true);assert.equal(v.anchored,1);assert.equal(v.speed,0);break;
  case 18:{assert.equal(v.erosion,0);reduce(s,{type:'brush',x:0,z:0});assert.ok(s.sceneState.heights.some(x=>x!==0));const center=32*65+32;v.tool=1;reduce(s,{type:'brush',x:0,z:0});assert.ok(s.sceneState.wet[center]>0);assert.equal(s.sceneState.wet[0],0);assert.equal(v.erosion,0);break;}
