@@ -22,3 +22,17 @@ switch(config.kind){
  case 17:v.speed=2;v.anchored=0;assert.equal(reduce(s,{type:'anchor'}),true);assert.equal(v.anchored,1);assert.equal(v.speed,0);break;
  case 18:{assert.equal(v.erosion,0);reduce(s,{type:'brush',x:0,z:0});assert.ok(s.sceneState.heights.some(x=>x!==0));const center=32*65+32;v.tool=1;reduce(s,{type:'brush',x:0,z:0});assert.ok(s.sceneState.wet[center]>0);assert.equal(s.sceneState.wet[0],0);assert.equal(v.erosion,0);break;}
 }});
+test('16: palavras opcionais e liberar balão sem punição',()=>{if(config.kind!==16)return;const s=initial(),v=s.sceneState.values;
+ assert.equal(s.sceneState.entities.every(b=>b.label===''),true);
+ assert.equal(reduce(s,{type:'walk'}),true);assert.equal(v.walk,1);
+ const before=s.sceneState.entities.length,id=s.sceneState.entities[1].id;v.selected=3;
+ assert.equal(reduce(s,{type:'release',id}),true);assert.equal(s.sceneState.entities.length,before-1);assert.equal(s.sceneState.entities.some(b=>b.id===id),false);
+ assert.equal(v.walk,1,'liberar não altera a trilha');assert.ok(v.selected<s.sceneState.entities.length,'seleção continua válida');
+ assert.equal(reduce(s,{type:'release',id}),false,'balão inexistente não muda nada');
+ while(s.sceneState.entities.length)reduce(s,{type:'release',id:s.sceneState.entities[0].id});
+ assert.equal(s.sceneState.entities.length,0);assert.equal(v.selected,0);
+ assert.equal(reduce(s,{type:'walk'}),true);assert.equal(v.walk,2,'trilha segue sem balões');
+ assert.equal(reduce(s,{type:'add',text:''}),true);assert.equal(s.sceneState.entities.length,1);assert.equal(s.sceneState.entities[0].label,'');
+ for(const k of Object.keys(v))assert.ok(!/penal|score|punt|fail|erro/i.test(k),'sem contadores punitivos');
+});
+test('16: liberar balão é desfazível',()=>{if(config.kind!==16)return;const st=new Store(),n=st.state.sceneState.entities.length;assert.equal(st.dispatch({type:'release',id:st.state.sceneState.entities[0].id}),true);assert.equal(st.state.sceneState.entities.length,n-1);st.undo();assert.equal(st.state.sceneState.entities.length,n)});
