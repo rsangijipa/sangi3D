@@ -1,0 +1,81 @@
+    <main id="stage" aria-label="Bancada tridimensional de confeitaria"></main>
+    <div id="fallback" role="img" aria-label="Prévia bidimensional do bolo"></div>
+    <header>
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">MA</span>
+        <div>
+          <small id="brandName"></small>
+          <h1>Confeitaria de Bolos 3D</h1>
+        </div>
+      </div>
+      <div class="toolbar" aria-label="Controles da bancada">
+        <button id="undo" class="icon" title="Desfazer (Ctrl+Z)" aria-label="Desfazer"></button>
+        <button id="redo" class="icon" title="Refazer (Ctrl+Shift+Z)" aria-label="Refazer"></button>
+        <button id="camera" class="icon" title="Alternar câmera" aria-label="Alternar câmera"></button>
+        <button id="zoomIn" class="icon" title="Aproximar zoom" aria-label="Aproximar zoom">+</button>
+        <button id="zoomOut" class="icon" title="Afastar zoom" aria-label="Afastar zoom">−</button>
+        <button id="sound" class="icon" title="Ativar som" aria-label="Ativar som" aria-pressed="false"></button>
+        <button id="hide" class="icon" title="Recolher interface (H)" aria-label="Recolher interface" aria-pressed="false"></button>
+        <button id="help" class="icon" title="Ajuda" aria-label="Ajuda"></button>
+      </div>
+    </header>
+    <div id="error" hidden>
+      <p id="errorMessage" role="status"></p>
+      <button id="retry">Tentar 3D novamente</button>
+    </div>
+    <aside id="hud">
+      <div class="eyebrow" id="modeLabel"></div>
+      <div id="rankLine"></div>
+      <strong id="recipeName"></strong>
+      <div id="summary"></div>
+      <div id="status" aria-live="polite"></div>
+    </aside>
+    <aside id="panel" aria-label="Opções da ferramenta"></aside>
+    <nav id="dock" aria-label="Estações e ferramentas de confeitaria"></nav>
+    <input id="file" type="file" accept="application/json,.json" hidden />
+
+    <dialog id="helpDialog">
+      <h2>Maison Amélie 3D — Guia Rápido</h2>
+      <p>
+        Explore a confeitaria francesa com o mouse ou toque: arraste para girar a câmera, role ou faça pinça para aproximar.
+        Use as estações inferiores para <strong>Preparar ingredientes</strong>, bater na <strong>Batedeira</strong>, assar no <strong>Forno</strong>,
+        <strong>Montar</strong>, <strong>Rechear</strong>, <strong>Espatular cobertura</strong>, <strong>Cortar</strong> e <strong>Decorar</strong> com 12 bicos de confeitar.
+      </p>
+      <p>
+        Atalhos: <code>H</code> recolhe a interface, <code>Esc</code> fecha o painel, <code>Ctrl+Z</code> desfaz e <code>1–9</code> selecionam ferramentas.
+      </p>
+      <div class="row">
+        <button id="startSchool" class="primary">Abrir Escola</button>
+        <form method="dialog"><button class="wide">Fechar</button></form>
+      </div>
+    </dialog>
+
+    <dialog id="audioDialog">
+      <h2>Áudio e Paisagem Sonora</h2>
+      <label for="volSfx">Efeitos (utensílios, batedeira, espátula)</label>
+      <input id="volSfx" type="range" min="0" max="1" step="0.05" value="0.75" />
+      <label for="volAmb">Ambiente da cozinha</label>
+      <input id="volAmb" type="range" min="0" max="1" step="0.05" value="0.35" />
+      <label for="volMus">Música suave</label>
+      <input id="volMus" type="range" min="0" max="1" step="0.05" value="0.25" />
+      <div class="stack">
+        <form method="dialog"><button class="primary wide">Concluir</button></form>
+      </div>
+    </dialog>
+
+    <dialog id="galleryDialog">
+      <h2>Galeria de Projetos (IndexedDB)</h2>
+      <div id="galleryList"></div>
+      <div class="stack">
+        <form method="dialog"><button class="wide">Fechar</button></form>
+      </div>
+    </dialog>
+
+    <dialog id="ctaDialog">
+      <h2>Exportar Composição</h2>
+      <p>Guarde sua criação em JSON compatível com a Maison Amélie para reabrir ou compartilhar.</p>
+      <div class="row">
+        <button id="downloadCta" class="primary">Baixar JSON</button>
+        <form method="dialog"><button class="wide">Fechar</button></form>
+      </div>
+    </dialog>
