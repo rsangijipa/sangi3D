@@ -96,3 +96,89 @@ test('Modo acompanhado registra observações objetivas por oportunidade sem esc
   assert.equal(state.sceneState.observations.length, 2)
   assert.equal(state.sceneState.observations[1].result, 'Recusada')
 })
+
+const clean = () => {
+  const s = initial()
+  dispatch(s, { type: 'reset' })
+  return s
+}
+const angle = s => calculatePhysics(s.sceneState).targetAngle
+const torque = s => calculatePhysics(s.sceneState).netTorque
+
+test('Aceite: alterar a massa de um lado muda o torque em valor exato e o ângulo monotonicamente', () => {
+  const s = clean()
+  dispatch(s, { type: 'add-weight', weightType: 'cylinder', slot: -25 }) // 4,0 kg
+  dispatch(s, { type: 'add-weight', weightType: 'ring', slot: 25 }) // 1,5 kg
+  // torque = (1,5 - 4,0) * 9,81 * 0,25
+  assert.equal(torque(s), Number((-2.5 * 9.81 * 0.25).toFixed(2)))
+  const before = angle(s)
+  const ringId = s.sceneState.weights.find(w => w.type === 'ring').id
+  dispatch(s, { type: 'remove-weight', weightId: ringId })
+  dispatch(s, { type: 'add-weight', weightType: 'glass', slot: 25 }) // 3,0 kg
+  const mid = angle(s)
+  dispatch(s, { type: 'remove-weight', weightId: s.sceneState.weights.find(w => w.type === 'glass').id })
+  dispatch(s, { type: 'add-weight', weightType: 'cylinder', slot: 25 }) // 4,0 kg
+  const after = angle(s)
+  assert.ok(before < mid && mid < after, 'mais massa no lado direito reduz a inclinação para a esquerda')
+  assert.equal(after, 0)
+  assert.equal(calculatePhysics(s.sceneState).isEquilibrated, true)
+})
+
+test('Aceite: alterar o braço (distância ao fulcro) muda o torque proporcionalmente', () => {
+  const s = clean()
+  dispatch(s, { type: 'add-weight', weightType: 'cylinder', slot: -25 })
+  dispatch(s, { type: 'add-weight', weightType: 'cylinder', slot: 25 })
+  assert.equal(angle(s), 0)
+  const rightId = s.sceneState.weights.find(w => w.slot === 25).id
+  const seen = []
+  for (const slot of [25, 30, 35, 40]) {
+    dispatch(s, { type: 'move-weight', weightId: rightId, newSlot: slot })
+    seen.push(torque(s))
+  }
+  for (let i = 1; i < seen.length; i++) assert.ok(seen[i] > seen[i - 1], 'braço maior, torque maior')
+  // delta de 5 cm de braço com 4 kg: 4 * 9,81 * 0,05
+  assert.ok(Math.abs((seen[1] - seen[0]) - 4 * 9.81 * 0.05) < 0.01)
+  // recuar o peso devolve o equilíbrio
+  dispatch(s, { type: 'move-weight', weightId: rightId, newSlot: 25 })
+  assert.equal(angle(s), 0)
+})
+
+test('Aceite: mover o ponto de conexão de um sub-braço altera o equilíbrio do braço principal', () => {
+  const s = clean()
+  dispatch(s, { type: 'add-subbeam', beamType: 'brass', slot: 20 })
+  const sb = s.sceneState.subBeams[0]
+  const t1 = torque(s)
+  sb.slot = 35
+  const t2 = torque(s)
+  sb.slot = -20
+  const t3 = torque(s)
+  assert.ok(t1 > 0 && t2 > t1, 'sub-braço mais longe do fulcro à direita aumenta o torque')
+  assert.ok(t3 < 0, 'sub-braço à esquerda inverte o sinal')
+  assert.equal(angle(s), -35, 'ângulo satura no batente físico de 35°')
+  sb.slot = 2
+  assert.ok(Math.abs(angle(s)) < 35 && angle(s) > 0, 'perto do fulcro o ângulo é proporcional, sem saturar')
+})
+
+test('Aceite: peso no sub-braço muda o ângulo interno do sub-braço e preserva a massa total', () => {
+  const s = clean()
+  dispatch(s, { type: 'add-subbeam', beamType: 'brass', slot: 0 })
+  const id = s.sceneState.subBeams[0].id
+  const m0 = calculatePhysics(s.sceneState).totalMass
+  dispatch(s, { type: 'add-weight', weightType: 'cylinder', slot: 0, subBeamId: id, subSlot: 'left' })
+  calculatePhysics(s.sceneState)
+  assert.ok(s.sceneState.subBeams[0].angle < 0, 'peso à esquerda inclina o sub-braço para a esquerda')
+  assert.equal(calculatePhysics(s.sceneState).totalMass, Number((m0 + 4).toFixed(2)))
+  assert.equal(angle(s), 0, 'conectado no fulcro o sub-braço não inclina o braço principal')
+})
+
+test('Aceite: mudança de equilíbrio é repetível, simétrica e reversível com desfazer', () => {
+  const s = clean()
+  dispatch(s, { type: 'add-weight', weightType: 'terracotta', slot: -30 })
+  const left = angle(s)
+  const s2 = clean()
+  dispatch(s2, { type: 'add-weight', weightType: 'terracotta', slot: 30 })
+  assert.equal(angle(s2), -left, 'espelho produz ângulo oposto')
+  assert.equal(angle(s), left, 'cálculo determinístico')
+  dispatch(s, { type: 'undo' })
+  assert.equal(angle(s), 0)
+})
