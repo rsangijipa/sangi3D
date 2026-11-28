@@ -205,7 +205,7 @@ export function museum(ctx){
     if(!roomName.value.trim()){ctx.say('Informe um nome para a galeria.');return;}
     data.rooms[Number(room.value)]=roomName.value.trim();roomSigns();labels();ctx.save(data);ctx.say('Galeria renomeada.');
   },settings);
-  ctx.button('Exportar acervo',()=>download(JSON.stringify(data,null,2),'museu-das-memorias.json'),settings);
+  ctx.button('Exportar acervo',()=>{download(JSON.stringify(data,null,2),'museu-das-memorias.json');ctx.goal('export');},settings);
   const imports=ctx.file('Importar acervo JSON','.json',async file=>{
     const parsed=await readJSON(file);
     if(!validState(parsed))throw new Error('Acervo inválido. As obras atuais foram preservadas.');
@@ -226,7 +226,12 @@ export function museum(ctx){
   roomName.value=data.rooms[0];
   ctx.on(room,'change',()=>{roomName.value=data.rooms[Number(room.value)];});
   readSlot();counts();audio.set(.11,380);
+  const visited=new Set();
   return withNavigation(nav,{mute:audio.mute,dispose(){audio.dispose();exhibits.forEach(item=>{item.plot.userData.generation++;});},
+    tutorial:['Ande com WASD ou setas e arraste para olhar. Aproxime-se de um espaço para ler a memória exposta.','Escolha um espaço e preencha título, texto, símbolo ou foto. Nada é salvo até você tocar em "Salvar memória".','O acervo fica só neste navegador. Exporte o JSON quando quiser levá-lo; o Modo visita esconde a edição.'],
+    goals:[{id:'galleries',label:'Visite as 4 galerias'},{id:'expose',label:'Exponha uma memória (opcional)'},{id:'visit',label:'Use o Modo visita'},{id:'export',label:'Exporte o acervo (opcional)'}],
+    sayGoals:[[/^Memória exposta/,'expose'],[/^Visita ativa/,'visit']],
+    qa:{stored:()=>{try{return localStorage.getItem('sangi3d:15:11:v1');}catch{return 'indisponível';}},filled:()=>data.slots.filter(Boolean).length},
     reset(){ctx.say('Visita reiniciada. O acervo permanece disponível.');},
-    update(){nav.position.textContent='Galeria '+data.rooms[Math.min(3,Math.max(0,Math.floor((4.18-nav.pos.z)/9.1)))];}});
+    update(){const g=Math.min(3,Math.max(0,Math.floor((4.18-nav.pos.z)/9.1)));visited.add(g);if(visited.size===4)ctx.goal('galleries');nav.position.textContent='Galeria '+data.rooms[g];}});
 }

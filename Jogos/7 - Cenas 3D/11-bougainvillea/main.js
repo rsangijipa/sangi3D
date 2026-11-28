@@ -318,24 +318,23 @@ class TextureGenerator {
     c.width = c.height = size;
     const ctx = c.getContext("2d");
 
-    ctx.fillStyle = "#7a7364";
-    ctx.fillRect(0, 0, size, size);
-
-    // Weathered vertical rain stains & concrete mottling (matching background wall)
-    for (let i = 0; i < 160; i++) {
-      const x = rand(0, size);
-      const w = rand(6, 34);
-      const grad = ctx.createLinearGradient(0, 0, 0, size);
-      grad.addColorStop(0, "rgba(48, 44, 36, 0.28)");
-      grad.addColorStop(0.5, "rgba(62, 58, 48, 0.14)");
-      grad.addColorStop(1, "rgba(42, 46, 32, 0.26)");
-      ctx.fillStyle = grad;
-      ctx.fillRect(x, 0, w, size);
+    const image = ctx.createImageData(size, size);
+    for (let y = 0; y < size; y++) {
+      const height = y / size;
+      for (let x = 0; x < size; x++) {
+        const offset = (y * size + x) * 4;
+        const plaster = fbm2D(x * 0.019, y * 0.019, 4);
+        const run = fbm2D(x * 0.081, y * 0.004, 3);
+        const grit = hash2(x, y) - 0.5;
+        const damp = THREE.MathUtils.smoothstep(height + (plaster - 0.5) * 0.34, 0.65, 1);
+        const shade = 135 + plaster * 48 + grit * 22 - run * 26 - damp * 39;
+        image.data[offset] = shade * (1.04 - damp * 0.13);
+        image.data[offset + 1] = shade * (0.97 + damp * 0.02);
+        image.data[offset + 2] = shade * (0.85 - damp * 0.06);
+        image.data[offset + 3] = 255;
+      }
     }
-    for (let i = 0; i < 300; i++) {
-      ctx.fillStyle = rng() > 0.5 ? "rgba(160,152,138,0.12)" : "rgba(55,50,42,0.12)";
-      ctx.fillRect(rand(0, size), rand(0, size), rand(6, 26), rand(6, 22));
-    }
+    ctx.putImageData(image, 0, 0);
 
     const tex = this.assets.trackTexture(new THREE.CanvasTexture(c));
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -439,6 +438,8 @@ class MaterialFactory {
     };
   }
 
+  addMacroVariation(material, key, opts) { return S3DKit.macroVariation(material, key, opts); }
+
   initMaterials() {
     const bractTex = this.texGen.createBractTextures();
     const leafTex = this.texGen.createLeafTextures();
@@ -457,6 +458,7 @@ class MaterialFactory {
         metalness: 0.0,
         clearcoat: 0.015,
         clearcoatRoughness: 0.7,
+        sheen: new THREE.Color("#ff8fc4"),
         side: THREE.DoubleSide,
         vertexColors: true
       });
@@ -482,12 +484,15 @@ class MaterialFactory {
     }));
 
     // Foliage leaf material (supports instancing colors)
-    this.leafMat = this.assets.trackMaterial(new THREE.MeshStandardMaterial({
+    this.leafMat = this.assets.trackMaterial(new THREE.MeshPhysicalMaterial({
       color: new THREE.Color("#ffffff"),
       map: leafTex.map,
       bumpMap: leafTex.bumpMap,
       bumpScale: 0.0025,
       roughness: 0.55,
+      clearcoat: 0.14,
+      clearcoatRoughness: 0.42,
+      sheen: new THREE.Color("#9fcf6a"),
       side: THREE.DoubleSide
     }));
     this.injectTranslucency(this.leafMat, this.leafSssUniforms, false);
@@ -550,6 +555,10 @@ class MaterialFactory {
       roughness: 0.96,
       metalness: 0.0
     }));
+    this.addMacroVariation(this.soilMat, "soil", { scale: 0.9, tone: 0.18, rough: 0.06, grime: 0.0 });
+    this.addMacroVariation(this.wallMat, "wall", { scale: 0.45, tone: 0.14, rough: 0.08, grime: 0.28 });
+    this.addMacroVariation(this.terracottaMat, "terracotta", { scale: 0.7, tone: 0.16, rough: 0.10, grime: 0.18 });
+    this.addMacroVariation(this.buildingMat, "building", { scale: 0.25, tone: 0.10, rough: 0.08, grime: 0.22 });
 
     this.eaveMat = this.assets.trackMaterial(new THREE.MeshStandardMaterial({
       color: new THREE.Color("#2a2c2b"),
@@ -1183,6 +1192,7 @@ class SceneManager {
     ], 0.034, 0.025, 18, 8, this.mats.barkMat);
     bushRoot.add(diagonalRoot.mesh);
     foliageCurves.push(diagonalRoot.curve);
+    diagRes.mesh.userData.springIndex = this.springNodes.length;
     this.registerSpringNode(diagBranchGroup, 26, 4.4, 0.65, 0.4);
 
     // 2. Central vertical gnarled woody stem with pruned tip (left-center foreground)
@@ -1196,6 +1206,16 @@ class SceneManager {
     const mainStem = this.geo.createTaperedBranch(mainStemPts, 0.036, 0.017, 24, 8, this.mats.darkBarkMat);
     bushRoot.add(mainStem.mesh);
     foliageCurves.push(mainStem.curve);
+    const cutFace = new THREE.Mesh(
+      this.assets.trackGeometry(new THREE.CircleGeometry(0.018, 11)),
+      this.assets.trackMaterial(new THREE.MeshStandardMaterial({
+        color: 0xb8a176, roughness: 0.87, side: THREE.DoubleSide
+      }))
+    );
+    cutFace.position.copy(mainStemPts.at(-1));
+    cutFace.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), mainStem.curve.getTangent(1));
+    cutFace.receiveShadow = true;
+    bushRoot.add(cutFace);
 
     // Lateral shoots off the central stem
     const shootConfigs = [
@@ -1816,7 +1836,7 @@ class AudioSystem {
 
   updateGain() {
     if (!this.ctx || !this.masterGain) return;
-    const audible = this.enabled && !window.__SANGI_MUTED__ && !window.__SANGI_PAUSED__;
+    const audible = this.enabled && !window.__SANGI_MUTED__ && !window.__SANGI_PAUSED__ && !this.userPaused;
     this.masterGain.gain.setTargetAtTime(audible ? this.volume : 0.0001, this.ctx.currentTime, 0.17);
   }
 
@@ -1978,6 +1998,14 @@ class InteractionSystem {
         this.audio.playRustle();
         if (hit.object.userData.inspect) {
           this.ui.showInspectCard(hit.object.userData.inspect);
+          const info = hit.object.userData.inspect;
+          const key = (info && (info.title || info.name)) || JSON.stringify(info).slice(0, 40);
+          this.seenParts = this.seenParts || new Set();
+          this.seenParts.add(key);
+          if (window.__s3dKit) {
+            window.__s3dKit.goal('inspect1');
+            if (this.seenParts.size >= 3) window.__s3dKit.goal('inspect3', '<b>Anatomia.</b> Brácteas coloridas envolvem 3 flores tubulares brancas — as flores verdadeiras.');
+          }
         }
       }
     });
@@ -2046,7 +2074,7 @@ class UIManager {
     });
 
     // Compare toggle & slider
-    $("btn-compare").addEventListener("click", () => this.toggleCompare());
+    $("btn-compare").addEventListener("click", () => { this.toggleCompare(); if (window.__s3dKit) window.__s3dKit.goal('compare', '<b>Comparação.</b> Arraste a divisória para comparar a cena 3D com a foto de referência.'); });
     $("slider-compare").addEventListener("input", (e) => this.setCompareSplit(Number(e.target.value)));
 
     // Audio toggle
@@ -2064,6 +2092,7 @@ class UIManager {
 
     // Capture screenshot
     $("btn-capture").addEventListener("click", () => {
+      if (window.__s3dKit) window.__s3dKit.goal('photo');
       this.app.render(0);
       const url = this.app.renderer.domElement.toDataURL("image/png");
       const a = document.createElement("a");
@@ -2117,6 +2146,9 @@ class UIManager {
       $("lighting-group").querySelectorAll(".seg-btn").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
       this.app.lighting.setPreset(btn.dataset.light);
+      this.lightsSeen = this.lightsSeen || new Set(['overcast']);
+      this.lightsSeen.add(btn.dataset.light);
+      if (this.lightsSeen.size === 3 && window.__s3dKit) window.__s3dKit.goal('lights', '<b>Três luzes.</b> Nublado, sol vivo e fim de tarde: as nervuras da bráctea continuam legíveis em todas.');
     });
 
     // Sliders
@@ -2363,7 +2395,8 @@ class BougainvilleaApp {
     const desiredFocus = preset === "reference" ?
       -this.focusPoint.set(0.24, -0.18, 0.64).applyMatrix4(this.camera.matrixWorldInverse).z :
       this.camera.position.distanceTo(target) - (preset.startsWith("macro") ? 0.045 : 0);
-    this.focusDistance = THREE.MathUtils.lerp(this.focusDistance, desiredFocus, dt ? 1 - Math.exp(-8 * dt) : 1);
+    const focus = desiredFocus > 0.25 ? desiredFocus : spherical.radius;
+    this.focusDistance = THREE.MathUtils.lerp(this.focusDistance, focus, dt ? 1 - Math.exp(-8 * dt) : 1);
     if (this.lensEnabled && this.qualityMgr.currentTier !== "low") {
       const aperture = preset === "garden" || spherical.radius > 3.4 ? 0.0055 : 0.023;
       this.lens.render(this.scene, Math.max(0.25, this.focusDistance), aperture);
@@ -2383,7 +2416,7 @@ class BougainvilleaApp {
     });
 
     document.addEventListener("visibilitychange", () => {
-      this.paused = document.hidden;
+      this.paused = document.hidden || !!this.audio.userPaused; // respeita pausa do usuário (S3DKit)
       if (!this.paused) this.lastFrameTime = performance.now();
     });
 
@@ -2406,13 +2439,86 @@ class BougainvilleaApp {
       this.lastPerfUpdate = performance.now();
       this.audio.updateGain();
     });
-    window.addEventListener("sangi:dispose", () => {
-      this.disposed = true;
-      this.lens.dispose();
-      this.audio.dispose();
-      this.assets.disposeAll();
-      this.renderer.dispose();
-    }, { once: true });
+    window.addEventListener("sangi:dispose", () => this.disposeAll(), { once: true });
+    this.createKit();
+  }
+
+  // Varre a cena e lista recursos que NÃO passaram pelo AssetManager (devem ser 0 para o descarte ser completo).
+  untrackedResources() {
+    const geos = new Set(), mats = new Set(), texs = new Set();
+    this.scene.traverse((o) => {
+      if (o.geometry && !this.assets.geometries.has(o.geometry)) geos.add(o.geometry);
+      const list = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
+      for (const m of list) {
+        if (!this.assets.materials.has(m)) mats.add(m);
+        for (const v of Object.values(m)) if (v && v.isTexture && !this.assets.textures.has(v)) texs.add(v);
+      }
+    });
+    return { geometries: geos, materials: mats, textures: texs };
+  }
+
+  disposeAll() {
+    if (this.disposed) return;
+    this.disposed = true;
+    // Rede de segurança: adota o que ficou fora do AssetManager antes de liberar tudo
+    const u = this.untrackedResources();
+    u.geometries.forEach(g => this.assets.trackGeometry(g));
+    u.materials.forEach(m => this.assets.trackMaterial(m));
+    u.textures.forEach(t => this.assets.trackTexture(t));
+    if (this.scene.environment) this.assets.trackTexture(this.scene.environment);
+    if (this.scene.background && this.scene.background.isTexture) this.assets.trackTexture(this.scene.background);
+    this.lens.dispose();
+    this.audio.dispose();
+    this.assets.disposeAll();
+    this.renderer.renderLists.dispose();
+    this.renderer.dispose();
+    if (window.__s3dKit) window.__s3dKit.dispose();
+  }
+
+  createKit() {
+    const app = this;
+    window.__s3dKit = S3DKit.create({
+      id: 's3d127', title: 'Bougainvillea · Quintal em Flor', photoName: 'bougainvillea',
+      noQuality: true, noPhoto: true, side: 'left', top: 'calc(max(12px, env(safe-area-inset-top)) + 96px)',
+      tutorial: [
+        'Uma bougainvillea num quintal. Arraste para girar; pinça ou scroll para aproximar. Toque nas brácteas para inspecionar.',
+        'Troque a <b>luz</b> (nublado, sol, fim de tarde) e use <b>Comparar</b> para ver a fotografia de referência.',
+        'Complete o <b>Diário de campo</b> e capture composições macro. Sem tempo, sem pontuação.'
+      ],
+      goals: [
+        { id: 'inspect1', label: 'Inspecione uma estrutura' },
+        { id: 'inspect3', label: 'Inspecione 3 estruturas diferentes' },
+        { id: 'lights', label: 'Compare as 3 luzes' },
+        { id: 'compare', label: 'Compare com a foto de referência' },
+        { id: 'photo', label: 'Capture uma composição' }
+      ],
+      canvas: () => app.renderer.domElement,
+      render: () => app.render(0),
+      rendererInfo: () => app.renderer.info,
+      setPaused: (p) => { app.paused = p; app.audio.userPaused = p; app.lastFrameTime = performance.now(); app.audio.updateGain(); },
+      applyQuality: (lvl) => { const b = document.querySelector('#quality-group [data-quality="' + (lvl === 'balanced' ? 'medium' : lvl) + '"]') || document.querySelector('#quality-group [data-quality="' + lvl + '"]'); if (b) b.click(); },
+      onReset: () => document.getElementById('btn-reset-cam').click(),
+      qa: {
+        untracked: () => { const u = app.untrackedResources(); return { geometries: u.geometries.size, materials: u.materials.size, textures: u.textures.size, tracked: { g: app.assets.geometries.size, m: app.assets.materials.size, t: app.assets.textures.size } }; },
+        memory: () => ({ geometries: app.renderer.info.memory.geometries, textures: app.renderer.info.memory.textures }),
+        disposeNow: () => { app.disposeAll(); return { geometries: app.renderer.info.memory.geometries, textures: app.renderer.info.memory.textures, trackedLeft: app.assets.geometries.size + app.assets.materials.size + app.assets.textures.size }; },
+        // Para cada preset de luz: % de pixels estourados (>=250) e esmagados (<=5) e contraste (desvio-padrão de luminância)
+        lightingDetail: () => {
+          const out = {}, presets = ['overcast', 'sunlit', 'golden'];
+          for (const p of presets) {
+            app.lighting.setPreset(p);
+            app.render(0);
+            const src = app.renderer.domElement, c = document.createElement('canvas'); c.width = 160; c.height = Math.round(160 * src.height / src.width);
+            const x = c.getContext('2d'); x.drawImage(src, 0, 0, c.width, c.height);
+            const d = x.getImageData(0, 0, c.width, c.height).data; let hi = 0, lo = 0, sum = 0, sum2 = 0, n = d.length / 4;
+            for (let i = 0; i < d.length; i += 4) { const L = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; if (L >= 250) hi++; if (L <= 5) lo++; sum += L; sum2 += L * L; }
+            const mean = sum / n; out[p] = { clippedHighPct: +(100 * hi / n).toFixed(2), crushedLowPct: +(100 * lo / n).toFixed(2), mean: +mean.toFixed(1), stdev: +Math.sqrt(sum2 / n - mean * mean).toFixed(1) };
+          }
+          app.lighting.setPreset('overcast');
+          return out;
+        }
+      }
+    });
   }
 
   animate() {
@@ -2422,6 +2528,7 @@ class BougainvilleaApp {
     const dt = Math.min((frameTime - this.lastFrameTime) / 1000, 0.05);
     this.lastFrameTime = frameTime;
     if (this.paused || window.__SANGI_PAUSED__) return;
+    if (window.__s3dKit) window.__s3dKit.frame();
     this.elapsed += dt;
 
     this.camMgr.update(dt);

@@ -46,6 +46,57 @@ export async function createExperience(e:Env):Promise<Experience>{const {ui,stor
  for(const z of[-1.2,-.65,-.1]){rod(root,V(-4,3.5,z),V(4,3.5,z),.026,metal);for(const x of[-4,4])rod(root,V(x,3.5,z),V(x,4.58,z),.012,metal)}
 
  const panels:{mesh:T.Mesh;mat:T.MeshPhysicalMaterial;pos:Float32Array;old:Float32Array;rest:Float32Array;links:[number,number,number][];pool:T.Mesh;rings:T.InstancedMesh}[]=[];
+ const perimeter = [
+  ...Array.from({length:N},(_,column)=>column),
+  ...Array.from({length:M-1},(_,row)=>(row+2)*N-1),
+  ...Array.from({length:N-1},(_,column)=>M*N-2-column),
+  ...Array.from({length:M-2},(_,row)=>(M-2-row)*N),
+ ];
+ const outlinePoints=new Float32Array(perimeter.length*3);
+ const outlineGeometry=new T.BufferGeometry();
+ const outlinePosition=new T.BufferAttribute(outlinePoints,3).setUsage(T.DynamicDrawUsage);
+ outlineGeometry.setAttribute('position',outlinePosition);
+ const outlineMaterial=new T.LineBasicMaterial({color:'#633c39',depthTest:false,depthWrite:false,transparent:true,opacity:.85});
+ const outline=new T.LineLoop(outlineGeometry,outlineMaterial);
+ outline.renderOrder=6;outline.frustumCulled=false;root.add(outline);
+ let panelSelect:HTMLSelectElement|undefined,windRange:HTMLInputElement|undefined,breathingButton:HTMLButtonElement|undefined;
+ const selected=()=>Math.round(store.state.sceneState.values.selected);
+ function markSelection(){
+  const source=panels[selected()].pos;
+  for(let index=0;index<perimeter.length;index++){
+   const sourceIndex=perimeter[index]*3,targetIndex=index*3;
+   outlinePoints[targetIndex]=source[sourceIndex];
+   outlinePoints[targetIndex+1]=source[sourceIndex+1];
+   outlinePoints[targetIndex+2]=source[sourceIndex+2];
+  }
+  outlinePosition.needsUpdate=true;
+  if(panelSelect?.isConnected)panelSelect.value=String(selected());
+ }
+ function syncWindControls(){
+  const {wind,breath}=store.state.sceneState.values;
+  if(windRange?.isConnected){
+   windRange.value=String(wind);
+   windRange.setAttribute('aria-valuetext',`${Math.round(wind*100)}%`);
+   const output=windRange.previousElementSibling?.querySelector('output');
+   if(output)output.textContent=`${Math.round(wind*100)}%`;
+  }
+  if(breathingButton?.isConnected){
+   breathingButton.setAttribute('aria-pressed',String(Boolean(breath)));
+   breathingButton.textContent=breath?'Parar o vento que respira':'Respirar com o vento (4 s · 6 s)';
+  }
+ }
+ function choosePanel(){
+  panelSelect=ui.select('Painel ativo',NAMES,selected(),value=>{
+   if(send({type:'select',value}))audio?.chime(value,.5);
+   else if(panelSelect)panelSelect.value=String(selected());
+  });
+  panelSelect.className='panel-choice';
+ }
+ function framePanel(){
+  const {x,z}=store.state.sceneState.entities[selected()];
+  const lift=innerWidth<=700&&innerHeight>innerWidth?-0.7:0;
+  e.stage.view([x+.4,2.35,z+4.7],[x,2+lift,z],store.state.settings.reducedMotion);
+ }
  let dragged=-1,dragPanel=0,dragStart=new T.Vector3(),dragMoved=0;
  const dummy=new T.Object3D(),spot=softSprite();owned.push(spot);
  const restX=(k:number)=>-1.8+k*1.8,restZ=(k:number)=>-1.2+k*.55;
@@ -69,7 +120,7 @@ export async function createExperience(e:Env):Promise<Experience>{const {ui,stor
    const cuts=cutsFor(k),indices:number[]=[];for(let y=0;y<M-1;y++)for(let x=0;x<N-1;x++){if(x>=SLIT0&&x<SLIT1&&cuts.some(c=>Math.round(c*(M-1)/18)===y))continue;const a=y*N+x,b=a+1,c=a+N,d=c+1;indices.push(a,c,b,b,c,d)}p.mesh.geometry.setIndex(indices);
    for(let j=0;j<p.rings.count;j++){dummy.position.set(p.pos[j*6],TOP+.12,p.pos[j*6+2]);dummy.updateMatrix();p.rings.setMatrixAt(j,dummy.matrix)}p.rings.instanceMatrix.needsUpdate=true;
    normals(p.mesh.geometry)});
-  if(s.strings.cut)discover('abertura');ui.progress(found.size,DISCOVERIES.length)}
+  markSelection();syncWindControls();if(s.strings.cut)discover('abertura');ui.progress(found.size,DISCOVERIES.length)}
  function normals(g:T.BufferGeometry){g.computeVertexNormals();const n=g.attributes.normal.array as Float32Array;for(let i=0;i<n.length;i+=3){if(!(n[i]*n[i]+n[i+1]*n[i+1]+n[i+2]*n[i+2]>1e-8)){n[i]=0;n[i+1]=0;n[i+2]=1}}}
 
  const breath=(t:number)=>{const c=t%10;return c<4?.5-.5*Math.cos(c/4*Math.PI):.5+.5*Math.cos((c-4)/6*Math.PI)};
@@ -91,27 +142,40 @@ export async function createExperience(e:Env):Promise<Experience>{const {ui,stor
    tmp.set(cx,cy,cz).addScaledVector(SUN_DIR,cy/-SUN_DIR.y);p.pool.position.set(tmp.x,.012+k*.002,tmp.z);p.pool.scale.set(Math.max(.8,maxX-minX)*1.35,2.3,1);
    const sel=Math.round(s.values.selected)===k;p.mat.emissive.copy(p.mat.color).multiplyScalar(sel?.07:0)});
   for(let a=0;a<3;a++)for(let b=a+1;b<3;b++)if(Math.abs(s.entities[a].x-s.entities[b].x)<.7)discover('sobrepor');
-  s.heights=panels.flatMap(p=>Array.from(p.pos));s.wet=panels.flatMap(p=>Array.from(p.old))}
+  s.heights=panels.flatMap(p=>Array.from(p.pos));s.wet=panels.flatMap(p=>Array.from(p.old));markSelection()}
 
  // Sombras só para peças com presença: argolas, hastes finas e detalhes não projetam (menos draw calls no mapa de sombra).
  root.traverse(o=>{const m=o as T.Mesh;if(!m.isMesh||!m.castShadow||KINDS.some((_,k)=>panels[k]?.mesh===m))return;m.geometry.computeBoundingSphere();const r=(m.geometry.boundingSphere?.radius??1)*Math.max(m.scale.x,m.scale.y,m.scale.z);if(r<.3)m.castShadow=false});
- const selected=()=>Math.round(store.state.sceneState.values.selected);
  const move=(dx:number,dz:number)=>{const s=store.state.sceneState,c=s.entities[selected()];s.heights=[];if(send({type:'move',id:c.id,x:Math.max(-3.4,Math.min(3.4,c.x+dx)),z:Math.max(-2.2,Math.min(1.4,c.z+dz))}))audio?.swish(.7)};
  const status=()=>{const v=store.state.sceneState.values;return v.breath?(breath(e.stage.elapsed)>.5?'inspire…':'expire…'):''};
  ui.progress(0,DISCOVERIES.length);
 
  return {root,camera:[4.6,2.6,6.4],target:[0,1.9,-.7],sync,step,
-  dispose:()=>{owned.forEach(t=>t.dispose());disposePavilion()},
+  dispose:()=>{outlineGeometry.dispose();outlineMaterial.dispose();owned.forEach(t=>t.dispose());disposePavilion()},
   summary:()=>{const w=Math.round(store.state.sceneState.values.wind*100),b=status();return `${NAMES[selected()]} · vento ${w}%${b?' · '+b:''}`},
   tools:[
-   {id:'cloth',label:'Tecido',help:'A borda superior fica presa ao trilho; o restante responde ao vento e ao seu gesto. Arraste direto no tecido.',draw:()=>{ui.select('Painel ativo',NAMES,selected(),value=>{send({type:'select',value});audio?.chime(value,.5)});ui.button('Prender de novo ao trilho',()=>{store.state.sceneState.heights=[];store.changed();audio?.swish(.5)})}},
-   {id:'move',label:'Mover',help:'Aproxime, afaste ou sobreponha os apoios. Camadas sobrepostas misturam a luz no piso.',draw:()=>{ui.button('Aproximar',()=>move(0,.4));ui.button('Afastar',()=>move(0,-.4));ui.button('Deslizar à esquerda',()=>move(-.45,0));ui.button('Deslizar à direita',()=>move(.45,0));ui.button('Sobrepor painéis',()=>move(-store.state.sceneState.entities[selected()].x,0))}},
-   {id:'wind',label:'Vento',help:'Simulação Verlet com restrições de alongamento, cisalhamento e dobra. O vento empurra conforme a face do tecido.',draw:()=>{const v=store.state.sceneState.values;ui.range('Vento suave',0,1,v.wind,value=>send({type:'value',id:'wind',value}));ui.button(v.breath?'Parar o vento que respira':'Respirar com o vento (4 s · 6 s)',()=>{send({type:'value',id:'breath',value:v.breath?0:1});ui.toast(store.state.sceneState.values.breath?'Inspire enquanto o tecido se abre; expire enquanto ele desce.':'Vento constante.');(document.querySelector('[data-tool="wind"]') as HTMLElement|null)?.click()},!v.breath);ui.button('Soprar uma rajada',()=>{gustStart=e.stage.elapsed;gustUntil=gustStart+1.6;audio?.swish(1)});ui.button('Sem vento',()=>send({type:'value',id:'wind',value:0}))}},
-   {id:'cut',label:'Aberturas',help:'O corte virtual libera apenas uma faixa do painel selecionado. Use Desfazer para costurar de volta.',draw:()=>{let h=9;ui.range('Altura do corte',2,16,h,value=>{h=value;send({type:'value',id:'cut',value})},1);ui.button('Criar abertura',()=>{if(send({type:'cut',value:store.state.sceneState.values.cut||h})){audio?.swish(.8);e.notify('Faixa liberada no painel selecionado.')}})}},
+   {id:'cloth',label:'Tecido',help:'A borda superior fica presa ao trilho; o restante responde ao vento e ao seu gesto. Arraste direto no tecido.',draw:()=>{choosePanel();ui.button('Prender de novo ao trilho',()=>{store.state.sceneState.heights=[];store.changed();audio?.swish(.5)})}},
+   {id:'move',label:'Mover',help:'Aproxime, afaste ou sobreponha os apoios. Camadas sobrepostas misturam a luz no piso.',draw:()=>{choosePanel();ui.button('Aproximar',()=>move(0,.4));ui.button('Afastar',()=>move(0,-.4));ui.button('Deslizar à esquerda',()=>move(-.45,0));ui.button('Deslizar à direita',()=>move(.45,0));ui.button('Sobrepor painéis',()=>move(-store.state.sceneState.entities[selected()].x,0))}},
+   {id:'wind',label:'Vento',help:'Compare o mesmo tecido em repouso e ao vento. Use Enquadrar tecido para voltar ao painel ativo.',draw:()=>{
+    choosePanel();
+    windRange=ui.range('Vento suave',0,1,store.state.sceneState.values.wind,value=>{send({type:'value',id:'wind',value});syncWindControls()});
+    const actions=document.createElement('div');actions.className='wind-actions';
+    actions.append(ui.button('Sem vento',()=>{if(send({type:'value',id:'wind',value:0}))gustUntil=-1}),ui.button('Enquadrar tecido',framePanel));
+    ui.body.append(actions);
+    const extra=document.createElement('details');extra.className='wind-extra';
+    const summary=document.createElement('summary');summary.textContent='Rajada e respiração';
+    breathingButton=ui.button('Respirar com o vento (4 s · 6 s)',()=>{
+     const on=!store.state.sceneState.values.breath;
+     if(send({type:'value',id:'breath',value:on?1:0}))ui.toast(on?'Inspire enquanto o tecido se abre; expire enquanto ele desce.':'Vento constante.');
+    });
+    extra.append(summary,ui.button('Soprar uma rajada',()=>{gustStart=e.stage.elapsed;gustUntil=gustStart+1.6;audio?.swish(1)}),breathingButton);
+    ui.body.append(extra);syncWindControls();
+   }},
+   {id:'cut',label:'Aberturas',help:'O corte virtual libera apenas uma faixa do painel selecionado. Use Desfazer para costurar de volta.',draw:()=>{choosePanel();ui.range('Altura do corte',2,16,store.state.sceneState.values.cut||9,value=>send({type:'value',id:'cut',value}),1);ui.button('Criar abertura',()=>{if(send({type:'cut',value:store.state.sceneState.values.cut||9})){audio?.swish(.8);e.notify('Faixa liberada no painel selecionado.')}})}},
    {id:'path',label:'Percurso',help:'Mudar a vista é opcional. Você pode manter a câmera parada.',draw:()=>{ui.button('Entre os véus',()=>e.stage.view([.2,1.55,-.5],[0,1.7,-3.2]));ui.button('Sob o pergolado',()=>e.stage.view([-3.6,1.2,3.2],[.2,3.2,-1.6]));ui.button('Vista geral',()=>e.stage.view([4.6,2.6,6.4],[0,1.9,-.7]));ui.button('Revisar instalação',()=>e.complete())}},
    {id:'diary',label:'Achados',help:'Descobertas são convites, não tarefas. Explore no seu ritmo.',draw:()=>{for(const d of DISCOVERIES){const done=found.has(d.id);ui.note(`${done?'✓':'○'} ${d.title} — ${d.hint}`).className=done?'found':'todo'}if(lastFound)ui.note(`Última: ${lastFound}`).className='help'}}
   ],
   pointer:(id,pt,phase)=>{const k=Number(id.replace('cloth',''));if(!Number.isFinite(k))return;const panel=panels[k];
-   if(phase==='start'){dragPanel=k;dragMoved=0;dragStart.copy(pt);store.state.sceneState.values.selected=k;let min=Infinity;for(let i=N;i<N*M;i++){const d=Math.hypot(panel.pos[i*3]-pt.x,panel.pos[i*3+1]-pt.y,panel.pos[i*3+2]-pt.z);if(d<min){min=d;dragged=i}}audio?.swish(.6);return new T.Plane(V(0,0,1),-pt.z)}
+   if(phase==='start'){dragPanel=k;dragMoved=0;dragStart.copy(pt);store.state.sceneState.values.selected=k;markSelection();let min=Infinity;for(let i=N;i<N*M;i++){const d=Math.hypot(panel.pos[i*3]-pt.x,panel.pos[i*3+1]-pt.y,panel.pos[i*3+2]-pt.z);if(d<min){min=d;dragged=i}}audio?.swish(.6);return new T.Plane(V(0,0,1),-pt.z)}
    if(phase==='move'&&dragged>=0){const y=Math.max(.1,Math.min(3.3,pt.y)),x=Math.max(-4.5,Math.min(4.5,pt.x));panel.pos.set([x,y,pt.z],dragged*3);panel.old.set(panel.pos.subarray(dragged*3,dragged*3+3),dragged*3);dragMoved=Math.max(dragMoved,dragStart.distanceTo(pt))}
    if(phase==='end'){if(dragged>=0&&dragMoved>.15)discover('puxar');dragged=-1}}}}

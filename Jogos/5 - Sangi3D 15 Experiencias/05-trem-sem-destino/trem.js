@@ -1094,7 +1094,7 @@ const sfx = (() => {
   function setEnabled(on) {
     enabled = on; if (on) start(); if (!ctx) return;
     if (on && ctx.state === 'suspended') ctx.resume();
-    master.gain.setTargetAtTime(on && !state.paused ? 0.8 : 0, ctx.currentTime, 0.25);
+    master.gain.setTargetAtTime(on && !state.paused ? 0.8 : 0, ctx.currentTime, state.paused ? 0.05 : 0.25); // pausa silencia em ~0,15 s
   }
   function update(dt, inVestibule) {
     if (!ctx || !enabled) return;
@@ -1104,7 +1104,7 @@ const sfx = (() => {
     windG.gain.setTargetAtTime(vn * 0.05 * (inVestibule ? 2.5 : 1), t, 0.3);
     rainG.gain.setTargetAtTime((W.cur.rain || 0) * 0.07 * (inVestibule ? 1.8 : 1), t, 0.5);
     muffle.frequency.setTargetAtTime(inVestibule ? 7000 : 1900 - tunnelBoost * 700, t, 0.25);
-    master.gain.setTargetAtTime(state.paused ? 0 : 0.8, t, 0.3);
+    master.gain.setTargetAtTime(state.paused ? 0 : 0.8, t, state.paused ? 0.05 : 0.3);
   }
   function hit(time, f, g, d) {
     const o = ctx.createOscillator(); o.type = 'square'; o.frequency.setValueAtTime(f, time); o.frequency.exponentialRampToValueAtTime(f * 0.5, time + d);
@@ -1135,7 +1135,7 @@ const sfx = (() => {
     o.frequency.value = 1400; o.type = 'sine'; g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07); o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.08);
   }
   function shutter() { if (!ctx || !enabled) return; hit(ctx.currentTime, 1800, 0.12, 0.05); hit(ctx.currentTime + 0.07, 1200, 0.1, 0.05); }
-  return { start, setEnabled, update, clack, bell, pour, click, shutter, setTunnel: (c) => (tunnelBoost = c), get enabled() { return enabled; } };
+  return { start, setEnabled, update, clack, bell, pour, click, shutter, setTunnel: (c) => (tunnelBoost = c), get enabled() { return enabled; }, info: () => ({ context: ctx ? ctx.state : 'none', master: master ? +master.gain.value.toFixed(4) : null }) };
 })();
 
 // ---------------------------------------------------------------- interface
@@ -1541,5 +1541,5 @@ const coarse = window.matchMedia && window.matchMedia('(pointer:coarse)').matche
 applyQuality(window.__SANGI_QUALITY__ && QUALITY[String(window.__SANGI_QUALITY__).toUpperCase()] ? String(window.__SANGI_QUALITY__).toUpperCase() : (coarse ? 'LOW' : 'BALANCED'));
 camPose.pos.set(player.pos.x, 1.62, 0);
 updateCarUI(); updateTeaUI(); drawBoard();
-window.__trem = { scene, renderer, state, player, seats, snapWeather: initWeather, applyRoute, tunnel, station, requestRoute, setWeather, sitAt, stand, teaStep };
+window.__trem = { scene, renderer, state, player, seats, snapWeather: initWeather, applyRoute, tunnel, station, requestRoute, setWeather, sitAt, stand, teaStep, setPaused, sfx };
 requestAnimationFrame((t) => { last = t; tick(t); });
