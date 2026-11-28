@@ -2,7 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';import {bui
 import {fileURLToPath} from 'node:url';
 const projectDirectory = fileURLToPath(new URL('../', import.meta.url));
 const result=await build({absWorkingDir:projectDirectory,entryPoints:['src/game/rules.ts'],bundle:true,platform:'node',format:'esm',write:false});
-const {initial,reduce,canPlace,overlap}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));
+const {initial,reduce,canPlace,overlap,overlappingIds}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));
 const sr=await build({absWorkingDir:projectDirectory,entryPoints:['src/game/state.ts'],bundle:true,platform:'node',format:'esm',write:false});const {Store}=await import('data:text/javascript;base64,'+Buffer.from(sr.outputFiles[0].text).toString('base64'));
 const cr=await build({absWorkingDir:projectDirectory,entryPoints:['src/game/content.ts'],bundle:true,platform:'node',format:'esm',write:false});const {config}=await import('data:text/javascript;base64,'+Buffer.from(cr.outputFiles[0].text).toString('base64'));
 test('três configurações iniciais distintas e serializáveis',()=>{const states=[0,1,2].map(initial);assert.equal(new Set(states.map(s=>JSON.stringify(s.sceneState))).size,3);for(const s of states)assert.deepEqual(JSON.parse(JSON.stringify(s)),s)});
@@ -24,3 +24,12 @@ switch(config.kind){
  case 17:v.speed=2;v.anchored=0;assert.equal(reduce(s,{type:'anchor'}),true);assert.equal(v.anchored,1);assert.equal(v.speed,0);break;
  case 18:{assert.equal(v.erosion,0);reduce(s,{type:'brush',x:0,z:0});assert.ok(s.sceneState.heights.some(x=>x!==0));const center=32*65+32;v.tool=1;reduce(s,{type:'brush',x:0,z:0});assert.ok(s.sceneState.wet[center]>0);assert.equal(s.sceneState.wet[0],0);assert.equal(v.erosion,0);break;}
 }});
+
+if(config.kind===14){
+test('sobreposições são indicadas por atividade, encostar não conta',()=>{const s=initial(),[a,b,c]=s.sceneState.entities;assert.deepEqual(overlappingIds(s.sceneState),[]);assert.equal(reduce(s,{type:'startTime',id:b.id,value:a.x+1}),true);assert.deepEqual(overlappingIds(s.sceneState).sort(),[a.id,b.id].sort());reduce(s,{type:'startTime',id:b.id,value:a.x+a.value});assert.deepEqual(overlappingIds(s.sceneState),[])});
+test('editar início e nome preserva todas as durações',()=>{const s=initial(),before=s.sceneState.entities.map(e=>e.value);const [a]=s.sceneState.entities;reduce(s,{type:'startTime',id:a.id,value:23});reduce(s,{type:'label',id:a.id,text:'x'});reduce(s,{type:'select',value:1});assert.deepEqual(s.sceneState.entities.map(e=>e.value),before);assert.equal(a.x+a.value<=24,true)});
+test('aumentar duração perto do fim mantém a duração e desloca o início',()=>{const s=initial(),[a]=s.sceneState.entities;reduce(s,{type:'startTime',id:a.id,value:23});assert.equal(reduce(s,{type:'duration',id:a.id,value:3}),true);assert.equal(a.value,3);assert.equal(a.x,21)});
+test('valores inválidos são rejeitados sem alterar o estado',()=>{const s=initial(),before=JSON.stringify(s);const [a]=s.sceneState.entities;assert.equal(reduce(s,{type:'duration',id:a.id,value:NaN}),false);assert.equal(reduce(s,{type:'startTime',id:a.id,value:Infinity}),false);assert.equal(reduce(s,{type:'duration',id:'nope',value:1}),false);assert.equal(JSON.stringify(s),before)});
+test('mover genérico não tira atividade do mostrador de 24 h',()=>{const s=initial(),[a]=s.sceneState.entities;reduce(s,{type:'move',id:a.id,x:-5,z:0});assert.ok(a.x>=0&&a.x+a.value<=24)});
+test('descansos respeitam o limite de 12 itens',()=>{const s=initial();for(let i=0;i<20;i++)reduce(s,{type:'rest',value:12});assert.equal(s.sceneState.entities.length,12)});
+}

@@ -21,11 +21,13 @@ export function initial(preset=0):GameState{
 }
 export function canPlace(s:SceneState,id:string,x:number,z:number,r=.7){return Math.abs(x)<3.6&&Math.abs(z)<2.6&&s.entities.every(e=>e.id===id||Math.hypot(e.x-x,e.z-z)>r*2)}
 export function overlap(a:{x:number;value:number},b:{x:number;value:number}){return a.x<b.x+b.value&&b.x<a.x+a.value}
+export function overlappingIds(s:SceneState){const ids=new Set<string>();for(let i=0;i<s.entities.length;i++)for(let j=i+1;j<s.entities.length;j++)if(overlap(s.entities[i],s.entities[j])){ids.add(s.entities[i].id);ids.add(s.entities[j].id)}return s.entities.filter(e=>ids.has(e.id)).map(e=>e.id)}
 export function reduce(state:GameState,c:Command){const s=state.sceneState,v=s.values,e=s.entities.find(e=>e.id===c.id),n=c.value??0;
  if(c.type==='value'){if(!c.id||!Number.isFinite(n))return false;v[c.id]=clamp(n,-1000,1000);return true}
  if(c.type==='text'){if(!c.id)return false;s.strings[c.id]=(c.text??'').slice(0,160);return true}
  if(c.type==='select'){if(n<0||n>=Math.max(1,s.entities.length))return false;v.selected=n;return true}
  if(c.type==='label'){if(!e)return false;e.label=(c.text??'').slice(0,160);return true}
+ if(c.type==='move'&&config.kind===14){if(!e||!Number.isFinite(c.x))return false;e.x=clamp(c.x!,0,24-e.value);return true}
  if(c.type==='move'){if(!e||!Number.isFinite(c.x)||!Number.isFinite(c.z))return false;if(config.kind===7&&!canPlace(s,e.id,c.x!,c.z!))return false;e.x=clamp(c.x!,-12,12);e.z=clamp(c.z!,-12,12);if(c.y!==undefined)e.y=clamp(c.y,.05,4);return true}
  if(c.type==='rotate'){if(!e)return false;e.angle+=n;return true}
  switch(config.kind){
@@ -36,7 +38,7 @@ export function reduce(state:GameState,c:Command){const s=state.sceneState,v=s.v
  case 11:if(c.type==='tune'){v.frequency=clamp(n,0,100);return true}if(c.type==='activity'){v.activity=clamp(v.activity+1,0,9);return true}break;
  case 12:if(c.type==='release'){if(v.released)return false;v.released=1;v.result=-1;v.progress=0;return true}if(c.type==='resetBall'){v.released=0;v.result=-1;v.progress=0;s.entities[0].x=0;s.entities[0].y=2.85;s.entities[0].z=-1.72;v.vx=v.vy=v.vz=0;return true}if(c.type==='switch'&&!v.released){v.switch=1-v.switch;return true}break;
  case 13:if(c.type==='start'){if(v.blocked&&v.route===0)return false;if(v.signal===0)return false;v.running=1;return true}if(c.type==='switch'){if(v.running&&v.progress>.3&&v.progress<.7)return false;v.route=1-v.route;return true}if(c.type==='block'){v.blocked=1-v.blocked;if(v.blocked&&v.route===0)v.running=0;return true}break;
- case 14:if(c.type==='duration'&&e){e.value=clamp(n,.25,12);return true}if(c.type==='startTime'&&e){e.x=clamp(n,0,24-e.value);return true}if(c.type==='new'){if(s.entities.length>=12)return false;s.entities.push({...entity('task'+state.seed++,'atividade',8,0,0,c.text||'Nova atividade'),value:1});return true}if(c.type==='rest'){s.entities.push({...entity('rest'+state.seed++,'descanso',n||12,0,0,'Descanso'),value:1});return true}break;
+ case 14:if(c.type==='duration'&&e){if(!Number.isFinite(n))return false;e.value=clamp(n,.25,12);e.x=clamp(e.x,0,24-e.value);return true}if(c.type==='startTime'&&e){if(!Number.isFinite(n))return false;e.x=clamp(n,0,24-e.value);return true}if(c.type==='new'){if(s.entities.length>=12)return false;s.entities.push({...entity('task'+state.seed++,'atividade',8,0,0,c.text||'Nova atividade'),value:1});return true}if(c.type==='rest'){if(s.entities.length>=12)return false;s.entities.push({...entity('rest'+state.seed++,'descanso',clamp(Number.isFinite(n)&&n?n:12,0,23),0,0,'Descanso'),value:1});return true}break;
  case 15:if(c.type==='mark'){const i=Math.round(n);if(i<0||i>=v.count)return false;v.marked=i;return true}if(c.type==='criterion'){v.target=(v.target+1)%3;v.marked=-1;return true}break;
  case 16:if(c.type==='add'){if(s.entities.length>=8)return false;s.entities.push(entity('balloon'+state.seed++,'balloon',0,4,-3,c.text??''));return true}if(c.type==='walk'){v.walk=clamp(v.walk+1,0,6);return true}break;
  case 17:if(c.type==='anchor'){v.anchored=1-v.anchored;if(v.anchored)v.speed=0;return true}break;
