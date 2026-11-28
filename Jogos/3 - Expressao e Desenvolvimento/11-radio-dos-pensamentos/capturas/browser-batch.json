@@ -1,0 +1,17 @@
+[
+  {
+    "project": "11-radio-dos-pensamentos",
+    "checks": [],
+    "errors": [],
+    "network": [
+      [
+        404,
+        "http://127.0.0.1:5204/11-radio-dos-pensamentos/dist/"
+      ]
+    ],
+    "hardware": "Chrome headless · ANGLE SwiftShader (software)",
+    "captures": [],
+    "pass": false,
+    "failure": "page.goto: net::ERR_HTTP_RESPONSE_CODE_FAILURE at http://127.0.0.1:5204/11-radio-dos-pensamentos/dist/\nCall log:\n\u001b[2m  - navigating to \"http://127.0.0.1:5204/11-radio-dos-pensamentos/dist/\", waiting until \"load\"\u001b[22m\n\n    at C:\\Users\\aless\\Downloads\\Ambientes 3D\\.claude\\worktrees\\s3d-064-radio-dos-pensamentos-a4a807\\Jogos\\3 - Expressao e Desenvolvimento\\11-radio-dos-pensamentos\\tests\\browser.mjs:8:13"
+  }
+]
