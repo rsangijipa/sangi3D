@@ -1,0 +1,1821 @@
+{
+  "browser": "158.0.8127.37",
+  "live": [
+    {
+      "id": "3-expressao-e-desenvolvimento-02-trilha-do-mestre-mandou",
+      "url": "/play/3-expressao-e-desenvolvimento-02-trilha-do-mestre-mandou",
+      "kind": "project",
+      "build": {
+        "state": "idle"
+      }
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-05-atelie-das-reconstrucoes-kintsugi",
+      "url": "/play/3-expressao-e-desenvolvimento-05-atelie-das-reconstrucoes-kintsugi",
+      "kind": "project",
+      "build": {
+        "state": "idle"
+      }
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-06-galeria-dos-equilibrios-impossiveis",
+      "url": "/play/3-expressao-e-desenvolvimento-06-galeria-dos-equilibrios-impossiveis",
+      "kind": "project",
+      "build": {
+        "state": "idle"
+      }
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-07-sala-das-cadeiras-possiveis",
+      "url": "/play/3-expressao-e-desenvolvimento-07-sala-das-cadeiras-possiveis",
+      "kind": "project",
+      "build": {
+        "state": "idle"
+      }
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-08-sopraria-das-transformacoes",
+      "url": "/play/3-expressao-e-desenvolvimento-08-sopraria-das-transformacoes",
+      "kind": "project",
+      "build": {
+        "state": "idle"
+      }
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-09-pavilhao-dos-tecidos-flutuantes",
+      "url": "/play/3-expressao-e-desenvolvimento-09-pavilhao-dos-tecidos-flutuantes",
+      "kind": "project",
+      "build": {
+        "state": "idle"
+      }
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-10-agencia-de-investigacao-dos-pensamentos",
+      "url": "/play/3-expressao-e-desenvolvimento-10-agencia-de-investigacao-dos-pensamentos",
+      "kind": "project",
+      "build": {
+        "state": "idle"
+      }
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-11-radio-dos-pensamentos",
+      "url": "/play/3-expressao-e-desenvolvimento-11-radio-dos-pensamentos",
+      "kind": "project",
+      "build": {
+        "state": "idle"
+      }
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-12-maquina-das-consequencias",
+      "url": "/play/3-expressao-e-desenvolvimento-12-maquina-das-consequencias",
+      "kind": "project",
+      "build": {
+        "state": "idle"
+      }
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-13-central-dos-planos-alternativos",
+      "url": "/play/3-expressao-e-desenvolvimento-13-central-dos-planos-alternativos",
+      "kind": "project",
+      "build": {
+        "state": "idle"
+      }
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-14-relojoaria-das-prioridades",
+      "url": "/play/3-expressao-e-desenvolvimento-14-relojoaria-das-prioridades",
+      "kind": "project",
+      "build": {
+        "state": "idle"
+      }
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-15-farol-da-atencao",
+      "url": "/play/3-expressao-e-desenvolvimento-15-farol-da-atencao",
+      "kind": "project",
+      "build": {
+        "state": "idle"
+      }
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-16-vale-dos-baloes-passageiros",
+      "url": "/play/3-expressao-e-desenvolvimento-16-vale-dos-baloes-passageiros",
+      "kind": "project",
+      "build": {
+        "state": "idle"
+      }
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-17-navegador-dos-valores",
+      "url": "/play/3-expressao-e-desenvolvimento-17-navegador-dos-valores",
+      "kind": "project",
+      "build": {
+        "state": "idle"
+      }
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-18-areias-do-impermanente",
+      "url": "/play/3-expressao-e-desenvolvimento-18-areias-do-impermanente",
+      "kind": "project",
+      "build": {
+        "state": "idle"
+      }
+    }
+  ],
+  "results": [
+    {
+      "id": "3-expressao-e-desenvolvimento-02-trilha-do-mestre-mandou",
+      "url": "/Jogos/3%20-%20Expressao%20e%20Desenvolvimento/02-trilha-do-mestre-mandou/dist/index.html",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "status": 200,
+      "canvas": 1,
+      "overflow": false,
+      "buttons": [
+        {
+          "id": "btn-repeat",
+          "text": "Repetir"
+        },
+        {
+          "id": "btn-help",
+          "text": "Ajuda"
+        },
+        {
+          "id": "btn-pause",
+          "text": "Pausa"
+        },
+        {
+          "id": "btn-propose",
+          "text": "Minha vez de propor"
+        },
+        {
+          "id": "btn-audio",
+          "text": "Som"
+        },
+        {
+          "id": "btn-cam",
+          "text": "Câmera"
+        },
+        {
+          "id": "btn-interact-action",
+          "text": "Tocar / Interagir (E)"
+        },
+        {
+          "id": "btn-respawn",
+          "text": "Ponto Seguro"
+        },
+        {
+          "id": "btn-close-help",
+          "text": "Entendido"
+        },
+        {
+          "id": "btn-cancel-propose",
+          "text": "Cancelar"
+        },
+        {
+          "id": "btn-start-custom-trail",
+          "text": "Iniciar Trilha Criada"
+        },
+        {
+          "id": "btn-resume",
+          "text": "Continuar Trilha"
+        },
+        {
+          "id": "btn-free-mode",
+          "text": "Exploração Livre"
+        },
+        {
+          "id": "btn-restart-master",
+          "text": "Reiniciar Mestre Mandou"
+        }
+      ],
+      "start": "Toque no sino azul\nEtapa 2 de 4\nRepetir\nAjuda\nPausa\nMinha vez de propor\nO Mestre Mandou: Toque no sino azul!\nComo jogar: Use WASD / Setas para andar, Espaço para saltar, ou clique onde quer ir no chão.\nTocar / Interagir (E)\nPonto Seguro\nDica do Camin",
+      "issues": [
+        "Recurso net::ERR_INTERNET_DISCONNECTED https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap"
+      ]
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-02-trilha-do-mestre-mandou",
+      "url": "/Jogos/3%20-%20Expressao%20e%20Desenvolvimento/02-trilha-do-mestre-mandou/dist/index.html",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "status": 200,
+      "canvas": 1,
+      "overflow": false,
+      "buttons": [
+        {
+          "id": "btn-repeat",
+          "text": "Repetir"
+        },
+        {
+          "id": "btn-help",
+          "text": "Ajuda"
+        },
+        {
+          "id": "btn-pause",
+          "text": "Pausa"
+        },
+        {
+          "id": "btn-propose",
+          "text": "Minha vez de propor"
+        },
+        {
+          "id": "btn-audio",
+          "text": "Som"
+        },
+        {
+          "id": "btn-cam",
+          "text": "Câmera"
+        },
+        {
+          "id": "btn-interact-action",
+          "text": "Tocar / Interagir (E)"
+        },
+        {
+          "id": "btn-respawn",
+          "text": "Ponto Seguro"
+        },
+        {
+          "id": "btn-close-help",
+          "text": "Entendido"
+        },
+        {
+          "id": "btn-cancel-propose",
+          "text": "Cancelar"
+        },
+        {
+          "id": "btn-start-custom-trail",
+          "text": "Iniciar Trilha Criada"
+        },
+        {
+          "id": "btn-resume",
+          "text": "Continuar Trilha"
+        },
+        {
+          "id": "btn-free-mode",
+          "text": "Exploração Livre"
+        },
+        {
+          "id": "btn-restart-master",
+          "text": "Reiniciar Mestre Mandou"
+        }
+      ],
+      "start": "Toque no sino azul\nEtapa 2 de 4\nRepetir\nAjuda\nPausa\nMinha vez de propor\nO Mestre Mandou: Toque no sino azul!\nComo jogar: Use WASD / Setas para andar, Espaço para saltar, ou clique onde quer ir no chão.\nTocar / Interagir (E)\nPonto Seguro\nDica do Camin",
+      "issues": [
+        "Recurso net::ERR_INTERNET_DISCONNECTED https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap"
+      ]
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-05-atelie-das-reconstrucoes-kintsugi",
+      "url": "/Jogos/3%20-%20Expressao%20e%20Desenvolvimento/05-atelie-das-reconstrucoes-kintsugi/dist/index.html",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "status": 200,
+      "canvas": 1,
+      "overflow": false,
+      "heading": "Ateliê das\nReconstruções.",
+      "buttons": [
+        {
+          "id": "",
+          "text": "Ativar som"
+        },
+        {
+          "id": "",
+          "text": "Configurações"
+        },
+        {
+          "id": "",
+          "text": "Tela cheia"
+        },
+        {
+          "id": "",
+          "text": "Pausar"
+        },
+        {
+          "id": "",
+          "text": "Sair da bancada"
+        },
+        {
+          "id": "",
+          "text": "Começar na bancada →"
+        },
+        {
+          "id": "",
+          "text": "Escolher atividade"
+        }
+      ],
+      "start": "◈\nAteliê das Reconstruções\nKINTSUGI\n♬\n⚙\n⛶\nⅡ\nSair ↗\n\nOFICINA DE CERÂMICA\n\nAteliê das\nReconstruções.\n\nReúna os fragmentos de uma cerâmica e desenhe suas junções com laca e ouro. Deixe a peça no estado que preferir.\n\nComeçar na bancada →\nEscolher ativid",
+      "issues": []
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-05-atelie-das-reconstrucoes-kintsugi",
+      "url": "/Jogos/3%20-%20Expressao%20e%20Desenvolvimento/05-atelie-das-reconstrucoes-kintsugi/dist/index.html",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "status": 200,
+      "canvas": 1,
+      "overflow": false,
+      "heading": "Ateliê das\nReconstruções.",
+      "buttons": [
+        {
+          "id": "",
+          "text": "Ativar som"
+        },
+        {
+          "id": "",
+          "text": "Configurações"
+        },
+        {
+          "id": "",
+          "text": "Pausar"
+        },
+        {
+          "id": "",
+          "text": "Sair da bancada"
+        },
+        {
+          "id": "",
+          "text": "Começar na bancada →"
+        },
+        {
+          "id": "",
+          "text": "Escolher atividade"
+        }
+      ],
+      "start": "◈\nAteliê das Reconstruções\nKINTSUGI\n♬\n⚙\nⅡ\n↗\n\nOFICINA DE CERÂMICA\n\nAteliê das\nReconstruções.\n\nReúna os fragmentos de uma cerâmica e desenhe suas junções com laca e ouro. Deixe a peça no estado que preferir.\n\nComeçar na bancada →\nEscolher atividade",
+      "issues": []
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-06-galeria-dos-equilibrios-impossiveis",
+      "url": "/Jogos/3%20-%20Expressao%20e%20Desenvolvimento/06-galeria-dos-equilibrios-impossiveis/dist/index.html",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "status": 200,
+      "canvas": 1,
+      "overflow": false,
+      "heading": "Galeria dos Equilíbrios Impossíveis",
+      "buttons": [
+        {
+          "id": "",
+          "text": "Explorar Galeria"
+        },
+        {
+          "id": "",
+          "text": "Escolher Atividade"
+        }
+      ],
+      "start": "COLEÇÃO GESTALT & EXPRESSIVA · VERBO EQUILIBRAR\n\nGaleria dos Equilíbrios Impossíveis\n\nUm espaço sereno para explorar pesos, pontos de suspensão e níveis encadeados de móbiles cinéticos. Experimente a física intuitiva das alavancas e componha harmonia",
+      "issues": []
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-06-galeria-dos-equilibrios-impossiveis",
+      "url": "/Jogos/3%20-%20Expressao%20e%20Desenvolvimento/06-galeria-dos-equilibrios-impossiveis/dist/index.html",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "status": 200,
+      "canvas": 1,
+      "overflow": false,
+      "heading": "Galeria dos Equilíbrios Impossíveis",
+      "buttons": [
+        {
+          "id": "",
+          "text": "Explorar Galeria"
+        },
+        {
+          "id": "",
+          "text": "Escolher Atividade"
+        }
+      ],
+      "start": "COLEÇÃO GESTALT & EXPRESSIVA · VERBO EQUILIBRAR\n\nGaleria dos Equilíbrios Impossíveis\n\nUm espaço sereno para explorar pesos, pontos de suspensão e níveis encadeados de móbiles cinéticos. Experimente a física intuitiva das alavancas e componha harmonia",
+      "issues": []
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-07-sala-das-cadeiras-possiveis",
+      "url": "/Jogos/3%20-%20Expressao%20e%20Desenvolvimento/07-sala-das-cadeiras-possiveis/dist/index.html",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "status": 200,
+      "canvas": 1,
+      "overflow": false,
+      "heading": "Sala das Cadeiras Possíveis",
+      "buttons": [
+        {
+          "id": "sound",
+          "text": "Som: off"
+        },
+        {
+          "id": "pause",
+          "text": "Pausar"
+        },
+        {
+          "id": "view",
+          "text": "Câmera"
+        },
+        {
+          "id": "settings",
+          "text": "Opções"
+        },
+        {
+          "id": "hide",
+          "text": "Recolher interface"
+        },
+        {
+          "id": "",
+          "text": "01\nOrganizar"
+        },
+        {
+          "id": "",
+          "text": "02\nMudar de lugar"
+        },
+        {
+          "id": "",
+          "text": "03\nObservar"
+        },
+        {
+          "id": "",
+          "text": "04\nLuz e distância"
+        },
+        {
+          "id": "begin",
+          "text": "Entrar no ambiente →"
+        },
+        {
+          "id": "skip",
+          "text": "Entrar sem instruções"
+        }
+      ],
+      "start": "←\nGESTALT E EXPRESSIVA\nSala das Cadeiras Possíveis\nSom: off\nPausar\nCâmera\nOpções\nH\nREPOSICIONAR E DIALOGAR\n\nEscolha uma ferramenta para começar.\n\n01\nOrganizar\n02\nMudar de lugar\n03\nObservar\n04\nLuz e distância\nEXPERIÊNCIA INTERATIVA · 3D\nSala das Cadei",
+      "issues": []
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-07-sala-das-cadeiras-possiveis",
+      "url": "/Jogos/3%20-%20Expressao%20e%20Desenvolvimento/07-sala-das-cadeiras-possiveis/dist/index.html",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "status": 200,
+      "canvas": 1,
+      "overflow": false,
+      "heading": "Sala das Cadeiras Possíveis",
+      "buttons": [
+        {
+          "id": "sound",
+          "text": "Som: off"
+        },
+        {
+          "id": "pause",
+          "text": "Pausar"
+        },
+        {
+          "id": "view",
+          "text": "Câmera"
+        },
+        {
+          "id": "settings",
+          "text": "Opções"
+        },
+        {
+          "id": "hide",
+          "text": "Recolher interface"
+        },
+        {
+          "id": "",
+          "text": "01\nOrganizar"
+        },
+        {
+          "id": "",
+          "text": "02\nMudar de lugar"
+        },
+        {
+          "id": "",
+          "text": "03\nObservar"
+        },
+        {
+          "id": "",
+          "text": "04\nLuz e distância"
+        },
+        {
+          "id": "begin",
+          "text": "Entrar no ambiente →"
+        },
+        {
+          "id": "skip",
+          "text": "Entrar sem instruções"
+        }
+      ],
+      "start": "←\nGESTALT E EXPRESSIVA\nSala das Cadeiras Possíveis\nSom: off\nPausar\nCâmera\nOpções\nH\nREPOSICIONAR E DIALOGAR\n\nEscolha uma ferramenta para começar.\n\n01\nOrganizar\n02\nMudar de lugar\n03\nObservar\n04\nLuz e distância\nEXPERIÊNCIA INTERATIVA · 3D\nSala das Cadei",
+      "issues": []
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-08-sopraria-das-transformacoes",
+      "url": "/Jogos/3%20-%20Expressao%20e%20Desenvolvimento/08-sopraria-das-transformacoes/dist/index.html",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "status": 200,
+      "canvas": 1,
+      "overflow": false,
+      "heading": "Sopraria das Transformações",
+      "buttons": [
+        {
+          "id": "sound",
+          "text": "Som: off"
+        },
+        {
+          "id": "pause",
+          "text": "Pausar"
+        },
+        {
+          "id": "view",
+          "text": "Câmera"
+        },
+        {
+          "id": "settings",
+          "text": "Opções"
+        },
+        {
+          "id": "hide",
+          "text": "Recolher interface"
+        },
+        {
+          "id": "",
+          "text": "01\nAquecer"
+        },
+        {
+          "id": "",
+          "text": "02\nExpandir"
+        },
+        {
+          "id": "",
+          "text": "03\nModelar"
+        },
+        {
+          "id": "",
+          "text": "04\nCor"
+        },
+        {
+          "id": "",
+          "text": "05\nResfriar"
+        },
+        {
+          "id": "begin",
+          "text": "Entrar no ambiente →"
+        },
+        {
+          "id": "skip",
+          "text": "Entrar sem instruções"
+        }
+      ],
+      "start": "←\nGESTALT E EXPRESSIVA\nSopraria das Transformações\nSom: off\nPausar\nCâmera\nOpções\nH\nEXPANDIR E MODELAR\n\nEscolha uma ferramenta para começar.\n\n01\nAquecer\n02\nExpandir\n03\nModelar\n04\nCor\n05\nResfriar\nEXPERIÊNCIA INTERATIVA · 3D\nSopraria das Transformações\n",
+      "issues": []
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-08-sopraria-das-transformacoes",
+      "url": "/Jogos/3%20-%20Expressao%20e%20Desenvolvimento/08-sopraria-das-transformacoes/dist/index.html",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "status": 200,
+      "canvas": 1,
+      "overflow": false,
+      "heading": "Sopraria das Transformações",
+      "buttons": [
+        {
+          "id": "sound",
+          "text": "Som: off"
+        },
+        {
+          "id": "pause",
+          "text": "Pausar"
+        },
+        {
+          "id": "view",
+          "text": "Câmera"
+        },
+        {
+          "id": "settings",
+          "text": "Opções"
+        },
+        {
+          "id": "hide",
+          "text": "Recolher interface"
+        },
+        {
+          "id": "",
+          "text": "01\nAquecer"
+        },
+        {
+          "id": "",
+          "text": "02\nExpandir"
+        },
+        {
+          "id": "",
+          "text": "03\nModelar"
+        },
+        {
+          "id": "",
+          "text": "04\nCor"
+        },
+        {
+          "id": "",
+          "text": "05\nResfriar"
+        },
+        {
+          "id": "begin",
+          "text": "Entrar no ambiente →"
+        },
+        {
+          "id": "skip",
+          "text": "Entrar sem instruções"
+        }
+      ],
+      "start": "←\nGESTALT E EXPRESSIVA\nSopraria das Transformações\nSom: off\nPausar\nCâmera\nOpções\nH\nEXPANDIR E MODELAR\n\nEscolha uma ferramenta para começar.\n\n01\nAquecer\n02\nExpandir\n03\nModelar\n04\nCor\n05\nResfriar\nEXPERIÊNCIA INTERATIVA · 3D\nSopraria das Transformações\n",
+      "issues": []
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-09-pavilhao-dos-tecidos-flutuantes",
+      "url": "/Jogos/3%20-%20Expressao%20e%20Desenvolvimento/09-pavilhao-dos-tecidos-flutuantes/dist/index.html",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "status": 200,
+      "canvas": 1,
+      "overflow": false,
+      "heading": "Pavilhão dos Tecidos Flutuantes",
+      "buttons": [
+        {
+          "id": "sound",
+          "text": "Som: off"
+        },
+        {
+          "id": "pause",
+          "text": "Pausar"
+        },
+        {
+          "id": "view",
+          "text": "Câmera"
+        },
+        {
+          "id": "settings",
+          "text": "Opções"
+        },
+        {
+          "id": "hide",
+          "text": "Recolher interface"
+        },
+        {
+          "id": "",
+          "text": "01\nTecido"
+        },
+        {
+          "id": "",
+          "text": "02\nMover"
+        },
+        {
+          "id": "",
+          "text": "03\nVento"
+        },
+        {
+          "id": "",
+          "text": "04\nAberturas"
+        },
+        {
+          "id": "",
+          "text": "05\nPercurso"
+        },
+        {
+          "id": "",
+          "text": "06\nAchados"
+        },
+        {
+          "id": "begin",
+          "text": "Entrar no ambiente →"
+        },
+        {
+          "id": "skip",
+          "text": "Entrar sem instruções"
+        }
+      ],
+      "start": "←\nGESTALT E EXPRESSIVA\nPavilhão dos Tecidos Flutuantes\nSom: off\nPausar\nCâmera\nOpções\nH\nENVOLVER E AFASTAR\n\nEscolha uma ferramenta para começar.\n\n0/7\ndescobertas\n01\nTecido\n02\nMover\n03\nVento\n04\nAberturas\n05\nPercurso\n06\nAchados\nEXPERIÊNCIA INTERATIVA · ",
+      "issues": []
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-09-pavilhao-dos-tecidos-flutuantes",
+      "url": "/Jogos/3%20-%20Expressao%20e%20Desenvolvimento/09-pavilhao-dos-tecidos-flutuantes/dist/index.html",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "status": 200,
+      "canvas": 1,
+      "overflow": false,
+      "heading": "Pavilhão dos Tecidos Flutuantes",
+      "buttons": [
+        {
+          "id": "sound",
+          "text": "Som: off"
+        },
+        {
+          "id": "pause",
+          "text": "Pausar"
+        },
+        {
+          "id": "view",
+          "text": "Câmera"
+        },
+        {
+          "id": "settings",
+          "text": "Opções"
+        },
+        {
+          "id": "hide",
+          "text": "Recolher interface"
+        },
+        {
+          "id": "",
+          "text": "01\nTecido"
+        },
+        {
+          "id": "",
+          "text": "02\nMover"
+        },
+        {
+          "id": "",
+          "text": "03\nVento"
+        },
+        {
+          "id": "",
+          "text": "04\nAberturas"
+        },
+        {
+          "id": "",
+          "text": "05\nPercurso"
+        },
+        {
+          "id": "",
+          "text": "06\nAchados"
+        },
+        {
+          "id": "begin",
+          "text": "Entrar no ambiente →"
+        },
+        {
+          "id": "skip",
+          "text": "Entrar sem instruções"
+        }
+      ],
+      "start": "←\nGESTALT E EXPRESSIVA\nPavilhão dos Tecidos Flutuantes\nSom: off\nPausar\nCâmera\nOpções\nH\nENVOLVER E AFASTAR\n\nEscolha uma ferramenta para começar.\n\n0/7\ndescobertas\n01\nTecido\n02\nMover\n03\nVento\n04\nAberturas\n05\nPercurso\n06\nAchados\nEXPERIÊNCIA INTERATIVA · ",
+      "issues": []
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-10-agencia-de-investigacao-dos-pensamentos",
+      "url": "/Jogos/3%20-%20Expressao%20e%20Desenvolvimento/10-agencia-de-investigacao-dos-pensamentos/dist/index.html",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "status": 200,
+      "canvas": 1,
+      "overflow": false,
+      "heading": "Agência de Investigação dos Pensamentos",
+      "buttons": [
+        {
+          "id": "sound",
+          "text": "Som: off"
+        },
+        {
+          "id": "pause",
+          "text": "Pausar"
+        },
+        {
+          "id": "view",
+          "text": "Câmera"
+        },
+        {
+          "id": "settings",
+          "text": "Opções"
+        },
+        {
+          "id": "hide",
+          "text": "Recolher interface"
+        },
+        {
+          "id": "",
+          "text": "01\nFatos"
+        },
+        {
+          "id": "",
+          "text": "02\nInterpretações"
+        },
+        {
+          "id": "",
+          "text": "03\nO que falta?"
+        },
+        {
+          "id": "",
+          "text": "04\nNova hipótese"
+        },
+        {
+          "id": "",
+          "text": "05\nConectar / rever"
+        },
+        {
+          "id": "begin",
+          "text": "Entrar no ambiente →"
+        },
+        {
+          "id": "skip",
+          "text": "Entrar sem instruções"
+        }
+      ],
+      "start": "←\nTCC E FUNÇÕES EXECUTIVAS\nAgência de Investigação dos Pensamentos\nSom: off\nPausar\nCâmera\nOpções\nH\nINVESTIGAR\n\nEscolha uma ferramenta para começar.\n\n01\nFatos\n02\nInterpretações\n03\nO que falta?\n04\nNova hipótese\n05\nConectar / rever\nEXPERIÊNCIA INTERATIV",
+      "issues": []
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-10-agencia-de-investigacao-dos-pensamentos",
+      "url": "/Jogos/3%20-%20Expressao%20e%20Desenvolvimento/10-agencia-de-investigacao-dos-pensamentos/dist/index.html",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "status": 200,
+      "canvas": 1,
+      "overflow": false,
+      "heading": "Agência de Investigação dos Pensamentos",
+      "buttons": [
+        {
+          "id": "sound",
+          "text": "Som: off"
+        },
+        {
+          "id": "pause",
+          "text": "Pausar"
+        },
+        {
+          "id": "view",
+          "text": "Câmera"
+        },
+        {
+          "id": "settings",
+          "text": "Opções"
+        },
+        {
+          "id": "hide",
+          "text": "Recolher interface"
+        },
+        {
+          "id": "",
+          "text": "01\nFatos"
+        },
+        {
+          "id": "",
+          "text": "02\nInterpretações"
+        },
+        {
+          "id": "",
+          "text": "03\nO que falta?"
+        },
+        {
+          "id": "",
+          "text": "04\nNova hipótese"
+        },
+        {
+          "id": "",
+          "text": "05\nConectar / rever"
+        },
+        {
+          "id": "begin",
+          "text": "Entrar no ambiente →"
+        },
+        {
+          "id": "skip",
+          "text": "Entrar sem instruções"
+        }
+      ],
+      "start": "←\nTCC E FUNÇÕES EXECUTIVAS\nAgência de Investigação dos Pensamentos\nSom: off\nPausar\nCâmera\nOpções\nH\nINVESTIGAR\n\nEscolha uma ferramenta para começar.\n\n01\nFatos\n02\nInterpretações\n03\nO que falta?\n04\nNova hipótese\n05\nConectar / rever\nEXPERIÊNCIA INTERATIV",
+      "issues": []
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-11-radio-dos-pensamentos",
+      "url": "/Jogos/3%20-%20Expressao%20e%20Desenvolvimento/11-radio-dos-pensamentos/dist/index.html",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "status": 200,
+      "canvas": 1,
+      "overflow": false,
+      "heading": "Rádio dos Pensamentos",
+      "buttons": [
+        {
+          "id": "sound",
+          "text": "Som: off"
+        },
+        {
+          "id": "pause",
+          "text": "Pausar"
+        },
+        {
+          "id": "view",
+          "text": "Câmera"
+        },
+        {
+          "id": "settings",
+          "text": "Opções"
+        },
+        {
+          "id": "hide",
+          "text": "Recolher interface"
+        },
+        {
+          "id": "",
+          "text": "01\nSintonizar"
+        },
+        {
+          "id": "",
+          "text": "02\nNotar pensamento"
+        },
+        {
+          "id": "",
+          "text": "03\nContinuar atividade"
+        },
+        {
+          "id": "",
+          "text": "04\nVolume"
+        },
+        {
+          "id": "begin",
+          "text": "Entrar no ambiente →"
+        },
+        {
+          "id": "skip",
+          "text": "Entrar sem instruções"
+        }
+      ],
+      "start": "←\nTCC E FUNÇÕES EXECUTIVAS\nRádio dos Pensamentos\nSom: off\nPausar\nCâmera\nOpções\nH\nSINTONIZAR E OBSERVAR\n\nEscolha uma ferramenta para começar.\n\n01\nSintonizar\n02\nNotar pensamento\n03\nContinuar atividade\n04\nVolume\nEXPERIÊNCIA INTERATIVA · 3D\nRádio dos Pen",
+      "issues": []
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-11-radio-dos-pensamentos",
+      "url": "/Jogos/3%20-%20Expressao%20e%20Desenvolvimento/11-radio-dos-pensamentos/dist/index.html",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "status": 200,
+      "canvas": 1,
+      "overflow": false,
+      "heading": "Rádio dos Pensamentos",
+      "buttons": [
+        {
+          "id": "sound",
+          "text": "Som: off"
+        },
+        {
+          "id": "pause",
+          "text": "Pausar"
+        },
+        {
+          "id": "view",
+          "text": "Câmera"
+        },
+        {
+          "id": "settings",
+          "text": "Opções"
+        },
+        {
+          "id": "hide",
+          "text": "Recolher interface"
+        },
+        {
+          "id": "",
+          "text": "01\nSintonizar"
+        },
+        {
+          "id": "",
+          "text": "02\nNotar pensamento"
+        },
+        {
+          "id": "",
+          "text": "03\nContinuar atividade"
+        },
+        {
+          "id": "",
+          "text": "04\nVolume"
+        },
+        {
+          "id": "begin",
+          "text": "Entrar no ambiente →"
+        },
+        {
+          "id": "skip",
+          "text": "Entrar sem instruções"
+        }
+      ],
+      "start": "←\nTCC E FUNÇÕES EXECUTIVAS\nRádio dos Pensamentos\nSom: off\nPausar\nCâmera\nOpções\nH\nSINTONIZAR E OBSERVAR\n\nEscolha uma ferramenta para começar.\n\n01\nSintonizar\n02\nNotar pensamento\n03\nContinuar atividade\n04\nVolume\nEXPERIÊNCIA INTERATIVA · 3D\nRádio dos Pen",
+      "issues": []
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-12-maquina-das-consequencias",
+      "url": "/Jogos/3%20-%20Expressao%20e%20Desenvolvimento/12-maquina-das-consequencias/dist/index.html",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "status": 200,
+      "canvas": 1,
+      "overflow": false,
+      "heading": "Máquina das Consequências",
+      "buttons": [
+        {
+          "id": "sound",
+          "text": "Som: off"
+        },
+        {
+          "id": "pause",
+          "text": "Pausar"
+        },
+        {
+          "id": "view",
+          "text": "Câmera"
+        },
+        {
+          "id": "settings",
+          "text": "Opções"
+        },
+        {
+          "id": "hide",
+          "text": "Recolher interface"
+        },
+        {
+          "id": "begin",
+          "text": "Entrar no ambiente →"
+        },
+        {
+          "id": "skip",
+          "text": "Entrar sem instruções"
+        }
+      ],
+      "start": "←\nTCC E FUNÇÕES EXECUTIVAS\nMáquina das Consequências\nSom: off\nPausar\nCâmera\nOpções\nH\nCONSTRUIR E PREVER\n\nEscolha uma ferramenta para começar.\n\nEXPERIÊNCIA INTERATIVA · 3D\nMáquina das Consequências\n\nConstrua uma previsão, escolha uma bifurcação e libe",
+      "issues": []
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-12-maquina-das-consequencias",
+      "url": "/Jogos/3%20-%20Expressao%20e%20Desenvolvimento/12-maquina-das-consequencias/dist/index.html",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "status": 200,
+      "canvas": 1,
+      "overflow": false,
+      "heading": "Máquina das Consequências",
+      "buttons": [
+        {
+          "id": "sound",
+          "text": "Som: off"
+        },
+        {
+          "id": "pause",
+          "text": "Pausar"
+        },
+        {
+          "id": "view",
+          "text": "Câmera"
+        },
+        {
+          "id": "settings",
+          "text": "Opções"
+        },
+        {
+          "id": "hide",
+          "text": "Recolher interface"
+        },
+        {
+          "id": "begin",
+          "text": "Entrar no ambiente →"
+        },
+        {
+          "id": "skip",
+          "text": "Entrar sem instruções"
+        }
+      ],
+      "start": "←\nTCC E FUNÇÕES EXECUTIVAS\nMáquina das Consequências\nSom: off\nPausar\nCâmera\nOpções\nH\nCONSTRUIR E PREVER\n\nEscolha uma ferramenta para começar.\n\nEXPERIÊNCIA INTERATIVA · 3D\nMáquina das Consequências\n\nConstrua uma previsão, escolha uma bifurcação e libe",
+      "issues": []
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-13-central-dos-planos-alternativos",
+      "url": "/Jogos/3%20-%20Expressao%20e%20Desenvolvimento/13-central-dos-planos-alternativos/dist/index.html",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "status": 200,
+      "canvas": 1,
+      "overflow": false,
+      "heading": "Central dos Planos Alternativos",
+      "buttons": [
+        {
+          "id": "sound",
+          "text": "Som: off"
+        },
+        {
+          "id": "pause",
+          "text": "Pausar"
+        },
+        {
+          "id": "view",
+          "text": "Câmera"
+        },
+        {
+          "id": "settings",
+          "text": "Opções"
+        },
+        {
+          "id": "hide",
+          "text": "Recolher interface"
+        },
+        {
+          "id": "",
+          "text": "01\nPlanejar rota"
+        },
+        {
+          "id": "",
+          "text": "02\nAlternativa"
+        },
+        {
+          "id": "",
+          "text": "03\nAlavancas"
+        },
+        {
+          "id": "",
+          "text": "04\nIniciar viagem"
+        },
+        {
+          "id": "begin",
+          "text": "Entrar no ambiente →"
+        },
+        {
+          "id": "skip",
+          "text": "Entrar sem instruções"
+        }
+      ],
+      "start": "←\nTCC E FUNÇÕES EXECUTIVAS\nCentral dos Planos Alternativos\nSom: off\nPausar\nCâmera\nOpções\nH\nREDIRECIONAR\n\nEscolha uma ferramenta para começar.\n\n01\nPlanejar rota\n02\nAlternativa\n03\nAlavancas\n04\nIniciar viagem\nEXPERIÊNCIA INTERATIVA · 3D\nCentral dos Plan",
+      "issues": []
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-13-central-dos-planos-alternativos",
+      "url": "/Jogos/3%20-%20Expressao%20e%20Desenvolvimento/13-central-dos-planos-alternativos/dist/index.html",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "status": 200,
+      "canvas": 1,
+      "overflow": false,
+      "heading": "Central dos Planos Alternativos",
+      "buttons": [
+        {
+          "id": "sound",
+          "text": "Som: off"
+        },
+        {
+          "id": "pause",
+          "text": "Pausar"
+        },
+        {
+          "id": "view",
+          "text": "Câmera"
+        },
+        {
+          "id": "settings",
+          "text": "Opções"
+        },
+        {
+          "id": "hide",
+          "text": "Recolher interface"
+        },
+        {
+          "id": "",
+          "text": "01\nPlanejar rota"
+        },
+        {
+          "id": "",
+          "text": "02\nAlternativa"
+        },
+        {
+          "id": "",
+          "text": "03\nAlavancas"
+        },
+        {
+          "id": "",
+          "text": "04\nIniciar viagem"
+        },
+        {
+          "id": "begin",
+          "text": "Entrar no ambiente →"
+        },
+        {
+          "id": "skip",
+          "text": "Entrar sem instruções"
+        }
+      ],
+      "start": "←\nTCC E FUNÇÕES EXECUTIVAS\nCentral dos Planos Alternativos\nSom: off\nPausar\nCâmera\nOpções\nH\nREDIRECIONAR\n\nEscolha uma ferramenta para começar.\n\n01\nPlanejar rota\n02\nAlternativa\n03\nAlavancas\n04\nIniciar viagem\nEXPERIÊNCIA INTERATIVA · 3D\nCentral dos Plan",
+      "issues": []
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-14-relojoaria-das-prioridades",
+      "url": "/Jogos/3%20-%20Expressao%20e%20Desenvolvimento/14-relojoaria-das-prioridades/dist/index.html",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "status": 200,
+      "canvas": 1,
+      "overflow": false,
+      "heading": "Relojoaria das Prioridades",
+      "buttons": [
+        {
+          "id": "sound",
+          "text": "Som: off"
+        },
+        {
+          "id": "pause",
+          "text": "Pausar"
+        },
+        {
+          "id": "view",
+          "text": "Câmera"
+        },
+        {
+          "id": "settings",
+          "text": "Opções"
+        },
+        {
+          "id": "hide",
+          "text": "Recolher interface"
+        },
+        {
+          "id": "begin",
+          "text": "Entrar no ambiente →"
+        },
+        {
+          "id": "skip",
+          "text": "Entrar sem instruções"
+        }
+      ],
+      "start": "←\nTCC E FUNÇÕES EXECUTIVAS\nRelojoaria das Prioridades\nSom: off\nPausar\nCâmera\nOpções\nH\nORGANIZAR E SINCRONIZAR\n\nEscolha uma ferramenta para começar.\n\nEXPERIÊNCIA INTERATIVA · 3D\nRelojoaria das Prioridades\n\nOrganize atividades no mostrador de 24 horas.",
+      "issues": []
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-14-relojoaria-das-prioridades",
+      "url": "/Jogos/3%20-%20Expressao%20e%20Desenvolvimento/14-relojoaria-das-prioridades/dist/index.html",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "status": 200,
+      "canvas": 1,
+      "overflow": false,
+      "heading": "Relojoaria das Prioridades",
+      "buttons": [
+        {
+          "id": "sound",
+          "text": "Som: off"
+        },
+        {
+          "id": "pause",
+          "text": "Pausar"
+        },
+        {
+          "id": "view",
+          "text": "Câmera"
+        },
+        {
+          "id": "settings",
+          "text": "Opções"
+        },
+        {
+          "id": "hide",
+          "text": "Recolher interface"
+        },
+        {
+          "id": "",
+          "text": "01\nAtividades"
+        },
+        {
+          "id": "",
+          "text": "02\nDuração"
+        },
+        {
+          "id": "",
+          "text": "03\nAjustar ordem"
+        },
+        {
+          "id": "",
+          "text": "04\nTestar relógio"
+        },
+        {
+          "id": "begin",
+          "text": "Entrar no ambiente →"
+        },
+        {
+          "id": "skip",
+          "text": "Entrar sem instruções"
+        }
+      ],
+      "start": "←\nTCC E FUNÇÕES EXECUTIVAS\nRelojoaria das Prioridades\nSom: off\nPausar\nCâmera\nOpções\nH\nORGANIZAR E SINCRONIZAR\n\nEscolha uma ferramenta para começar.\n\n01\nAtividades\n02\nDuração\n03\nAjustar ordem\n04\nTestar relógio\nEXPERIÊNCIA INTERATIVA · 3D\nRelojoaria da",
+      "issues": []
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-15-farol-da-atencao",
+      "url": "/Jogos/3%20-%20Expressao%20e%20Desenvolvimento/15-farol-da-atencao/dist/index.html",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "status": 200,
+      "canvas": 1,
+      "overflow": false,
+      "heading": "Farol da Atenção",
+      "buttons": [
+        {
+          "id": "sound",
+          "text": "Som: off"
+        },
+        {
+          "id": "pause",
+          "text": "Pausar"
+        },
+        {
+          "id": "view",
+          "text": "Câmera"
+        },
+        {
+          "id": "settings",
+          "text": "Opções"
+        },
+        {
+          "id": "hide",
+          "text": "Recolher interface"
+        },
+        {
+          "id": "",
+          "text": "01\nGirar farol"
+        },
+        {
+          "id": "",
+          "text": "02\nLocalizar barco"
+        },
+        {
+          "id": "",
+          "text": "03\nPistas"
+        },
+        {
+          "id": "",
+          "text": "04\nConforto"
+        },
+        {
+          "id": "begin",
+          "text": "Entrar no ambiente →"
+        },
+        {
+          "id": "skip",
+          "text": "Entrar sem instruções"
+        }
+      ],
+      "start": "←\nTCC E FUNÇÕES EXECUTIVAS\nFarol da Atenção\nSom: off\nPausar\nCâmera\nOpções\nH\nBUSCAR E ACOMPANHAR\n\nEscolha uma ferramenta para começar.\n\n01\nGirar farol\n02\nLocalizar barco\n03\nPistas\n04\nConforto\nEXPERIÊNCIA INTERATIVA · 3D\nFarol da Atenção\n\nGire a lanter",
+      "issues": []
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-15-farol-da-atencao",
+      "url": "/Jogos/3%20-%20Expressao%20e%20Desenvolvimento/15-farol-da-atencao/dist/index.html",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "status": 200,
+      "canvas": 1,
+      "overflow": false,
+      "heading": "Farol da Atenção",
+      "buttons": [
+        {
+          "id": "sound",
+          "text": "Som: off"
+        },
+        {
+          "id": "pause",
+          "text": "Pausar"
+        },
+        {
+          "id": "view",
+          "text": "Câmera"
+        },
+        {
+          "id": "settings",
+          "text": "Opções"
+        },
+        {
+          "id": "hide",
+          "text": "Recolher interface"
+        },
+        {
+          "id": "",
+          "text": "01\nGirar farol"
+        },
+        {
+          "id": "",
+          "text": "02\nLocalizar barco"
+        },
+        {
+          "id": "",
+          "text": "03\nPistas"
+        },
+        {
+          "id": "",
+          "text": "04\nConforto"
+        },
+        {
+          "id": "begin",
+          "text": "Entrar no ambiente →"
+        },
+        {
+          "id": "skip",
+          "text": "Entrar sem instruções"
+        }
+      ],
+      "start": "←\nTCC E FUNÇÕES EXECUTIVAS\nFarol da Atenção\nSom: off\nPausar\nCâmera\nOpções\nH\nBUSCAR E ACOMPANHAR\n\nEscolha uma ferramenta para começar.\n\n01\nGirar farol\n02\nLocalizar barco\n03\nPistas\n04\nConforto\nEXPERIÊNCIA INTERATIVA · 3D\nFarol da Atenção\n\nGire a lanter",
+      "issues": []
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-16-vale-dos-baloes-passageiros",
+      "url": "/Jogos/3%20-%20Expressao%20e%20Desenvolvimento/16-vale-dos-baloes-passageiros/dist/index.html",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "status": 200,
+      "canvas": 1,
+      "overflow": false,
+      "heading": "Vale dos Balões Passageiros",
+      "buttons": [
+        {
+          "id": "sound",
+          "text": "Som: off"
+        },
+        {
+          "id": "pause",
+          "text": "Pausar"
+        },
+        {
+          "id": "view",
+          "text": "Câmera"
+        },
+        {
+          "id": "settings",
+          "text": "Opções"
+        },
+        {
+          "id": "hide",
+          "text": "Recolher interface"
+        },
+        {
+          "id": "",
+          "text": "01\nObservar"
+        },
+        {
+          "id": "",
+          "text": "02\nNomear (opcional)"
+        },
+        {
+          "id": "",
+          "text": "03\nContinuar caminho"
+        },
+        {
+          "id": "",
+          "text": "04\nVento"
+        },
+        {
+          "id": "begin",
+          "text": "Entrar no ambiente →"
+        },
+        {
+          "id": "skip",
+          "text": "Entrar sem instruções"
+        }
+      ],
+      "start": "←\nACT\nVale dos Balões Passageiros\nSom: off\nPausar\nCâmera\nOpções\nH\nOBSERVAR E PROSSEGUIR\n\nEscolha uma ferramenta para começar.\n\n01\nObservar\n02\nNomear (opcional)\n03\nContinuar caminho\n04\nVento\nEXPERIÊNCIA INTERATIVA · 3D\nVale dos Balões Passageiros\n\nObs",
+      "issues": []
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-16-vale-dos-baloes-passageiros",
+      "url": "/Jogos/3%20-%20Expressao%20e%20Desenvolvimento/16-vale-dos-baloes-passageiros/dist/index.html",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "status": 200,
+      "canvas": 1,
+      "overflow": false,
+      "heading": "Vale dos Balões Passageiros",
+      "buttons": [
+        {
+          "id": "sound",
+          "text": "Som: off"
+        },
+        {
+          "id": "pause",
+          "text": "Pausar"
+        },
+        {
+          "id": "view",
+          "text": "Câmera"
+        },
+        {
+          "id": "settings",
+          "text": "Opções"
+        },
+        {
+          "id": "hide",
+          "text": "Recolher interface"
+        },
+        {
+          "id": "",
+          "text": "01\nObservar"
+        },
+        {
+          "id": "",
+          "text": "02\nNomear (opcional)"
+        },
+        {
+          "id": "",
+          "text": "03\nContinuar caminho"
+        },
+        {
+          "id": "",
+          "text": "04\nVento"
+        },
+        {
+          "id": "begin",
+          "text": "Entrar no ambiente →"
+        },
+        {
+          "id": "skip",
+          "text": "Entrar sem instruções"
+        }
+      ],
+      "start": "←\nACT\nVale dos Balões Passageiros\nSom: off\nPausar\nCâmera\nOpções\nH\nOBSERVAR E PROSSEGUIR\n\nEscolha uma ferramenta para começar.\n\n01\nObservar\n02\nNomear (opcional)\n03\nContinuar caminho\n04\nVento\nEXPERIÊNCIA INTERATIVA · 3D\nVale dos Balões Passageiros\n\nObs",
+      "issues": []
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-17-navegador-dos-valores",
+      "url": "/Jogos/3%20-%20Expressao%20e%20Desenvolvimento/17-navegador-dos-valores/dist/index.html",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "status": 200,
+      "canvas": 1,
+      "overflow": false,
+      "heading": "Navegador dos Valores",
+      "buttons": [
+        {
+          "id": "sound",
+          "text": "Som: off"
+        },
+        {
+          "id": "pause",
+          "text": "Pausar"
+        },
+        {
+          "id": "view",
+          "text": "Câmera"
+        },
+        {
+          "id": "settings",
+          "text": "Opções"
+        },
+        {
+          "id": "hide",
+          "text": "Recolher interface"
+        },
+        {
+          "id": "begin",
+          "text": "Entrar no ambiente →"
+        },
+        {
+          "id": "skip",
+          "text": "Entrar sem instruções"
+        }
+      ],
+      "start": "←\nACT\nNavegador dos Valores\nSom: off\nPausar\nCâmera\nOpções\nH\nNAVEGAR E AJUSTAR\n\nEscolha uma ferramenta para começar.\n\nEXPERIÊNCIA INTERATIVA · 3D\nNavegador dos Valores\n\nAjuste a vela e o leme, escolha uma direção e experimente navegar com o vento que ",
+      "issues": []
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-17-navegador-dos-valores",
+      "url": "/Jogos/3%20-%20Expressao%20e%20Desenvolvimento/17-navegador-dos-valores/dist/index.html",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "status": 200,
+      "canvas": 1,
+      "overflow": false,
+      "heading": "Navegador dos Valores",
+      "buttons": [
+        {
+          "id": "sound",
+          "text": "Som: off"
+        },
+        {
+          "id": "pause",
+          "text": "Pausar"
+        },
+        {
+          "id": "view",
+          "text": "Câmera"
+        },
+        {
+          "id": "settings",
+          "text": "Opções"
+        },
+        {
+          "id": "hide",
+          "text": "Recolher interface"
+        },
+        {
+          "id": "",
+          "text": "01\nRumo"
+        },
+        {
+          "id": "",
+          "text": "02\nVela e leme"
+        },
+        {
+          "id": "",
+          "text": "03\nAncorar"
+        },
+        {
+          "id": "",
+          "text": "04\nMeu destino"
+        },
+        {
+          "id": "begin",
+          "text": "Entrar no ambiente →"
+        },
+        {
+          "id": "skip",
+          "text": "Entrar sem instruções"
+        }
+      ],
+      "start": "←\nACT\nNavegador dos Valores\nSom: off\nPausar\nCâmera\nOpções\nH\nNAVEGAR E AJUSTAR\n\nEscolha uma ferramenta para começar.\n\n01\nRumo\n02\nVela e leme\n03\nAncorar\n04\nMeu destino\nEXPERIÊNCIA INTERATIVA · 3D\nNavegador dos Valores\n\nAjuste a vela e o leme, escolha u",
+      "issues": []
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-18-areias-do-impermanente",
+      "url": "/Jogos/3%20-%20Expressao%20e%20Desenvolvimento/18-areias-do-impermanente/dist/index.html",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "status": 200,
+      "canvas": 1,
+      "overflow": false,
+      "heading": "Areias do Impermanente",
+      "buttons": [
+        {
+          "id": "sound",
+          "text": "Som: off"
+        },
+        {
+          "id": "pause",
+          "text": "Pausar"
+        },
+        {
+          "id": "view",
+          "text": "Câmera"
+        },
+        {
+          "id": "settings",
+          "text": "Opções"
+        },
+        {
+          "id": "hide",
+          "text": "Recolher interface"
+        },
+        {
+          "id": "",
+          "text": "01\nRastelar"
+        },
+        {
+          "id": "",
+          "text": "02\nPedras"
+        },
+        {
+          "id": "",
+          "text": "03\nÁgua"
+        },
+        {
+          "id": "",
+          "text": "04\nVento / erosão"
+        },
+        {
+          "id": "",
+          "text": "05\nPreservar"
+        },
+        {
+          "id": "begin",
+          "text": "Entrar no ambiente →"
+        },
+        {
+          "id": "skip",
+          "text": "Entrar sem instruções"
+        }
+      ],
+      "start": "←\nACT\nAreias do Impermanente\nSom: off\nPausar\nCâmera\nOpções\nH\nMARCAR E OBSERVAR\n\nEscolha uma ferramenta para começar.\n\n01\nRastelar\n02\nPedras\n03\nÁgua\n04\nVento / erosão\n05\nPreservar\nEXPERIÊNCIA INTERATIVA · 3D\nAreias do Impermanente\n\nDesenhe sulcos, pos",
+      "issues": []
+    },
+    {
+      "id": "3-expressao-e-desenvolvimento-18-areias-do-impermanente",
+      "url": "/Jogos/3%20-%20Expressao%20e%20Desenvolvimento/18-areias-do-impermanente/dist/index.html",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "status": 200,
+      "canvas": 1,
+      "overflow": false,
+      "heading": "Areias do Impermanente",
+      "buttons": [
+        {
+          "id": "sound",
+          "text": "Som: off"
+        },
+        {
+          "id": "pause",
+          "text": "Pausar"
+        },
+        {
+          "id": "view",
+          "text": "Câmera"
+        },
+        {
+          "id": "settings",
+          "text": "Opções"
+        },
+        {
+          "id": "hide",
+          "text": "Recolher interface"
+        },
+        {
+          "id": "",
+          "text": "01\nRastelar"
+        },
+        {
+          "id": "",
+          "text": "02\nPedras"
+        },
+        {
+          "id": "",
+          "text": "03\nÁgua"
+        },
+        {
+          "id": "",
+          "text": "04\nVento / erosão"
+        },
+        {
+          "id": "",
+          "text": "05\nPreservar"
+        },
+        {
+          "id": "begin",
+          "text": "Entrar no ambiente →"
+        },
+        {
+          "id": "skip",
+          "text": "Entrar sem instruções"
+        }
+      ],
+      "start": "←\nACT\nAreias do Impermanente\nSom: off\nPausar\nCâmera\nOpções\nH\nMARCAR E OBSERVAR\n\nEscolha uma ferramenta para começar.\n\n01\nRastelar\n02\nPedras\n03\nÁgua\n04\nVento / erosão\n05\nPreservar\nEXPERIÊNCIA INTERATIVA · 3D\nAreias do Impermanente\n\nDesenhe sulcos, pos",
+      "issues": []
+    }
+  ]
+}

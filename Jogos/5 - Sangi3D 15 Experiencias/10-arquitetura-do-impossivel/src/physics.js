@@ -195,7 +195,8 @@ export function createPhysicsWorld(callbacks) {
       }
       // Rampa anamórfica (z: -11.4..-3.2, x: -27.4..-24.6) -> sobe de y=0 a y=2.6
       if (z >= -11.4 && z < -3.2 && x >= -27.4 && x <= -24.6) {
-        const settled = state.galleryAligned && !state.galleryRotating;
+        // S3D-098: a rampa só existe com a condição geométrica cumprida (eixo parado e alinhado).
+        const settled = state.galleryAligned && !state.galleryRotating && Math.abs(angleDiff(state.galleryYawVisual, state.galleryYawGoal)) < 0.08;
         if (!settled) return { ok: false };
         const t = THREE.MathUtils.clamp((-3.2 - z) / 8.2, 0, 1);
         return { ok: true, y: t * 2.6, stair: true, room: 'galeria' };
@@ -550,6 +551,10 @@ export function createPhysicsWorld(callbacks) {
       callbacks.onMessage?.('As plataformas ainda estão perpendiculares. Gire a estrutura em 90°.');
       return false;
     }
+    if (state.bridgeRotating || Math.abs(angleDiff(state.bridgeYawVisual, state.bridgeYawGoal)) > 0.08) {
+      callbacks.onMessage?.('Aguarde a estrutura terminar de girar para alinhar.');
+      return false;
+    }
     state.bridgeAligned = true;
     callbacks.onBridgeAligned?.();
     return true;
@@ -563,6 +568,10 @@ export function createPhysicsWorld(callbacks) {
     }
     if (state.galleryPosition % 2 !== 0) {
       callbacks.onMessage?.('Os degraus suspensos estão fora de eixo. Gire 90° primeiro.');
+      return false;
+    }
+    if (state.galleryRotating || Math.abs(angleDiff(state.galleryYawVisual, state.galleryYawGoal)) > 0.08) {
+      callbacks.onMessage?.('Aguarde os degraus pararem de girar para alinhar.');
       return false;
     }
     state.galleryAligned = true;

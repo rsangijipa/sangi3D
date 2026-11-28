@@ -8,3 +8,31 @@
 @media(max-width:700px){#dock{width:auto;left:8px;right:8px;transform:none;max-width:none;justify-content:space-between}#dock button{min-width:0;flex:1 1 0;padding:7px 2px;font-size:10.5px;min-height:54px}#invitation{top:112px}#invitation p{font-size:17px}#detail{font-size:11px}#progress{margin-top:8px;font-size:11px}#panel{bottom:84px}#toast{bottom:150px}}
 @media(max-width:380px){#dock button{font-size:9.5px}.toolIndex{font-size:9px}}
 @media(max-width:700px) and (max-height:700px){#panel{max-height:30dvh;padding:14px}#panel h2{font-size:21px;margin:4px 0 10px}}
+
+#panel[data-tool='wind'] #panelBody {
+  display: grid;
+  grid-template-columns: minmax(86px, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 9px;
+}
+#panel[data-tool='wind'] label { margin: 0; }
+#panel[data-tool='wind'] input { min-width: 0; margin-inline: 0; }
+.wind-actions, .wind-extra { grid-column: 1 / -1; }
+.wind-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.wind-extra summary { cursor: pointer; }
+.wind-extra button { width: 100%; margin-top: 6px; }
+#dock button.active .toolIndex { color: inherit; }
+#panel :is(button, select, input, summary):focus-visible, #dock button:focus-visible { outline-offset: -3px; }
+
+@media (max-width: 700px) and (orientation: portrait) {
+  #panel[data-tool='wind'] {
+    max-height: 23dvh;
+    padding: 9px 12px;
+    overscroll-behavior: contain;
+  }
+  #panel[data-tool='wind'] #panelTag { display: none; }
+  #panel[data-tool='wind'] h2 { font-size: 21px; margin: 3px 0 8px; }
+  #panel[data-tool='wind'] .panel-choice { min-height: 38px; padding: 4px 8px; }
+  #panel[data-tool='wind'] .wind-actions button { min-height: 44px; padding: 4px 7px; font-size: 12px; }
+  body:has(#panel[data-tool='wind']:not([hidden])) #toast { bottom: calc(92px + 23dvh); }
+}
