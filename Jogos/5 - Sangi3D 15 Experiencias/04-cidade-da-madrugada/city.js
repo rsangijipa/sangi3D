@@ -450,6 +450,15 @@ export function midnight(ctx) {
   );
 
   return withNavigation(nav, {
+    tutorial: ['WASD ou setas para andar; arraste para olhar. E interage com portas e lugares.', 'Atravesse pela faixa só com a luz verde: os carros param antes dela e seguem suas faixas.', 'Entre no café, troque o disco, visite galeria e estação. Fotografe a rua sob chuva quando quiser.'],
+    goals: [{ id: 'cross', label: 'Atravesse na faixa' }, { id: 'cafe', label: 'Abra a porta do café' }, { id: 'record', label: 'Troque o disco' }, { id: 'umbrella', label: 'Abra o guarda-chuva' }, { id: 'photo', label: 'Fotografe a rua' }],
+    sayGoals: [[/^Travessia concluída/, 'cross'], [/^Porta aberta/, 'cafe'], [/^Disco selecionado/, 'record'], [/^Guarda-chuva aberto/, 'umbrella']],
+    qa: {
+      // Cada carro só se move no eixo z da sua faixa (x fixo) e mantém o sentido.
+      lanes: () => vehicles.map(c => ({ laneX: c.x, x: +c.mesh.position.x.toFixed(4), dir: c.dir, z: +c.mesh.position.z.toFixed(2) })),
+      // Caminha contra a fachada do café (porta fechada) e devolve a menor folga até a parede (x = 8,45).
+      facade() { const was = open; open = false; nav.place(7.6, 1.71, -3, Math.PI / 2); for (let i = 0; i < 300; i++) nav.walk(1, 0, 1 / 60); const gap = +(8.45 - nav.pos.x).toFixed(3); open = was; nav.reset(); return gap; },
+    },
     mute(v) { audio.mute(v); music.mute(v); },
     pause(v) { music.pause(v); },
     dispose() { audio.dispose(); music.dispose(); },

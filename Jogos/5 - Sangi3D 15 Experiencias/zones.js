@@ -153,7 +153,7 @@ export function shelter(ctx) {
   const nav = navigator(ctx, { start: [.2, 1.71, 2.8], bounds: [-4.67, 4.67, -3.65, 3.6], ground: () => .10, canWalk: (x, z) => !(Math.abs(x) < .85 && Math.abs(z + 1.85) < .48) && !(x < -2.3 && z < -2.5) });
   const saved = ctx.load({});
   let weather = Number.isInteger(saved?.weather) && saved.weather >= 0 && saved.weather < 4 ? saved.weather : 1;
-  let opened = false, lit = true, shade = false, timeOfDay = 0, candleLit = true;
+  let opened = false, lit = true, shade = false, timeOfDay = 0, candleLit = true, intensity = 1, surface = 'roof';
   const candleLight = lamp(scene, 0xffbe73, 7, -.35, 1.02, -1.85, 4.2);
   box(scene, mat(0xe7dec8), -.35, .86, -1.85, .07, .16, .07);
   const candleFlame = orb(scene, glow(0xffb558, 1.8), -.35, .97, -1.85, .026, .045, .026);
@@ -165,15 +165,20 @@ export function shelter(ctx) {
     scene.fog.density = [.05, .065, .082, .031][weather];
     sky.intensity = [1.7, 1.35, .9, 2.5][weather];
     sky.intensity = [1.7, 1.35, .9, 2.5][weather] * moodMul;
-    windowRain.material.opacity = [.27, .47, .63, 0][weather];
-    audio.set([.30, .47, .76, .0][weather], opened ? 1750 : 350);
+    windowRain.material.opacity = [.27, .47, .63, 0][weather] * Math.min(1, intensity);
+    // Perto do vidro: gotas agudas (passa-banda). Sob o telhado: rumor grave (passa-baixa).
+    const glassSide = surface === 'glass';
+    audio.shape(glassSide ? 'bandpass' : 'lowpass', glassSide ? 1.4 : .8);
+    audio.set([.30, .47, .76, .0][weather] * intensity, glassSide ? (opened ? 3600 : 2600) : (opened ? 1750 : 350));
   }
-  const climate = ctx.select('Clima', ['Garoa', 'Chuva moderada', 'Chuva forte', 'Céu aberto'], value => { weather = value; applyWeather(); ctx.save({ weather }); });
+  const rainLevel = () => [.32, .61, 1, 0][weather] * intensity;
+  const climate = ctx.select('Clima', ['Garoa', 'Chuva moderada', 'Chuva forte', 'Céu aberto'], value => { weather = value; applyWeather(); ctx.save({ weather }); ctx.goal('weather'); });
+  ctx.range('Intensidade da chuva', 0, 1.5, .05, intensity, value => { intensity = value; applyWeather(); if (value === 0) ctx.goal('silence', 'Com intensidade zero não há gotas nem som de chuva.'); });
   climate.value = String(weather);
   ctx.select('Horário', ['Entardecer', 'Madrugada', 'Amanhecer'], value => { timeOfDay = value; applyWeather(); ctx.say(['Luz de entardecer.', 'Madrugada silenciosa.', 'Primeiras luzes do amanhecer.'][value]); });
   const panel = ctx.group();
   function toggleWindow() {
-    opened = !opened; pane.rotation.y = opened ? -.65 : 0;
+    opened = !opened; pane.rotation.y = opened ? -.65 : 0; if (opened) ctx.goal('window');
     windowButton.textContent = opened ? 'Fechar janela' : 'Abrir janela';
     applyWeather();
     ctx.say(opened ? 'Janela aberta. As frequências altas da chuva ficam mais nítidas.' : 'Janela fechada. O vidro abafa o exterior.');
@@ -184,7 +189,7 @@ export function shelter(ctx) {
   ctx.button('Luminária', () => { readingLight.visible = !readingLight.visible; }, panel);
   const candleButton = ctx.button('Apagar vela', () => { candleLit = !candleLit; candleFlame.visible = candleLit; candleLight.intensity = candleLit ? 7 : 0; candleButton.textContent = candleLit ? 'Apagar vela' : 'Acender vela'; }, panel);
   const tea = teaActivity(ctx, scene, panel, .38, -1.78);
-  const sit = () => { nav.seat(1.78, 1.14, -2.47, -.22); ctx.say('Canto de leitura. Use Levantar para voltar ao passeio.'); };
+  const sit = () => { nav.seat(1.78, 1.14, -2.47, -.22); ctx.goal('sit'); ctx.say('Canto de leitura. Use Levantar para voltar ao passeio.'); };
   ctx.button('Sentar à janela', sit, panel);
   nav.add({ x: 0, z: -2.9, label: 'Abrir ou fechar janela', action: toggleWindow, range: 1.6 },
     { x: .22, z: -1, label: 'Preparar chá', action: tea.next, range: 1.1 },
@@ -192,14 +197,23 @@ export function shelter(ctx) {
   applyWeather();
   return withNavigation(nav, {
     mute: audio.mute, dispose: audio.dispose,
+    tutorial: ['WASD ou setas para andar; arraste para olhar. E interage com janela, chá e assento.', 'Troque clima, horário e a intensidade da chuva. Perto da janela o som é de gotas no vidro; no meio da sala, chuva no telhado.', 'Prepare chá, sente-se à janela e componha seu som. Sem tempo, sem metas obrigatórias.'],
+    goals: [{ id: 'weather', label: 'Troque o clima' }, { id: 'glass', label: 'Ouça a chuva no vidro' }, { id: 'window', label: 'Abra a janela' }, { id: 'sit', label: 'Sente-se à janela' }, { id: 'silence', label: 'Leve a chuva a zero' }],
+    qa: {
+      surfaceAt(x, z) { nav.place(x, 1.71, z); surface = nav.pos.z < -2.0 ? 'glass' : 'roof'; applyWeather(); return { surface, ...audio.info() }; },
+      rainActive: () => ({ intensity, strength: rainLevel(), streaks: windowRain.material.opacity }),
+      setIntensity(v) { intensity = v; applyWeather(); rain(1, rainLevel()); return rainLevel(); },
+    },
     reset() { if (opened) toggleWindow(); if (!lit) fireplace.click(); tea.reset(); ctx.say('Cabana pronta para explorar.'); },
     update(_, t) {
-      rain(ctx.reduced ? 0 : t, [.32, .61, 1, 0][weather]);
+      rain(ctx.reduced ? 0 : t, rainLevel());
+      const nextSurface = nav.pos.z < -2.0 ? 'glass' : 'roof';
+      if (nextSurface !== surface) { surface = nextSurface; applyWeather(); if (surface === 'glass' && rainLevel() > 0) ctx.goal('glass', 'Perto do vidro a chuva soa mais aguda e definida.'); }
       tea.update(ctx.reduced ? 0 : t);
       warm.intensity = lit ? 16 + (ctx.reduced ? 0 : Math.sin(t * 8) * 1.8 + Math.sin(t * 5.3)) : 0;
       fire.visible = lit; fire.material.uniforms.time.value = ctx.reduced ? 1 : t;
       embers.forEach(ember => { ember.visible = lit; });
-      nav.position.textContent = opened ? 'Janela aberta' : 'Janela fechada';
+      nav.position.textContent = (opened ? 'Janela aberta' : 'Janela fechada') + ' · ' + (surface === 'glass' ? 'som do vidro' : 'som do telhado');
     }
   });
 }

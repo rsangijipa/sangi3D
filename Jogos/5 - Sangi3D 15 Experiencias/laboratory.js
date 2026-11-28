@@ -51,21 +51,25 @@ export function chamber(ctx){
   function place(){
     spheres.slice(3).forEach(body=>scene.remove(body.object));spheres.length=3;
     spheres.forEach((body,i)=>{body.object.position.fromArray(initial[i]);body.object.rotation.set(0,0,0);body.v.set(0,0,0);});
-    active=0;choose.value='0';guide.visible=true;clearTrail();
+    active=0;choose.value='0';guide.visible=true;clearTrail();if(typeof massInput!=='undefined')syncMass();
   }
   let trailCount=0,trailIndex=0,traceClock=0,showTrail=true;
   function clearTrail(){trailCount=trailIndex=0;trail.geometry.setDrawRange(0,0);}
-  const choose=ctx.select('Corpo',['Esfera','Cubo','Anel'],index=>{active=index;clearTrail();});
-  ctx.range('Gravidade · g',0,1,.05,gravity,value=>{gravity=value;});
+  const baseMass=[1,2,1.4];
+  const choose=ctx.select('Corpo',['Esfera','Cubo','Anel'],index=>{active=index;clearTrail();syncMass();});
+  const massInput=ctx.range('Massa do corpo · kg',.5,6,.1,1,value=>{spheres[active].mass=value;ctx.goal('mass','Com o mesmo impulso, mais massa significa menos velocidade (Δv = J/m).');});
+  function syncMass(){massInput.value=String(spheres[active].mass);massInput.closest('label').querySelector('.field-label span:last-child').textContent=String(spheres[active].mass);}
+  ctx.range('Gravidade · g',0,1,.05,gravity,value=>{gravity=value;if(value>0)ctx.goal('gravity');});
   ctx.range('Impulso · N·s',.6,9,.1,impulse,value=>{impulse=value;});
   ctx.range('Elasticidade',.1,1,.05,restitution,value=>{restitution=value;});
-  ctx.select('Campo central',['Desligado','Atrator','Repulsor'],index=>{field=index;});
+  ctx.select('Campo central',['Desligado','Atrator','Repulsor'],index=>{field=index;if(index)ctx.goal('field');});
   const buttons=ctx.group();
   function launch(){
     const body=spheres[active];
     const direction=new THREE.Vector3(0,3,0).sub(body.object.position).normalize();
     if(direction.lengthSq()===0)direction.x=1;
     body.v.addScaledVector(direction,impulse/body.mass);
+    ctx.goal('impulse');
     ctx.say('Impulso aplicado. Compare trajetória, velocidade e colisões.');
   }
   ctx.button('Aplicar impulso',launch,buttons,true);
@@ -77,6 +81,7 @@ export function chamber(ctx){
     referenceTrail.geometry.attributes.position.needsUpdate=true;
     referenceTrail.geometry.setDrawRange(0,trailCount);
     comparison.textContent='Referência em azul: '+choose.selectedOptions[0].textContent+' · '+gravity+' g · '+impulse+' N·s. Trajetória atual em âmbar.';
+    ctx.goal('compare');
     ctx.say('Referência guardada. Reposicione os corpos e ajuste os parâmetros para comparar.');
   },trials);
   ctx.button('Reposicionar corpos',()=>{
@@ -112,8 +117,23 @@ export function chamber(ctx){
   const delta=new THREE.Vector3(),normal=new THREE.Vector3(),attractor=new THREE.Vector3(0,3.3,0);
   const limits=[[-5.65,5.65],[.03,6.83],[-4.78,4.58]],axes=['x','y','z'];
   place();
-  return {fov:51,key(key){if(key===' ')launch();},cancel(){drag=undefined;},pause(){drag=undefined;},
-    reset(){place();camera.reset();referenceTrail.geometry.setDrawRange(0,0);comparison.textContent='Trajetória atual em âmbar. Colisões aproximadas por raio em todos os corpos.';ctx.say('Posições e velocidades restauradas.');},
+  const api={fov:51,
+    tutorial:['Arraste um corpo para reposicioná-lo; arraste fora deles para orbitar. Espaço aplica o impulso.','Ajuste gravidade, impulso, massa, elasticidade e o campo central. Sem forças, a velocidade fica constante.','Guarde uma trajetória como referência (azul) e compare com o próximo ensaio.'],
+    goals:[{id:'impulse',label:'Aplique um impulso'},{id:'compare',label:'Guarde uma trajetória de referência'},{id:'mass',label:'Mude a massa de um corpo'},{id:'gravity',label:'Ligue a gravidade'},{id:'field',label:'Teste o campo central'}],
+    qa:{
+      // Sem gravidade, sem campo e longe das paredes: |v| deve ficar constante (MRU).
+      inertia(speed=1.2,frames=120){
+        const g=gravity,f=field;gravity=0;field=0;place();
+        const body=spheres[1];body.object.position.set(0,3.4,0);body.v.set(speed,0,0);
+        spheres[0].object.position.set(-4.6,.8,3.6);spheres[2].object.position.set(4.6,.8,3.6);
+        for(let i=0;i<frames;i++)api.step(1/60);
+        const out={start:speed,end:+body.v.length().toFixed(6),drift:+Math.abs(body.v.length()-speed).toExponential(2),x:+body.object.position.x.toFixed(4),expectedX:+(speed*frames/60).toFixed(4)};
+        gravity=g;field=f;place();return out;
+      },
+      resetSnapshot:()=>spheres.map(b=>[...b.object.position.toArray(),...b.v.toArray()].map(v=>+v.toFixed(5))),
+    },
+    key(key){if(key===' ')launch();},cancel(){drag=undefined;},pause(){drag=undefined;},
+    reset(){spheres.forEach((b,i)=>{if(i<3)b.mass=baseMass[i];});place();camera.reset();referenceTrail.geometry.setDrawRange(0,0);comparison.textContent='Trajetória atual em âmbar. Colisões aproximadas por raio em todos os corpos.';ctx.say('Posições e velocidades restauradas.');},
     step(dt){
       for(const body of spheres){
         if(body===drag)continue;
@@ -161,6 +181,7 @@ export function chamber(ctx){
       const body=spheres[active];
       status.textContent=body.mass+' kg · '+body.v.length().toFixed(2)+' m/s · '+spheres.length+' corpos';
     }};
+  return api;
 }
 
 export function ferrofluid(ctx){
@@ -218,14 +239,15 @@ export function ferrofluid(ctx){
   const scale=ctx.sceneGuide();
   let selected=0,mode=0,dirty=true,dragging=false;
   let reference,peak=0,previewTime=0;
+  const enabled=[true,true];
   const validated=s=>Array.isArray(s)&&s.length===2&&s.every(p=>Array.isArray(p)&&p.length===5&&p.every(Number.isFinite)&&Math.hypot(p[0],p[1])<=1.82&&p[2]>=.35&&p[2]<=2.6&&p[3]>=.2&&p[3]<=1.5&&[1,-1].includes(p[4]));
   const saved=ctx.load({});
   if(validated(saved?.sources))sources.forEach((source,i)=>source.params=saved.sources[i].slice());
   const modes=ctx.select('Padrão',['Livre · duas fontes','Coroa simétrica','Campo rotativo'],i=>{
-    mode=i;if(i===1){sources[0].params[0]=sources[0].params[1]=0;}
+    mode=i;if(i===1){sources[0].params[0]=sources[0].params[1]=0;ctx.goal('crown');}if(i===2)ctx.goal('rotating');
     sync();refreshExperiment();
   });
-  ctx.select('Fonte',['Ímã cilíndrico','Ímã em barra'],i=>{selected=i;sync();});
+  ctx.select('Fonte',['Ímã cilíndrico','Ímã em barra'],i=>{selected=i;sync();if(typeof syncPower==='function')syncPower();});
   const height=ctx.range('Altura',.35,2.6,.05,sources[0].params[2],v=>{sources[selected].params[2]=v;refreshExperiment();});
   const strength=ctx.range('Força',.2,1.5,.05,sources[0].params[3],v=>{sources[selected].params[3]=v;refreshExperiment();});
   const xPosition=ctx.range('Posição horizontal',-1.6,1.6,.05,sources[0].params[0],v=>{
@@ -241,13 +263,19 @@ export function ferrofluid(ctx){
     });
   }
   const options=ctx.group();
-  ctx.button('Inverter polaridade',()=>{sources[selected].params[4]*=-1;refreshExperiment();ctx.say('Polaridade invertida.');},options);
+  ctx.button('Inverter polaridade',()=>{sources[selected].params[4]*=-1;refreshExperiment();ctx.goal('polarity');ctx.say('Polaridade invertida.');},options);
+  const power=ctx.button('Desligar ímã',()=>{
+    enabled[selected]=!enabled[selected];syncPower();refreshExperiment();
+    if(!enabled.some(Boolean))ctx.goal('rest','Sem campo, a superfície volta ao repouso plano. O relevo é um modelo visual aproximado.');
+    ctx.say(enabled[selected]?'Ímã ligado.':'Ímã desligado. A superfície relaxa sem o campo.');
+  },options);
+  function syncPower(){power.textContent=enabled[selected]?'Desligar ímã':'Ligar ímã';power.setAttribute('aria-pressed',String(!enabled[selected]));}
   ctx.button('Salvar preset',()=>{if(ctx.save({sources:sources.map(x=>x.params),mode}))ctx.say('Parâmetros magnéticos salvos localmente.');},options);
   const trials=ctx.group();
   ctx.button('Registrar referência',()=>{
     if(dirty)refreshExperiment();
     reference={peak,time:previewTime};
-    refreshExperiment();
+    refreshExperiment();ctx.goal('reference');
     ctx.say('Pico registrado. Altere altura, força ou polaridade para comparar na mesma fase.');
   },trials);
   ctx.button('Limpar referência',()=>{
@@ -261,7 +289,7 @@ export function ferrofluid(ctx){
     if(ctx.project(p,plane,pointer)&&(phase==='start'||dragging)&&Math.hypot(pointer.x,pointer.z)<2.5){
       const factor=Math.min(1,1.78/Math.max(.1,Math.hypot(pointer.x,pointer.z)));
       sources[selected].params[0]=pointer.x*factor;sources[selected].params[1]=pointer.z*factor;
-      dragging=true;sync();dirty=true;
+      dragging=true;sync();dirty=true;ctx.goal('move');
     }else if(phase==='move'&&!dragging)camera.drag(p);
   });
   let elapsed=0;
@@ -279,6 +307,7 @@ export function ferrofluid(ctx){
       // Sobrepõe os campos de um dipolo vertical e um horizontal antes de calcular o relevo.
       let bx=0,by=0,bz=0;
       for(let j=0;j<(mode===1?1:2);j++){
+        if(!enabled[j])continue;
         const [sx,sz,h,power,polarity]=data[j],dx=x-sx,dz=z-sz;
         const distanceSquared=.20+h*h+dx*dx+dz*dz;
         const moment=power*polarity/Math.pow(distanceSquared,1.5);
@@ -310,7 +339,17 @@ export function ferrofluid(ctx){
   if(Number.isInteger(saved?.mode)&&saved.mode>=0&&saved.mode<3)mode=saved.mode;
   modes.value=String(mode);
   updateSurface(0);
-  return {reset(){sources.forEach((src,i)=>{src.params=defaults[i].slice();});mode=0;modes.value='0';camera.reset();sync();refreshExperiment();ctx.say('Campo restaurado.');},
+  return {
+    tutorial:['Arraste para mover o ímã selecionado; Shift ou botão direito orbita. Tons claros indicam relevo mais alto.','Altere altura, força e polaridade. Desligue os ímãs para ver a superfície voltar ao repouso.','Registre uma referência para comparar o pico na mesma fase. O relevo é um modelo visual aproximado.'],
+    goals:[{id:'move',label:'Mova um ímã'},{id:'polarity',label:'Inverta a polaridade'},{id:'crown',label:'Forme a coroa simétrica'},{id:'rotating',label:'Observe o campo rotativo'},{id:'reference',label:'Registre uma referência'},{id:'rest',label:'Desligue os ímãs e veja o repouso'}],
+    qa:{
+      peak:()=>{updateSurface(0);return +peak.toFixed(5);},
+      setStrength:(i,v)=>{sources[i].params[3]=v;updateSurface(0);return +peak.toFixed(5);},
+      setHeight:(i,v)=>{sources[i].params[2]=v;updateSurface(0);return +peak.toFixed(5);},
+      setEnabled:(i,on)=>{enabled[i]=on;syncPower();updateSurface(0);return +peak.toFixed(5);},
+      label:()=>probe.textContent,
+    },
+    reset(){sources.forEach((src,i)=>{src.params=defaults[i].slice();});enabled.fill(true);syncPower();mode=0;modes.value='0';camera.reset();sync();refreshExperiment();ctx.say('Campo restaurado.');},
     update(dt,time){if(dirty||(mode===2&&!reference&&(elapsed+=dt)>.055)){elapsed=0;updateSurface(ctx.reduced?0:time);}}};
 }
 
@@ -389,6 +428,8 @@ function fluidGrid(w,h){
     [dye,nextDye]=[nextDye,dye];
   }
   return {barrier,splash,tick,blocks:solid,ink:()=>dye,
+    snapshot:()=>({u:u.slice(),v:v.slice(),dye:dye.slice()}),
+    restore(snap){u.set(snap.u);v.set(snap.v);dye.set(snap.dye);nextU.fill(0);nextV.fill(0);nextDye.fill(0);},
     clear(){[u,v,nextU,nextV,dye,nextDye].forEach(buffer=>buffer.fill(0));}};
 }
 
@@ -446,7 +487,7 @@ export function ink(ctx){
     state.textContent='Pigmento na água: '+(mass/(w*h)*100).toFixed(1)+' · Barreira '+(enabled?'ativa':'retirada');
     dirty=false;
   }
-  const splat=(x,y,dx,dy)=>{grid.splash(x,y,dx,dy,brush,tool===0?pigment[palette]:null,1);tankGuide.hidden=true;dirty=true;};
+  const splat=(x,y,dx,dy)=>{grid.splash(x,y,dx,dy,brush,tool===0?pigment[palette]:null,1);tankGuide.hidden=true;dirty=true;if(tool===0&&usedPigments.size>1)ctx.goal('mix','Pigmentos diferentes se somam na mesma célula e se misturam pela advecção.');};
   ctx.hint('Experimente o ensaio da barreira ou arraste no tanque para injetar pigmento. Compare o caminho com e sem o obstáculo.');
   const experiment=ctx.group();
   ctx.button('Ensaio da barreira',()=>{
@@ -454,10 +495,11 @@ export function ink(ctx){
     enabled=true;barrierX=w*.52;barrier.textContent='Retirar barreira';setBarrier();
     for(const y of [.4,.5,.6])grid.splash(w*.31,h*y,2.8,0,brush,pigment[palette],1.7);
     tankGuide.hidden=true;
-    draw();ctx.say('Observe a tinta contornar a barreira. Retire o obstáculo e injete de novo para comparar.');
+    draw();ctx.goal('barrier');ctx.say('Observe a tinta contornar a barreira. Retire o obstáculo e injete de novo para comparar.');
   },experiment,true);
   ctx.select('Ferramenta',['Injetar pigmento','Agitar','Mover barreira','Orbitar'],index=>{tool=index;});
-  ctx.select('Pigmento',['Azul-petróleo','Cobre','Magenta','Marfim','Jade'],index=>{palette=index;});
+  const usedPigments=new Set([0]);
+  ctx.select('Pigmento',['Azul-petróleo','Cobre','Magenta','Marfim','Jade'],index=>{palette=index;usedPigments.add(index);});
   const flow=ctx.range('Corrente',-1.5,1.5,.1,direction,v=>{direction=v;});
   ctx.range('Viscosidade',.01,.16,.005,viscosity,v=>{viscosity=v;});
   ctx.range('Persistência',.975,.999,.001,decay,v=>{decay=v;});
@@ -470,9 +512,16 @@ export function ink(ctx){
     dirty=true;ctx.say('Pigmento injetado na corrente.');
   },group,true);
   let vortex=false;
-  const vortexButton=ctx.button('Vórtice',()=>{vortex=!vortex;vortexButton.setAttribute('aria-pressed',String(vortex));},group);
+  const vortexButton=ctx.button('Vórtice',()=>{vortex=!vortex;vortexButton.setAttribute('aria-pressed',String(vortex));if(vortex)ctx.goal('vortex');},group);
   ctx.button('Avançar um passo',()=>{grid.tick(direction,viscosity,decay,vortex);draw();},group);
-  ctx.button('Limpar tanque',()=>{grid.clear();draw();ctx.say('Pigmento e velocidade removidos da grade.');},group);
+  ctx.button('Limpar tanque',()=>{grid.clear();draw();ctx.say('Pigmento e velocidade removidos da grade. Reiniciar cena restaura a composição inicial.');},group);
+  let frozen=null;const freezeGroup=ctx.group();
+  ctx.button('Congelar experimento',()=>{frozen=grid.snapshot();frozenBarrier=[enabled,barrierX];ctx.goal('freeze');ctx.say('Estado do tanque guardado. Continue experimentando e restaure quando quiser.');},freezeGroup);
+  let frozenBarrier=null;
+  ctx.button('Restaurar congelado',()=>{
+    if(!frozen){ctx.say('Congele um experimento primeiro.');return;}
+    [enabled,barrierX]=frozenBarrier;barrier.textContent=enabled?'Retirar barreira':'Colocar barreira';setBarrier();grid.restore(frozen);draw();ctx.say('Experimento congelado restaurado.');
+  },freezeGroup);
   ctx.paint((p,phase)=>{
     if(phase==='end'||phase==='cancel')return;
     if(p.alternate||tool===3){if(phase==='move')camera.drag(p);return;}
@@ -488,8 +537,26 @@ export function ink(ctx){
     grid.splash(w*.33+Math.cos(t)*r,h*.53+Math.sin(t)*r,-Math.sin(t)*.8,Math.cos(t)*.8,3.3,pigment[0],.22);
     grid.splash(w*.63-Math.cos(t)*r,h*.45+Math.sin(t)*r,-Math.sin(t)*.74,-Math.cos(t)*.78,2.6,pigment[1],.24);
   }
+  const initial=grid.snapshot();
   draw();
-  return {reset(){grid.clear();camera.reset();draw();tankGuide.hidden=false;ctx.say('Tanque limpo. Injete tinta para iniciar uma composição.');},
+  // QA: pigmento que atravessa a coluna logo atrás da barreira, com e sem obstáculo, sob a mesma corrente.
+  function downstream(withBarrier,steps=90){
+    const keep=grid.snapshot(),was=[enabled,barrierX];
+    grid.clear();enabled=withBarrier;barrierX=w*.52;setBarrier();
+    for(const y of [.42,.5,.58])grid.splash(w*.36,h*y,2.4,0,4,[1,1,1],1.6);
+    for(let i=0;i<steps;i++)grid.tick(.6,.031,.999,false);
+    const dye=grid.ink();let behind=0;
+    const x0=Math.floor(w*.52+w*.06),x1=Math.floor(w*.52+w*.12),y0=Math.floor(h*.42),y1=Math.ceil(h*.58);
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const k=(y*w+x)*3;behind+=dye[k]+dye[k+1]+dye[k+2];}
+    [enabled,barrierX]=was;setBarrier();grid.restore(keep);draw();
+    return +behind.toFixed(3);
+  }
+  const massOf=()=>{const d=grid.ink();let m=0;for(let i=0;i<d.length;i++)m+=d[i];return m;};
+  return {
+    tutorial:['Arraste no tanque para injetar pigmento; Shift, botão direito ou a ferramenta Orbitar movem a câmera.','Use o Ensaio da barreira e compare o caminho da tinta com e sem obstáculo. Ajuste corrente e viscosidade.','Congele um experimento para voltar a ele. Reiniciar cena restaura a composição inicial.'],
+    goals:[{id:'barrier',label:'Faça o ensaio da barreira'},{id:'mix',label:'Misture dois pigmentos'},{id:'vortex',label:'Ligue o vórtice'},{id:'freeze',label:'Congele um experimento'},{id:'photo',label:'Fotografe a composição'}],
+    qa:{downstream,mass:()=>+massOf().toFixed(4),initialMass:+massOf().toFixed(4),restoreInitial:()=>{grid.restore(initial);draw();return +massOf().toFixed(4);}},
+    reset(){grid.restore(initial);enabled=true;barrierX=w*.52;barrier.textContent='Retirar barreira';setBarrier();camera.reset();draw();tankGuide.hidden=false;ctx.say('Composição inicial restaurada. Limpar tanque esvazia a grade.');},
     update(dt){
       softTime+=dt;
       const frame=ctx.low?1/24:1/30;

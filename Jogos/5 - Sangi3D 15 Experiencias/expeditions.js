@@ -104,6 +104,21 @@ export function forest(ctx) {
   const silhouettes = [[1,.42,1],[.45,1.3,1.05],[.83,1.3,.83],[.5,.66,1.26],[1.25,.32,.68],[.7,.88,.72]];
   let flare = -1, until = 0;
   const plantLights = [];
+  // Pulsos luminosos: cada colônia acesa contagia a vizinha após um atraso (propagação).
+  const pulses = [];
+  function pulse(i, at = ctx.timers.time, hop = 0) {
+    pulses.push({ i, at, hop });
+    if (hop < 2) for (const j of [i - 1, i + 1]) if (j >= 0 && j < 6) pulses.push({ i: j, at: at + .7 * (hop + 1), hop: hop + 1, echo: true });
+  }
+  function emission(i, time) {
+    let extra = 0;
+    for (const p of pulses) if (p.i === i && time >= p.at) {
+      const age = time - p.at, peak = p.echo ? 1.4 : 2.8;
+      extra = Math.max(extra, ctx.reduced ? .45 * Math.exp(-age * .6) : peak * Math.exp(-age * 1.7));
+    }
+    if (i === flare && time < until) extra = Math.max(extra, ctx.reduced ? .45 : (until - time) * 2.8);
+    return 1.40 + extra;
+  }
   flowers.forEach(([dx, z], i) => {
     const x = trailCenter(z) + dx, y = bank(x, z);
     const top = glow(colors[i], .78), stem = mat(0x648579);
@@ -150,11 +165,12 @@ export function forest(ctx) {
     nav.add({
       x, z, range: 2.23, label: 'Registrar ' + species[i], action: () => {
         book.discover(i, 'A colônia respondeu com um pulso curto de luz.');
-        flare = i; until = ctx.timers.time + 2;
+        flare = i; until = ctx.timers.time + 2; pulse(i);
+        ctx.goal('register'); if (book.entries.size === species.length) ctx.goal('all', 'Seis espécies no caderno.');
       }
     });
   });
-  nav.add({ x: cascadeX, z: -32.8, range: 2.4, label: 'Contemplar cascata', action: () => ctx.say('Cascata lunar. A névoa fria reflete o brilho das colônias.') });
+  nav.add({ x: cascadeX, z: -32.8, range: 2.4, label: 'Contemplar cascata', action: () => { ctx.goal('cascade'); ctx.say('Cascata lunar. A névoa fria reflete o brilho das colônias.'); } });
   const options = ctx.group();
   ctx.button('Voltar à clareira', () => { nav.reset(); ctx.say('Clareira inicial. Siga a trilha até a ponte.'); }, options);
   ctx.button('Observar riacho', () => {
@@ -165,10 +181,17 @@ export function forest(ctx) {
     nav.place(...pts[idx]);
     ctx.say(['Clareira inicial.', 'Ponte do riacho.', 'Bosque profundo.', 'Cascata lunar no extremo norte.'][idx]);
   });
+  ctx.button('Acenar com a luz', () => {
+    let best = -1, near = 4.2;
+    flowers.forEach(([dx, z], i) => { const dd = Math.hypot(trailCenter(z) + dx - nav.pos.x, z - nav.pos.z); if (dd < near) { near = dd; best = i; } });
+    if (best < 0) { ctx.say('Aproxime-se de uma colônia luminosa para acenar.'); return; }
+    pulse(best); ctx.goal('pulse', 'O pulso passa às colônias vizinhas com atraso, como uma onda de luz.');
+    ctx.say(ctx.reduced ? 'A colônia acendeu suavemente (movimento reduzido: sem flashes).' : 'A colônia pulsou e a luz seguiu pela trilha.');
+  }, options);
   ctx.button('Lançar seixo', () => {
     if (Math.abs(nav.pos.z + 4) > 4) { ctx.say('Aproxime-se da ponte para alcançar a água.'); return; }
     wave.position.set(nav.pos.x + 2, -.167, -4);
-    wave.visible = true; wave.scale.setScalar(.4); ctx.say('Ondulação no riacho.');
+    wave.visible = true; wave.scale.setScalar(.4); ctx.goal('stone'); ctx.say('Ondulação no riacho.');
   }, options);
   const confirmClear = ctx.button('Limpar caderno', () => {
     if (confirmClear.dataset.confirm === 'yes') { book.clear(); delete confirmClear.dataset.confirm; confirmClear.textContent = 'Limpar caderno'; }
@@ -176,14 +199,23 @@ export function forest(ctx) {
   }, options);
   return withNavigation(nav, {
     mute: audio.mute, dispose: audio.dispose, quality(low) { blades.count = low ? 1900 : cover.length; },
-    reset() { flare = -1; wave.visible = false; ctx.say('De volta à clareira. O caderno foi preservado.'); },
+    tutorial: ['WASD ou setas para andar; arraste na cena para olhar. No toque, use as setas do painel.', 'Aproxime-se das colônias para registrá-las (E) ou "Acenar com a luz": o pulso passa às vizinhas.', 'Siga a trilha até a ponte e a Cascata Lunar. O caderno fica salvo; movimento reduzido evita flashes.'],
+    goals: [{ id: 'register', label: 'Registre uma espécie' }, { id: 'pulse', label: 'Acene com a luz para uma colônia' }, { id: 'stone', label: 'Lance um seixo no riacho' }, { id: 'cascade', label: 'Chegue à Cascata Lunar' }, { id: 'all', label: 'Complete o caderno (6 espécies)' }],
+    qa: {
+      pulse: i => pulse(i),
+      emission: i => +emission(i, ctx.timers.time).toFixed(3),
+      // Pico de emissão de um pulso direto, com e sem movimento reduzido.
+      peakEmission(reduced) { const was = ctx.reduced; ctx.reduced = reduced; pulses.length = 0; pulse(2, 0); const v = emission(2, 0); pulses.length = 0; ctx.reduced = was; return +v.toFixed(3); },
+    },
+    reset() { flare = -1; pulses.length = 0; wave.visible = false; ctx.say('De volta à clareira. O caderno foi preservado.'); },
     update(dt, time) {
       const t = ctx.reduced ? 0 : time;
       for (let i = 0; i < fire.length; i += 3) { fire[i] = origin[i] + Math.sin(i + t * .71) * .45; fire[i + 1] = origin[i + 1] + Math.cos(i * .8 + t * 1.04) * .37; fire[i + 2] = origin[i + 2] + Math.sin(i * .24 + t * .49) * .38; }
       points.geometry.attributes.position.needsUpdate = true;
       points.geometry.setDrawRange(0, ctx.low ? 75 : 180);
       if (wave.visible) { wave.scale.multiplyScalar(1 + dt * 1.75); if (wave.scale.x > 5) wave.visible = false; }
-      plantLights.forEach((light, i) => { light.intensity = 1.40 + (i === flare && time < until ? (until - time) * 2.8 : 0); });
+      plantLights.forEach((light, i) => { light.intensity = emission(i, time); });
+      for (let k = pulses.length - 1; k >= 0; k--) if (time - pulses[k].at > 4) pulses.splice(k, 1);
       const near = Math.abs(nav.pos.z + 4) < 4.5;
       nav.zone(near, () => audio.set(near ? .49 : .16, near ? 800 : 1420));
       nav.position.textContent = (near ? 'Ponte do riacho' : nav.pos.z > 0 ? 'Clareira' : 'Bosque luminoso') + ' · ' + book.entries.size + ' espécies';
@@ -284,7 +316,7 @@ export function submerged(ctx) {
   ctx.camera.add(flash); flash.position.set(.22, -.23, -.09);
   ctx.camera.add(flash.target); flash.target.position.set(.0, -.10, -6.2);
   scene.add(ctx.camera);
-  let light = true, gate = false;
+  let light = true, gate = false, steady = ctx.reduced;
   const nav = navigator(ctx, {
     start: [-1.5, 2, 6.55], bounds: [-13.5, 13.5, -35.7, 11.9], swim: true, speed: 3.4, minY: .65, maxY: 9.2,
     canWalk: (x, z, y) => !(Math.abs(x) < 1.36 && Math.abs(z + 21.8) < .42 && y < 2.53 && !gate)
@@ -304,6 +336,13 @@ export function submerged(ctx) {
     ctx.say(`Sonar: ${names[nearest.i]} a cerca de ${dist} m.`);
   }, options);
   ctx.button('Retornar à entrada', () => { nav.reset(); ctx.say('Entrada do recife. O diário está disponível.'); }, options);
+  // Opção sem distorção: partículas e cardumes param de oscilar, névoa fica mais leve.
+  const steadyButton = ctx.button('Visão estável', () => {
+    steady = !steady; steadyButton.setAttribute('aria-pressed', String(steady));
+    scene.fog.density = steady ? .034 : .051;
+    ctx.say(steady ? 'Visão estável: sem oscilação de partículas e com névoa mais leve.' : 'Visão padrão restaurada.');
+  }, options);
+  steadyButton.setAttribute('aria-pressed', String(steady)); if (steady) scene.fog.density = .034;
   const clear = ctx.button('Limpar diário', () => {
     if (clear.dataset.confirm === '1') { book.clear(); clear.textContent = 'Limpar diário'; delete clear.dataset.confirm; }
     else { clear.dataset.confirm = '1'; clear.textContent = 'Confirmar limpeza'; }
@@ -312,27 +351,45 @@ export function submerged(ctx) {
     x, y: y + .5, z, range: 2.33, label: 'Examinar ' + names[i], action: () => {
       if (!light && i % 2 === 0) { ctx.say('Ligue a lanterna para examinar os detalhes.'); return; }
       book.discover(i, ['A borda conserva marcas da antiga queima.', 'As linhas se repetem nas pedras da praça.', 'A água arredondou as bordas.'][i % 3]);
+      ctx.goal('catalog'); if (book.entries.size === names.length) ctx.goal('allRelics');
     }
   }));
   nav.add({
     x: -.7, y: 1.75, z: -20.35, range: 2.4, label: 'Ativar painel do templo', action: () => {
-      gate = !gate; door.position.y = gate ? 3.76 : 1.17; beacon.intensity = gate ? 26 : 12; ctx.say(gate ? 'Passagem do templo aberta.' : 'Passagem do templo fechada.');
+      gate = !gate; door.position.y = gate ? 3.76 : 1.17; beacon.intensity = gate ? 26 : 12; if (gate) ctx.goal('temple'); ctx.say(gate ? 'Passagem do templo aberta.' : 'Passagem do templo fechada.');
     }
   }, {
     x: 0, y: 1.6, z: -29.5, range: 2.6, label: 'Examinar altar', action: () => {
-      altarCore.material.emissiveIntensity = 2.6;
+      altarCore.material.emissiveIntensity = 2.6; ctx.goal('altar');
       ctx.say('Altar do Recife: o núcleo pulsa em sintonia com as correntes profundas.');
     }
   });
   return withNavigation(nav, {
     fov: 60, mute: audio.mute, dispose: audio.dispose,
+    tutorial: ['WASD ou setas para nadar; Q e Z sobem e descem. Arraste para olhar.', 'Examine as peças com E (algumas pedem a lanterna). O sonar indica a peça mais próxima.', 'Abra o templo e visite o altar. "Visão estável" remove a oscilação da água.'],
+    goals: [{ id: 'catalog', label: 'Catalogue uma peça' }, { id: 'deep', label: 'Desça além de 14 m' }, { id: 'temple', label: 'Abra a passagem do templo' }, { id: 'altar', label: 'Examine o altar' }, { id: 'allRelics', label: 'Catalogue as 6 peças' }],
+    qa: {
+      // Nada contra cada limite por 6 s e devolve a posição final (deve ficar dentro dos limites).
+      bounds() {
+        const out = [];
+        for (const [yaw, v] of [[0, 0], [Math.PI, 0], [Math.PI / 2, 0], [-Math.PI / 2, 0], [0, 1], [0, -1]]) {
+          nav.place(0, 4, -2, yaw);
+          for (let i = 0; i < 360; i++) nav.walk(v ? 0 : 1, 0, 1 / 60, v);
+          out.push(nav.pos.toArray().map(n => +n.toFixed(2)));
+        }
+        nav.reset(); return { limits: { x: [-13.5, 13.5], y: [.65, 9.2], z: [-35.7, 11.9] }, ends: out };
+      },
+      steady: () => ({ steady, fog: scene.fog.density, silt: particulate.position.y }),
+      gateBlocks() { const was = gate; gate = false; nav.place(0, 1.2, -19.6, 0); for (let i = 0; i < 240; i++) nav.walk(1, 0, 1 / 60); const z = nav.pos.z; gate = was; nav.reset(); return +z.toFixed(2); },
+    },
     reset() { if (!light) lantern.click(); gate = false; door.position.y = 1.17; ctx.say('De volta à entrada. As descobertas permanecem no diário.'); },
     update(_, time) {
-      const t = ctx.reduced ? 0 : time;
+      const t = ctx.reduced || steady ? 0 : time;
       shoals.forEach(({ fish, a, b, h }, i) => { fish.position.set(Math.sin(t * .48 + a) * (3 + b), h + Math.sin(t * .61 + a) * .34, -14 + i * .69 + Math.cos(t * .48 + a) * 2.7); fish.rotation.y = -(t * .48 + a); });
       particulate.geometry.setDrawRange(0, ctx.low ? 240 : 600);
       particulate.position.y = Math.sin(t * .14) * .24;
       const depth = (10.4 - nav.pos.y) * 2.6;
+      if (depth > 14) ctx.goal('deep');
       nav.position.textContent = depth.toFixed(1) + ' m abaixo da superfície · ' + book.entries.size + ' descobertas';
       nav.zone(depth > 14, () => audio.set(depth > 14 ? .42 : .31, depth > 14 ? 195 : 440));
     }

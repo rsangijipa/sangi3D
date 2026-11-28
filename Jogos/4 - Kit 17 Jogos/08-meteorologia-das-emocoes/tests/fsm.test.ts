@@ -23,6 +23,7 @@ describe('FSM / estado', () => {
     s = act(s, { type: 'SET_WEATHER', kind: 'sun', value: -3 });
     expect(s.weather.sun).toBe(0);
     // sol e chuva coexistem
+    s = act(s, { type: 'SET_WEATHER', kind: 'sun', value: 4 });
     s = act(s, { type: 'SET_WEATHER', kind: 'rain', value: 4 });
     expect(s.weather.sun).toBe(4);
     expect(s.weather.rain).toBe(4);

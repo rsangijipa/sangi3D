@@ -86,21 +86,34 @@ try {
 /* Integração com o host (iframe/rota): eventos versionados, mesma origem */
 /* ------------------------------------------------------------------ */
 
+function getTrustedTargetOrigin(): string {
+  return window.location.origin && window.location.origin !== 'null' ? window.location.origin : '*';
+}
+
+function isTrustedParentMessage(e: MessageEvent): boolean {
+  if (e.source && window.parent && e.source !== window.parent && e.source !== window) return false;
+  const expected = window.location.origin;
+  if (expected && expected !== 'null' && e.origin && e.origin !== expected) return false;
+  return true;
+}
+
 function post(type: 'ready' | 'pause' | 'resume' | 'complete' | 'exit' | 'summary', data?: unknown) {
   if (window.parent === window) return;
+  const targetOrigin = getTrustedTargetOrigin();
   try {
-    window.parent.postMessage({ source: 'atlas-das-texturas', v: 1, type, data }, '*');
+    window.parent.postMessage({ source: 'atlas-das-texturas', v: 1, type, data }, targetOrigin);
     if (type === 'ready') {
       window.parent.postMessage({
         type: 'SANGI_APP_READY',
         id: 'atlas-das-texturas',
         capabilities: { webgl2: true, pbr: true, touch: true, audio: true }
-      }, '*');
+      }, targetOrigin);
     }
   } catch {}
 }
 
 window.addEventListener('message', (e) => {
+  if (!isTrustedParentMessage(e)) return;
   if (!e.data || typeof e.data !== 'object') return;
   if (e.data.type === 'SANGI_APP_PAUSE') dispatch({ type: 'pause' });
   else if (e.data.type === 'SANGI_APP_RESUME') dispatch({ type: 'resume' });

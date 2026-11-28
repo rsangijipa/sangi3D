@@ -31,7 +31,7 @@ export function createHUD(
         justify-content: space-between;
         padding: 20px;
         z-index: 10;
-        font-family: 'Nunito', -apple-system, sans-serif;
+        font-family: var(--trilha-font-text);
       }
       .ui-interactive {
         pointer-events: auto;
@@ -69,7 +69,7 @@ export function createHUD(
         box-shadow: 0 2px 6px rgba(0,0,0,0.15);
       }
       .hud-command-text {
-        font-family: 'Fredoka', 'Nunito', sans-serif;
+        font-family: var(--trilha-font-heading);
         font-size: 20px;
         font-weight: 600;
         color: #ffffff;
@@ -194,7 +194,7 @@ export function createHUD(
         box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
       }
       .modal-title {
-        font-family: 'Fredoka', 'Nunito', sans-serif;
+        font-family: var(--trilha-font-heading);
         font-size: 24px;
         font-weight: 600;
         margin-bottom: 12px;
