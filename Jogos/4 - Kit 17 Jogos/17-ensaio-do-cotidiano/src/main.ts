@@ -70,7 +70,8 @@ class GameApp {
 
     // Signal ready
     if (window.parent !== window) {
-      window.parent.postMessage({ type: 'ready', app: '17-ensaio-do-cotidiano' }, '*')
+      const targetOrigin = window.location.origin && window.location.origin !== 'null' ? window.location.origin : '*';
+      window.parent.postMessage({ type: 'ready', app: '17-ensaio-do-cotidiano' }, targetOrigin)
     }
   }
 
@@ -144,23 +145,29 @@ class GameApp {
   }
 
   private setupIframeProtocol() {
+    const targetOrigin = () => (window.location.origin && window.location.origin !== 'null' ? window.location.origin : '*')
     window.addEventListener('message', e => {
+      if (e.source && window.parent && e.source !== window.parent && e.source !== window) return
+      if (window.location.origin && window.location.origin !== 'null' && e.origin && e.origin !== window.location.origin) return
       const data = e.data
       if (!data || typeof data !== 'object') return
 
       switch (data.type) {
         case 'ping':
-          window.parent.postMessage({ type: 'ready', app: '17-ensaio-do-cotidiano' }, '*')
+          window.parent.postMessage({ type: 'ready', app: '17-ensaio-do-cotidiano' }, targetOrigin())
           break
         case 'pause':
+        case 'SANGI_APP_PAUSE':
           dispatch(this.state, { type: 'pause' })
           this.syncUI()
           break
         case 'resume':
+        case 'SANGI_APP_RESUME':
           dispatch(this.state, { type: 'resume' })
           this.syncUI()
           break
         case 'restart':
+        case 'SANGI_APP_RESET':
           this.handleRestartMission()
           break
         case 'get-state':
@@ -174,7 +181,7 @@ class GameApp {
                 helpCount: this.state.helpCount
               }
             },
-            '*'
+            targetOrigin()
           )
           break
       }
@@ -289,6 +296,7 @@ class GameApp {
     })
 
     if (window.parent !== window) {
+      const targetOrigin = window.location.origin && window.location.origin !== 'null' ? window.location.origin : '*'
       window.parent.postMessage(
         {
           type: 'session-complete',
@@ -298,7 +306,7 @@ class GameApp {
           inventory: this.state.inventory,
           helpCount: this.state.helpCount
         },
-        '*'
+        targetOrigin
       )
     }
 

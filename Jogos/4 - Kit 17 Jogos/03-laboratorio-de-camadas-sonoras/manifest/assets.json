@@ -1,0 +1,8 @@
+{
+  "appId": "03-laboratorio-de-camadas-sonoras",
+  "renderer": "three",
+  "assets": [
+    { "id": "mixing_console", "type": "procedural", "material": "PBR wood + brass + glass cloches", "license": "CC0 / Procedural" },
+    { "id": "sound_layers_engine", "type": "procedural", "audio": "Web Audio API multi-channel mixer", "license": "CC0 / Procedural" }
+  ]
+}

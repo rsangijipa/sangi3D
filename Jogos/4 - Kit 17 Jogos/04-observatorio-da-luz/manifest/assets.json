@@ -1,0 +1,10 @@
+{
+  "appId": "04-observatorio-da-luz",
+  "renderer": "three@0.187.0 WebGPURenderer + TSL",
+  "assets": [
+    { "id": "greenhouse_oak_floor", "type": "procedural", "material": "TSL wood node", "license": "CC0 / Procedural" },
+    { "id": "optical_panels_ab", "type": "procedural", "material": "TSL brass + physical glass", "license": "CC0 / Procedural" },
+    { "id": "refraction_prism", "type": "procedural", "material": "MeshPhysicalNodeMaterial", "license": "CC0 / Procedural" },
+    { "id": "foliage_instanced", "type": "procedural", "instances": 738, "license": "CC0 / Procedural" }
+  ]
+}

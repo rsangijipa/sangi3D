@@ -1,0 +1,8 @@
+{
+  "appId": "13-museu-dos-pontos-de-vista",
+  "renderer": "three@0.187.0 WebGPURenderer + TSL",
+  "assets": [
+    { "id": "museum_gallery", "type": "procedural", "material": "TSL wood + plaster + brass", "license": "CC0 / Procedural" },
+    { "id": "observers_and_divider", "type": "procedural", "material": "MeshStandardMaterial", "license": "CC0 / Procedural" }
+  ]
+}

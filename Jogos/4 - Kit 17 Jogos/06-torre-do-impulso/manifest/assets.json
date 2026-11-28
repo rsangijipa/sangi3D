@@ -1,0 +1,10 @@
+{
+  "appId": "06-torre-do-impulso",
+  "renderer": "three@0.187.0 WebGPURenderer + TSL",
+  "assets": [
+    { "id": "tower_frame", "type": "procedural", "material": "TSL wood node", "license": "CC0 / Procedural" },
+    { "id": "helix_tube", "type": "procedural", "material": "MeshPhysicalNodeMaterial", "license": "CC0 / Procedural" },
+    { "id": "brass_ball", "type": "procedural", "material": "TSL brushed brass node", "license": "CC0 / Procedural" },
+    { "id": "signal_lamp", "type": "procedural", "material": "MeshStandardMaterial + PointLight", "license": "CC0 / Procedural" }
+  ]
+}

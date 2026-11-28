@@ -105,4 +105,15 @@ let last=performance.now();
 const timer=setInterval(()=>{const now=performance.now();if(!document.hidden&&!modal.open)dispatch({type:'tick',ms:now-last},false);last=now;},250);
 document.addEventListener('visibilitychange',()=>{last=performance.now();if(document.hidden&&!modal.open)pause();},listen);
 window.addEventListener('pagehide',e=>{if(e.persisted)return;clearInterval(timer);life.abort();scene?.dispose();dispose();},listen);
+if(window.parent!==window){try{const o=window.location.origin&&window.location.origin!=='null'?window.location.origin:'*';window.parent.postMessage({type:'SANGI_APP_READY',id:'15-casa-das-memorias'},o);}catch{}}
+window.addEventListener('message',e=>{
+ if(e.source&&window.parent&&e.source!==window.parent&&e.source!==window)return;
+ if(window.location.origin&&window.location.origin!=='null'&&e.origin&&e.origin!==window.location.origin)return;
+ const t=e.data?.type==='SANGI_COMMAND'?String(e.data?.command).toUpperCase():String(e.data?.type||'');
+ if(t==='SANGI_APP_PAUSE'||t==='PAUSE')pause();
+ else if(t==='SANGI_APP_RESUME'||t==='RESUME'){dispatch({type:'resume'});if(modal.open)modal.close();}
+ else if(t==='SANGI_APP_MUTE'||t==='MUTE'){if(!state.muted){dispatch({type:'mute'});changes();setAmbient(false);}}
+ else if(t==='SANGI_APP_RESET'||t==='RESET')dispatch({type:'reset'});
+ else if(t==='SANGI_APP_DISPOSE'||t==='DISPOSE'){clearInterval(timer);life.abort();scene?.dispose();dispose();}
+},listen);
 render();

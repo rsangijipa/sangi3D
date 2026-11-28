@@ -70,7 +70,8 @@ class CityApp {
 
     // Signal ready to parent iframe
     if (window.parent !== window) {
-      window.parent.postMessage({ type: 'ready', app: '12-cidade-das-conversas' }, '*')
+      const targetOrigin = window.location.origin && window.location.origin !== 'null' ? window.location.origin : '*';
+      window.parent.postMessage({ type: 'ready', app: '12-cidade-das-conversas' }, targetOrigin)
     }
   }
 
@@ -137,23 +138,29 @@ class CityApp {
   }
 
   private setupIframeProtocol() {
+    const targetOrigin = () => (window.location.origin && window.location.origin !== 'null' ? window.location.origin : '*')
     window.addEventListener('message', e => {
+      if (e.source && window.parent && e.source !== window.parent && e.source !== window) return
+      if (window.location.origin && window.location.origin !== 'null' && e.origin && e.origin !== window.location.origin) return
       const data = e.data
       if (!data || typeof data !== 'object') return
 
       switch (data.type) {
         case 'ping':
-          window.parent.postMessage({ type: 'ready', app: '12-cidade-das-conversas' }, '*')
+          window.parent.postMessage({ type: 'ready', app: '12-cidade-das-conversas' }, targetOrigin())
           break
         case 'pause':
+        case 'SANGI_APP_PAUSE':
           this.state.phase = 'waiting'
           this.syncUI()
           break
         case 'resume':
+        case 'SANGI_APP_RESUME':
           this.state.phase = 'dialogue'
           this.syncUI()
           break
         case 'restart':
+        case 'SANGI_APP_RESET':
           this.handleRedo()
           break
         case 'get-state':
@@ -167,7 +174,7 @@ class CityApp {
                 historyLength: this.state.history.length
               }
             },
-            '*'
+            targetOrigin()
           )
           break
       }
@@ -291,6 +298,7 @@ class CityApp {
     })
 
     if (window.parent !== window) {
+      const targetOrigin = window.location.origin && window.location.origin !== 'null' ? window.location.origin : '*'
       window.parent.postMessage(
         {
           type: 'session-complete',
@@ -299,7 +307,7 @@ class CityApp {
           notes,
           history: this.state.history
         },
-        '*'
+        targetOrigin
       )
     }
 

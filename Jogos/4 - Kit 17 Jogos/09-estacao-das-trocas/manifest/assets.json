@@ -1,0 +1,9 @@
+{
+  "appId": "09-estacao-das-trocas",
+  "renderer": "three@0.187.0 WebGPURenderer + TSL",
+  "assets": [
+    { "id": "station_canopy", "type": "procedural", "material": "TSL metal + physical glass", "license": "CC0 / Procedural" },
+    { "id": "train_cars_3", "type": "procedural", "material": "TSL wood + cloth + steel", "license": "CC0 / Procedural" },
+    { "id": "passengers", "type": "procedural", "material": "TSL wood + physical knit", "license": "CC0 / Procedural" }
+  ]
+}

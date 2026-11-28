@@ -275,11 +275,17 @@ class PortoDasDecisoesApp {
 window.addEventListener('DOMContentLoaded', () => {
   const app = new PortoDasDecisoesApp();
   const handleDispose = () => app.destroy();
+  const targetOrigin = window.location.origin && window.location.origin !== 'null' ? window.location.origin : '*';
+  if (window.parent !== window) {
+    try { window.parent.postMessage({ type: 'SANGI_APP_READY', id: '10-porto-das-decisoes' }, targetOrigin); } catch {}
+  }
   window.addEventListener('sangi:dispose', handleDispose);
   window.addEventListener('beforeunload', handleDispose);
   window.addEventListener('message', (e) => {
-    if (e.data?.type === 'SANGI_APP_DISPOSE' || (e.data?.type === 'SANGI_COMMAND' && String(e.data?.command).toUpperCase() === 'DISPOSE')) {
-      handleDispose();
-    }
+    if (e.source && window.parent && e.source !== window.parent && e.source !== window) return;
+    if (window.location.origin && window.location.origin !== 'null' && e.origin && e.origin !== window.location.origin) return;
+    const cmd = e.data?.type === 'SANGI_COMMAND' ? String(e.data?.command).toUpperCase() : String(e.data?.type || '');
+    if (cmd === 'SANGI_APP_DISPOSE' || cmd === 'DISPOSE') handleDispose();
+    else if (cmd === 'SANGI_APP_MUTE' || cmd === 'MUTE') (app as unknown as { handleToggleAudio: () => void }).handleToggleAudio?.();
   });
 });

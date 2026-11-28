@@ -1,0 +1,9 @@
+{
+  "appId": "07-ilha-das-pausas",
+  "renderer": "three@0.187.0 WebGPURenderer + TSL",
+  "assets": [
+    { "id": "coastal_sea_tsl", "type": "procedural", "material": "MeshStandardNodeMaterial", "license": "CC0 / Procedural" },
+    { "id": "lighthouse_and_cabin", "type": "procedural", "material": "TSL wood + metal + stone", "license": "CC0 / Procedural" },
+    { "id": "river_stones", "type": "procedural", "material": "MeshStandardMaterial", "license": "CC0 / Procedural" }
+  ]
+}

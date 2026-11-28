@@ -265,13 +265,15 @@ class App {
   }
 
   private emitHostEvent(eventName: string, data: Record<string, unknown>) {
+    if (window.parent === window) return;
+    const targetOrigin = window.location.origin && window.location.origin !== 'null' ? window.location.origin : '*';
     window.parent.postMessage(
       {
         source: 'cartografia-dos-sons',
         event: eventName,
         payload: data
       },
-      '*'
+      targetOrigin
     );
   }
 
@@ -291,6 +293,8 @@ window.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('sangi:dispose', handleDispose);
   window.addEventListener('beforeunload', handleDispose);
   window.addEventListener('message', (e) => {
+    if (e.source && window.parent && e.source !== window.parent && e.source !== window) return;
+    if (window.location.origin && window.location.origin !== 'null' && e.origin && e.origin !== window.location.origin) return;
     if (e.data?.type === 'SANGI_APP_DISPOSE' || (e.data?.type === 'SANGI_COMMAND' && String(e.data?.command).toUpperCase() === 'DISPOSE')) {
       handleDispose();
     }

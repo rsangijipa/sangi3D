@@ -6,11 +6,6 @@
 <meta name="description" content="Explore o que três observadores veem, ouviram ou podem concluir em seis vitrines interativas.">
 <title>Museu dos Pontos de Vista — Sangi3D</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="./museum.css">
-<style>
-  html, body { touch-action: manipulation; overflow: hidden; -webkit-tap-highlight-color: transparent; }
-  #canvas-container { width: 100%; height: 100%; }
-</style>
 <script src="/Sistema/shared/sangi-bridge.js"></script>
 </head>
 <body>
@@ -41,26 +36,6 @@
     <div class="footer"><button id="mode">Explorar livremente</button><button id="next" class="primary" disabled>Próxima vitrine</button></div>
   </section>
 </main>
-<script type="importmap">
-{
-  "imports": {
-    "three": "/Sistema/shared/vendor/three.module.js"
-  }
-}
-</script>
-<script type="module">
-  import * as THREE from '/Sistema/shared/vendor/three.module.js';
-  import { MaterialFactory } from '/Sistema/shared/engine/materials.js';
-  import { ResponsiveAudio } from '/Sistema/shared/engine/audio.js';
-  import './museum.js';
-
-  // Interaction handlers and cleanup
-  window.addEventListener('pointerdown', () => {});
-  window.addEventListener('sangi:dispose', () => {
-    if (window.gallery && typeof window.gallery.dispose === 'function') {
-      window.gallery.dispose();
-    }
-  });
-</script>
+<script type="module" src="/src/main.ts"></script>
 </body>
 </html>

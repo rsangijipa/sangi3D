@@ -1,0 +1,13 @@
+html, body { touch-action: manipulation; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+#view, .canvas-container { width: 100%; height: 100%; }
+.act { overflow: hidden; padding: 4px; min-width: 0; line-height: 1.2; }
+.act img { display: block; width: 100%; height: 42px; object-fit: cover; border-radius: 4px; margin-bottom: 3px; }
+.act img:not([src]) { display: none; }
+#timeline { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#actors { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#view canvas { cursor: grab; }
+#cut-tools { font-size: .83rem; }
+@media (max-width: 680px) and (orientation: portrait) {
+  #actors { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  #actors button { padding-inline: 2px; font-size: .76rem; }
+}

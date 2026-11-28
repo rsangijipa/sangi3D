@@ -68,6 +68,9 @@ export class LifecycleManager {
     // Fallback para ambientes sem shared/sangi-bridge.js carregado
     this._onMessage = (e) => {
       if (this.isDisposed || window.__SANGI_BRIDGE_INITIALIZED__) return;
+      if (e?.source && window.parent && e.source !== window.parent && e.source !== window) return;
+      const expectedOrigin = window.location?.origin;
+      if (expectedOrigin && expectedOrigin !== 'null' && e?.origin && e.origin !== expectedOrigin) return;
       const data = e?.data;
       if (!data || typeof data !== 'object') return;
       let cmd = '';

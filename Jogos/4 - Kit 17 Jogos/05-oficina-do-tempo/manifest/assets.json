@@ -1,0 +1,9 @@
+{
+  "appId": "05-oficina-do-tempo",
+  "renderer": "three@0.187.0 WebGPURenderer + TSL",
+  "assets": [
+    { "id": "workshop_clock", "type": "procedural", "material": "TSL wood + brass node", "license": "CC0 / Procedural" },
+    { "id": "hourglass_particles", "type": "procedural", "material": "MeshPhysicalNodeMaterial + Points", "license": "CC0 / Procedural" },
+    { "id": "backpack_and_items", "type": "procedural", "material": "TSL wood + metal + felt", "license": "CC0 / Procedural" }
+  ]
+}

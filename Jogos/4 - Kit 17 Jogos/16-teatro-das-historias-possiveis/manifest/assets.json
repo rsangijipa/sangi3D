@@ -1,0 +1,8 @@
+{
+  "appId": "16-teatro-das-historias-possiveis",
+  "renderer": "three@0.187.0 WebGPURenderer + TSL",
+  "assets": [
+    { "id": "puppet_stage", "type": "procedural", "material": "TSL wood + physical velvet", "license": "CC0 / Procedural" },
+    { "id": "five_puppets", "type": "procedural", "material": "MeshStandardMaterial", "license": "CC0 / Procedural" }
+  ]
+}

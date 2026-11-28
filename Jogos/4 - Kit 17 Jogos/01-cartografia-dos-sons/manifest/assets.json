@@ -1,0 +1,8 @@
+{
+  "appId": "01-cartografia-dos-sons",
+  "renderer": "three",
+  "assets": [
+    { "id": "city_diorama_glb", "type": "gltf", "path": "public/assets/", "license": "CC0 / Procedural" },
+    { "id": "sound_sources", "type": "procedural", "audio": "Web Audio API Spatial Panner", "license": "CC0 / Procedural" }
+  ]
+}
