@@ -230,6 +230,7 @@
     map: barkTex.map, bumpMap: barkTex.bumpMap, roughnessMap: barkTex.roughnessMap,
     bumpScale: 0.18, roughness: 0.62, metalness: 0.04, envMapIntensity: 0.75
   });
+  S3DKit.macroVariation(barkMat, 'bark', { scale: 1.4, tone: 0.16, rough: 0.1 });
   const trunk = new THREE.Mesh(barkGeo, barkMat);
   trunk.receiveShadow = true;
   scene.add(trunk);

@@ -267,7 +267,7 @@
   })();
   const ground = new THREE.Mesh(
     new THREE.CircleGeometry(18, 48),
-    new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.96, metalness: 0, envMapIntensity: 0.25 })
+    S3DKit.macroVariation(new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.96, metalness: 0, envMapIntensity: 0.25 }), 'floor', { scale: 0.9, tone: 0.18, rough: 0.06 })
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -1.15;
@@ -275,7 +275,7 @@
   scene.add(ground);
 
   // Central woody rosette crown caudex
-  const caudexMat = new THREE.MeshStandardMaterial({ color: 0x3b2a1c, roughness: 0.9 });
+  const caudexMat = S3DKit.macroVariation(new THREE.MeshStandardMaterial({ color: 0x3b2a1c, roughness: 0.9 }), 'caudex', { scale: 3.0, tone: 0.14, rough: 0.1 });
   const caudex = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.36, 1.45, 16), caudexMat);
   caudex.position.y = -0.45;
   caudex.castShadow = true; caudex.receiveShadow = true;
