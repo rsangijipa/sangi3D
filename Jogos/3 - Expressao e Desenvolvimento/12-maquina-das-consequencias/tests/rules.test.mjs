@@ -24,3 +24,29 @@ switch(config.kind){
  case 17:v.speed=2;v.anchored=0;assert.equal(reduce(s,{type:'anchor'}),true);assert.equal(v.anchored,1);assert.equal(v.speed,0);break;
  case 18:{assert.equal(v.erosion,0);reduce(s,{type:'brush',x:0,z:0});assert.ok(s.sceneState.heights.some(x=>x!==0));const center=32*65+32;v.tool=1;reduce(s,{type:'brush',x:0,z:0});assert.ok(s.sceneState.wet[center]>0);assert.equal(s.sceneState.wet[0],0);assert.equal(v.erosion,0);break;}
 }});
+const sim=await build({absWorkingDir:projectDirectory,entryPoints:['src/game/circuitSim.ts'],bundle:true,platform:'node',format:'esm',write:false});
+const {simulate,initPhysics,CircuitSim}=await import('data:text/javascript;base64,'+Buffer.from(sim.outputFiles[0].text).toString('base64'));
+await initPhysics();
+const TOL=1e-6;
+const maxDistance=(a,b)=>Math.max(...a.map((p,i)=>Math.hypot(p[0]-b[i][0],p[1]-b[i][1],p[2]-b[i][2])));
+test('critério 12: mesma configuração reproduz o trajeto dentro de tolerância',()=>{
+ for(const route of [0,1])for(const obstacles of [0,1,2]){
+  const a=simulate(route,obstacles),b=simulate(route,obstacles);
+  assert.equal(a.result,route,`rota ${route}/obstáculos ${obstacles} deve chegar ao receptor ${route}`);
+  assert.equal(a.steps,b.steps);assert.ok(maxDistance(a.path,b.path)<=TOL);
+ }
+});
+test('critério 12: reiniciar a esfera e repetir gera o mesmo trajeto',()=>{
+ const first=simulate(0,1),s=new CircuitSim(0,1,true);
+ for(let i=0;i<30;i++)s.step();s.free();
+ const again=simulate(0,1);assert.equal(again.result,first.result);assert.ok(maxDistance(first.path,again.path)<=TOL);
+});
+test('critério 12: desvios diferentes geram chegadas diferentes',()=>{
+ assert.notEqual(simulate(0,0).result,simulate(1,0).result);
+});
+test('critério 12: reduce de release/resetBall é repetível no estado serializável',()=>{
+ if(config.kind!==12)return;
+ const s=initial(),run=()=>{reduce(s,{type:'release'});const out=JSON.stringify(s.sceneState);reduce(s,{type:'resetBall'});return out};
+ const a=run(),b=run();assert.equal(a,b);
+ const clean=initial().sceneState.values;assert.equal(s.sceneState.values.released,clean.released);assert.equal(s.sceneState.entities[0].y,2.85);
+});

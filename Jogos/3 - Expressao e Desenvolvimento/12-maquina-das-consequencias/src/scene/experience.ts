@@ -1,9 +1,9 @@
 import * as T from 'three'
-import RAPIER from '@dimforge/rapier3d-compat'
 import type { Env, Experience } from '../core/types'
 import { atelier } from '../core/environments'
 import { box, table, material, sphere, glass, V, cylinder, pick } from '../core/models'
 import { currentRoute, recordCircuitResult, routes } from '../game/circuit'
+import { CircuitSim, initPhysics, receiverPositions, trackGeometry, circuitSegments } from '../game/circuitSim'
 import { circuitComparison } from '../ui/circuit'
 import { clear } from './shared'
 
@@ -45,7 +45,7 @@ function receiverMark(route: number) {
 }
 
 export async function createExperience(e: Env): Promise<Experience> {
-  await RAPIER.init()
+  await initPhysics()
   const { ui, store, send } = e
   const root = new T.Group()
   atelier(root, e.config.palette, 'forge')
@@ -56,7 +56,6 @@ export async function createExperience(e: Env): Promise<Experience> {
   const metal = material('#6d7c77', 'metal')
   const marble = sphere(root, .13, glass('#b9d9cf'), 0, 2.85, -1.7)
   pick(marble, 'ball')
-  const receiverPositions = [-1.5, 1.5]
   const bins = new T.Group()
   root.add(bins)
   receiverPositions.forEach((x, index) => {
@@ -69,75 +68,46 @@ export async function createExperience(e: Env): Promise<Experience> {
     bin.add(receiverMark(index))
   })
   let obstacles = -1
-  let world: RAPIER.World
-  let body: RAPIER.RigidBody
+  let sim: CircuitSim | undefined
   let wasReleased = -1
   let branch = -1
   const comparison = circuitComparison(store)
   let forecast: HTMLButtonElement[] = []
 
-  function fixedBox(size: T.Vector3, position: T.Vector3, orientation = new T.Quaternion()) {
-    world.createCollider(RAPIER.ColliderDesc
-      .cuboid(size.x / 2, size.y / 2, size.z / 2)
-      .setTranslation(position.x, position.y, position.z)
-      .setRotation(orientation).setFriction(.18).setRestitution(.15))
-  }
-
   function track(start: T.Vector3, end: T.Vector3, guideColor?: string) {
-    const width = .53 - store.state.sceneState.values.obstacles * .035
-    const direction = end.clone().sub(start)
-    const orientation = new T.Quaternion().setFromUnitVectors(V(0, 0, 1), direction.clone().normalize())
-    const center = start.clone().add(end).multiplyScalar(.5)
-    const length = direction.length()
-    const plank = box(parts, width, .075, length, wood)
-    plank.position.copy(center)
-    plank.quaternion.copy(orientation)
-    fixedBox(V(width, .075, length), center, orientation)
-    for (const x of [-width / 2 - .015, width / 2 + .015]) {
-      const offset = V(x, .12, 0).applyQuaternion(orientation)
-      const rail = box(parts, .05, .26, length + .08, metal)
-      rail.position.copy(center).add(offset)
-      rail.quaternion.copy(orientation)
-      fixedBox(V(.05, .26, length + .08), rail.position, orientation)
+    const g = trackGeometry(start, end, store.state.sceneState.values.obstacles)
+    const plank = box(parts, g.width, .075, g.length, wood)
+    plank.position.copy(g.center)
+    plank.quaternion.copy(g.orientation)
+    for (const r of g.rails) {
+      const rail = box(parts, .05, .26, g.length + .08, metal)
+      rail.position.copy(r.position)
+      rail.quaternion.copy(g.orientation)
     }
     if (guideColor) {
       const guide = new T.Mesh(
-        new T.BoxGeometry(.075, .006, length - .09),
+        new T.BoxGeometry(.075, .006, g.length - .09),
         new T.MeshBasicMaterial({ color: guideColor, toneMapped: false }),
       )
-      guide.position.copy(center).add(V(0, .043, 0).applyQuaternion(orientation))
-      guide.quaternion.copy(orientation)
+      guide.position.copy(g.center).add(V(0, .043, 0).applyQuaternion(g.orientation))
+      guide.quaternion.copy(g.orientation)
       parts.add(guide)
     }
-    cylinder(parts, .055, .07, Math.max(.1, center.y - .77), metal, center.x, (center.y + .77) / 2, center.z)
+    cylinder(parts, .055, .07, Math.max(.1, g.center.y - .77), metal, g.center.x, (g.center.y + .77) / 2, g.center.z)
   }
 
   function rebuild() {
     const values = store.state.sceneState.values
-    world?.free()
-    world = new RAPIER.World({ x: 0, y: -9.81, z: 0 })
-    world.timestep = 1 / 60
+    sim?.free()
     clear(parts)
-    fixedBox(V(6, .1, 5.5), V(0, .7, 0))
     const route = currentRoute(values)
     const destination = receiverPositions[route]
     const color = routes[route].color
-    track(V(0, 2.6, -1.8), V(0, 1.85, -.1))
-    track(V(0, 1.85, -.1), V(destination, 1.12, 1.72), color)
+    circuitSegments(route).forEach(([start, end], index) => track(start, end, index ? color : undefined))
     const diverter = box(parts, .7, .045, .65, material(color), 0, 1.86, -.1)
     diverter.rotation.y = route ? .65 : -.65
     pick(diverter, 'switch')
-    for (const x of receiverPositions) {
-      fixedBox(V(.84, .08, .8), V(x, .82, 1.8))
-      fixedBox(V(.9, .25, .07), V(x, .94, 2.2))
-      fixedBox(V(.07, .25, .8), V(x - .42, .94, 1.8))
-      fixedBox(V(.07, .25, .8), V(x + .42, .94, 1.8))
-    }
-    const sphereBody = RAPIER.RigidBodyDesc.dynamic().setTranslation(0, 2.85, -1.72)
-      .setCcdEnabled(true).setLinearDamping(.12).setAngularDamping(.2)
-    body = world.createRigidBody(sphereBody)
-    world.createCollider(RAPIER.ColliderDesc.ball(.13).setDensity(2).setFriction(.16).setRestitution(.12), body)
-    body.setBodyType(values.released ? RAPIER.RigidBodyType.Dynamic : RAPIER.RigidBodyType.Fixed, true)
+    sim = new CircuitSim(route, values.obstacles, Boolean(values.released))
     wasReleased = values.released
     branch = route
     obstacles = values.obstacles
@@ -163,10 +133,10 @@ export async function createExperience(e: Env): Promise<Experience> {
   function sync() {
     const state = store.state.sceneState
     const values = state.values
-    if (!world || values.released !== wasReleased || currentRoute(values) !== branch || values.obstacles !== obstacles) rebuild()
+    if (!sim || values.released !== wasReleased || currentRoute(values) !== branch || values.obstacles !== obstacles) rebuild()
     const ball = state.entities[0]
-    body.setTranslation({ x: ball.x, y: ball.y, z: ball.z }, true)
-    body.setLinvel({ x: values.vx ?? 0, y: values.vy ?? 0, z: values.vz ?? 0 }, true)
+    sim!.body.setTranslation({ x: ball.x, y: ball.y, z: ball.z }, true)
+    sim!.body.setLinvel({ x: values.vx ?? 0, y: values.vy ?? 0, z: values.vz ?? 0 }, true)
     marble.position.set(ball.x, ball.y, ball.z)
     updateForecastButtons()
   }
@@ -185,19 +155,16 @@ export async function createExperience(e: Env): Promise<Experience> {
     const state = store.state.sceneState
     const values = state.values
     if (!values.released || values.result >= 0) return
-    world.step()
+    const result = sim!.step()
+    const body = sim!.body
     const position = body.translation()
     const velocity = body.linvel()
     Object.assign(state.entities[0], { x: position.x, y: position.y, z: position.z })
     Object.assign(values, { vx: velocity.x, vy: velocity.y, vz: velocity.z })
     marble.position.set(position.x, position.y, position.z)
     marble.quaternion.copy(body.rotation() as T.Quaternion)
-    values.progress = Math.max(values.progress, (position.z + 1.72) / 3.52)
-    if (position.z > -.05 && Math.abs(position.x) < .1 && position.y < 2.1) {
-      body.setLinvel({ x: branch ? 1.1 : -1.1, y: velocity.y, z: Math.max(.7, velocity.z) }, true)
-    }
-    if (position.z > 1.42 && position.y < 1.3) finish(position.x > 0 ? 1 : 0)
-    else if (position.y < .8 && position.z < 1.4) finish(2)
+    values.progress = Math.max(values.progress, sim!.progress)
+    if (result >= 0) finish(result)
   }
 
   return {
@@ -207,7 +174,7 @@ export async function createExperience(e: Env): Promise<Experience> {
     sync,
     step,
     summary: () => 'Escolha o desvio, registre a previsão e compare as chegadas.',
-    dispose: () => world?.free(),
+    dispose: () => sim?.free(),
     tools: [
       {
         id: 'build', label: 'Construir',
