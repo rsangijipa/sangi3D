@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {build} from 'esbuild';
 const result=await build({entryPoints:['src/game/rules.ts'],bundle:true,platform:'node',format:'esm',write:false});
-const {initial,reduce,canPlace,overlap}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));
+const {initial,reduce,canPlace,overlap,sail}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));
 const sr=await build({entryPoints:['src/game/state.ts'],bundle:true,platform:'node',format:'esm',write:false});const {Store}=await import('data:text/javascript;base64,'+Buffer.from(sr.outputFiles[0].text).toString('base64'));
 const cr=await build({entryPoints:['src/game/content.ts'],bundle:true,platform:'node',format:'esm',write:false});const {config}=await import('data:text/javascript;base64,'+Buffer.from(cr.outputFiles[0].text).toString('base64'));
 test('três configurações iniciais distintas e serializáveis',()=>{const states=[0,1,2].map(initial);assert.equal(new Set(states.map(s=>JSON.stringify(s.sceneState))).size,3);for(const s of states)assert.deepEqual(JSON.parse(JSON.stringify(s)),s)});
@@ -22,3 +22,7 @@ switch(config.kind){
  case 17:v.speed=2;v.anchored=0;assert.equal(reduce(s,{type:'anchor'}),true);assert.equal(v.anchored,1);assert.equal(v.speed,0);break;
  case 18:{assert.equal(v.erosion,0);reduce(s,{type:'brush',x:0,z:0});assert.ok(s.sceneState.heights.some(x=>x!==0));const center=32*65+32;v.tool=1;reduce(s,{type:'brush',x:0,z:0});assert.ok(s.sceneState.wet[center]>0);assert.equal(s.sceneState.wet[0],0);assert.equal(v.erosion,0);break;}
 }});
+
+test('17: leme altera o rumo e o sentido depende do lado',()=>{const run=r=>{const s=initial(),v=s.sceneState.values;v.anchored=0;v.rudder=r;for(let i=0;i<300;i++)sail(s,1/60,i/60);return v.heading};assert.ok(run(.7)>.05);assert.ok(run(-.7)<-.05);assert.ok(Math.abs(run(0))<1e-9)});
+test('17: ancorado, leme não gira o barco e velocidade é zero',()=>{const s=initial(),v=s.sceneState.values;v.rudder=1;for(let i=0;i<120;i++)sail(s,1/60,i/60);assert.equal(v.heading,0);assert.equal(v.speed,0)});
+test('17: ancoragem disponível em qualquer estado, inclusive pausa e limite',()=>{for(const speed of [0,.5,3])for(const anchored of [0,1])for(const rudder of [-1,0,1]){const s=initial(),v=s.sceneState.values;v.speed=speed;v.anchored=anchored;v.rudder=rudder;assert.equal(reduce(s,{type:'anchor'}),true);assert.equal(v.anchored,1-anchored);if(v.anchored)assert.equal(v.speed,0)}const s=initial(),v=s.sceneState.values;v.anchored=0;s.sceneState.entities[0].z=50;v.speed=1;sail(s,1/60,0);assert.equal(v.anchored,1);assert.equal(reduce(s,{type:'anchor'}),true);assert.equal(v.anchored,0)});

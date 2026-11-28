@@ -44,3 +44,11 @@ export function reduce(state:GameState,c:Command){const s=state.sceneState,v=s.v
  }
  return false;
 }
+
+/** Passo de navegação (kind 17): vela/vento -> velocidade, leme -> rumo. Ancorado, o barco não gira nem avança. Retorna true se o limite do diorama ancorou o barco. */
+export function sail(state:GameState,dt:number,t:number){const v=state.sceneState.values,c=state.sceneState.entities[0];
+ if(v.anchored){v.speed=0;return false}
+ const windAngle=v.windAngle+Math.sin(t*.09)*.25,relative=windAngle-v.heading,power=Math.max(.04,Math.abs(Math.sin(relative-v.sail*1.2)))*v.sail*v.wind;
+ v.speed+=(power*1.5-v.speed*.7)*dt;v.heading+=v.rudder*v.speed*.3*dt;const dx=Math.sin(v.heading)*v.speed*dt,dz=Math.cos(v.heading)*v.speed*dt;c.x+=dx;c.z+=dz;v.travel+=v.speed*dt;
+ if(Math.hypot(c.x,c.z)>42&&c.x*dx+c.z*dz>0){v.anchored=1;v.speed=0;return true}
+ return false}
