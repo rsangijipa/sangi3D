@@ -118,10 +118,11 @@ export function particles(ctx){
   const gestureGuide=ctx.sceneGuide('Arraste sobre a silhueta ou pressione Espaço para dispersar.');
   ctx.hint('Arraste para mover um atrator. Use dois dedos para dois atratores. A barra de espaço dispersa a silhueta.');
   const gauge=ctx.meter('Energia dos gestos');
-  ctx.select('Modo',['Espelho','Dispersão','Órbita','Desenho'],i=>{mode=i;pointerMap.clear();});
+  ctx.select('Modo',['Espelho','Dispersão','Órbita','Desenho'],i=>{mode=i;pointerMap.clear();usedModes.add(i);if(usedModes.size>=3)ctx.goal('modes','Cada modo muda o sinal ou a direção da força dos atratores.');});
   ctx.select('Paleta',['Ciano','Violeta','Ouro'],i=>{points.material.color.setHex([0xe4f4ff,0xb89dff,0xffbe71][i]);});
   ctx.range('Força dos atratores',.1,1,.05,strength,value=>{strength=value;});
   function imprint(at){
+    if(trailCount>400)ctx.goal('trail');
     for(let i=0;i<13;i++){
       trailBuffer.set([at.x+(random()-.5)*.19,at.y+(random()-.5)*.19,at.z+(random()-.5)*.16],trailIndex*3);
       trailIndex=(trailIndex+1)%3600;trailCount=Math.min(3600,trailCount+1);
@@ -129,8 +130,16 @@ export function particles(ctx){
     trails.geometry.setDrawRange(0,trailCount);
     trails.geometry.attributes.position.needsUpdate=true;
   }
+  let usedModes=new Set(),disturbed=false;
+  // Erro médio quadrático entre partículas vivas e a silhueta de repouso (u.).
+  function silhouetteError(){
+    const live=ctx.low?5500:count;let sum=0;
+    for(let i=0;i<live*3;i+=3)sum+=(values[i]-base[i])**2+(values[i+1]-base[i+1])**2+(values[i+2]-base[i+2])**2;
+    return Math.sqrt(sum/live);
+  }
   function push(where=undefined){
-    gestureGuide.hidden=true;
+    gestureGuide.hidden=true;disturbed=true;
+    ctx.goal('disperse');
     for(let i=0;i<velocity.length;i+=3){
       if(where&&Math.hypot(values[i]-where.x,values[i+1]-where.y)>1.16)continue;
       velocity[i]+=(random()-.5)*6;
@@ -165,7 +174,11 @@ export function particles(ctx){
     if(mode>=2)imprint(motion);
     energy=Math.max(energy,power);
   });
-  return {fov:46,mute:sound,releaseMedia:camera.stop,key(key){if(key===' ')push();},cancel(){pointerMap.clear();},pause(){pointerMap.clear();},
+  return {fov:46,mute:sound,releaseMedia:camera.stop,
+    tutorial:['Arraste sobre a silhueta para mover um atrator; com dois dedos, dois atratores. O toque nunca move a câmera nesta cena.','Troque o Modo (Espelho, Dispersão, Órbita, Desenho) e a Força para comparar respostas. Espaço dispersa tudo.','As partículas sempre voltam à silhueta. Fotografe composições quando quiser; não há tempo nem pontuação.'],
+    goals:[{id:'disperse',label:'Disperse a silhueta'},{id:'recompose',label:'Veja a silhueta se recompor'},{id:'modes',label:'Experimente 3 modos de força'},{id:'trail',label:'Desenhe um rastro longo'},{id:'photo',label:'Fotografe uma composição'}],
+    qa:{silhouetteError,disperse:()=>push(),cameraState:()=>ctx.camera.matrixWorld.elements.slice(12,15).map(v=>+v.toFixed(4)),attractors:()=>pointerMap.size},
+    key(key){if(key===' ')push();},cancel(){pointerMap.clear();},pause(){pointerMap.clear();},
     reset(){velocity.fill(0);values.set(base);clear();gestureGuide.hidden=false;ctx.say('Silhueta inicial recomposta.');},
     update(dt){
       camera.update(dt);
@@ -185,6 +198,7 @@ export function particles(ctx){
         values[i]+=velocity[i]*dt*factor;values[i+1]+=velocity[i+1]*dt*factor;values[i+2]+=velocity[i+2]*dt*factor;
       }
       energy*=Math.exp(-dt*1.8);gauge.value=energy;
+      if(disturbed&&!anchors.length&&energy<.05&&silhouetteError()<.03){disturbed=false;ctx.goal('recompose','A força de retorno (mola amortecida) leva cada partícula de volta ao seu ponto da silhueta.');}
       if(voice){
         bus.gain.setTargetAtTime(energy*.095,audio.currentTime,.12);
         filter.frequency.setTargetAtTime(245+energy*520,audio.currentTime,.13);
@@ -257,7 +271,8 @@ export function visualizer(ctx){
     saved.gains.forEach((gain,i)=>{gains[i]=clamp(gain,0,2);});
   }
   const dimensions=['Túnel hexagonal','Catedral de ondas','Nebulosa','Cidade de barras'];
-  function show(){visual.forEach((obj,i)=>obj.visible=i===preset);}
+  const seenScenes=new Set([preset]);let override=null;
+  function show(){visual.forEach((obj,i)=>obj.visible=i===preset);seenScenes.add(preset);if(seenScenes.size===4)ctx.goal('scenes');}
   const choose=ctx.select('Cenário',dimensions,i=>{preset=i;show();});choose.value=String(preset);
   ctx.range('Sensibilidade',.3,2.5,.05,sensitivity,value=>{sensitivity=value;});
   const bandNames=['Graves','Médios','Agudos'];
@@ -272,7 +287,7 @@ export function visualizer(ctx){
   mixHint.textContent='Ajuste a intensidade de movimento e luz de cada banda.';
   visualMix.append(mixHint);
   bandNames.forEach((name,i)=>{
-    const input=ctx.range('Resposta visual · '+name,0,2,.05,gains[i],value=>{gains[i]=value;});
+    const input=ctx.range('Resposta visual · '+name,0,2,.05,gains[i],value=>{gains[i]=value;ctx.goal('mix');});
     visualMix.append(input.closest('label'));
   });
   const state=ctx.reading('Faixa demonstrativa pronta.');
@@ -304,7 +319,7 @@ export function visualizer(ctx){
     offset%=buffer.duration;
     source.start(0,offset);
     playing=true;started=audio.currentTime;length=buffer.duration;
-    ctx.unmute();updateButtons();
+    ctx.unmute();updateButtons();ctx.goal('play');
   }
   const h=ctx.group();
   const play=ctx.button('Reproduzir faixa',()=>{
@@ -325,7 +340,7 @@ export function visualizer(ctx){
     const request=++token;graph();
     const decoded=await audio.decodeAudioData(await file.arrayBuffer());
     if(request!==token)return;
-    stop();buffer=decoded;offset=0;playBuffer();ctx.say('Arquivo reproduzido localmente.');
+    stop();buffer=decoded;offset=0;playBuffer();ctx.goal('local');ctx.say('Arquivo reproduzido localmente.');
   });
   ctx.button('Ouvir microfone',async()=>{
     if(mic){++token;stop();updateButtons();return;}
@@ -340,13 +355,25 @@ export function visualizer(ctx){
     }catch{if(request===token)ctx.say('Microfone não disponível. A faixa original continua como alternativa.');}
   });
   const save=ctx.group();
-  ctx.button('Salvar preset',()=>{if(ctx.save({preset,sensitivity,gains:gains.slice()}))ctx.say('Preset visual salvo.');},save);
+  ctx.button('Salvar preset',()=>{if(ctx.save({preset,sensitivity,gains:gains.slice()})){ctx.goal('preset');ctx.say('Preset visual salvo.');}},save);
   const toggle=ctx.button('Travar câmera',()=>{
     moving=!moving;toggle.textContent=moving?'Liberar câmera':'Travar câmera';toggle.setAttribute('aria-pressed',String(moving));
   },save);
   show();
   const energy=[0,0,0];
-  return {fov:57,audio:true,releaseMedia(){if(mic){++token;stop();updateButtons();}},reset(){
+  // QA: aplica energias artificiais por banda e lê qual parâmetro visual cada uma moveu.
+  function bandProbe(){
+    const read=()=>({ringScale:+rings[3].scale.x.toFixed(4),bayScaleY:+bays[2].scale.y.toFixed(4),starOpacity:+starCloud.material.opacity.toFixed(4),copper:+copper.emissiveIntensity.toFixed(3),jade:+jade.emissiveIntensity.toFixed(3),violet:+violet.emissiveIntensity.toFixed(3)});
+    const out={};
+    for(const [name,e] of [['silencio',[0,0,0]],['graves',[1,0,0]],['medios',[0,1,0]],['agudos',[0,0,1]]]){override=e;this_update(1/60,1.3);out[name]=read();}
+    override=null;return out;
+  }
+  let this_update;
+  const api={fov:57,audio:true,
+    tutorial:['Reproduza a faixa demonstrativa, um tom de teste, um arquivo local ou o microfone (analisado só no navegador).','Graves, médios e agudos movem partes diferentes da cena. Ajuste cada uma em Mistura visual.','Troque entre os 4 cenários e salve seu preset. O silêncio também é uma cena.'],
+    goals:[{id:'play',label:'Reproduza uma fonte de áudio'},{id:'scenes',label:'Visite os 4 cenários'},{id:'mix',label:'Ajuste a resposta de uma banda'},{id:'local',label:'Abra uma faixa local (opcional)'},{id:'preset',label:'Salve um preset'}],
+    qa:{bandProbe,mapping:{graves:'escala dos anéis / emissão cobre',medios:'ondulação / emissão jade',agudos:'brilho das estrelas / emissão violeta'}},
+    releaseMedia(){if(mic){++token;stop();updateButtons();}},reset(){
     ++token;stop();kind=0;offset=0;length=16;buffer=null;sourceChoice.value='0';
     energy.fill(0);camera.reset();camera.zoom(2.2);updateButtons();ctx.say('Faixa e câmera reiniciadas.');
   },dispose(){++token;stop();},update(dt,time){
@@ -359,6 +386,7 @@ export function visualizer(ctx){
         for(let i=Math.max(1,Math.ceil(lo/hz));i<=Math.floor(hi/hz)&&i<fft.length;i++)peak=Math.max(peak,fft[i]/255);
       }
       energy[index]+=(clamp(peak*sensitivity,0,1)-energy[index])*Math.min(1,dt*8);
+      if(override)energy[index]=override[index];
       bandMeters[index].value=energy[index];
     });
     const motion=ctx.reduced?.19:1;
@@ -376,6 +404,7 @@ export function visualizer(ctx){
     else if(playing){const seconds=(offset+audio.currentTime-started)%length;state.textContent='Reproduzindo · '+seconds.toFixed(1)+' / '+length.toFixed(1)+' s';}
     else state.textContent='Faixa parada · '+offset.toFixed(1)+' s';
   }};
+  this_update=api.update;return api;
 }
 
 export function conductor(ctx){
@@ -458,6 +487,7 @@ export function conductor(ctx){
     if(atTap!==undefined)bpmFromTaps(at-atTap);
     atTap=at;
     if(!running){running=true;beat=0;next=audio.currentTime+.06;}
+    if(taps.length>=3)ctx.goal('tempo');
     ctx.say('Pulso marcado · '+bpm+' BPM.');
   }
   const top=ctx.group();
@@ -472,20 +502,27 @@ export function conductor(ctx){
   const sectionButtons=ctx.group();
   for(let i=0;i<names.length;i++){
     const button=ctx.button(names[i],()=>{
-      active[i]=!active[i];button.setAttribute('aria-pressed',String(active[i]));
+      active[i]=!active[i];button.setAttribute('aria-pressed',String(active[i]));if(!active[i])ctx.goal('section');
       ctx.say(names[i]+(active[i]?' presentes.':' em silêncio.'));
     },sectionButtons);
     button.setAttribute('aria-pressed','true');
   }
   const data=ctx.group();
+  let looping=false;
   ctx.button('Reouvir sequência',()=>{
     if(!recorded.length){ctx.say('Marque pulsos para gravar uma sequência.');return;}
     halt();setup();replaying=true;replayIndex=0;replayStart=audio.currentTime+.12;
-    ctx.say('Reproduzindo a sequência gravada.');
+    ctx.goal('replay');ctx.say('Reproduzindo a sequência gravada.');
   },data);
+  const loopButton=ctx.button('Repetir em loop',()=>{
+    looping=!looping;loopButton.setAttribute('aria-pressed',String(looping));
+    if(looping)ctx.goal('loop','Seu ensaio virou um loop próprio, reagendado pelo relógio de áudio.');
+    ctx.say(looping?'A sequência gravada volta ao início ao terminar.':'Loop desligado.');
+  },data);
+  loopButton.setAttribute('aria-pressed','false');
   ctx.button('Exportar sequência',()=>{
     if(!recorded.length){ctx.say('A sequência está vazia.');return;}
-    download(JSON.stringify({version:1,events:recorded},null,2),'sequencia-do-maestro.json');
+    download(JSON.stringify({version:1,events:recorded},null,2),'sequencia-do-maestro.json');ctx.goal('export');
   },data);
   let firstBeat;
   let heard;
@@ -516,7 +553,16 @@ export function conductor(ctx){
     if(intensity>.25&&delta<-.10&&now-lastGesture>330){lastGesture=now;tap();}
     vertical=y;
   });
-  return {audio:true,releaseMedia:gesture.stop,key(key){if(key===' ')tap();},pause(value){if(value){taps.length=0;atTap=undefined;}},dispose(){gesture.dispose();halt();},
+  return {audio:true,releaseMedia:gesture.stop,
+    tutorial:['Marque o pulso com Espaço ou "Marcar pulso"; o andamento segue a mediana dos seus toques.','Escolha compasso, dinâmica e a seção em destaque; silencie seções com os botões.','Reouça, repita em loop ou exporte seu ensaio. Pausa e mudo interrompem o som na hora.'],
+    goals:[{id:'tempo',label:'Defina o andamento com 3 toques'},{id:'section',label:'Silencie uma seção'},{id:'replay',label:'Reouça a sequência'},{id:'loop',label:'Crie um loop próprio'},{id:'export',label:'Exporte os eventos (opcional)'}],
+    qa:{
+      // Intervalos entre eventos agendados devem ser 60/BPM (relógio de áudio, não do quadro).
+      sync:()=>{const t=recorded.map(e=>e.t),d=t.slice(1).map((x,i)=>x-t[i]);return {bpm,events:recorded.length,expected:+(60/bpm).toFixed(4),maxError:d.length?+Math.max(...d.map(x=>Math.abs(x-60/bpm))).toFixed(5):null};},
+      audioState:()=>({context:audio?.state??'none',master:master?+master.gain.value.toFixed(4):null,voices:voices.size,running,replaying}),
+      start:()=>{setup();beat=0;next=audio.currentTime+.08;running=true;},
+    },
+    key(key){if(key===' ')tap();},pause(value){if(value){taps.length=0;atTap=undefined;}},dispose(){gesture.dispose();halt();},
     reset(){halt();recorded.length=0;firstBeat=undefined;beat=0;bpm=96;taps.length=0;atTap=undefined;camera.reset();ctx.say('Ensaio reiniciado.');},
     update(dt){
       gesture.update(dt);
@@ -535,7 +581,9 @@ export function conductor(ctx){
       while(replaying&&replayIndex<recorded.length&&replayStart+recorded[replayIndex].t<now+.106){
         const event=recorded[replayIndex++];cue(event,Math.max(now+.01,replayStart+event.t));
       }
-      if(replaying&&replayIndex===recorded.length&&now>replayStart+recorded.at(-1).t+.4)replaying=false;
+      if(replaying&&replayIndex===recorded.length&&now>replayStart+recorded.at(-1).t+.4){
+        if(looping){replayIndex=0;replayStart=replayStart+recorded.at(-1).t+60/bpm;}else replaying=false;
+      }
       while(scheduled.length&&scheduled[0][0]<=now){
         const [at,event]=scheduled.shift();
         heard=event;

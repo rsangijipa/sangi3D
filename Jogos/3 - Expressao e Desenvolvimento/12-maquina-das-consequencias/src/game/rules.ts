@@ -1,6 +1,7 @@
 import {config} from './content';
 import {entity,clamp} from '../core/types';
 import type {GameState,Command,SceneState} from '../core/types';
+import {recordCircuitResult} from './circuit';
 export function initial(preset=0):GameState{
  const s:SceneState={entities:[],values:{selected:0,light:1,wind:.35,running:0,progress:0},strings:{},heights:[],wet:[],links:[]};
  switch(config.kind){
@@ -22,7 +23,7 @@ export function initial(preset=0):GameState{
 export function canPlace(s:SceneState,id:string,x:number,z:number,r=.7){return Math.abs(x)<3.6&&Math.abs(z)<2.6&&s.entities.every(e=>e.id===id||Math.hypot(e.x-x,e.z-z)>r*2)}
 export function overlap(a:{x:number;value:number},b:{x:number;value:number}){return a.x<b.x+b.value&&b.x<a.x+a.value}
 export function reduce(state:GameState,c:Command){const s=state.sceneState,v=s.values,e=s.entities.find(e=>e.id===c.id),n=c.value??0;
- if(c.type==='value'){if(!c.id||!Number.isFinite(n))return false;v[c.id]=clamp(n,-1000,1000);return true}
+ if(c.type==='value'){if(!c.id||!Number.isFinite(n))return false;if(config.kind===12&&c.id==='prediction'&&(v.released||n!==0&&n!==1))return false;v[c.id]=clamp(n,-1000,1000);return true}
  if(c.type==='text'){if(!c.id)return false;s.strings[c.id]=(c.text??'').slice(0,160);return true}
  if(c.type==='select'){if(n<0||n>=Math.max(1,s.entities.length))return false;v.selected=n;return true}
  if(c.type==='label'){if(!e)return false;e.label=(c.text??'').slice(0,160);return true}
@@ -34,7 +35,7 @@ export function reduce(state:GameState,c:Command){const s=state.sceneState,v=s.v
  case 9:if(c.type==='cut'){const i=Math.round(v.selected);const key=i+':'+Math.round(c.value??9);const cuts=s.strings.cut.split(',').filter(Boolean);if(cuts.length>=12||cuts.includes(key))return false;cuts.push(key);s.strings.cut=cuts.join(',');return true}break;
  case 10:if(c.type==='classify'&&e){if(!['Fato','Interpretação','Falta saber','Hipótese'].includes(c.text??''))return false;e.type=c.text!;return true}if(c.type==='link'&&e){const other=s.entities[Math.round(n)];if(!other||other===e||s.links.some(l=>l.a===e.id&&l.b===other.id))return false;s.links.push({a:e.id,b:other.id});return true}if(c.type==='new'){if(s.entities.length>=12)return false;s.entities.push(entity('hyp'+state.seed++,'Hipótese',0,2,-1.7,c.text||'Uma hipótese a investigar'));return true}break;
  case 11:if(c.type==='tune'){v.frequency=clamp(n,0,100);return true}if(c.type==='activity'){v.activity=clamp(v.activity+1,0,9);return true}break;
- case 12:if(c.type==='release'){if(v.released)return false;v.released=1;v.result=-1;v.progress=0;return true}if(c.type==='resetBall'){v.released=0;v.result=-1;v.progress=0;s.entities[0].x=0;s.entities[0].y=2.85;s.entities[0].z=-1.72;v.vx=v.vy=v.vz=0;return true}if(c.type==='switch'&&!v.released){v.switch=1-v.switch;return true}break;
+ case 12:if(c.type==='release'){if(v.released)return false;v.released=1;v.result=-1;v.progress=0;return true}if(c.type==='resetBall'){v.released=0;v.result=-1;v.progress=0;s.entities[0].x=0;s.entities[0].y=2.85;s.entities[0].z=-1.72;v.vx=v.vy=v.vz=0;return true}if(c.type==='switch'&&!v.released){v.switch=1-v.switch;return true}if(c.type==='recordCircuitResult'&&v.released&&v.result<0&&(n===0||n===1)){recordCircuitResult(v,n);return true}break;
  case 13:if(c.type==='start'){if(v.blocked&&v.route===0)return false;if(v.signal===0)return false;v.running=1;return true}if(c.type==='switch'){if(v.running&&v.progress>.3&&v.progress<.7)return false;v.route=1-v.route;return true}if(c.type==='block'){v.blocked=1-v.blocked;if(v.blocked&&v.route===0)v.running=0;return true}break;
  case 14:if(c.type==='duration'&&e){e.value=clamp(n,.25,12);return true}if(c.type==='startTime'&&e){e.x=clamp(n,0,24-e.value);return true}if(c.type==='new'){if(s.entities.length>=12)return false;s.entities.push({...entity('task'+state.seed++,'atividade',8,0,0,c.text||'Nova atividade'),value:1});return true}if(c.type==='rest'){s.entities.push({...entity('rest'+state.seed++,'descanso',n||12,0,0,'Descanso'),value:1});return true}break;
  case 15:if(c.type==='mark'){const i=Math.round(n);if(i<0||i>=v.count)return false;v.marked=i;return true}if(c.type==='criterion'){v.target=(v.target+1)%3;v.marked=-1;return true}break;

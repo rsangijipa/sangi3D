@@ -71,7 +71,7 @@ export class Sky {
       [-2.5, 1.6, -1, 0.8],
       [2.5, 1.9, -1, 0.7],
     ];
-    positions.forEach(([x, y, s], i) => {
+    positions.forEach(([x, y, z, s], i) => {
       const cloud = new THREE.Group();
       for (let j = 0; j < 5; j++) {
         const puff = new THREE.Mesh(
@@ -81,7 +81,7 @@ export class Sky {
         puff.position.set((j - 2) * 0.55 * s, (Math.sin(j) * 0.2) * s, 0);
         cloud.add(puff);
       }
-      cloud.position.set(x, y, 0);
+      cloud.position.set(x, y, z);
       cloud.name = `cloud_${i}`;
       g.add(cloud);
       this.cloudMeshes.push(cloud as unknown as THREE.Mesh);
@@ -98,13 +98,15 @@ export class Sky {
     });
   }
 
-  buildRain(): void {
+  buildRain(countOverride?: number): void {
     if (this.rain) {
       this.scene.remove(this.rain);
+      this.rainGeo?.dispose();
+      (this.rain.material as THREE.Material).dispose();
       this.rain = null;
       this.rainGeo = null;
     }
-    const count = this.maxDrops;
+    const count = Math.max(0, Math.floor(countOverride ?? this.maxDrops));
     const positions = new Float32Array(count * 3);
     const speeds = new Float32Array(count);
     for (let i = 0; i < count; i++) {

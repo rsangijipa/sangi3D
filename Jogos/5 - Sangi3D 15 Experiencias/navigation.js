@@ -82,8 +82,10 @@ export function navigator(ctx, settings) {
     const bounds = settings.bounds || [-30,30,-30,30];
     const x=clamp(pos.x+dx,bounds[0],bounds[1]);
     const z=clamp(pos.z+dz,bounds[2],bounds[3]);
-    if (canWalk(x,pos.z,pos.y)) pos.x=x;
-    if (canWalk(pos.x,z,pos.y)) pos.z=z;
+    // Raio do corpo: testa também a borda à frente para a câmera não encostar (nem atravessar) fachadas.
+    const r = settings.radius ?? .22;
+    if (canWalk(x,pos.z,pos.y) && (dx===0 || canWalk(x+Math.sign(dx)*r,pos.z,pos.y))) pos.x=x;
+    if (canWalk(pos.x,z,pos.y) && (dz===0 || canWalk(pos.x,z+Math.sign(dz)*r,pos.y))) pos.z=z;
     if (swim) pos.y=clamp(pos.y+vertical*scale,settings.minY ?? 1,settings.maxY ?? 10);
     else pos.y=ground(pos.x,pos.z)+1.61;
     look();
@@ -113,6 +115,8 @@ export function navigator(ctx, settings) {
   place(...start,originYaw);
   return {
     pos, position, spots, update, place, look, interact,
+    walk: (forwardAmount, sideAmount, dt, vertical = 0) => translate(forwardAmount, sideAmount, vertical, dt),
+    get yaw() { return yaw; },
     add(...items) { spots.push(...items); updateContext(); },
     key(key){if(key==='e')perform();},
     clear(){held.clear();},
@@ -134,7 +138,7 @@ export function withNavigation(nav, game = {}) {
 }
 
 export function atmosphereAudio(ctx, options = {}) {
-  let filter, gain, source, volume = 0, cutoff = options.cutoff || 500, active = false;
+  let filter, gain, source, volume = 0, cutoff = options.cutoff || 500, active = false, shapeType = 'lowpass', shapeQ = 1;
   function ensure() {
     if (source) return;
     const {audio,master} = ctx.audio();
@@ -147,7 +151,7 @@ export function atmosphereAudio(ctx, options = {}) {
       signal[i]=sample*(.72+.28*Math.sin(i/3400)**2);
     }
     filter=audio.createBiquadFilter();
-    filter.type='lowpass'; filter.frequency.value=cutoff;
+    filter.type=shapeType; filter.Q.value=shapeQ; filter.frequency.value=cutoff;
     gain=audio.createGain(); gain.gain.value=volume;
     source=audio.createBufferSource(); source.buffer=data; source.loop=true;
     source.connect(filter).connect(gain).connect(master);
@@ -162,6 +166,9 @@ export function atmosphereAudio(ctx, options = {}) {
   }
   return {
     set,
+    // Timbre por superfície (ex.: vidro em passa-banda, telhado em passa-baixa).
+    shape(type,q=1){shapeType=type;shapeQ=q;if(filter){filter.type=type;filter.Q.setTargetAtTime(q,filter.context.currentTime,.1);}},
+    info:()=>({type:filter?.type??shapeType,frequency:cutoff,level:volume}),
     mute(muted){active=!muted;if(active)ensure();},
     dispose(){if(source){source.stop();source.disconnect();filter.disconnect();gain.disconnect();}},
   };
