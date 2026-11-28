@@ -181,7 +181,11 @@ export class SessionStore {
     this.emit();
   }
 
-  public recordAction(action: string, responseType: ResponseType = 'independente'): void {
+  public recordAction(
+    action: string,
+    responseType: ResponseType = 'independente',
+    opts: { passTurn?: boolean } = {}
+  ): void {
     if (this.state.aba.recordObservations) {
       const evt: ObservableEvent = {
         id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
@@ -206,6 +210,10 @@ export class SessionStore {
     ) {
       if (this.state.activeMode === 'criacao_compartilhada' || this.state.activeMode === 'complete_meu_gesto') {
         this.state.stepProgress = (this.state.stepProgress + 1) % Math.max(1, this.state.aba.stepsCount);
+        // Alternância: concluída a ação, a vez passa ao outro participante (quando ligada).
+        if (this.state.aba.turnAlternation && opts.passTurn !== false) {
+          this.state.activeParticipant = this.state.activeParticipant === 'A' ? 'B' : 'A';
+        }
       }
     }
     this.emit();

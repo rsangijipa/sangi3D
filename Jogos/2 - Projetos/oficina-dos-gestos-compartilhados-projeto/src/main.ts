@@ -551,7 +551,7 @@ export function initOficinaApp(): void {
       const rType = btn.dataset.obsType as 'independente' | 'com_ajuda' | 'pausa';
       const prev = store.state.aba.recordObservations;
       store.state.aba.recordObservations = true;
-      store.recordAction(`Registro manual (${STATION_META[store.state.activeStation].label})`, rType);
+      store.recordAction(`Registro manual (${STATION_META[store.state.activeStation].label})`, rType, { passTurn: false });
       store.state.aba.recordObservations = prev;
       showToast(`Registrado: ${rType.replace('_', ' ')}`);
     });
