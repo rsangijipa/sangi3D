@@ -1,6 +1,10 @@
 import {config} from './content';
 import {entity,clamp} from '../core/types';
 import type {GameState,Command,SceneState} from '../core/types';
+/** Volume aproximado do perfil radial: soma de r² (unidade arbitrária). */
+export const volume=(h:number[])=>h.reduce((a,r)=>a+r*r,0);
+export const MAX_VOLUME=9;
+const MAX_STEP=.12;
 export function initial(preset=0):GameState{
  const s:SceneState={entities:[],values:{selected:0,light:1,wind:.35,running:0,progress:0},strings:{},heights:[],wet:[],links:[]};
  switch(config.kind){
@@ -22,7 +26,7 @@ export function initial(preset=0):GameState{
 export function canPlace(s:SceneState,id:string,x:number,z:number,r=.7){return Math.abs(x)<3.6&&Math.abs(z)<2.6&&s.entities.every(e=>e.id===id||Math.hypot(e.x-x,e.z-z)>r*2)}
 export function overlap(a:{x:number;value:number},b:{x:number;value:number}){return a.x<b.x+b.value&&b.x<a.x+a.value}
 export function reduce(state:GameState,c:Command){const s=state.sceneState,v=s.values,e=s.entities.find(e=>e.id===c.id),n=c.value??0;
- if(c.type==='value'){if(!c.id||!Number.isFinite(n))return false;v[c.id]=clamp(n,-1000,1000);return true}
+ if(c.type==='value'){if(!c.id||!Number.isFinite(n))return false;v[c.id]=config.kind===8&&(c.id==='heat'||c.id==='pressure')?clamp(n,0,1):clamp(n,-1000,1000);return true}
  if(c.type==='text'){if(!c.id)return false;s.strings[c.id]=(c.text??'').slice(0,160);return true}
  if(c.type==='select'){if(n<0||n>=Math.max(1,s.entities.length))return false;v.selected=n;return true}
  if(c.type==='label'){if(!e)return false;e.label=(c.text??'').slice(0,160);return true}
@@ -30,7 +34,21 @@ export function reduce(state:GameState,c:Command){const s=state.sceneState,v=s.v
  if(c.type==='rotate'){if(!e)return false;e.angle+=n;return true}
  switch(config.kind){
  case 7:if(c.type==='add'&&s.entities.length<6){const i=s.entities.length;let x=0,z=1.8;if(!canPlace(s,'new',x,z,.55)){x=-3;z=1.8}if(!canPlace(s,'new',x,z,.5))return false;s.entities.push(entity('chair'+state.seed++,['linen','wood','velvet'][i%3],x,0,z,'Lugar '+(i+1)));return true}if(c.type==='remove'&&e&&s.entities.length>1){s.entities=s.entities.filter(a=>a!==e);v.selected=0;return true}break;
- case 8:if(c.type==='heat'){v.heat=clamp(v.heat+n,0,1);return true}if(c.type==='expand'){if(v.heat<.3||v.finished)return false;for(let i=1;i<s.heights.length-1;i++)s.heights[i]=clamp(s.heights[i]+Math.sin(i/(s.heights.length-1)*Math.PI)*n*v.heat,.07,.95);v.heat=clamp(v.heat-.025,0,1);return true}if(c.type==='shape'){if(v.heat<.25||v.finished)return false;const ring=Math.round(c.extra??v.ring);for(let i=1;i<s.heights.length-1;i++){const w=Math.exp(-Math.pow((i-ring)/2.8,2));s.heights[i]=clamp(s.heights[i]+n*w*v.heat,.065,.95)}return true}if(c.type==='cool'){v.heat=0;v.finished=1;return true}break;
+ case 8:{
+ const dn=Number.isFinite(n)?clamp(n,-MAX_STEP,MAX_STEP):NaN;
+ if(c.type==='heat'){if(v.finished||!Number.isFinite(n))return false;v.heat=clamp(v.heat+n,0,1);return true}
+ if(c.type==='expand'||c.type==='shape'){
+  // Vidro frio (calor baixo ou peça finalizada) resiste: sem deformação.
+  if(v.finished||!Number.isFinite(dn)||!Number.isFinite(v.heat))return false;
+  if(v.heat<(c.type==='expand'?.3:.25))return false;
+  const prev=s.heights.slice(),ring=Math.round(c.extra??v.ring),pr=Number.isFinite(ring)?ring:v.ring;
+  for(let i=1;i<s.heights.length-1;i++){const w=c.type==='expand'?Math.sin(i/(s.heights.length-1)*Math.PI):Math.exp(-Math.pow((i-pr)/2.8,2));s.heights[i]=clamp(s.heights[i]+dn*w*v.heat,.065,.95)}
+  // Volume aproximado (soma de r²) limitado: reduz a alteração até caber, sem explodir.
+  if(volume(s.heights)>MAX_VOLUME&&dn>0){let lo=0,hi=1;const next=s.heights.slice();for(let k=0;k<20;k++){const m=(lo+hi)/2;for(let i=0;i<next.length;i++)s.heights[i]=prev[i]+(next[i]-prev[i])*m;if(volume(s.heights)>MAX_VOLUME)hi=m;else lo=m}for(let i=0;i<next.length;i++)s.heights[i]=prev[i]+(next[i]-prev[i])*lo}
+  if(c.type==='expand')v.heat=clamp(v.heat-.025,0,1);
+  return true}
+ if(c.type==='cool'){v.heat=0;v.finished=1;return true}
+ break}
  case 9:if(c.type==='cut'){const i=Math.round(v.selected);const key=i+':'+Math.round(c.value??9);const cuts=s.strings.cut.split(',').filter(Boolean);if(cuts.length>=12||cuts.includes(key))return false;cuts.push(key);s.strings.cut=cuts.join(',');return true}break;
  case 10:if(c.type==='classify'&&e){if(!['Fato','Interpretação','Falta saber','Hipótese'].includes(c.text??''))return false;e.type=c.text!;return true}if(c.type==='link'&&e){const other=s.entities[Math.round(n)];if(!other||other===e||s.links.some(l=>l.a===e.id&&l.b===other.id))return false;s.links.push({a:e.id,b:other.id});return true}if(c.type==='new'){if(s.entities.length>=12)return false;s.entities.push(entity('hyp'+state.seed++,'Hipótese',0,2,-1.7,c.text||'Uma hipótese a investigar'));return true}break;
  case 11:if(c.type==='tune'){v.frequency=clamp(n,0,100);return true}if(c.type==='activity'){v.activity=clamp(v.activity+1,0,9);return true}break;
