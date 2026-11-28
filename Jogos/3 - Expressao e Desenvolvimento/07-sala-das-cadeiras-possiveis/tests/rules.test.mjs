@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {build} from 'esbuild';
 const result=await build({entryPoints:['src/game/rules.ts'],bundle:true,platform:'node',format:'esm',write:false});
-const {initial,reduce,canPlace,overlap}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));
+const {initial,reduce,canPlace,overlap,distance,distances}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));
 const sr=await build({entryPoints:['src/game/state.ts'],bundle:true,platform:'node',format:'esm',write:false});const {Store}=await import('data:text/javascript;base64,'+Buffer.from(sr.outputFiles[0].text).toString('base64'));
 const cr=await build({entryPoints:['src/game/content.ts'],bundle:true,platform:'node',format:'esm',write:false});const {config}=await import('data:text/javascript;base64,'+Buffer.from(cr.outputFiles[0].text).toString('base64'));
 test('três configurações iniciais distintas e serializáveis',()=>{const states=[0,1,2].map(initial);assert.equal(new Set(states.map(s=>JSON.stringify(s.sceneState))).size,3);for(const s of states)assert.deepEqual(JSON.parse(JSON.stringify(s)),s)});
@@ -22,3 +22,27 @@ switch(config.kind){
  case 17:v.speed=2;v.anchored=0;assert.equal(reduce(s,{type:'anchor'}),true);assert.equal(v.anchored,1);assert.equal(v.speed,0);break;
  case 18:{assert.equal(v.erosion,0);reduce(s,{type:'brush',x:0,z:0});assert.ok(s.sceneState.heights.some(x=>x!==0));const center=32*65+32;v.tool=1;reduce(s,{type:'brush',x:0,z:0});assert.ok(s.sceneState.wet[center]>0);assert.equal(s.sceneState.wet[0],0);assert.equal(v.erosion,0);break;}
 }});
+
+test('distância entre lugares é métrica, simétrica e coerente com o movimento',()=>{
+ const s=initial(),[a,b]=s.sceneState.entities;
+ assert.equal(distance(a,a),0);assert.equal(distance(a,b),distance(b,a));
+ assert.ok(Math.abs(distance(a,b)-Math.hypot(a.x-b.x,a.z-b.z))<1e-9);
+ const ds=distances(s.sceneState);assert.equal(ds.length,3);
+ for(const d of ds){assert.deepEqual(Object.keys(d).sort(),['a','b','centro','vao']);assert.ok(d.vao>=0);assert.ok(Math.abs(d.vao-Math.max(0,d.centro-1.4))<1e-9)}
+ const before=distance(a,b);assert.equal(reduce(s,{type:'move',id:a.id,x:a.x+.1,z:a.z}),true);
+ assert.ok(Math.abs(distance(a,b)-Math.hypot(a.x-b.x,a.z-b.z))<1e-9);assert.notEqual(distance(a,b),before);
+ assert.equal(distances(initial(1).sceneState).length,1);
+ assert.equal(distances({entities:[],values:{},strings:{},heights:[],wet:[],links:[]}).length,0);
+});
+test('mover, girar e trocar lugar nunca gera interpretação automática',()=>{
+ const s=initial(),snap=()=>JSON.stringify({str:s.sceneState.strings,obs:s.observations,labels:s.sceneState.entities.map(e=>e.label),links:s.sceneState.links});const base=snap();
+ reduce(s,{type:'move',id:'chair0',x:-2.2,z:.1});reduce(s,{type:'rotate',id:'chair0',value:.5});reduce(s,{type:'select',value:1});reduce(s,{type:'value',id:'selected',value:2});
+ assert.equal(snap(),base);
+ for(const d of distances(s.sceneState))for(const k of Object.values(d))assert.equal(typeof k,typeof k==='string'?'string':'number');
+});
+test('aproximar respeita colisão: nunca sobrepõe e informa recusa',()=>{
+ const s=initial(),[a,b]=s.sceneState.entities;let moved=0;
+ for(let i=0;i<30;i++){if(reduce(s,{type:'approach',id:a.id,value:b===undefined?0:.85}))moved++;}
+ assert.ok(moved>0);for(const d of distances(s.sceneState))assert.ok(d.centro>=1.4-1e-9);
+ const before=a.x;assert.equal(reduce(s,{type:'approach',id:a.id,value:.85}),false);assert.equal(a.x,before);
+});
