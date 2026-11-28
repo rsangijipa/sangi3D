@@ -1,6 +1,7 @@
 import * as T from 'three';
 import type {Env,Experience} from '../core/types';
 import {rod,V,pick} from '../core/models';
+import {stepCloth} from '../game/cloth';
 import {buildPavilion,disposePavilion,softSprite,SUN_DIR} from './pavilion';
 
 // Malha de cada painel (colunas × linhas). O estado salvo usa 3 painéis × N × M × xyz.
@@ -80,12 +81,8 @@ export async function createExperience(e:Env):Promise<Experience>{const {ui,stor
   const cam=e.stage.camera.position;if(cam.z<.4&&cam.z>-1.6&&Math.abs(cam.x)<3.4&&cam.y<2.6)discover('veus');
   if(++audioTick%6===0)audio?.wind(Math.min(1.2,w));
   if(store.state.settings.reducedMotion)return;env.step(t,dt,w);
-  const gust=.65+.35*Math.sin(t*.9)*Math.sin(t*.37+1),wx=.3*Math.sin(t*.23),wz=1;
-  panels.forEach((p,k)=>{const cuts=cutsFor(k),fixed=(i:number)=>i<N||(k===dragPanel&&i===dragged),nrm=p.mesh.geometry.attributes.normal.array as Float32Array;let bad=false;
-   for(let i=N;i<N*M;i++){if(fixed(i))continue;const a=i*3,nd=nrm[a]*wx+nrm[a+2]*wz,f=nd*w*gust*1.5,flutter=Math.sin(t*2.3+i*.37+k)*w*.28;
-    for(let j=0;j<3;j++){const x=p.pos[a+j],vel=(x-p.old[a+j])*.982;p.old[a+j]=x;const acc=(j===1?-3:0)+nrm[a+j]*f+(j===2?w*.45*gust+flutter:j===0?wx*w*.35:0);p.pos[a+j]+=vel+acc*dt*dt;if(!Number.isFinite(p.pos[a+j]))bad=true}}
-   if(bad){p.pos.set(p.rest);p.old.set(p.rest)}
-   for(let pass=0;pass<6;pass++)for(const [a,b,l]of p.links){const ra=Math.floor(a/N),rb=Math.floor(b/N);if(ra!==rb&&a%N>SLIT0&&a%N<SLIT1&&b%N>SLIT0&&b%N<SLIT1&&cuts.some(c=>{const row=Math.round(c*(M-1)/18);return ra<=row&&rb>row}))continue;const aa=a*3,bb=b*3,dx=p.pos[bb]-p.pos[aa],dy=p.pos[bb+1]-p.pos[aa+1],dz=p.pos[bb+2]-p.pos[aa+2],d=Math.hypot(dx,dy,dz)||1,cor=(d-l)/d*.5,fa=fixed(a),fb=fixed(b);if(fa&&fb)continue;const ka=fb?2:fa?0:1,kb=fa?2:fb?0:1;p.pos[aa]+=dx*cor*ka;p.pos[aa+1]+=dy*cor*ka;p.pos[aa+2]+=dz*cor*ka;p.pos[bb]-=dx*cor*kb;p.pos[bb+1]-=dy*cor*kb;p.pos[bb+2]-=dz*cor*kb}
+  panels.forEach((p,k)=>{const nrm=p.mesh.geometry.attributes.normal.array as Float32Array;
+   stepCloth(p,{dt,t,wind:w,cuts:cutsFor(k),held:k===dragPanel?dragged:-1,phase:k,normals:nrm});
    let cx=0,cy=0,cz=0,minX=9,maxX=-9;for(let i=N;i<N*M;i++){const a=i*3;if(p.pos[a+1]<.04)p.pos[a+1]=.04;cx+=p.pos[a];cy+=p.pos[a+1];cz+=p.pos[a+2];if(p.pos[a]<minX)minX=p.pos[a];if(p.pos[a]>maxX)maxX=p.pos[a]}const cnt=N*M-N;cx/=cnt;cy/=cnt;cz/=cnt;
    p.mesh.geometry.attributes.position.needsUpdate=true;normals(p.mesh.geometry);
    tmp.set(cx,cy,cz).addScaledVector(SUN_DIR,cy/-SUN_DIR.y);p.pool.position.set(tmp.x,.012+k*.002,tmp.z);p.pool.scale.set(Math.max(.8,maxX-minX)*1.35,2.3,1);
