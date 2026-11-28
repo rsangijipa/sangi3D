@@ -1,8 +1,10 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {build} from 'esbuild';
-const result=await build({entryPoints:['src/game/rules.ts'],bundle:true,platform:'node',format:'esm',write:false});
+import {fileURLToPath} from 'node:url';
+const projectDirectory = fileURLToPath(new URL('../', import.meta.url));
+const result=await build({absWorkingDir:projectDirectory,entryPoints:['src/game/rules.ts'],bundle:true,platform:'node',format:'esm',write:false});
 const {initial,reduce,canPlace,overlap}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));
-const sr=await build({entryPoints:['src/game/state.ts'],bundle:true,platform:'node',format:'esm',write:false});const {Store}=await import('data:text/javascript;base64,'+Buffer.from(sr.outputFiles[0].text).toString('base64'));
-const cr=await build({entryPoints:['src/game/content.ts'],bundle:true,platform:'node',format:'esm',write:false});const {config}=await import('data:text/javascript;base64,'+Buffer.from(cr.outputFiles[0].text).toString('base64'));
+const sr=await build({absWorkingDir:projectDirectory,entryPoints:['src/game/state.ts'],bundle:true,platform:'node',format:'esm',write:false});const {Store}=await import('data:text/javascript;base64,'+Buffer.from(sr.outputFiles[0].text).toString('base64'));
+const cr=await build({absWorkingDir:projectDirectory,entryPoints:['src/game/content.ts'],bundle:true,platform:'node',format:'esm',write:false});const {config}=await import('data:text/javascript;base64,'+Buffer.from(cr.outputFiles[0].text).toString('base64'));
 test('três configurações iniciais distintas e serializáveis',()=>{const states=[0,1,2].map(initial);assert.equal(new Set(states.map(s=>JSON.stringify(s.sceneState))).size,3);for(const s of states)assert.deepEqual(JSON.parse(JSON.stringify(s)),s)});
 test('comando inválido preserva estado',()=>{const s=initial(),before=JSON.stringify(s);assert.equal(reduce(s,{type:'not-a-command'}),false);assert.equal(JSON.stringify(s),before)});
 test('undo/redo restaura toda a simulação serializável',()=>{const st=new Store(),before=structuredClone(st.state);assert.equal(st.dispatch({type:'value',id:'wind',value:.8}),true);const after=structuredClone(st.state);st.undo();assert.deepEqual(st.state,before);st.redo();assert.deepEqual(st.state,after)});

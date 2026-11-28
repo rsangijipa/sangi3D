@@ -85,7 +85,7 @@
       "source": "src/scene/experience.ts + src/core/models.ts",
       "type": "procedural",
       "license": "Código autoral desta implementação; bibliotecas conforme credits.md",
-      "materials": "PBR procedural",
+      "materials": "Madeira procedural e placas de identificação Canvas 384 × 128 com círculo ou losango",
       "lod": "qualidade e segmentos limitados",
       "collision": "proxy independente quando manipulável",
       "pivot": "Y-up conforme função",
@@ -104,12 +104,12 @@
     },
     {
       "id": "cartao_de_previsao",
-      "source": "src/scene/experience.ts + src/core/models.ts",
+      "source": "src/ui/circuit.ts + src/ui/style.css",
       "type": "procedural",
       "license": "Código autoral desta implementação; bibliotecas conforme credits.md",
-      "materials": "PBR procedural",
+      "materials": "Texto e marcadores CSS, sem imagens externas",
       "lod": "qualidade e segmentos limitados",
-      "collision": "proxy independente quando manipulável",
+      "collision": "não se aplica à interface",
       "pivot": "Y-up conforme função",
       "clips": "animação procedural"
     }

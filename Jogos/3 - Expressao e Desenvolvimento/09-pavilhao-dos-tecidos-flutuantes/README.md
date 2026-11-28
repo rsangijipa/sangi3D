@@ -8,6 +8,8 @@ Os arquivos desta pasta são independentes dos outros jogos. Nesta máquina, as 
 
 Mouse/toque: selecionar e arrastar objetos. Câmera: arrastar fora dos objetos e zoom. Alternativas por botões e teclado nos controles. Espaço pausa; H recolhe; Esc fecha painel; Ctrl+Z desfaz. Opções oferece qualidade, captura, importação, exportação, salvamento voluntário e exclusão.
 
+Em **Vento**, selecione o painel ativo e compare a brisa com **Sem vento**. **Enquadrar tecido** aproxima a vista do painel contornado. A seleção é mantida nas ferramentas **Mover** e **Aberturas**, onde é possível comparar a mudança de apoio e criar uma abertura no mesmo tecido. No retrato, o painel de vento deixa mais espaço para observar a cena. Use Esc para voltar ao botão da ferramenta ao navegar pelo teclado.
+
 A física visual é uma aproximação para interação: não representa ensaio físico nem avaliação clínica. Sem pontuação de escolhas pessoais, microfone, analytics ou gravação automática. Consultar QA.md para os limites efetivamente verificados.
 
 ## Upgrade premium (2026-11)
