@@ -1,7 +1,10 @@
 // Open-front rooms share the logical coordinates used by tools, lots and avatar jobs.
 import { G } from '../core/state.js';
-import { bowl, box, buildRoom, cyl, jar, lathe, mortar, plant, rnd, stick, table } from '../rendering/geometry.js';
+import { bowl, box, buildRoom, cyl, jar, lathe, leaf, mortar, plant, rnd, stick, table } from '../rendering/geometry.js';
 import { colors } from '../data/catalog.js';
+
+// Same positions as LAMPS in rendering/RenderPipeline.ts (kept here to avoid importing Three).
+const LAMPS = [[-2.35, 2.17, -2.36], [0.1, 2.17, -2.36], [2.35, 2.17, -2.36]];
 
 const oak = '#9c7048';
 const walnut = '#624d37';
@@ -46,9 +49,107 @@ function balance(x, z) {
   for (let i = 0; i < 5; i++) box(x - 0.06 + i * 0.03, 1.266, z + 0.19, 0.012, 0.002, 0.024, '#e2d2a8');
 }
 
+/** Staggered oak boards running along X; warmer and calmer than tiles under the overhead camera. */
+function planks(width, depth, palette) {
+  box(0, -0.25, 0, width + 0.24, 0.16, depth + 0.24, '#3b2a1d');
+  const rows = Math.round(depth / 0.32);
+  const boardDepth = depth / rows;
+  for (let j = 0; j < rows; j++) {
+    const z = (j + 0.5) * boardDepth - depth / 2;
+    let x = -width / 2;
+    const offset = ((j * 0.37) % 1) * 1.3;
+    let k = 0;
+    for (let edge = -width / 2 + 0.6 + offset; x < width / 2; edge += 1.6 + ((j + k) % 3) * 0.35) {
+      const end = Math.min(width / 2, edge);
+      if (end - x > 0.05) box((x + end) / 2, -0.09, z, end - x - 0.012, 0.09, boardDepth - 0.014, palette[(j * 2 + k) % palette.length]);
+      x = end;
+      k++;
+    }
+  }
+}
+
+/** Flat woven rug: border, field and simple diamond medallion. No collision. */
+function rug(x, z, w, d) {
+  box(x, 0.0, z, w, 0.008, d, '#6d3b30');
+  box(x, 0.008, z, w - 0.16, 0.004, d - 0.16, '#8c4a3a');
+  box(x, 0.012, z, w - 0.32, 0.003, d - 0.32, '#a8623f');
+  for (const s of [-1, 1]) box(x, 0.0125, z + s * (d / 2 - 0.12), w - 0.2, 0.002, 0.025, '#c9a46a');
+  for (let i = 0; i < 5; i++) {
+    const r = 0.45 - i * 0.08;
+    box(x, 0.0145 + i * 0.0006, z, r * 1.6, 0.001, r, i % 2 ? '#3f5a4c' : '#c9a46a');
+  }
+  // Fringe as one strip per end (each box is its own draw call).
+  for (const s of [-1, 1]) box(x, 0.0, z + s * (d / 2 + 0.03), w - 0.04, 0.004, 0.06, '#c9a46a');
+}
+
+/** Brass pendant shade with cord: gives the rear lamp lights a visible source. */
+function pendant(x, y, z) {
+  stick([x, 2.35, z], [x, y + 0.16, z], 0.008, '#3b2a1d', false, 5);
+  G.MAT = 'metal';
+  lathe(x, y, z, [[0.16, 0], [0.155, 0.02], [0.09, 0.12], [0.03, 0.16], [0, 0.17]], '#b08a4a', false, 18);
+  G.MAT = '';
+  lathe(x, y - 0.02, z, [[0, 0], [0.05, 0], [0.05, 0.04], [0, 0.06]], '#f6e7c4', false, 10);
+}
+
+/** Hanging herb bundles drying on a wall rail. */
+function herbRail(x0, count, z) {
+  box(x0 + (count - 1) * 0.21, 2.05, z, count * 0.42, 0.04, 0.05, walnut);
+  const tones = ['#7f9062', '#92955b', '#8c9a5a', '#a492a4', '#a38b6b'];
+  for (let i = 0; i < count; i++) {
+    const x = x0 + i * 0.42;
+    stick([x, 2.05, z + 0.03], [x, 1.86, z + 0.03], 0.006, '#bdab78', false, 4);
+    cyl(x, 1.84, z + 0.03, 0.022, 0.03, '#8c4a3a', false, 8);
+    for (let j = 0; j < 6; j++) {
+      const a = j * 1.05 + rnd();
+      stick([x, 1.86, z + 0.03], [x + Math.cos(a) * 0.07, 1.6 + rnd() * 0.08, z + 0.05 + Math.abs(Math.sin(a)) * 0.05],
+        0.018, tones[(i + j) % tones.length], false, 5);
+    }
+  }
+}
+
+/** Burlap sack, slightly slumped, with a tied neck and a spill of its contents on top. */
+function sack(x, z, k, fill) {
+  lathe(x, 0.0, z, [[0, 0], [0.2 * k, 0], [0.25 * k, 0.12 * k], [0.24 * k, 0.32 * k], [0.17 * k, 0.43 * k], [0.08 * k, 0.47 * k], [0, 0.47 * k]], '#a08660', false, 14);
+  cyl(x, 0.43 * k, z, 0.085 * k, 0.04 * k, '#6d3b30', false, 10);
+  cyl(x, 0.465 * k, z, 0.1 * k, 0.02, fill, false, 10);
+}
+
+/** Open slatted crate. */
+function crate(x, z, w, d, h, fill) {
+  for (const s of [-1, 1]) {
+    box(x, 0.0, z + s * (d / 2 - 0.02), w, h, 0.04, oak);
+    box(x + s * (w / 2 - 0.02), 0.0, z, 0.04, h, d - 0.08, oak);
+  }
+  box(x, 0.02, z, w - 0.08, 0.02, d - 0.08, walnut);
+  if (fill) box(x, h - 0.08, z, w - 0.1, 0.05, d - 0.1, fill);
+}
+
+/** Low tuft of grass/leaves for soil edges. */
+function tuft(x, z, k = 1) {
+  for (let i = 0; i < 4; i++) {
+    const a = i * 1.57 + rnd();
+    leaf([x, 0.0, z], a, 0.6 + rnd() * 0.4, 0.14 * k, 0.025 * k, ['#5f8a4a', '#7d9b55', '#4c7a45'][i % 3]);
+  }
+}
+
 function benchRoom() {
-  floor(7.8, 5.95, ['#77735b', '#858169', '#696957', '#8e846a']);
+  planks(7.8, 5.95, ['#93714f', '#8a6a4a', '#9a7754', '#8f6d4c']);
+  rug(-0.6, 0.45, 4.6, 2.5);
   wall(7.8, -2.9, sage);
+  for (const [x, y, z] of LAMPS) pendant(x, y, z);
+  herbRail(-0.2, 3, -2.78);
+  // Wall shelf with stoppered bottles above the jar cabinet.
+  box(2.28, 1.55, -2.72, 2.2, 0.05, 0.26, sand);
+  for (const x of [1.35, 3.21]) box(x, 1.38, -2.78, 0.05, 0.17, 0.12, walnut);
+  for (let i = 0; i < 6; i++) {
+    const x = 1.45 + i * 0.34;
+    const h = 0.16 + (i % 3) * 0.05;
+    G.MAT = 'glass';
+    lathe(x, 1.6, -2.7, [[0, 0], [0.06, 0], [0.065, h * 0.7], [0.025, h * 0.85], [0.025, h], [0, h]], '#cfe3d6', false, 12);
+    G.MAT = '';
+    cyl(x, 1.6, -2.7, 0.052, h * 0.55, colors[(i * 3 + 1) % colors.length], false, 10);
+    cyl(x, 1.6 + h, -2.7, 0.028, 0.03, '#b08a5a', false, 8);
+  }
   windowFrame(-1.76, 1.0, -2.8, 2.45, 1.1);
   plant(-2.7, 1.04, -2.55, 0.5);
   plant(-0.86, 1.04, -2.55, 0.5);
@@ -99,8 +200,13 @@ function dryingShelves() {
 }
 
 function workshopRoom() {
-  floor(7.8, 5.95, ['#9b8061', '#a98868', '#8b735d', '#ae9476']);
+  planks(7.8, 5.95, ['#86664a', '#7e5f42', '#8a6a4a', '#806147']);
+  rug(-0.2, 2.0, 3.4, 1.5);
   wall(7.8, -2.9, '#ab9173');
+  sack(-3.35, 0.25, 1, '#92955b');
+  sack(-3.4, -0.45, 0.85, '#a38b6b');
+  crate(3.3, 2.55, 0.7, 0.5, 0.36, '#a492a4');
+  sack(2.6, 2.6, 0.8, '#7f9062');
   windowFrame(1.9, 0.98, -2.8, 2.18, 1.06);
   box(-1.6, 0.04, -2.39, 3.32, 2.09, 0.49, walnut);
   for (let row = 0; row < 3; row++) {
@@ -136,7 +242,17 @@ function workshopRoom() {
 }
 
 function gardenRoom() {
-  floor(6.9, 5.55, ['#697059', '#747761', '#797b67', '#646d56'], 0.37);
+  floor(6.9, 5.55, ['#5b4a38', '#614f3c', '#574634', '#5e4c39'], 0.37);
+  // Gravel aisle under the stepping stones, grass at the glazing and side frames.
+  box(-0.1, 0.0, 0.55, 1.5, 0.012, 3.5, '#6e6a62');
+  for (let i = 0; i < 12; i++) tuft(-3.15 + i * 0.57, -2.15 + rnd() * 0.08, 0.9 + rnd() * 0.4);
+  for (let i = 0; i < 5; i++) {
+    tuft(-3.15 + rnd() * 0.1, -0.9 + i * 0.85, 0.8);
+    tuft(3.15 - rnd() * 0.1, -0.9 + i * 0.85, 0.8);
+  }
+  sack(2.95, 0.4, 0.85, '#3e2e22');
+  crate(2.85, -0.45, 0.55, 0.45, 0.3, '#3e2e22');
+  for (let i = 0; i < 3; i++) lathe(2.2 + i * 0.26, 0.0, -1.7, [[0, 0], [0.07, 0], [0.095, 0.13], [0.1, 0.14], [0, 0.12]], '#a8603e', false, 12);
   const frameColor = '#425e52';
   // Rear glazing and low side frames keep the raised beds unobscured from above.
   box(0, 0.04, -2.34, 6.85, 0.33, 0.13, '#61806c');
@@ -167,8 +283,13 @@ function gardenRoom() {
 }
 
 function marketRoom() {
-  floor(7.65, 5.95, ['#c1a187', '#b89374', '#cfb092', '#ac886e']);
+  floor(7.65, 5.95, ['#b8957a', '#b28e72', '#bd9b80', '#ad8a6f']);
+  rug(0.94, -0.75, 3.6, 0.9);
   wall(7.65, -2.9, '#a0725b');
+  sack(-3.3, 1.2, 0.9, '#cea46b');
+  sack(-2.85, 1.35, 0.75, '#bb7659');
+  crate(3.2, -0.6, 0.6, 0.5, 0.34, '#9d8b6b');
+  crate(3.25, 0.0, 0.55, 0.45, 0.3, '#cea46b');
   windowFrame(-2.32, 1.01, -2.8, 1.95, 1.09);
   // Stall with a high back and its canopy set behind the selling surface.
   for (const x of [-0.99, 2.88]) box(x, 0.03, -2.02, 0.095, 2.35, 0.1, walnut);

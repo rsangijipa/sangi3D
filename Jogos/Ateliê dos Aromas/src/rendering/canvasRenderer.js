@@ -119,6 +119,7 @@ export function frame(t) {
   const progress = prefersReducedMotion() ? 1 : 0.2;
   G.yaw += (G.targetYaw - G.yaw) * progress;
   G.zoom += (G.targetZoom - G.zoom) * progress;
+  G.pitch = (G.pitch ?? 0) + ((G.targetPitch ?? 0) - (G.pitch ?? 0)) * progress;
   if (G.camera && G.cameraTarget) {
     for (const key of ['x', 'y', 'z', 'width', 'height', 'elevation']) {
       G.camera[key] += (G.cameraTarget[key] - G.camera[key]) * progress;

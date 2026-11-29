@@ -195,6 +195,9 @@ body.collapsed #panel { visibility: hidden; }
 .archive-view:not(.collapsed) #world canvas { visibility: hidden; }
 .archive-view.collapsed #panel { transform: none; }
 
+/* Phone-only controls (shown inside the media query below). */
+#nav-more, #panel-handle { display: none; }
+
 @media (max-width: 760px) {
   header { flex-wrap: wrap; gap: 5px 10px; }
   .brand .eyebrow { display: block; font-size: 9px; letter-spacing: 1px; }
@@ -205,6 +208,31 @@ body.collapsed #panel { visibility: hidden; }
   .archive-view #panel { top: 83px; max-height: none; }
   #station-stock { top: 82px; max-width: calc(100% - 24px); }
   body:not(.collapsed) #world #subtitle { bottom: calc(var(--dock-height) + min(44dvh, calc(100dvh - var(--dock-height) - 94px)) + 12px); }
+
+  /* S3D-02: production tabs + "Mais"; the rest opens as a sheet above the bar. */
+  #nav { overflow: visible; flex-wrap: wrap; justify-content: center; }
+  .dock-controls { flex-direction: column-reverse; align-items: stretch; }
+  .nav-group:first-child { flex: 1; justify-content: space-between; order: 9; }
+  .nav-group:first-child button { padding-inline: 6px; font-size: 12px; flex: 1 1 auto; min-width: 44px; }
+  #nav-more { display: inline-block; min-width: 44px; }
+  body:not(.nav-more-open) .nav-group:not(:first-child),
+  body:not(.nav-more-open) #audio-controls { display: none; }
+  body.nav-more-open .nav-group:not(:first-child),
+  body.nav-more-open #audio-controls { width: 100%; flex-wrap: wrap; justify-content: center; }
+  body.nav-more-open #nav-more { border-color: #b59256; }
+  /* The current page lives in the sheet: mark "Mais" as the active entry. */
+  body:has(.nav-group:not(:first-child) .active) #nav-more { border-color: #b59256; background: #4d6040; }
+
+  /* S3D-03: production keeps the scene; the order queue lives in the Pedidos panel. */
+  body:not(.archive-view) #panel { max-height: min(30dvh, calc(100dvh - var(--dock-height) - 94px)); }
+  body.panel-tall:not(.archive-view) #panel { max-height: min(62dvh, calc(100dvh - var(--dock-height) - 94px)); }
+  body:has(#nav [data-tab="Oficina"].active) #orderbar { display: none; }
+  #panel-handle {
+    display: block; position: fixed; z-index: 7; left: 50%; transform: translate(-50%, -100%);
+    top: calc(var(--panel-top, 60dvh) - 2px); min-height: 32px; padding: 4px 14px;
+    border: 1px solid var(--line); border-radius: 10px 10px 0 0; background: #1d2c24f2; font-size: 12px;
+  }
+  body.collapsed #panel-handle, body.archive-view #panel-handle { display: none; }
 }
 
 /* school: subtitles and material chips */

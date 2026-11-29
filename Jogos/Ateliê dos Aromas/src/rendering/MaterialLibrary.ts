@@ -7,11 +7,15 @@ import type * as THREE_NS from 'three';
 type T3 = typeof THREE_NS;
 export type Surface = 'wood' | 'stone' | 'clay' | 'ceramic' | 'tile' | 'plaster' | 'paper' | 'plant' | 'metal' | 'glass' | 'skin' | 'cloth' | 'plain';
 
-const WOOD = new Set(['#9c7048', '#69482d', '#805333', '#a77a50', '#624d37', '#765c3e', '#a17b4f', '#b19668', '#654c31', '#7a5536', '#5e4029', '#6a4a30', '#715334', '#946c48', '#b48756', '#5d4831', '#c1a17c', '#7c4b32', '#8c5538', '#b5ac82', '#bcac7e']);
+const WOOD = new Set(['#9c7048', '#69482d', '#805333', '#a77a50', '#624d37', '#765c3e', '#a17b4f', '#b19668', '#654c31', '#7a5536', '#5e4029', '#6a4a30', '#715334', '#946c48', '#b48756', '#5d4831', '#c1a17c', '#7c4b32', '#8c5538', '#b5ac82', '#bcac7e', '#8a6a4a', '#7e5f42', '#93714f', '#86664a', '#9a7754', '#8f6d4c', '#3b2a1d']);
+// Woven rugs and hanging textiles.
+const CLOTH = new Set(['#8c4a3a', '#c9a46a', '#3f5a4c', '#a8623f', '#6d3b30', '#a08660']);
 const STONE = new Set(['#8e8a80', '#6e6a62', '#bcb19a', '#c6b89d', '#433e30']);
 const CLAY = new Set(['#a8603e', '#a66e49', '#bc8053', '#8f6240', '#9f7551', '#ae9467', '#b47750', '#98693e']);
 const CERAMIC = new Set(['#516b59', '#a9977d', '#568b83', '#47685c', '#4d4234']);
-const TILE = new Set(['#77735b', '#858169', '#696957', '#8e846a']);
+const TILE = new Set(['#77735b', '#858169', '#696957', '#8e846a', '#b8957a', '#b28e72', '#bd9b80', '#ad8a6f']);
+// Packed soil in the greenhouse.
+const SOIL = new Set(['#5b4a38', '#614f3c', '#574634', '#5e4c39']);
 const PLASTER = new Set(['#71806b', '#9a9b79']);
 const PAPER = new Set(['#e2d5ab', '#eadcb2', '#e8d7a8', '#807451', '#b9a779', '#e2d2a8']);
 const PLANT = new Set(['#486643', '#668650', '#3d694d', '#859b5b', '#5f8a4a', '#4c7a45', '#7d9b55', '#3f6b47', '#4a6a3c', '#7fa060', '#557b56', '#7f9062', '#92955b', '#6f9a52', '#8c9a5a']);
@@ -24,13 +28,14 @@ export function classify(color: string, tag: string): Surface {
   const c = color.toLowerCase();
   if (WOOD.has(c)) return 'wood';
   if (STONE.has(c)) return 'stone';
-  if (CLAY.has(c)) return 'clay';
+  if (CLAY.has(c) || SOIL.has(c)) return 'clay';
   if (CERAMIC.has(c)) return 'ceramic';
   if (TILE.has(c)) return 'tile';
   if (PLASTER.has(c)) return 'plaster';
   if (PAPER.has(c)) return 'paper';
   if (PLANT.has(c)) return 'plant';
   if (SKIN.has(c)) return 'skin';
+  if (CLOTH.has(c)) return 'cloth';
   return 'plain';
 }
 
@@ -139,7 +144,22 @@ export function createMaterialLibrary(T: T3, maxAnisotropy = 4) {
     plain: (c) => new T.MeshStandardMaterial({ color: c, roughness: 0.78, side: T.DoubleSide }),
   };
 
+  const tinted = new Map<Surface, THREE_NS.Material>();
+
   return {
+    /**
+     * Shared white-based material for a surface; the authored colour comes from a vertex
+     * colour attribute. Lets a whole room batch into one draw per surface (S3D-01).
+     */
+    tinted(surface: Surface): THREE_NS.Material {
+      if (!tinted.has(surface)) {
+        const m = SURFACES[surface]('#ffffff') as THREE_NS.MeshStandardMaterial;
+        m.vertexColors = true;
+        m.envMapIntensity = surface === 'ceramic' || surface === 'metal' ? 0.5 : 0.12;
+        tinted.set(surface, m);
+      }
+      return tinted.get(surface)!;
+    },
     get(color: string, tag: string, dynamic = false): THREE_NS.Material {
       // Small per-frame dynamic props skip textures: they have no UVs.
       if (typeof color !== 'string') {

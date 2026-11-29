@@ -1,12 +1,13 @@
 // WebGL scene for the workshop. The Canvas renderer shares its procedural meshes.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { profile, dynamicScale, onQualityChange } from '../core/Quality';
 import { G } from '../core/state.js';
 import { cameraProjection, screenToPlane } from '../environments/locations.js';
 import { particles, MAX_PARTICLES, setParticleLimit } from '../physics/GranularSystem';
 import { burnTip } from '../physics/MaterialFX';
 import { DynamicMeshes } from './DynamicMeshes';
-import { createMaterialLibrary, addBoxUVs } from './MaterialLibrary';
+import { createMaterialLibrary, addBoxUVs, classify } from './MaterialLibrary';
 import { createPipeline } from './RenderPipeline';
 import { particleInRoom } from './animated.js';
 import { canvas } from './canvasRenderer.js';
@@ -16,7 +17,7 @@ const roomBackground = { bench: 0x26392f, workshop: 0x3a3027, garden: 0x31453c, 
 
 window.THREE = THREE;
 
-function buildStaticMesh(part, materials) {
+function partGeometry(part) {
   const geometry = new THREE.BufferGeometry();
   const triangles = [];
   for (const face of part.f) {
@@ -27,11 +28,50 @@ function buildStaticMesh(part, materials) {
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(points.flat(), 3));
   geometry.computeVertexNormals();
   addBoxUVs(THREE, geometry);
+  return geometry.index ? geometry.toNonIndexed() : geometry;
+}
 
-  const mesh = new THREE.Mesh(geometry, materials.get(part.c, part.k));
-  mesh.castShadow = part.k !== 'glass';
-  mesh.receiveShadow = true;
-  return mesh;
+/**
+ * One mesh per material for a room's static parts (S3D-01): hundreds of tiny meshes
+ * became a few dozen draw calls.
+ */
+function buildRoomMeshes(parts, materials) {
+  const groups = new Map();
+  const meshes = [];
+  const tint = new THREE.Color();
+  for (const part of parts) {
+    if (part.k !== 'glass' && typeof part.c === 'string') {
+      // Opaque parts share one material per surface; the colour travels as a vertex attribute.
+      const material = materials.tinted(classify(part.c, part.k));
+      const geometry = partGeometry(part);
+      tint.set(part.c);
+      const colors = new Float32Array(geometry.getAttribute('position').count * 3);
+      for (let i = 0; i < colors.length; i += 3) { colors[i] = tint.r; colors[i + 1] = tint.g; colors[i + 2] = tint.b; }
+      geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      if (!groups.has(material)) groups.set(material, []);
+      groups.get(material).push(geometry);
+      continue;
+    }
+    const material = materials.get(part.c, part.k);
+    if (part.k === 'glass') {
+      // Kept per part so transparent jars stay depth-sorted.
+      const mesh = new THREE.Mesh(partGeometry(part), material);
+      mesh.receiveShadow = true;
+      meshes.push(mesh);
+      continue;
+    }
+    if (!groups.has(material)) groups.set(material, []);
+    groups.get(material).push(partGeometry(part));
+  }
+  for (const [material, geometries] of groups) {
+    const merged = mergeGeometries(geometries, false);
+    geometries.forEach((g) => g.dispose());
+    const mesh = new THREE.Mesh(merged, material);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    meshes.push(mesh);
+  }
+  return meshes;
 }
 
 function plumeTexture() {
@@ -85,7 +125,7 @@ export function initThree() {
     const pipeline = createPipeline(renderer, scene, camera);
     const rooms = Object.fromEntries(Object.entries(roomMeshes).map(([name, parts]) => {
       const room = new THREE.Group();
-      room.add(...parts.map((part) => buildStaticMesh(part, materials)));
+      room.add(...buildRoomMeshes(parts, materials));
       room.visible = false;
       scene.add(room);
       return [name, room];

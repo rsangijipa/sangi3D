@@ -81,8 +81,10 @@ document.addEventListener('keydown', e => {
     openTab(tab);
     nav.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
-  else if (key === 'ArrowLeft') G.targetYaw = clamp(G.targetYaw - .25, -1.1, 1.1);
-  else if (key === 'ArrowRight') G.targetYaw = clamp(G.targetYaw + .25, -1.1, 1.1);
+  else if (key === 'ArrowLeft') G.targetYaw = clamp(G.targetYaw - .25, -1.5, 1.5);
+  else if (key === 'ArrowRight') G.targetYaw = clamp(G.targetYaw + .25, -1.5, 1.5);
+  else if (key === 'ArrowUp' && !$('panel').contains(document.activeElement)) G.targetPitch = clamp((G.targetPitch ?? 0) + .1, -.45, .5);
+  else if (key === 'ArrowDown' && !$('panel').contains(document.activeElement)) G.targetPitch = clamp((G.targetPitch ?? 0) - .1, -.45, .5);
   else if (key === '+' || key === '=') G.targetZoom = clamp(G.targetZoom * 1.12, .6, 2.6);
   else if (key === '-') G.targetZoom = clamp(G.targetZoom / 1.12, .6, 2.6);
   else if (key === 'Home' && !document.body.classList.contains('archive-view') && !$('panel').contains(document.activeElement)) resetCamera();
@@ -122,6 +124,48 @@ for (const group of tabGroups) {
   }
   nav.append(container);
 }
+// Phones (S3D-02): production tabs stay in the bar; the other groups and audio open in a sheet.
+const moreButton = document.createElement('button');
+moreButton.type = 'button';
+moreButton.id = 'nav-more';
+moreButton.textContent = 'Mais';
+moreButton.setAttribute('aria-expanded', 'false');
+moreButton.setAttribute('aria-controls', 'nav');
+function setMoreOpen(open) {
+  document.body.classList.toggle('nav-more-open', open);
+  moreButton.setAttribute('aria-expanded', String(open));
+}
+moreButton.onclick = () => setMoreOpen(!document.body.classList.contains('nav-more-open'));
+nav.firstElementChild.append(moreButton);
+nav.addEventListener('click', e => {
+  if (e.target.closest('[data-tab]')) setMoreOpen(false);
+});
+$('audio-controls').addEventListener('click', () => setMoreOpen(false));
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.body.classList.contains('nav-more-open')) {
+    setMoreOpen(false);
+    moreButton.focus();
+  }
+});
+document.addEventListener('pointerdown', e => {
+  if (document.body.classList.contains('nav-more-open') && !e.target.closest('#dock')) setMoreOpen(false);
+});
+
+// Phones (S3D-03): the panel opens short so the scene keeps most of the screen; the handle
+// switches to a tall panel for long lists.
+const panelHandle = document.createElement('button');
+panelHandle.type = 'button';
+panelHandle.id = 'panel-handle';
+panelHandle.setAttribute('aria-controls', 'panel');
+function setPanelTall(tall) {
+  document.body.classList.toggle('panel-tall', tall);
+  panelHandle.setAttribute('aria-expanded', String(tall));
+  panelHandle.textContent = tall ? 'Reduzir painel ▾' : 'Ampliar painel ▴';
+}
+panelHandle.onclick = () => setPanelTall(!document.body.classList.contains('panel-tall'));
+setPanelTall(false);
+document.body.append(panelHandle);
+
 new MutationObserver(() => {
   const expanded = !document.body.classList.contains('collapsed');
   $('panel').inert = !expanded;
@@ -143,6 +187,8 @@ function measureScene() {
     right: !full && !stacked ? panel.left - bounds.left : bounds.width,
     bottom: Math.min(dock.top, !full && stacked ? panel.top : dock.top) - bounds.top,
   };
+  // The handle sits on the panel's top edge.
+  document.documentElement.style.setProperty('--panel-top', `${panel.top}px`);
 }
 
 const dockObserver = new ResizeObserver(([entry]) => {
@@ -191,10 +237,21 @@ function selectGardenPlot(event) {
   $(`garden-plot-${index}`)?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
 }
 
+// Orbit limits: past ±1.5 rad the rear wall turns edge-on and starts to hide the room.
+const YAW_LIMIT = 1.5;
+const PITCH_MIN = -0.45;
+const PITCH_MAX = 0.5;
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
 canvas.addEventListener('pointerdown', e => {
-  if (e.button !== 0 || touches.size >= 2) return;
+  if ((e.button !== 0 && e.button !== 2) || touches.size >= 2) return;
   touches.set(e.pointerId, [e.clientX, e.clientY]);
   canvas.setPointerCapture(e.pointerId);
+  // Right button always orbits, even over a tool.
+  if (e.button === 2) {
+    G.drag = { x: e.clientX, y: e.clientY, yaw: G.targetYaw, pitch: G.targetPitch ?? 0, moved: false };
+    return;
+  }
   if (touches.size === 2) {
     const [a, b] = touches.values();
     pinch = { d: Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])), z: G.targetZoom };
@@ -204,7 +261,7 @@ canvas.addEventListener('pointerdown', e => {
   }
   const tool = toolAt(e);
   if (tool) startTool(e, tool);
-  else G.drag = { x: e.clientX, y: e.clientY, yaw: G.targetYaw, moved: false };
+  else G.drag = { x: e.clientX, y: e.clientY, yaw: G.targetYaw, pitch: G.targetPitch ?? 0, moved: false };
 });
 
 canvas.addEventListener('pointermove', e => {
@@ -218,8 +275,13 @@ canvas.addEventListener('pointermove', e => {
     if (toolActive()) moveTool(e);
     else if (G.drag) {
       const deltaX = e.clientX - G.drag.x;
-      G.drag.moved ||= Math.hypot(deltaX, e.clientY - G.drag.y) > 7;
-      if (G.drag.moved) G.targetYaw = clamp(G.drag.yaw + deltaX * .006, -1.1, 1.1);
+      const deltaY = e.clientY - G.drag.y;
+      G.drag.moved ||= Math.hypot(deltaX, deltaY) > 7;
+      if (G.drag.moved) {
+        G.targetYaw = clamp(G.drag.yaw + deltaX * .006, -YAW_LIMIT, YAW_LIMIT);
+        // Drag down tilts toward a top view, drag up toward a lower angle.
+        G.targetPitch = clamp(G.drag.pitch + deltaY * .004, PITCH_MIN, PITCH_MAX);
+      }
     }
   }
   canvas.style.cursor = G.drag ? 'grabbing' : toolAt(e) ? 'pointer' : 'grab';
