@@ -529,7 +529,11 @@ export function validate(rawState) {
   for (const n of s.nodes) {
     if (n.parent === -1) dfs(n.id);
   }
-  if (color.size !== s.nodes.length) {
+  const reachableCount = color.size;
+  for (const n of s.nodes) {
+    if (!color.has(n.id)) dfs(n.id);
+  }
+  if (reachableCount !== s.nodes.length) {
     throw new Error('Grafo desconexo: existem nós inalcançáveis a partir da raiz.');
   }
 
