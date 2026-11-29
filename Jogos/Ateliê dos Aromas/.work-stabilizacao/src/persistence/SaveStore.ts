@@ -18,10 +18,11 @@ export function latestSave(fromDb: Snapshot | null, mirror: Snapshot | null): Sn
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, 1);
+    const timeout = setTimeout(() => reject(new Error('Tempo esgotado ao abrir o armazenamento.')), 3000);
     req.onupgradeneeded = () => req.result.createObjectStore(STORE);
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-    req.onblocked = () => reject(new Error('O banco de dados está bloqueado por outra janela.'));
+    req.onsuccess = () => { clearTimeout(timeout); resolve(req.result); };
+    req.onerror = () => { clearTimeout(timeout); reject(req.error); };
+    req.onblocked = () => { clearTimeout(timeout); reject(new Error('O banco de dados está bloqueado por outra janela.')); };
   });
 }
 
@@ -42,6 +43,7 @@ export class SaveStore {
   recovery: { source: string; raw: unknown; issues: string[] }[] = [];
   recoveryArchived = false;
   private recoveryAccepted = false;
+  private mirrorSaved = false;
   storageWarning = '';
 
   /** Latest save: IndexedDB first, then the localStorage mirror / legacy save. */
@@ -100,7 +102,9 @@ export class SaveStore {
     const serialized = JSON.stringify({ ...(state as Snapshot), [SAVE_TIME]: this.lastWrite });
     try {
       localStorage.setItem(LEGACY_KEY, serialized);
+      this.mirrorSaved = true;
     } catch {
+      this.mirrorSaved = false;
       this.storageWarning = 'O espelho local está indisponível. Mantenha esta aba aberta até confirmar a gravação.';
     }
     this.pending = JSON.parse(serialized) as Snapshot;
@@ -118,8 +122,10 @@ export class SaveStore {
     this.pending = null;
     try {
       await tx(db, 'readwrite', (s) => s.put(value, SLOT));
+      this.storageWarning = '';
     } catch (e) {
-      this.storageWarning = 'Não foi possível confirmar a gravação no banco local.';
+      this.storageWarning = this.mirrorSaved ? 'O banco local está indisponível; progresso guardado no espelho deste navegador.' : 'Não foi possível gravar. Seu progresso está apenas nesta aba.';
+      if (!this.mirrorSaved && this.pending === null) this.pending = value;
       console.warn('Falha ao salvar no IndexedDB', e);
     }
   }

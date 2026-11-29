@@ -2,7 +2,7 @@
 import { clockRuns } from './Modes';
 import { DAILY_WAGE } from './Assistant';
 import { levelTick } from './LevelManager';
-import { startLot } from './Batches';
+import { startLot, dropLotsForOrder } from './Batches';
 import { workshopLocked } from './production.js';
 import { G, now } from '../core/state.js';
 import { bus } from '../core/EventBus';

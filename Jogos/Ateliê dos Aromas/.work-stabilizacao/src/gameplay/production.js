@@ -243,7 +243,7 @@ export function finish() {
   S.notes.unshift(`${R().name} · ${quality}% · dia ${S.day}`);
   // Persistent summary until the player dismisses it (S3D-05).
   S.lastResult = {
-    title: order ? (delivery.ok ? 'Pedido aprovado' : delivery.final ? 'Pedido reprovado' : 'Item registrado') : 'Lote concluído',
+    title: order ? (!delivery.final ? 'Item registrado' : delivery.ok ? 'Pedido aprovado' : 'Pedido reprovado') : 'Lote concluído',
     ok: delivery.ok,
     client: order?.client ?? null,
     recipe: R().name,

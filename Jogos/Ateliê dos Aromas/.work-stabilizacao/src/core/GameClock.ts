@@ -31,7 +31,7 @@ export class GameClock {
   /** Advance by real elapsed time; safe to call from rAF and from the interval. */
   update(): void {
     const now = performance.now();
-    let dt = Math.min((now - this.last) / 1000, this.maxCatchUp);
+    let dt = Math.max(0, Math.min((now - this.last) / 1000, this.maxCatchUp));
     this.last = now;
     if (this.paused) return;
     dt *= this.speed;

@@ -60,7 +60,13 @@ function inspectSave(value: unknown): ValidatedSave {
   if (!optional(v, 'levelStars', a => Object.values(a).every(n => integer(n, 0, 3)))) issues.push('Estrelas inválidas.');
   if (!optional(v, 'equip', a => Object.values(a).every(n => integer(n, 0, 2)))) issues.push('Equipamentos inválidos.');
   if (!optional(v, 'packagingStock', amounts)) issues.push('Embalagens inválidas.');
-  if (!optional(v, 'school', s => object(s) && object(s.done) && Object.values(s.done).every(n => finite(n, 0, 100)) && Array.isArray(s.log))) issues.push('Escola inválida.');
+  if (!optional(v, 'holders', a => Array.isArray(a) && a.every(n => integer(n, 1, 10))) || !optional(v, 'holder', n => integer(n, 1, 10))) issues.push('Suporte inválido.');
+  if (!optional(v, 'favs', a => Array.isArray(a) && a.every(recipe))) issues.push('Favoritos inválidos.');
+  if (!optional(v, 'school', s => object(s) && object(s.done) && Object.values(s.done).every(n => finite(n, 0, 100))
+    && Array.isArray(s.log) && s.log.every((e: any) => object(e) && typeof e.id === 'string' && finite(e.score, 0, 100) && finite(e.day))
+    && optional(s, 'practices', a => Array.isArray(a) && a.every(p => object(p) && typeof p.id === 'string' && recipe(p.recipe) && finite(p.quality, 0, 100) && finite(p.day))))) issues.push('Escola inválida.');
+  if (!optional(v, 'lastResult', r => r === null || object(r) && typeof r.title === 'string' && strings(r.reasons) && Array.isArray(r.weakest)
+    && r.weakest.every((s: any) => object(s) && typeof s.label === 'string' && finite(s.score, 0, 100) && typeof s.tip === 'string'))) issues.push('Resultado inválido.');
   if (issues.length) return { state: null, issues };
   const state = structuredClone(v);
   state.amount ??= {}; state.batches ??= []; state.orders ??= []; state.lessons ??= {};

@@ -100,11 +100,12 @@ describe('time, challenges and practice', () => {
     game.S.timeline.paused = false; advanceTimeline(game.S, 35); expect(cureProgress(game.S)).toBe(1);
   });
   it('advances the timeline before fixed callbacks and caps long frame gaps', () => {
-    vi.useFakeTimers(); const clock = new GameClock(); let time = 0; let observed = 0;
+    let stamp = 0; vi.stubGlobal('performance', { now: () => stamp });
+    const clock = new GameClock(); let time = 0; let observed = 0;
     clock.onAdvance(dt => { time += dt; }); clock.every(1, () => { observed = time; });
-    vi.advanceTimersByTime(60_000); clock.update();
+    stamp = 60_000; clock.update();
     expect(time).toBe(5); expect(observed).toBe(5);
-    clock.setPaused(true); vi.advanceTimersByTime(60_000); clock.update(); expect(time).toBe(5);
+    clock.setPaused(true); stamp += 60_000; clock.update(); expect(time).toBe(5);
   });
   it('preserves both lots when the real campaign expiry transition runs', () => {
     ensureTimeline(game.S); startLevel(1); levelTick();
