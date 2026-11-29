@@ -117,7 +117,23 @@ export async function prepareOnlineBuild({
       cwd: dir, shell: true, windowsHide: true, stdio: quiet ? 'pipe' : 'inherit',
       env: { ...process.env, BROWSER: 'none', FORCE_COLOR: '0', NO_COLOR: '1' },
     });
-    for (const dir of await findBuildProjects(path.join(rootDir, 'Jogos'))) {
+    const buildProjects = await findBuildProjects(path.join(rootDir, 'Jogos'));
+    // Raízes de dependências compartilhadas (ex.: "Kit 17 Jogos/package.json" com three para "../shared"):
+    // pastas-pai de projetos de build que têm package.json com deps mas não são projetos de build.
+    if (installDeps) {
+      const roots = new Set(buildProjects.map((dir) => path.dirname(dir)));
+      for (const dir of roots) {
+        if (!fs.existsSync(path.join(dir, 'package.json'))) continue;
+        const pkg = await readPackage(dir);
+        const deps = Object.keys({ ...pkg?.dependencies, ...pkg?.devDependencies });
+        if (!deps.length || pkg?.scripts?.build || await hasInstalledDependencies(dir, deps)) continue;
+        const command = fs.existsSync(path.join(dir, 'package-lock.json')) ? 'npm ci' : 'npm install';
+        log(`[build] Instalando dependências compartilhadas de ${path.relative(rootDir, dir)}...`);
+        const install = run(command + ' --include=dev --no-audit --no-fund', dir);
+        if (install.status !== 0) throw new Error(`Falha ao instalar dependências compartilhadas de ${path.relative(rootDir, dir)} (exit ${install.status})`);
+      }
+    }
+    for (const dir of buildProjects) {
       if (!rebuild && !(await needsBuild(dir))) continue;
       const pkg = await readPackage(dir);
       const deps = Object.keys({ ...pkg?.dependencies, ...pkg?.devDependencies });
