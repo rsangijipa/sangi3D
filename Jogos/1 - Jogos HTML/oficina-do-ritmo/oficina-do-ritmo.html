@@ -1016,9 +1016,29 @@ async function buildScene(){
   sun.shadow.camera.left = -3; sun.shadow.camera.right = 3; sun.shadow.camera.top = 3; sun.shadow.camera.bottom = -3; sun.shadow.camera.near = 0.5; sun.shadow.camera.far = 14;
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
   const fill = new THREE.DirectionalLight('#f3e6d6', 0.28); fill.position.set(-2.5, 3, 4); scene.add(fill);
+  const skyRim = new THREE.DirectionalLight('#bcd6f0', 0.35); skyRim.position.set(fcx + 1.5, 2.8, backZ - 2.0); scene.add(skyRim);
   const warm = new THREE.PointLight('#ffc77a', 0.7, 4, 2); warm.position.set(0.3, 1.25, 0.6); scene.add(warm);
   const shelfLight = new THREE.PointLight('#ffd7a0', 0.5, 3, 2); shelfLight.position.set(-1.3, 1.2, -0.2); scene.add(shelfLight);
   const restLight = new THREE.PointLight('#ffcc88', 0, 1.6, 2); scene.add(restLight);
+
+  /* ---------- poeira dourada nos feixes de sol ---------- */
+  const dustTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const ctx = c.getContext('2d'), g = ctx.createRadialGradient(32, 32, 1, 32, 32, 32);
+    g.addColorStop(0, 'rgba(255,244,210,1)'); g.addColorStop(0.45, 'rgba(255,220,160,0.45)'); g.addColorStop(1, 'rgba(255,210,140,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  })();
+  const DUST_N = 50, dustPos = new Float32Array(DUST_N * 3), dustSeed = [];
+  for (let i = 0; i < DUST_N; i++){
+    dustSeed.push([(Math.random() - 0.5) * 2.4, 0.25 + Math.random() * 1.9, -0.8 + Math.random() * 2.1, Math.random() * 6.28]);
+    dustPos[i * 3] = dustSeed[i][0]; dustPos[i * 3 + 1] = dustSeed[i][1]; dustPos[i * 3 + 2] = dustSeed[i][2];
+  }
+  const dustGeo = new THREE.BufferGeometry();
+  dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3).setUsage(THREE.DynamicDrawUsage));
+  const dustMotes = new THREE.Points(dustGeo, new THREE.PointsMaterial({ map:dustTex, size:0.045, transparent:true, opacity:0.55, blending:THREE.AdditiveBlending, depthWrite:false }));
+  dustMotes.frustumCulled = false;
+  scene.add(dustMotes);
 
   /* ---------- pós-processamento e qualidade ---------- */
   let composer = null, bloom = null;
@@ -1030,6 +1050,7 @@ async function buildScene(){
     renderer.shadowMap.enabled = sh; sun.castShadow = sh;
     if (sh){ const s = q === 'alta' ? 2048 : 1024; if (sun.shadow.mapSize.x !== s){ sun.shadow.mapSize.set(s, s); sun.shadow.map?.dispose(); sun.shadow.map = null; } }
     shafts.visible = q !== 'leve';
+    dustMotes.visible = q !== 'leve';
     scene.traverse(o => { if (o.material){ (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.needsUpdate = true); } });
     if (q === 'alta'){
       if (!composer){ composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera)); bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.22, 0.5, 0.92); composer.addPass(bloom); composer.addPass(new OutputPass()); }
@@ -1125,6 +1146,17 @@ async function buildScene(){
       if (k >= 1) camTween = null; dirty = true; positionPattern();
     }
     for (let i = pulses.length - 1; i >= 0; i--){ const p = pulses[i], k = Math.min(1, (now - p.t0) / p.dur); p.f(k); if (k >= 1) pulses.splice(i, 1); dirty = true; }
+    warm.intensity = 0.7 + Math.min(0.45, pulses.length * 0.12);
+    if (dustMotes.visible && !settings.reduceMotion){
+      const t = now * 0.001;
+      for (let i = 0; i < DUST_N; i++){
+        const [dx, dy, dz, ph] = dustSeed[i];
+        dustPos[i * 3] = dx + Math.sin(t * 0.4 + ph) * 0.08;
+        dustPos[i * 3 + 1] = dy + Math.sin(t * 0.55 + ph * 1.3) * 0.06;
+        dustPos[i * 3 + 2] = dz + Math.cos(t * 0.35 + ph) * 0.08;
+      }
+      dustGeo.attributes.position.needsUpdate = true;
+    }
     if (rest && !settings.reduceMotion){ restLight.intensity = 0.7 + 0.25 * Math.sin(now / 1000 * (Math.PI * 2 / 6)); dirty = true; } // "respira" em ciclos de 6 s
     const changed = controls.update();
     if (dirty || changed || now < activeUntil){

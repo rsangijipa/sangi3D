@@ -1,0 +1,265 @@
+{
+  "schemaVersion": 1,
+  "notes": "Conteúdo educativo baseado na apostila. Associações culturais e espirituais são apresentadas como referências de tradição, sem promessa de efeito terapêutico. Tempos de jogo são acelerados.",
+  "modules": [
+    {
+      "id": "m01", "title": "História e fundamentos",
+      "summary": "O que é incenso e como ele funciona.",
+      "sections": [
+        "Incenso é uma mistura de materiais aromáticos que libera perfume ao queimar lentamente. Há registros do seu uso em templos, casas e celebrações de muitas culturas ao longo de milênios.",
+        "Todo incenso artesanal combina três partes: aromáticos (ervas, flores, especiarias, resinas), uma base combustível (carvão vegetal ou pó de madeira neutra) e um aglutinante (goma arábica ou makko) que dá liga à massa.",
+        "A proporção entre essas partes define se o incenso acende fácil, queima por igual e mantém o aroma."
+      ],
+      "materials": ["Carvão vegetal", "Madeira neutra", "Goma arábica", "Makko"],
+      "demo": [
+        { "station": "cabinet", "dur": 3, "text": "No armário ficam os potes: aromáticos de um lado, bases e aglutinantes do outro." },
+        { "station": "mortar", "dur": 3, "text": "Tudo vira pó antes de se juntar: é o pó fino que permite uma queima uniforme." },
+        { "station": "test", "dur": 3, "text": "No fim, o teste de queima mostra se a proporção ficou equilibrada." }
+      ],
+      "quiz": [
+        { "q": "Quais são as três partes de um incenso artesanal?", "o": ["Aromáticos, base combustível e aglutinante", "Água, óleo e sal", "Flores, frutas e açúcar"], "a": 0 },
+        { "q": "Para que serve o aglutinante?", "o": ["Dar cor", "Dar liga à massa", "Aumentar a fumaça"], "a": 1 }
+      ]
+    },
+    {
+      "id": "m02", "title": "Conhecimento das plantas",
+      "summary": "Ervas e flores mais usadas e como reconhecê-las.",
+      "sections": [
+        "Ervas como alecrim, sálvia, hortelã e louro dão notas frescas e herbais. Flores como lavanda, camomila, rosa e jasmim trazem notas florais e suaves.",
+        "Cada planta tem a sua parte aromática: folhas, flores, sementes ou cascas. Colher no ponto certo e secar bem preserva o perfume.",
+        "Na Estufa do jogo você cultiva essas plantas: o solo na faixa ideal de umidade rende colheitas maiores."
+      ],
+      "materials": ["Lavanda", "Alecrim", "Camomila", "Sálvia branca", "Hortelã", "Rosa"],
+      "demo": [
+        { "station": "garden", "dur": 3, "text": "Na estufa, cada canteiro passa por semente, broto, planta jovem, adulta e floração." },
+        { "station": "garden", "dur": 3, "text": "A rega mantém o solo entre seco e encharcado. Água demais também atrasa o crescimento." },
+        { "station": "rack", "dur": 3, "text": "Depois da colheita, as ervas vão ao varal para desidratar." }
+      ],
+      "practice": { "kind": "identify", "category": "floral" },
+      "quiz": [
+        { "q": "Qual destas é uma flor de nota floral suave?", "o": ["Alecrim", "Lavanda", "Louro"], "a": 1 },
+        { "q": "O que acontece com solo encharcado?", "o": ["A planta cresce mais rápido", "O crescimento atrasa", "Nada muda"], "a": 1 }
+      ]
+    },
+    {
+      "id": "m03", "title": "Resinas aromáticas",
+      "summary": "Benjoim, olíbano, mirra e breu branco.",
+      "sections": [
+        "Resinas são seivas endurecidas de árvores. Elas liberam aromas profundos e persistentes e funcionam como notas de base.",
+        "Benjoim é adocicado e balsâmico; olíbano é fresco e cítrico-amadeirado; mirra é terrosa e amarga; breu branco é resinoso e intenso.",
+        "Resinas ficam pegajosas quando aquecem: moa-as frias e em pequenas quantidades."
+      ],
+      "materials": ["Benjoim", "Olíbano", "Mirra", "Breu branco"],
+      "demo": [
+        { "station": "cabinet", "dur": 3, "text": "As resinas chegam secas, em pedaços translúcidos." },
+        { "station": "mortar", "dur": 4, "text": "No pilão, moa resinas frias com movimentos curtos para não empapar." }
+      ],
+      "practice": { "kind": "identify", "category": "resinoso" },
+      "quiz": [
+        { "q": "O que são resinas?", "o": ["Seivas de árvores endurecidas", "Folhas secas", "Sais minerais"], "a": 0 },
+        { "q": "Como moer resinas com mais facilidade?", "o": ["Aquecidas", "Frias e em pequenas porções", "Molhadas"], "a": 1 }
+      ]
+    },
+    {
+      "id": "m04", "title": "Especiarias e óleos essenciais",
+      "summary": "Calor, doçura e como dosar óleos.",
+      "sections": [
+        "Canela, cravo, noz-moscada, anis-estrelado e cardamomo trazem calor e doçura. São potentes: pequenas quantidades bastam.",
+        "Óleos essenciais reforçam o aroma da receita, mas em excesso deixam a massa oleosa e prejudicam a queima. Use gotas, nunca colheres.",
+        "No jogo, o aroma entra na etapa de mistura, antes da hidratação."
+      ],
+      "materials": ["Canela", "Cravo", "Noz-moscada", "Anis-estrelado", "Cardamomo"],
+      "demo": [
+        { "station": "mortar", "dur": 3, "text": "Especiarias duras precisam de pilão firme." },
+        { "station": "mortar", "dur": 3, "text": "O óleo essencial cai em gotas sobre a massa, antes da água." }
+      ],
+      "practice": { "kind": "identify", "category": "especiado" },
+      "quiz": [
+        { "q": "Por que dosar óleo essencial em gotas?", "o": ["Excesso deixa a massa oleosa e atrapalha a queima", "Para economizar água", "Para mudar a cor"], "a": 0 },
+        { "q": "Qual destas é uma especiaria?", "o": ["Cravo", "Camomila", "Breu branco"], "a": 0 }
+      ]
+    },
+    {
+      "id": "m05", "title": "Utensílios e preparação",
+      "summary": "Bancada segura e ferramentas.",
+      "sections": [
+        "Trabalhe em local ventilado, com a bancada seca e organizada. Use máscara ao triturar pós finos e mantenha crianças e animais longe.",
+        "Ferramentas básicas: balança ou colheres medidoras, pilão e almofariz, peneira fina, tigela, espátula, palitos de bambu e moldes.",
+        "Rotule cada pote com nome e data. Isso evita trocas e ajuda a controlar o estoque."
+      ],
+      "demo": [
+        { "station": "cabinet", "dur": 3, "text": "Potes rotulados e fechados preservam o aroma." },
+        { "station": "table", "dur": 3, "text": "Na bancada: balança, pilão, peneira, tigela e moldes à mão." }
+      ],
+      "quiz": [
+        { "q": "Qual cuidado vem antes de triturar pós finos?", "o": ["Usar máscara e ventilar o ambiente", "Molhar os pós", "Acender um incenso"], "a": 0 },
+        { "q": "Por que rotular os potes?", "o": ["Evitar trocas e controlar o estoque", "Deixar mais bonito apenas", "Aumentar o aroma"], "a": 0 }
+      ]
+    },
+    {
+      "id": "m06", "title": "Proporções e pirâmide olfativa",
+      "summary": "Topo, corpo e base.",
+      "sections": [
+        "A pirâmide olfativa organiza o aroma em três camadas: topo (cerca de 30%, notas frescas que aparecem primeiro), corpo (cerca de 50%, o coração do aroma) e base (cerca de 20%, notas persistentes como resinas e madeiras).",
+        "Nas receitas da apostila em gramas, a base combustível costuma ocupar cerca de um terço da mistura, e o aglutinante uma parte menor.",
+        "No jogo, a balança mostra o total dosado: acertar a receita dá a nota máxima na dosagem."
+      ],
+      "demo": [
+        { "station": "cabinet", "dur": 3, "text": "Primeiro escolha o topo, o corpo e a base do aroma." },
+        { "station": "mortar", "dur": 3, "text": "Depois some a base combustível e o aglutinante na proporção da receita." }
+      ],
+      "practice": { "kind": "batch", "recipe": "r01" },
+      "quiz": [
+        { "q": "Qual camada da pirâmide é a mais persistente?", "o": ["Topo", "Corpo", "Base"], "a": 2 },
+        { "q": "Qual parte ocupa cerca de metade do aroma?", "o": ["Corpo", "Topo", "Base"], "a": 0 }
+      ]
+    },
+    {
+      "id": "m07", "title": "Desidratação e armazenamento",
+      "summary": "Secar ervas e guardar matérias-primas.",
+      "sections": [
+        "Ervas frescas têm muita água: precisam secar à sombra, em local arejado, até ficarem quebradiças.",
+        "Umidade do ar alta atrasa a secagem; ventilação acelera. Sol forte desbota cor e perfume.",
+        "Guarde o material seco em potes fechados, longe da luz e do calor."
+      ],
+      "materials": ["Lavanda", "Alecrim", "Hortelã"],
+      "demo": [
+        { "station": "rack", "dur": 3, "text": "No varal, as ervas encolhem e escurecem conforme secam." },
+        { "station": "rack", "dur": 3, "text": "O ventilador acelera a secagem nos dias úmidos." },
+        { "station": "cabinet", "dur": 3, "text": "Seco, o material vai para potes fechados." }
+      ],
+      "quiz": [
+        { "q": "Onde as ervas devem secar?", "o": ["Sob sol forte", "À sombra, em local arejado", "Dentro de pote fechado"], "a": 1 },
+        { "q": "O que acelera a secagem num dia úmido?", "o": ["Ventilação", "Mais água", "Fechar a janela"], "a": 0 }
+      ]
+    },
+    {
+      "id": "m08", "title": "Moagem e peneiração",
+      "summary": "Do pedaço ao pó fino.",
+      "sections": [
+        "O material passa por quatro estados no pilão: inteiro, fragmentado, granulado e pulverizado.",
+        "Movimentos circulares contra a parede do almofariz moem melhor do que batidas.",
+        "A peneira separa por tamanho: o que fica retido volta ao pilão. Partículas grandes fazem a brasa apagar ou estalar."
+      ],
+      "demo": [
+        { "station": "mortar", "dur": 4, "text": "Movimentos circulares contra a parede: o pó vai ficando cada vez mais fino." },
+        { "station": "table", "dur": 4, "text": "Na peneira, o pó fino cai na tigela e o grosso fica para voltar ao pilão." }
+      ],
+      "practice": { "kind": "batch", "recipe": "r21" },
+      "quiz": [
+        { "q": "O que fazer com o material retido na peneira?", "o": ["Descartar", "Voltar ao pilão", "Misturar assim mesmo"], "a": 1 },
+        { "q": "Qual movimento mói melhor no almofariz?", "o": ["Circular contra a parede", "Batidas fortes", "Sacudir"], "a": 0 }
+      ]
+    },
+    {
+      "id": "m09", "title": "Mistura e hidratação",
+      "summary": "O ponto da massa.",
+      "sections": [
+        "Misture os pós secos até a cor ficar homogênea. Acrescente o óleo essencial, se a receita pedir.",
+        "A água entra aos poucos, em fio ou borrifo, até a massa ficar firme, sem rachar e sem grudar nas mãos.",
+        "Massa seca demais quebra na modelagem; úmida demais deforma e demora a secar."
+      ],
+      "demo": [
+        { "station": "mortar", "dur": 4, "text": "Água aos poucos, mexendo sempre, até dar ponto de modelar." }
+      ],
+      "practice": { "kind": "batch", "recipe": "r26" },
+      "quiz": [
+        { "q": "Como a água deve entrar na massa?", "o": ["Toda de uma vez", "Aos poucos, até o ponto", "Só depois de modelar"], "a": 1 },
+        { "q": "O que acontece com massa úmida demais?", "o": ["Deforma e demora a secar", "Queima mais rápido", "Fica mais perfumada"], "a": 0 }
+      ]
+    },
+    {
+      "id": "m10", "title": "Modelagem dos incensos",
+      "summary": "Cones, varetas e bolinhas.",
+      "sections": [
+        "Cones têm base larga e ponta fina, para a brasa descer devagar. A massa precisa ser bem compactada.",
+        "Varetas usam um palito de bambu como alma: a massa é aplicada e rolada até ficar uniforme.",
+        "Bolinhas são porções arredondadas, queimadas sobre carvão ou suporte próprio. Moldes padronizam o tamanho."
+      ],
+      "demo": [
+        { "station": "table", "dur": 4, "text": "Na prensa, o cone é compactado até a ponta ficar firme." },
+        { "station": "table", "dur": 3, "text": "Para varetas, a massa é rolada sobre o bambu." }
+      ],
+      "practice": { "kind": "batch", "recipe": "r28" },
+      "quiz": [
+        { "q": "Qual formato usa palito de bambu?", "o": ["Cone", "Vareta", "Bolinha"], "a": 1 },
+        { "q": "Por que o cone tem base larga e ponta fina?", "o": ["Para a brasa descer devagar", "Para caber no pote", "Para ficar mais leve"], "a": 0 }
+      ]
+    },
+    {
+      "id": "m11", "title": "Secagem e testes",
+      "summary": "Cura, queima e qualidade.",
+      "sections": [
+        "Incenso modelado precisa curar à sombra: as fórmulas em gramas da apostila pedem de 7 a 10 dias; as receitas simples com makko, de 24 a 72 horas.",
+        "No teste, acenda a ponta, deixe a chama firmar e sopre: deve ficar só a brasa, descendo de forma contínua.",
+        "Queime sempre sobre suporte resistente ao calor, em local ventilado e longe de tecidos. Evite inalar a fumaça diretamente."
+      ],
+      "demo": [
+        { "station": "rack", "dur": 3, "text": "Na prateleira de cura, os incensos secam sem pressa." },
+        { "station": "test", "dur": 4, "text": "No teste, só a brasa deve permanecer, soltando fumaça fina." }
+      ],
+      "quiz": [
+        { "q": "Depois de acender, o que deve permanecer?", "o": ["Chama alta", "Apenas a brasa", "Nada"], "a": 1 },
+        { "q": "Quanto tempo as fórmulas em gramas pedem para secar, segundo a apostila?", "o": ["Algumas horas", "7 a 10 dias", "Um mês"], "a": 1 }
+      ]
+    },
+    {
+      "id": "m12", "title": "Produção de porta-incensos",
+      "summary": "Suportes seguros e bonitos.",
+      "sections": [
+        "O porta-incenso recolhe a cinza e isola o calor. Materiais adequados: cerâmica, pedra-sabão, metal, gesso, madeira tratada e vidro grosso.",
+        "Para varetas, o suporte precisa de um furo inclinado e de uma bandeja longa para a cinza. Cones e bolinhas pedem um pratinho com borda.",
+        "Peças reaproveitadas são bem-vindas, desde que não sejam inflamáveis."
+      ],
+      "demo": [
+        { "station": "test", "dur": 4, "text": "Cada suporte do jogo tem forma própria: bandeja, cubo, octógono ou lata." }
+      ],
+      "quiz": [
+        { "q": "Qual a função principal do porta-incenso?", "o": ["Recolher a cinza e isolar o calor", "Perfumar mais", "Acender o incenso"], "a": 0 },
+        { "q": "Qual material NÃO é adequado?", "o": ["Cerâmica", "Pedra-sabão", "Papel"], "a": 2 }
+      ]
+    },
+    {
+      "id": "m13", "title": "Ciclos lunares e referências culturais",
+      "summary": "Calendário e tradição.",
+      "sections": [
+        "Muitas tradições associam as fases da lua a intenções: lua nova à introspecção, crescente à ação, cheia à gratidão e minguante ao encerramento.",
+        "A apostila sugere aromas para cada fase, como mirra e cedro na nova, alecrim e canela na crescente, jasmim e olíbano na cheia, lavanda e arruda na minguante.",
+        "São referências culturais e simbólicas: o jogo não atribui efeitos a elas."
+      ],
+      "quiz": [
+        { "q": "Que intenção a apostila associa à lua crescente?", "o": ["Ação", "Encerramento", "Introspecção"], "a": 0 },
+        { "q": "Como o jogo trata essas associações?", "o": ["Como referências culturais", "Como efeitos garantidos", "Como regras de pontuação"], "a": 0 }
+      ]
+    },
+    {
+      "id": "m14", "title": "Orixás e diversidade de tradições",
+      "summary": "Respeito às religiões de matriz africana.",
+      "sections": [
+        "Nas religiões de matriz africana, como o Candomblé e a Umbanda, aromas e ervas fazem parte de práticas ligadas aos Orixás. A apostila registra associações como olíbano a Oxalá e canela a Xangô.",
+        "Essas associações variam entre casas, nações e tradições. Quem quiser praticar deve buscar orientação na própria comunidade.",
+        "O jogo apresenta essas informações como conhecimento cultural, sem simular ritos e sem transformar divindades em itens colecionáveis ou pontos."
+      ],
+      "quiz": [
+        { "q": "As associações entre aromas e Orixás são iguais em todas as casas?", "o": ["Sim, sempre", "Não, variam entre tradições", "Só existem no jogo"], "a": 1 },
+        { "q": "Onde buscar orientação para a prática religiosa?", "o": ["Na própria comunidade", "No jogo", "Em qualquer receita"], "a": 0 }
+      ]
+    },
+    {
+      "id": "m15", "title": "Embalagem, custos e comercialização",
+      "summary": "Do lote à venda.",
+      "sections": [
+        "Embale incensos bem secos, em papel ou caixa que proteja da umidade. O rótulo traz nome, ingredientes, data e cuidados de uso.",
+        "Para precificar, some matérias-primas, embalagem, tempo de trabalho e perdas. A qualidade constante fideliza clientes.",
+        "No jogo, a reputação da loja cresce com entregas bem-feitas e cai com pedidos perdidos."
+      ],
+      "demo": [
+        { "station": "counter", "dur": 4, "text": "No balcão, o lote é embalado, rotulado e entregue ao cliente." }
+      ],
+      "quiz": [
+        { "q": "O que um rótulo deve trazer?", "o": ["Nome, ingredientes, data e cuidados", "Apenas o preço", "Só o logotipo"], "a": 0 },
+        { "q": "O que entra no custo do incenso?", "o": ["Matéria-prima, embalagem, tempo e perdas", "Só a matéria-prima", "Só a embalagem"], "a": 0 }
+      ]
+    }
+  ]
+}

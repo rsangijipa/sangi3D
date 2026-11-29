@@ -469,6 +469,18 @@
       rimLight.position.set(4.5, 3.5, -5.0);
       scene.add(rimLight);
 
+      const atelierGlowTex = (() => {
+        const c = document.createElement('canvas'); c.width = c.height = 64;
+        const ctx = c.getContext('2d'), g = ctx.createRadialGradient(32, 32, 1, 32, 32, 32);
+        g.addColorStop(0, 'rgba(255,240,205,1)'); g.addColorStop(0.4, 'rgba(255,195,120,0.45)'); g.addColorStop(1, 'rgba(255,160,80,0)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+        return new THREE.CanvasTexture(c);
+      })();
+      const lampHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: atelierGlowTex, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false }));
+      lampHalo.position.set(2.55, 2.35, -1.05);
+      lampHalo.scale.set(1.6, 1.6, 1);
+      scene.add(lampHalo);
+
       // --- Studio Architecture & Workbench ---
       const woodTex = makeWoodTextures('#6e482e', '#3a2112', 512);
       const tableMat = new THREE.MeshStandardMaterial({
@@ -774,7 +786,7 @@
       dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
       const dustPoints = new THREE.Points(
         dustGeo,
-        new THREE.PointsMaterial({ color: '#ffe3b3', size: 0.032, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false })
+        new THREE.PointsMaterial({ color: '#ffe3b3', map: atelierGlowTex, size: 0.065, transparent: true, opacity: 0.52, blending: THREE.AdditiveBlending, depthWrite: false })
       );
       scene.add(dustPoints);
 
@@ -1083,6 +1095,9 @@
           if (camAnim.t >= 1) camAnim = null;
         }
         controls.update();
+
+        lampSpot.intensity = 2.4 + Math.sin(t * 2.2) * 0.08;
+        lampHalo.material.opacity = 0.40 + Math.sin(t * 2.2) * 0.04;
 
         // Soft-body cloth flutter & gravity settling for patches
         for (const p of patches) {

@@ -1,0 +1,80 @@
+import recipes from '../../data/recipes.json';
+import levels from '../../data/levels.json';
+import { ensureTimeline } from '../core/SessionTime';
+import { ensureReservations, INVENTORY_VERSION } from '../gameplay/Inventory';
+
+export const SAVE_VERSION = 2;
+type RecordValue = Record<string, any>;
+const object = (value: any): value is RecordValue => value !== null && typeof value === 'object' && !Array.isArray(value);
+const finite = (n: any, min = 0, max = 1e12) => typeof n === 'number' && Number.isFinite(n) && n >= min && n <= max;
+const integer = (n: any, min: number, max: number) => Number.isInteger(n) && finite(n, min, max);
+const recipe = (n: any) => integer(n, 0, recipes.length - 1);
+const amounts = (v: any) => object(v) && Object.entries(v).every(([k, n]) => !['__proto__', 'constructor', 'prototype'].includes(k) && finite(n));
+const optional = (v: any, key: string, check: (n: any) => boolean) => v[key] === undefined || check(v[key]);
+const strings = (v: any) => Array.isArray(v) && v.every(n => typeof n === 'string');
+const shapes = ['Cone', 'Vareta', 'Bolinha'];
+function lotValid(v: any): boolean {
+  return object(v) && optional(v, 'recipe', recipe) && optional(v, 'amount', amounts)
+    && optional(v, 'step', n => integer(n, 0, 6)) && optional(v, 'shape', n => shapes.includes(n))
+    && optional(v, 'mode', n => ['guided', 'free', 'lesson'].includes(n))
+    && ['work', 'water'].every(k => optional(v, k, n => finite(n, 0, k === 'work' ? 10 : 100)))
+    && optional(v, 'scores', a => Array.isArray(a) && a.length <= 6 && a.every(n => finite(n, 0, 100)))
+    && ['active', 'item', 'id', 'batchId', 'burnAt', 'cureAt', 'cureDuration'].every(k => optional(v, k, n => n === null || finite(n)))
+    && optional(v, 'reservations', r => object(r) && Object.entries(r).every(([name, x]) => object(x) && finite(x.paid) && finite(x.free) && Math.abs(x.paid + x.free - (v.amount?.[name] ?? 0)) < 1e-7))
+    && optional(v, 'moduleId', n => n === null || /^m\d{2}$/.test(n));
+}
+function ordersValid(a: any): boolean {
+  return Array.isArray(a) && a.every(o => object(o) && finite(o.id) && recipe(o.recipe)
+    && shapes.includes(o.shape) && finite(o.pay) && finite(o.minQ, 0, 100)
+    && optional(o, 'expiresAt', n => n === null || finite(n))
+    && optional(o, 'items', items => Array.isArray(items) && items.length > 0 && items.every(i => object(i) && recipe(i.recipe) && shapes.includes(i.shape) && typeof i.done === 'boolean')));
+}
+function gardenValid(v: any): boolean {
+  return ['raw', 'dried'].every(k => optional(v, k, amounts))
+    && optional(v, 'plots', a => Array.isArray(a) && a.every(p => p === null || object(p) && typeof p.h === 'string' && optional(p, 'p', n => finite(n, 0, 1)) && optional(p, 'm', n => finite(n, 0, 1.3))))
+    && optional(v, 'rack', a => Array.isArray(a) && a.every(p => p === null || object(p) && typeof p.h === 'string' && finite(p.q) && optional(p, 'p', n => finite(n, 0, 1))))
+    && optional(v, 'gardenJobs', a => Array.isArray(a) && a.every(j => object(j) && ['sow', 'water', 'harvest', 'hang', 'collect', 'macerate'].includes(j.kind)
+      && finite(j.dur, .01, 3600) && finite(j.t) && typeof j.station === 'string'));
+}
+export interface ValidatedSave { state: RecordValue | null; issues: string[] }
+function inspectSave(value: unknown): ValidatedSave {
+  const issues: string[] = [];
+  if (!object(value)) return { state: null, issues: ['Registro sem objeto de progresso.'] };
+  const v = value;
+  if (!recipe(v.recipe) || !amounts(v.stock) || !Array.isArray(v.collection)) issues.push('Receita, estoque ou coleção inválidos.');
+  if (!lotValid(v) || !optional(v, 'batches', a => Array.isArray(a) && a.every(lotValid))) issues.push('Lote ou dosagem inválidos.');
+  if (!gardenValid(v)) issues.push('Cultivo ou tarefas inválidos.');
+  if (Array.isArray(v.collection) && !v.collection.every((c: any) => object(c) && recipe(c.recipe) && optional(c, 'ingredients', amounts))) issues.push('Item de coleção inválido.');
+  if (!optional(v, 'schemaVersion', n => integer(n, 1, SAVE_VERSION))) issues.push('Versão de progresso não suportada.');
+  for (const key of ['money', 'xp', 'day', 'completed', 'orderSeq', 'batchSeq', 'clock']) if (!optional(v, key, finite)) issues.push(`Campo ${key} inválido.`);
+  if (!optional(v, 'rep', n => finite(n, 0, 100)) || !optional(v, 'notes', strings)) issues.push('Reputação ou notas inválidas.');
+  if (!optional(v, 'orders', ordersValid) || !optional(v, 'ordersBackup', ordersValid)) issues.push('Pedidos inválidos.');
+  if (!optional(v, 'play', n => ['loja', 'criativo', 'contemplativo', 'laboratorio'].includes(n))) issues.push('Modo inválido.');
+  if (!optional(v, 'timeline', t => object(t) && t.version === 1 && finite(t.time) && typeof t.paused === 'boolean')) issues.push('Relógio inválido.');
+  if (!optional(v, 'campaign', c => c === null || object(c) && levels.levels.some(l => l.id === c.level) && finite(c.endsAt) && finite(c.lastSpawn)
+    && ['spawned', 'done', 'failed', 'coins', 'plots', 'trays', 'humidity'].every(k => finite(c[k])) && Array.isArray(c.qualities) && c.qualities.every((n: any) => finite(n, 0, 100))
+    && (c.result === null || object(c.result) && integer(c.result.stars, 0, 3)))) issues.push('Campanha inválida.');
+  if (!optional(v, 'freeBackup', b => object(b) && amounts(b.stock) && ordersValid(b.orders) && object(b.current) && lotValid(b.current)
+    && Array.isArray(b.batches) && b.batches.every(lotValid) && gardenValid(b))) issues.push('Reserva da oficina livre inválida.');
+  for (const key of ['lessons', 'levelStars', 'equip', 'packagingStock']) if (!optional(v, key, object)) issues.push(`Campo ${key} inválido.`);
+  if (!optional(v, 'levelStars', a => Object.values(a).every(n => integer(n, 0, 3)))) issues.push('Estrelas inválidas.');
+  if (!optional(v, 'equip', a => Object.values(a).every(n => integer(n, 0, 2)))) issues.push('Equipamentos inválidos.');
+  if (!optional(v, 'packagingStock', amounts)) issues.push('Embalagens inválidas.');
+  if (!optional(v, 'school', s => object(s) && object(s.done) && Object.values(s.done).every(n => finite(n, 0, 100)) && Array.isArray(s.log))) issues.push('Escola inválida.');
+  if (issues.length) return { state: null, issues };
+  const state = structuredClone(v);
+  state.amount ??= {}; state.batches ??= []; state.orders ??= []; state.lessons ??= {};
+  state.schemaVersion = SAVE_VERSION; state.inventoryVersion = INVENTORY_VERSION;
+  ensureTimeline(state);
+  ensureReservations(state, state.play === 'criativo');
+  for (const lot of state.batches) ensureReservations(lot, state.play === 'criativo');
+  if (state.freeBackup) {
+    ensureReservations(state.freeBackup.current, state.play === 'criativo');
+    for (const lot of state.freeBackup.batches) ensureReservations(lot, state.play === 'criativo');
+  }
+  return { state, issues: [] };
+}
+export function validateSave(value: unknown): ValidatedSave {
+  try { return inspectSave(value); }
+  catch { return { state: null, issues: ['Estrutura de progresso inválida.'] }; }
+}

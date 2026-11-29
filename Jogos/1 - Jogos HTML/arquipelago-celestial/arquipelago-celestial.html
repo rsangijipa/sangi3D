@@ -1088,6 +1088,31 @@
           });
         }
 
+        // 12b. Soaring Seabirds & Golden Wind Motes
+        for (let i = 0; i < 14; i++) {
+          const cx = range(-38, 38), cy = range(10, 26), cz = range(-60, 0);
+          const rad = range(8, 18), spd = range(0.28, 0.52), ph = range(0, 6.28);
+          const lw = obj('box', [cx, cy, cz], [0.55, 0.04, 0.16], 0xf6efe2, [0, 0, 0], 0.15);
+          const rw = obj('box', [cx, cy, cz], [0.55, 0.04, 0.16], 0xf6efe2, [0, 0, 0], 0.15);
+          moving.push((t) => {
+            const ang = t * spd + ph, bx = cx + Math.cos(ang) * rad, bz = cz + Math.sin(ang) * rad;
+            const by = cy + Math.sin(t * 0.9 + ph) * 1.2, yaw = -ang;
+            const flap = Math.sin(t * 7.5 + ph) * 0.42;
+            lw.p = [bx - Math.cos(yaw) * 0.26, by, bz + Math.sin(yaw) * 0.26];
+            rw.p = [bx + Math.cos(yaw) * 0.26, by, bz - Math.sin(yaw) * 0.26];
+            lw.r = [0, yaw, flap];
+            rw.r = [0, yaw, -flap];
+          });
+        }
+        for (let i = 0; i < 65; i++) {
+          const mx = range(-45, 45), my = range(1, 24), mz = range(-68, 10), ph = range(0, 6.28);
+          const mote = obj('sphere', [mx, my, mz], [0.06, 0.06, 0.06], 0xffe49e, [0, 0, 0], 1.0);
+          moving.push((t) => {
+            mote.p[1] = my + ((t * 0.65 + ph) % 6);
+            mote.p[0] = mx + Math.sin(t * 0.8 + ph) * 1.1;
+          });
+        }
+
         // 13. Discovery Markers (6 landmarks)
         marker('mirante', 'Mirante do Pavilhão', [0, 1.5, 2],
           'O pavilhão inicial oferece vista direta para o Santuário Central, as pontes suspensas e o mar turquesa abaixo.',
@@ -1198,12 +1223,16 @@
           vec3 col = c * pattern * (ambientCol * 0.78 + sunCol * diff * 0.95);
 
           // Ocean caustics, specular & fresnel
+          float fres = pow(1.0 - max(dot(nn, viewDir), 0.0), 3.0);
           if (k > 2.5 && k < 3.5) {
             float caustic = pow(abs(sin(w.x * 0.45 + w.z * 0.35 + t * 0.8) * cos(w.z * 0.5 - w.x * 0.25 - t * 0.6)), 6.0);
             col += vec3(0.14, 0.34, 0.34) * caustic * fx;
             vec3 halfVec = normalize(sunDir + viewDir);
             float spec = pow(max(dot(nn, halfVec), 0.0), 48.0);
             col += vec3(1.0, 0.88, 0.65) * spec * 0.7 * fx;
+            col = mix(col, skyColor(reflect(-viewDir, nn)), fres * 0.48);
+          } else {
+            col += vec3(0.28, 0.19, 0.09) * fres * 0.42 * fx;
           }
 
           // Emissive accents (lanterns, markers, clouds)

@@ -2037,13 +2037,21 @@
           for (let i = 0; i < 140; i++)
             pts.push(-3.2 + dustRandom() * 2.4, 1.4 + dustRandom() * 3, -3.8 + dustRandom() * 2.6);
           dust.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+          const dustTex = (() => {
+            const c = document.createElement('canvas'); c.width = c.height = 64;
+            const ctx = c.getContext('2d'), g = ctx.createRadialGradient(32, 32, 1, 32, 32, 32);
+            g.addColorStop(0, 'rgba(255,248,225,1)'); g.addColorStop(0.45, 'rgba(255,220,170,0.45)'); g.addColorStop(1, 'rgba(255,200,140,0)');
+            ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+            return new THREE.CanvasTexture(c);
+          })();
           dustMotes = new THREE.Points(
             dust,
             new THREE.PointsMaterial({
               color: new THREE.Color(1.4, 1.25, 1.05),
-              size: 0.018,
+              map: dustTex,
+              size: 0.045,
               transparent: true,
-              opacity: 0.7,
+              opacity: 0.72,
               depthWrite: false,
               blending: THREE.AdditiveBlending,
             }),
@@ -2055,7 +2063,9 @@
           scene.add(key, key.target);
           const rim = new THREE.DirectionalLight(0xffd6c4, 0.9);
           rim.position.set(2.5, 3.2, -4);
-          scene.add(rim);
+          const cakeGlint = new THREE.PointLight(0xffd8ab, 1.35, 6.5, 1.8);
+          cakeGlint.position.set(0.35, 2.35, 1.35);
+          scene.add(rim, cakeGlint);
         }
         for (let x of [-4.55, -3.4, -2.25]) box(0.055, 2.34, 0.15, wood, x, 3.4, -4.11);
         for (let y of [2.26, 3.4, 4.54]) box(2.36, 0.055, 0.15, wood, -3.4, y, -4.11);

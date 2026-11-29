@@ -1,0 +1,1452 @@
+{
+  "source": [
+    {
+      "path": "src/animations/avatar.js",
+      "bytes": 3198,
+      "sha256": "9af5f37ef5398a6e09e2aaf839668c42606d636bb604429a7214d805094d4dfa"
+    },
+    {
+      "path": "src/animations/Customers.ts",
+      "bytes": 4445,
+      "sha256": "e7084bf0f1d9053cec224c221771843361a18053c6c94a215380451ac52e4a50"
+    },
+    {
+      "path": "src/assets/recipe-art/manifest.json",
+      "bytes": 14131,
+      "sha256": "a847aaf8e867071b74f681785bde2e3406c0c9f1bc30d8cc103848f28a0e0d89"
+    },
+    {
+      "path": "src/assets/recipe-art/r01.webp",
+      "bytes": 10624,
+      "sha256": "5009989d47c4367bee5e37376705450a0796ffa4aba062013b16a4dd7f6a3b6b"
+    },
+    {
+      "path": "src/assets/recipe-art/r02.webp",
+      "bytes": 9228,
+      "sha256": "b5af9d1398151dd958e8b6e11768b058c6a1d55bce953e2948186a208266bbb0"
+    },
+    {
+      "path": "src/assets/recipe-art/r03.webp",
+      "bytes": 9792,
+      "sha256": "5ce649613f9a2d9ca072cb1f5a1f1bd29a9428959826230bebf302b8e60d589e"
+    },
+    {
+      "path": "src/assets/recipe-art/r04.webp",
+      "bytes": 9110,
+      "sha256": "c7489712a38a8355204750205f65ddc122953eaba8e86db838d7624403dfcbb1"
+    },
+    {
+      "path": "src/assets/recipe-art/r05.webp",
+      "bytes": 10658,
+      "sha256": "fec873c4d1af45a43538ee590d2f2676ecd66628cc4c9f077da3e0558a3b3185"
+    },
+    {
+      "path": "src/assets/recipe-art/r06.webp",
+      "bytes": 9144,
+      "sha256": "58ad7477cb2d77a545866f25a953c1cbf8f1f05150b7a991c9bfe27ffefd455b"
+    },
+    {
+      "path": "src/assets/recipe-art/r07.webp",
+      "bytes": 10552,
+      "sha256": "3a983cdd735df4e1a4d4583216d09f20da28fbd039bdb345fad7869e851a4487"
+    },
+    {
+      "path": "src/assets/recipe-art/r08.webp",
+      "bytes": 9944,
+      "sha256": "f1ff339d97db5ea62747e6200e7bdaf4c30d00314ab96092da3d31ad823b8f75"
+    },
+    {
+      "path": "src/assets/recipe-art/r09.webp",
+      "bytes": 9694,
+      "sha256": "bfd3063a9c36f17b95ff0813f6cca04c0f642804854dbf0a3770b3f96e8c3524"
+    },
+    {
+      "path": "src/assets/recipe-art/r10.webp",
+      "bytes": 8058,
+      "sha256": "aac6d096f60e3c3d7514b59965cf8f103a7668c0cb3a31b181b8da49fc11ca88"
+    },
+    {
+      "path": "src/assets/recipe-art/r11.webp",
+      "bytes": 8730,
+      "sha256": "13b16e351686cd438c10c8ab4e41ec24cfa6ba91510f0556499bbd17dc2104f5"
+    },
+    {
+      "path": "src/assets/recipe-art/r12.webp",
+      "bytes": 7990,
+      "sha256": "33f74210215b134f163fd8d34e5f5cde3d610ccb0fa66c9436105ea38ea615be"
+    },
+    {
+      "path": "src/assets/recipe-art/r13.webp",
+      "bytes": 9666,
+      "sha256": "4ae96a7ca299c1883e609879806be5fca6c3b188b8a8cb755ac3cdf30100132d"
+    },
+    {
+      "path": "src/assets/recipe-art/r14.webp",
+      "bytes": 9402,
+      "sha256": "e9b425e9afd6606f8d69b8086cf9b033ca6b45de9de1ec6a30d4d64dc3203c14"
+    },
+    {
+      "path": "src/assets/recipe-art/r15.webp",
+      "bytes": 10748,
+      "sha256": "ee74739986ce3d464e8b1ea92fe3ca9a338b9d20305618872a946c4a4b2019ad"
+    },
+    {
+      "path": "src/assets/recipe-art/r16.webp",
+      "bytes": 8416,
+      "sha256": "ea00353dcd8a5609d80195950542ee36b7d4028005c3262ecc727832b1864131"
+    },
+    {
+      "path": "src/assets/recipe-art/r17.webp",
+      "bytes": 11140,
+      "sha256": "2b0c8d2e910a9407ca676406bbdc1c64cd8f13dd280760c1d15f26b1c92273b6"
+    },
+    {
+      "path": "src/assets/recipe-art/r18.webp",
+      "bytes": 8720,
+      "sha256": "738a76a24b556ee7fe477559a36bc483cfba30ef66256a3815637518361ed424"
+    },
+    {
+      "path": "src/assets/recipe-art/r19.webp",
+      "bytes": 9302,
+      "sha256": "59183eb8f0f71d04781152751ac586690247753e2c139ef2104a7457b107934a"
+    },
+    {
+      "path": "src/assets/recipe-art/r20.webp",
+      "bytes": 9678,
+      "sha256": "fbfc6a24aa28d27721b6fa7672d034a60341786f976d892e53b416e8f26bec6a"
+    },
+    {
+      "path": "src/assets/recipe-art/r21.webp",
+      "bytes": 7998,
+      "sha256": "85435dbd6975698e3893d5bd543b86b2b4e57abb8d2ea7acb8fc2aea7441b1d2"
+    },
+    {
+      "path": "src/assets/recipe-art/r22.webp",
+      "bytes": 7220,
+      "sha256": "e8783481f9fd431ddf9a6eba27e1d2e2e1106f4a97af17eff1057e508416a98a"
+    },
+    {
+      "path": "src/assets/recipe-art/r23.webp",
+      "bytes": 7630,
+      "sha256": "3b1a1e2b9005ce69e86ee56f30b9f91b300d169b0fcd83aa2891b865bee8f1cd"
+    },
+    {
+      "path": "src/assets/recipe-art/r24.webp",
+      "bytes": 9142,
+      "sha256": "24c37892bc0c2a6337331f4a0035af0a4f153067d4785d056e43e5e69e3820db"
+    },
+    {
+      "path": "src/assets/recipe-art/r25.webp",
+      "bytes": 8908,
+      "sha256": "64d2fb79b5f601deb6b96d5b0de62573c73de2f0f65b2cc54b92e31eee7e2604"
+    },
+    {
+      "path": "src/assets/recipe-art/r26.webp",
+      "bytes": 9242,
+      "sha256": "54206371c045dc8c73d362263f95a63b33b7a1dd901b4d342c74cdbfb17229c9"
+    },
+    {
+      "path": "src/assets/recipe-art/r27.webp",
+      "bytes": 7666,
+      "sha256": "2c0bf3deae13d6f8cf80884883348001c87219209a59e4108f22307374019d46"
+    },
+    {
+      "path": "src/assets/recipe-art/r28.webp",
+      "bytes": 10118,
+      "sha256": "b2970071cf98124617dc46d79a2950b867251a4686a89f99d6dce0b6abb99c47"
+    },
+    {
+      "path": "src/assets/recipe-art/r29.webp",
+      "bytes": 9808,
+      "sha256": "693112729241ab3d8767fbee8ca0bc284f2943290c1df8708a226dd22ee51359"
+    },
+    {
+      "path": "src/assets/recipe-art/r30.webp",
+      "bytes": 8826,
+      "sha256": "e1fca7f615b7f8b3909f5db6dfeca9d71dffef2d28748604ba83278aefa38ef2"
+    },
+    {
+      "path": "src/assets/recipe-art/r31.webp",
+      "bytes": 9860,
+      "sha256": "9cc45f02866781fddbe8af7403889d13a7f699a4ee5109aa48d4ac1f76533796"
+    },
+    {
+      "path": "src/assets/recipe-art/r32.webp",
+      "bytes": 9874,
+      "sha256": "8098da368bf8404e8c6d86783d805bf2f8592c4b9ebc4f0b86dc8113d9bbe69b"
+    },
+    {
+      "path": "src/assets/recipe-art/r33.webp",
+      "bytes": 8418,
+      "sha256": "c7ef4a66d4cecbab0763bc374cee57560b39771334044e844626888071fcc73b"
+    },
+    {
+      "path": "src/assets/recipe-art/r34.webp",
+      "bytes": 8616,
+      "sha256": "41675671b227b05481826e6ac8be496ab80858e5ebec458346e2876236599fdb"
+    },
+    {
+      "path": "src/assets/recipe-art/r35.webp",
+      "bytes": 9026,
+      "sha256": "538d50ac6fbcde4b5afd581c57f18d338c790ff37222a7e3a584683c2d6dbd4e"
+    },
+    {
+      "path": "src/assets/recipe-art/r36.webp",
+      "bytes": 7860,
+      "sha256": "04b2e0027a560ebdd0cf6587241574e4eaa90ed8b0d3e35214621f535c85ac18"
+    },
+    {
+      "path": "src/assets/recipe-art/r37.webp",
+      "bytes": 8926,
+      "sha256": "78bf96a6d9c19f9e695c230d8e288051928a695e102dab84621941af6cbc1a88"
+    },
+    {
+      "path": "src/assets/recipe-art/r38.webp",
+      "bytes": 8204,
+      "sha256": "b217f2e5c19afc910d7e8f91367fa22b15d56458477bc73813c87936f4b4c37d"
+    },
+    {
+      "path": "src/assets/recipe-art/r39.webp",
+      "bytes": 7686,
+      "sha256": "3d8d835be989e847fe7fcaecc430b8f539541b16b40b9a30f51e2295bcbe5262"
+    },
+    {
+      "path": "src/assets/recipe-art/r40.webp",
+      "bytes": 7898,
+      "sha256": "779810119273e41608885617f5a946aef059cbe2a5270d5e797ff8db6018c794"
+    },
+    {
+      "path": "src/audio/feedback.js",
+      "bytes": 725,
+      "sha256": "5b55ac06908dce85de9df308cb4932c433286747afca46780e819f2122df7a1b"
+    },
+    {
+      "path": "src/audio/Sound.ts",
+      "bytes": 5323,
+      "sha256": "f0e1d4c82f7375bbeebec17a1fed1922d044629b1cff14e677a3d601514021d4"
+    },
+    {
+      "path": "src/character/Ancião Rural com Chapéu de Palha.png",
+      "bytes": 2035337,
+      "sha256": "3ce6166b9fbfd3559f0345e21fd8087af9c4e00877cf244c1e1e29c712e01d46"
+    },
+    {
+      "path": "src/character/Artesão Aconchegante em Avental Bordado.png",
+      "bytes": 1661594,
+      "sha256": "20f8b802128f6b89ecdd27be591d24dc2dc0b14355e7e2a6bef3758bd7006dd1"
+    },
+    {
+      "path": "src/character/Estudante Estiloso com Mochila e Livros.png",
+      "bytes": 1702844,
+      "sha256": "3a35831e9fd1cebb63d4e0d06feac3be7555368eed92ce22b495635f9adafc2f"
+    },
+    {
+      "path": "src/character/Garota Aventureira de Cabelos Ruivos.png",
+      "bytes": 1725383,
+      "sha256": "c6f3b532e7d82472c765b118f60cedadde841e9c54ab54fbddfa066ca96b44ab"
+    },
+    {
+      "path": "src/character/Jardineira de Estufa Aconchegante.png",
+      "bytes": 1686557,
+      "sha256": "d4e1b67d4fd3cfe1d3dfaeebf3ee07f8fae4e85b041add74214aa285a9daf935"
+    },
+    {
+      "path": "src/character/meninow.glb",
+      "bytes": 763880,
+      "sha256": "a4d43fe492be67474c655a4df675ee38159cacef4e26192c966f964cf05d448a"
+    },
+    {
+      "path": "src/character/Mulher Boho em Vestido Verde Sálvia.png",
+      "bytes": 2050024,
+      "sha256": "f9c9abbe71e23c9336dcc033f255be3998800f1497e7b80766da850a67139d4a"
+    },
+    {
+      "path": "src/character/Mulher elegante com bolsa botânica.png",
+      "bytes": 1641331,
+      "sha256": "2be926d20d3e5e1eca3aaf54483bf5699b324c6d7efef44f563c6423499eada9"
+    },
+    {
+      "path": "src/character/Retrato 3D de homem com bolsa tiracolo.png",
+      "bytes": 1880639,
+      "sha256": "09b6831b5cd98845f38370a50483b174b8a3b9bddd37c9807a42ad03e88ffde0"
+    },
+    {
+      "path": "src/character/Senhora Africana com Trajes Artesanais Azuis.png",
+      "bytes": 2152335,
+      "sha256": "3d0e370185a39f7bec2f50e927b5e55b77dc11301e60569adcb7283a21ff7c92"
+    },
+    {
+      "path": "src/character/vovo.glb",
+      "bytes": 2397956,
+      "sha256": "b98e5c4fcda83f1de8abb25d60d3ce3fb86eeb62f1d277b77e6fe399ec467e57"
+    },
+    {
+      "path": "src/character/Vovó Serena em Tons de Lilás.png",
+      "bytes": 2207872,
+      "sha256": "11de47a66dea4973d0958a18271391424719f4c009844b46bf3d939d7617a293"
+    },
+    {
+      "path": "src/core/EventBus.ts",
+      "bytes": 1129,
+      "sha256": "11f220f0d9bd222e21689934117860d2b29778cd560c00fac9673e21d956cbf6"
+    },
+    {
+      "path": "src/core/GameClock.ts",
+      "bytes": 1577,
+      "sha256": "8ebd52a70e3f49a317397156e1cb3d3814da703da0e0ef6f889bf4eb4430b4b8"
+    },
+    {
+      "path": "src/core/InputManager.ts",
+      "bytes": 700,
+      "sha256": "a94494edd86bf03f0cb2b3505175a5732db79121c3571dcfd8e4c0d8933e277c"
+    },
+    {
+      "path": "src/core/Quality.ts",
+      "bytes": 3648,
+      "sha256": "b7a7a8f668e0c35ab0f893b4ea851a32f5d99f486f1ad9b6d389f097631b0d4a"
+    },
+    {
+      "path": "src/core/state.js",
+      "bytes": 1030,
+      "sha256": "3feecb00bddeb9f1aec2e7ea8417ba12c7c7434e92e01bfe0271e86aadea3a8c"
+    },
+    {
+      "path": "src/core/util.js",
+      "bytes": 213,
+      "sha256": "5c08e521c0662641fc284ef452d25865237ca4a9e3884c0579f8eb1c771be5f7"
+    },
+    {
+      "path": "src/data/catalog.js",
+      "bytes": 1472,
+      "sha256": "0983ce04fa19bfb7d90004f3c8a6c974ea35e1f0959cebf57b858e210d8bbd74"
+    },
+    {
+      "path": "src/data/recipes.js",
+      "bytes": 159,
+      "sha256": "790550669479f5a76017d04067a4c8309e03ec14efb1ba0424af118d3333dc13"
+    },
+    {
+      "path": "src/education/LessonManager.ts",
+      "bytes": 5070,
+      "sha256": "5a047c092932c0fc02d54371ad916639ae69db10448b7db7a0c524953238ed07"
+    },
+    {
+      "path": "src/education/lessons.js",
+      "bytes": 269,
+      "sha256": "e8482e899a511bfffe37760af0291cd6f6f270601ce310498c155966e4ea9afb"
+    },
+    {
+      "path": "src/environments/locations.js",
+      "bytes": 4797,
+      "sha256": "f61460d761779d8e8fd9e7b0026a85b1b91f484933f6de125dede61d8f93d77f"
+    },
+    {
+      "path": "src/environments/workshop.js",
+      "bytes": 14520,
+      "sha256": "e731599e91f521e4983555311c96175882e52bd41845ce4bf11313b9b5f66d25"
+    },
+    {
+      "path": "src/gameplay/Assistant.ts",
+      "bytes": 4309,
+      "sha256": "c87d16194f94e345a9f94d03628fd561ebf6571889b2bcbd9fe526d0f578212b"
+    },
+    {
+      "path": "src/gameplay/Batches.ts",
+      "bytes": 4207,
+      "sha256": "4c6150a49c105d706a0e50592a7902386145f70bf37690e3b5952658033a8e1a"
+    },
+    {
+      "path": "src/gameplay/garden.js",
+      "bytes": 1398,
+      "sha256": "dacb327e19b5bc4b51d0b6ecc62844153a71f146f8aec846892b5d2fe53e7381"
+    },
+    {
+      "path": "src/gameplay/Greenhouse.ts",
+      "bytes": 10518,
+      "sha256": "cb60f0eb17a41e2c626888579dec05fb9caecb3c6905dc6bc4d2efab0050be0c"
+    },
+    {
+      "path": "src/gameplay/LevelManager.ts",
+      "bytes": 8734,
+      "sha256": "7b538ba2a72a3eee383643fead8a0e649e1f463b0fea1d8d7eb3e2e209d111cf"
+    },
+    {
+      "path": "src/gameplay/Modes.ts",
+      "bytes": 4024,
+      "sha256": "fc6679e4cff2aa086228d4be8c2272000c9e4941c520012f8e126b415770524d"
+    },
+    {
+      "path": "src/gameplay/orders.js",
+      "bytes": 3025,
+      "sha256": "d1a40005993f67511d755d2f79f6746d92421d507a199520af8d629643e7e092"
+    },
+    {
+      "path": "src/gameplay/production.js",
+      "bytes": 9333,
+      "sha256": "5f6405331937b7a7d556b64b6d864b0653a0cadcc4ef73c694e389b3a8942ff4"
+    },
+    {
+      "path": "src/gameplay/StationQuality.ts",
+      "bytes": 4600,
+      "sha256": "549a27012ecc38a80b9c00679b8d5d86139f27509c0b400b3976e2efd53bfa1c"
+    },
+    {
+      "path": "src/gameplay/Tools.ts",
+      "bytes": 6115,
+      "sha256": "98be806a1268a38a1e5ec92fca3a6f78f158ce35e21461ba1118a3a016da482f"
+    },
+    {
+      "path": "src/main.js",
+      "bytes": 13934,
+      "sha256": "bc1ec052ce8af2ba61879112047bb99e59d022ace035091d9920147a980fe232"
+    },
+    {
+      "path": "src/persistence/SaveStore.ts",
+      "bytes": 3640,
+      "sha256": "0970b2682561a8387746b4db8a8bd3c0a45bc567bbc1a8fb51a8ae97fa9e243d"
+    },
+    {
+      "path": "src/physics/CuringPhysics.ts",
+      "bytes": 2430,
+      "sha256": "78097a3e84b5e60a11c6c6b736626a1e9e1098fd45107a6c1318deea839be11a"
+    },
+    {
+      "path": "src/physics/GranularSystem.ts",
+      "bytes": 6678,
+      "sha256": "873963b6214a09f7bd16c9f5259955dc2b0e69ddd3cbf800443beee420bd333b"
+    },
+    {
+      "path": "src/physics/MaterialFX.ts",
+      "bytes": 9639,
+      "sha256": "00a905afad063fc743c1864f7b9de19264f042e9f62ad8a7dcb00e01fa45f0a9"
+    },
+    {
+      "path": "src/physics/Navigation.ts",
+      "bytes": 5080,
+      "sha256": "328825da8960c86129492d1986dabf63c3093161f25d01ce94baf5f59311f1cc"
+    },
+    {
+      "path": "src/physics/PhysicsWorld.ts",
+      "bytes": 3680,
+      "sha256": "9f886bcec7775ab7c2b435efcdf97de58a9340b549f848fea8c33c1949505424"
+    },
+    {
+      "path": "src/pwa/sw.js",
+      "bytes": 1084,
+      "sha256": "506bec989a837e035715fd8eb1c948b1e99b20e492c1c8f2b07473292f15aa99"
+    },
+    {
+      "path": "src/rendering/animated.js",
+      "bytes": 10707,
+      "sha256": "f5323172582a284decb08cb4902dd14ece5f83f8880023197aa67c43ebc9d7b2"
+    },
+    {
+      "path": "src/rendering/canvasRenderer.js",
+      "bytes": 4868,
+      "sha256": "b2daac6568b4a290460fb822e5493e12e3e04f85684293c967062d7f44796e07"
+    },
+    {
+      "path": "src/rendering/DynamicMeshes.ts",
+      "bytes": 7106,
+      "sha256": "898d5810fe7ebb149967ebee795bc7628a901ed5f61917d8b1c2221653421039"
+    },
+    {
+      "path": "src/rendering/geometry.js",
+      "bytes": 4643,
+      "sha256": "fc4e10e7267dedf06b2cdbb1c78e0e0836828f34c8d922417f604a887845ee64"
+    },
+    {
+      "path": "src/rendering/MaterialLibrary.ts",
+      "bytes": 10314,
+      "sha256": "e240ffd1bc581c43c17cdedbf8c766b686c62b5d034c9c678bb93d48eb953174"
+    },
+    {
+      "path": "src/rendering/RenderPipeline.ts",
+      "bytes": 2587,
+      "sha256": "a9f18bccc001b82f77fbecafa8165682a5fecb26b2a04b8f7a8e8768cdfd2f1d"
+    },
+    {
+      "path": "src/rendering/threeRenderer.js",
+      "bytes": 13755,
+      "sha256": "2ad5ced52ec61713bd6b52caf2a56140b565dab21c1585740afe16974a0da189"
+    },
+    {
+      "path": "src/styles/archive.css",
+      "bytes": 3200,
+      "sha256": "b7a30c242696a6cf33268d403a8b57b77e827fef956ea558a78360972603f89a"
+    },
+    {
+      "path": "src/styles/main.css",
+      "bytes": 14143,
+      "sha256": "9d36a31fa9072949b4424c6408533b9a016fc2b48f8718550ce32eb654071b45"
+    },
+    {
+      "path": "src/ui/ArchiveLayout.ts",
+      "bytes": 1171,
+      "sha256": "32a4470104488a744269c1a0811947a7b9d65eb60cc36db8854a9bee0dea6279"
+    },
+    {
+      "path": "src/ui/ArchivePages.ts",
+      "bytes": 13465,
+      "sha256": "a77aa5771f6e3426c2315565c1b2aa71cba180db7d273a87f2b23ab85a03c9d0"
+    },
+    {
+      "path": "src/ui/ArchiveRoute.ts",
+      "bytes": 729,
+      "sha256": "be2a59a4a884957fade6ad79537936c5b7cc785cd1ed2f6ec7205e1443a30e1c"
+    },
+    {
+      "path": "src/ui/hud.ts",
+      "bytes": 4744,
+      "sha256": "9e9d071804448e8f61bfa27bb9d05582e2dcd0faa216a6e7b203a60a1369a8fe"
+    },
+    {
+      "path": "src/ui/Illustrations.ts",
+      "bytes": 10642,
+      "sha256": "cc252a22633a57cfbdcf4b8d5e78d93be9c40d4b937414f7a29d82ca4fbaa06d"
+    },
+    {
+      "path": "src/ui/recipeBook.ts",
+      "bytes": 8678,
+      "sha256": "364b14fa8c7d17bc890d1e215f8c48625a270da4a1d084ba9e52093ce6218afa"
+    },
+    {
+      "path": "src/ui/render.js",
+      "bytes": 19751,
+      "sha256": "44880eb97cef1007eb29d611bd4645f13daf7961c5822e18ccdeefa058859552"
+    },
+    {
+      "path": "src/ui/school.ts",
+      "bytes": 8468,
+      "sha256": "20ec826e279cb405b1e7b2c4a08e5b94b3a0f2b1eb4df507e63f1cd61ed38e29"
+    },
+    {
+      "path": "src/ui/settings.ts",
+      "bytes": 3036,
+      "sha256": "3328a45391e09e8560ba8274aaaf5ba778dd47a8e9107e47f2084c270a46b975"
+    },
+    {
+      "path": "src/ui/widgets.js",
+      "bytes": 1133,
+      "sha256": "dec13cbf969f243e0cbde47e4fd68fdaeb493e9a56b81a1ad0aab71096c53dd1"
+    },
+    {
+      "path": "src/ui/WorkshopPanels.ts",
+      "bytes": 15065,
+      "sha256": "b3c53bb1ddd551a473ef638900db8807726fc97fb6774475db05d3689e276154"
+    }
+  ],
+  "tests": [
+    "tests/balance.test.ts",
+    "tests/data.test.ts",
+    "tests/dynamic-meshes.test.ts",
+    "tests/logic.test.ts",
+    "tests/order-timer.test.ts",
+    "tests/room-camera.test.ts",
+    "tests/station-quality.test.ts",
+    "tests/workshop-session.test.ts"
+  ],
+  "dataCounts": {
+    "data/customers.json": {
+      "names": 12,
+      "wants": 9
+    },
+    "data/equipment.json": {
+      "equipment": 10
+    },
+    "data/ingredients.json": {
+      "bases": 4,
+      "notPlantable": 19,
+      "holders": 10,
+      "stages": 7,
+      "moonPhases": 4
+    },
+    "data/lessons.json": {
+      "lessons": 8,
+      "stepTips": 7
+    },
+    "data/levels.json": {
+      "chapters": 10,
+      "levels": 50
+    },
+    "data/recipes.json": 40,
+    "data/school.json": {
+      "modules": 15
+    }
+  },
+  "glb": [
+    {
+      "path": "src/character/meninow.glb",
+      "bytes": 763880,
+      "version": 2,
+      "meshes": 1,
+      "skins": 0,
+      "animations": [],
+      "images": 2,
+      "materials": 1,
+      "triangles": 11528
+    },
+    {
+      "path": "src/character/vovo.glb",
+      "bytes": 2397956,
+      "version": 2,
+      "meshes": 1,
+      "skins": 0,
+      "animations": [],
+      "images": 1,
+      "materials": 1,
+      "triangles": 36081
+    }
+  ],
+  "contrast": {
+    "normal": 7.827701690495912,
+    "highContrast": 1.973914584348692
+  },
+  "recipeUnits": {
+    "g": [
+      {
+        "id": "r01",
+        "name": "Calmante de Lavanda",
+        "items": {
+          "Lavanda": 2,
+          "Camomila": 2,
+          "Sálvia branca": 2,
+          "Madeira neutra": 3,
+          "Benjoim": 1
+        },
+        "oil": "Lavanda (opcional)",
+        "unit": "g",
+        "dry": "7–10 dias",
+        "page": 8
+      },
+      {
+        "id": "r02",
+        "name": "Energizante de Limão e Eucalipto",
+        "items": {
+          "Casca de limão": 2,
+          "Eucalipto": 2,
+          "Hortelã": 2,
+          "Carvão vegetal": 3,
+          "Goma arábica": 1
+        },
+        "oil": "Limão ou eucalipto",
+        "unit": "g",
+        "dry": "7–10 dias",
+        "page": 9
+      },
+      {
+        "id": "r03",
+        "name": "Conexão Espiritual de Sândalo e Vetiver",
+        "items": {
+          "Sândalo": 2,
+          "Vetiver": 2,
+          "Olíbano": 2,
+          "Carvão vegetal": 3,
+          "Goma arábica": 1
+        },
+        "oil": "",
+        "unit": "g",
+        "dry": "7–10 dias",
+        "page": 9
+      },
+      {
+        "id": "r04",
+        "name": "Estimulante de Laranja e Alecrim",
+        "items": {
+          "Casca de laranja": 2,
+          "Alecrim": 2,
+          "Canela": 2,
+          "Carvão vegetal": 3,
+          "Goma arábica": 1
+        },
+        "oil": "Laranja-doce",
+        "unit": "g",
+        "dry": "7–10 dias",
+        "page": 9
+      },
+      {
+        "id": "r05",
+        "name": "Harmonizador de Rosa e Jasmim",
+        "items": {
+          "Rosa": 2,
+          "Jasmim": 2,
+          "Lavanda": 2,
+          "Madeira neutra": 3,
+          "Benjoim": 1
+        },
+        "oil": "Rosa",
+        "unit": "g",
+        "dry": "7–10 dias",
+        "page": 9
+      },
+      {
+        "id": "r06",
+        "name": "Proteção de Arruda e Breu Branco",
+        "items": {
+          "Arruda": 3,
+          "Alecrim": 3,
+          "Breu branco": 1,
+          "Carvão vegetal": 3
+        },
+        "oil": "Cravo ou louro (opcional)",
+        "unit": "g",
+        "dry": "7–10 dias",
+        "page": 9
+      },
+      {
+        "id": "r07",
+        "name": "Concentração com Louro e Sálvia",
+        "items": {
+          "Louro": 2,
+          "Sálvia branca": 2,
+          "Anis-estrelado": 2,
+          "Carvão vegetal": 3,
+          "Breu branco": 1
+        },
+        "oil": "Hortelã",
+        "unit": "g",
+        "dry": "7–10 dias",
+        "page": 9
+      },
+      {
+        "id": "r08",
+        "name": "Alegria com Canela e Laranja",
+        "items": {
+          "Canela": 2,
+          "Casca de laranja": 2,
+          "Calêndula": 2,
+          "Madeira neutra": 3,
+          "Benjoim": 1
+        },
+        "oil": "Bergamota",
+        "unit": "g",
+        "dry": "7–10 dias",
+        "page": 9
+      },
+      {
+        "id": "r09",
+        "name": "Purificação com Lavanda e Alecrim",
+        "items": {
+          "Lavanda": 2,
+          "Alecrim": 2,
+          "Casca de limão": 2,
+          "Madeira neutra": 3,
+          "Olíbano": 1
+        },
+        "oil": "",
+        "unit": "g",
+        "dry": "7–10 dias",
+        "page": 9
+      },
+      {
+        "id": "r10",
+        "name": "Intuição com Mirra e Sândalo",
+        "items": {
+          "Sândalo": 2,
+          "Mirra": 2,
+          "Jasmim": 2,
+          "Carvão vegetal": 3,
+          "Goma arábica": 1
+        },
+        "oil": "",
+        "unit": "g",
+        "dry": "7–10 dias",
+        "page": 9
+      },
+      {
+        "id": "r11",
+        "name": "Clareza de Hortelã e Erva-Doce",
+        "items": {
+          "Hortelã": 2,
+          "Erva-doce": 2,
+          "Alecrim": 2,
+          "Carvão vegetal": 3,
+          "Goma arábica": 1
+        },
+        "oil": "Hortelã-pimenta",
+        "unit": "g",
+        "dry": "7–10 dias",
+        "page": 9
+      },
+      {
+        "id": "r12",
+        "name": "Vitalidade com Gengibre e Cravo",
+        "items": {
+          "Gengibre": 2,
+          "Cravo": 2,
+          "Canela": 2,
+          "Madeira neutra": 3,
+          "Breu branco": 1
+        },
+        "oil": "Gengibre",
+        "unit": "g",
+        "dry": "7–10 dias",
+        "page": 10
+      },
+      {
+        "id": "r13",
+        "name": "Amor-Próprio com Baunilha e Rosa",
+        "items": {
+          "Rosa": 2,
+          "Lavanda": 2,
+          "Camomila": 2,
+          "Madeira neutra": 3,
+          "Benjoim": 1
+        },
+        "oil": "Baunilha",
+        "unit": "g",
+        "dry": "7–10 dias",
+        "page": 10
+      },
+      {
+        "id": "r14",
+        "name": "Prosperidade com Louro e Canela",
+        "items": {
+          "Louro": 2,
+          "Canela": 2,
+          "Noz-moscada": 2,
+          "Madeira neutra": 3,
+          "Olíbano": 1
+        },
+        "oil": "Laranja",
+        "unit": "g",
+        "dry": "7–10 dias",
+        "page": 10
+      },
+      {
+        "id": "r15",
+        "name": "Serenidade com Camomila e Sálvia",
+        "items": {
+          "Camomila": 2,
+          "Sálvia branca": 2,
+          "Lavanda": 2,
+          "Carvão vegetal": 3,
+          "Goma arábica": 1
+        },
+        "oil": "Camomila",
+        "unit": "g",
+        "dry": "7–10 dias",
+        "page": 10
+      },
+      {
+        "id": "r16",
+        "name": "Limpeza Profunda com Arruda e Alho",
+        "items": {
+          "Arruda": 3,
+          "Alho": 3,
+          "Breu branco": 1,
+          "Carvão vegetal": 3
+        },
+        "oil": "Cravo",
+        "unit": "g",
+        "dry": "7–10 dias",
+        "page": 10
+      },
+      {
+        "id": "r17",
+        "name": "Renovação com Capim-Limão e Lavanda",
+        "items": {
+          "Capim-limão": 2,
+          "Lavanda": 2,
+          "Casca de limão": 2,
+          "Madeira neutra": 3,
+          "Goma arábica": 1
+        },
+        "oil": "Citronela ou capim-limão",
+        "unit": "g",
+        "dry": "7–10 dias",
+        "page": 10
+      },
+      {
+        "id": "r18",
+        "name": "Meditação com Olíbano e Cedro",
+        "items": {
+          "Olíbano": 1,
+          "Cedro": 3,
+          "Lavanda": 3,
+          "Carvão vegetal": 3
+        },
+        "oil": "Sândalo",
+        "unit": "g",
+        "dry": "7–10 dias",
+        "page": 10
+      },
+      {
+        "id": "r19",
+        "name": "Inspiração com Alecrim e Manjericão",
+        "items": {
+          "Alecrim": 2,
+          "Manjericão": 2,
+          "Casca de laranja": 2,
+          "Madeira neutra": 3,
+          "Goma arábica": 1
+        },
+        "oil": "Ylang ylang ou bergamota",
+        "unit": "g",
+        "dry": "7–10 dias",
+        "page": 10
+      },
+      {
+        "id": "r20",
+        "name": "Conforto Emocional com Lavanda e Baunilha",
+        "items": {
+          "Lavanda": 2,
+          "Rosa": 2,
+          "Camomila": 2,
+          "Madeira neutra": 3,
+          "Goma arábica": 1
+        },
+        "oil": "Extrato de baunilha",
+        "unit": "g",
+        "dry": "7–10 dias",
+        "page": 10
+      }
+    ],
+    "col.": [
+      {
+        "id": "r21",
+        "name": "Mel e Lavanda",
+        "items": {
+          "Lavanda": 1,
+          "Mel em pó": 1,
+          "Madeira neutra": 2,
+          "Goma arábica": 2
+        },
+        "oil": "",
+        "unit": "col.",
+        "dry": "24–72 h",
+        "approx": true,
+        "page": 11
+      },
+      {
+        "id": "r22",
+        "name": "Cacau",
+        "items": {
+          "Cacau": 1,
+          "Baunilha": 1,
+          "Madeira neutra": 2,
+          "Goma arábica": 2
+        },
+        "oil": "",
+        "unit": "col.",
+        "dry": "24–72 h",
+        "approx": true,
+        "page": 11
+      },
+      {
+        "id": "r23",
+        "name": "Gengibre e Alecrim",
+        "items": {
+          "Gengibre": 1,
+          "Alecrim": 1,
+          "Madeira neutra": 2,
+          "Goma arábica": 2
+        },
+        "oil": "",
+        "unit": "col.",
+        "dry": "24–72 h",
+        "approx": true,
+        "page": 11
+      },
+      {
+        "id": "r24",
+        "name": "Canela e Casca de Laranja",
+        "items": {
+          "Canela": 1,
+          "Casca de laranja": 1,
+          "Carvão vegetal": 2,
+          "Makko": 2
+        },
+        "oil": "",
+        "unit": "col.",
+        "dry": "24–48 h",
+        "approx": false,
+        "page": 11
+      },
+      {
+        "id": "r25",
+        "name": "Alecrim com Eucalipto",
+        "items": {
+          "Alecrim": 1,
+          "Eucalipto": 1,
+          "Carvão vegetal": 2,
+          "Makko": 2
+        },
+        "oil": "",
+        "unit": "col.",
+        "dry": "24–48 h",
+        "approx": false,
+        "page": 11
+      },
+      {
+        "id": "r26",
+        "name": "Lavanda com Hortelã",
+        "items": {
+          "Lavanda": 1,
+          "Hortelã": 1,
+          "Carvão vegetal": 2,
+          "Makko": 2
+        },
+        "oil": "",
+        "unit": "col.",
+        "dry": "24–48 h",
+        "approx": false,
+        "page": 12
+      },
+      {
+        "id": "r27",
+        "name": "Cravo e Canela",
+        "items": {
+          "Cravo": 1,
+          "Canela": 1,
+          "Carvão vegetal": 2,
+          "Makko": 2
+        },
+        "oil": "",
+        "unit": "col.",
+        "dry": "24–48 h",
+        "approx": false,
+        "page": 12
+      },
+      {
+        "id": "r28",
+        "name": "Camomila com Baunilha",
+        "items": {
+          "Camomila": 1,
+          "Baunilha": 1,
+          "Carvão vegetal": 2,
+          "Makko": 2
+        },
+        "oil": "",
+        "unit": "col.",
+        "dry": "24–48 h",
+        "approx": false,
+        "page": 12
+      },
+      {
+        "id": "r29",
+        "name": "Capim-Limão com Chá Verde",
+        "items": {
+          "Capim-limão": 1,
+          "Chá verde": 1,
+          "Carvão vegetal": 2,
+          "Makko": 2
+        },
+        "oil": "",
+        "unit": "col.",
+        "dry": "24–48 h",
+        "approx": false,
+        "page": 12
+      },
+      {
+        "id": "r30",
+        "name": "Cedro com Sálvia",
+        "items": {
+          "Cedro": 1,
+          "Sálvia branca": 1,
+          "Carvão vegetal": 2,
+          "Makko": 2
+        },
+        "oil": "",
+        "unit": "col.",
+        "dry": "24–48 h",
+        "approx": false,
+        "page": 12
+      },
+      {
+        "id": "r31",
+        "name": "Rosas com Hibisco",
+        "items": {
+          "Rosa": 1,
+          "Hibisco": 1,
+          "Carvão vegetal": 2,
+          "Makko": 2
+        },
+        "oil": "",
+        "unit": "col.",
+        "dry": "24–48 h",
+        "approx": false,
+        "page": 12
+      },
+      {
+        "id": "r32",
+        "name": "Jasmim com Manjericão",
+        "items": {
+          "Jasmim": 1,
+          "Manjericão": 1,
+          "Carvão vegetal": 2,
+          "Makko": 2
+        },
+        "oil": "",
+        "unit": "col.",
+        "dry": "24–48 h",
+        "approx": false,
+        "page": 12
+      },
+      {
+        "id": "r33",
+        "name": "Sândalo com Patchouli",
+        "items": {
+          "Sândalo": 1,
+          "Patchouli": 1,
+          "Carvão vegetal": 2,
+          "Makko": 2
+        },
+        "oil": "",
+        "unit": "col.",
+        "dry": "24–48 h",
+        "approx": false,
+        "page": 13
+      },
+      {
+        "id": "r34",
+        "name": "Alecrim com Limão",
+        "items": {
+          "Alecrim": 1,
+          "Casca de limão": 1,
+          "Carvão vegetal": 2,
+          "Makko": 2
+        },
+        "oil": "",
+        "unit": "col.",
+        "dry": "24–48 h",
+        "approx": false,
+        "page": 13
+      },
+      {
+        "id": "r35",
+        "name": "Menta com Gengibre",
+        "items": {
+          "Hortelã": 1,
+          "Gengibre": 1,
+          "Carvão vegetal": 2,
+          "Makko": 2
+        },
+        "oil": "",
+        "unit": "col.",
+        "dry": "24–48 h",
+        "approx": false,
+        "page": 13
+      },
+      {
+        "id": "r36",
+        "name": "Cardamomo com Casca de Maçã",
+        "items": {
+          "Cardamomo": 1,
+          "Casca de maçã": 1,
+          "Carvão vegetal": 2,
+          "Makko": 2
+        },
+        "oil": "",
+        "unit": "col.",
+        "dry": "24–48 h",
+        "approx": false,
+        "page": 13
+      },
+      {
+        "id": "r37",
+        "name": "Tomilho com Sementes de Funcho",
+        "items": {
+          "Tomilho": 1,
+          "Funcho": 1,
+          "Carvão vegetal": 2,
+          "Makko": 2
+        },
+        "oil": "",
+        "unit": "col.",
+        "dry": "24–48 h",
+        "approx": false,
+        "page": 13
+      },
+      {
+        "id": "r38",
+        "name": "Casca de Banana com Cacau",
+        "items": {
+          "Casca de banana": 1,
+          "Cacau": 1,
+          "Carvão vegetal": 2,
+          "Makko": 2
+        },
+        "oil": "",
+        "unit": "col.",
+        "dry": "24–48 h",
+        "approx": false,
+        "page": 13
+      },
+      {
+        "id": "r39",
+        "name": "Erva-Doce com Canela",
+        "items": {
+          "Erva-doce": 1,
+          "Canela": 1,
+          "Carvão vegetal": 2,
+          "Makko": 2
+        },
+        "oil": "",
+        "unit": "col.",
+        "dry": "24–48 h",
+        "approx": false,
+        "page": 13
+      },
+      {
+        "id": "r40",
+        "name": "Chá Preto com Laranja",
+        "items": {
+          "Chá preto": 1,
+          "Casca de laranja": 1,
+          "Carvão vegetal": 2,
+          "Makko": 2
+        },
+        "oil": "",
+        "unit": "col.",
+        "dry": "24–48 h",
+        "approx": false,
+        "page": 14
+      }
+    ]
+  },
+  "build": [
+    {
+      "path": "dist/.launcher-build",
+      "bytes": 24
+    },
+    {
+      "path": "dist/assets/index-CfMLZlvk.js",
+      "bytes": 234528
+    },
+    {
+      "path": "dist/assets/index-Dw_Fv7oz.css",
+      "bytes": 14948
+    },
+    {
+      "path": "dist/assets/r01-CPhGy_uq.webp",
+      "bytes": 10624
+    },
+    {
+      "path": "dist/assets/r02-CqQKjrD4.webp",
+      "bytes": 9228
+    },
+    {
+      "path": "dist/assets/r03-BR2Yh-eZ.webp",
+      "bytes": 9792
+    },
+    {
+      "path": "dist/assets/r04-DBX5L1wi.webp",
+      "bytes": 9110
+    },
+    {
+      "path": "dist/assets/r05-S49HEQkf.webp",
+      "bytes": 10658
+    },
+    {
+      "path": "dist/assets/r06-Bweo8p07.webp",
+      "bytes": 9144
+    },
+    {
+      "path": "dist/assets/r07-uS998zcS.webp",
+      "bytes": 10552
+    },
+    {
+      "path": "dist/assets/r08-C9ja-UpG.webp",
+      "bytes": 9944
+    },
+    {
+      "path": "dist/assets/r09-Be9yTK0r.webp",
+      "bytes": 9694
+    },
+    {
+      "path": "dist/assets/r10-CTTZBZUz.webp",
+      "bytes": 8058
+    },
+    {
+      "path": "dist/assets/r11-D-mhsI9R.webp",
+      "bytes": 8730
+    },
+    {
+      "path": "dist/assets/r12-7KSPFOSJ.webp",
+      "bytes": 7990
+    },
+    {
+      "path": "dist/assets/r13-SDStXCsy.webp",
+      "bytes": 9666
+    },
+    {
+      "path": "dist/assets/r14-CE_w-pna.webp",
+      "bytes": 9402
+    },
+    {
+      "path": "dist/assets/r15-D-khsTrM.webp",
+      "bytes": 10748
+    },
+    {
+      "path": "dist/assets/r16-BpCjbLYM.webp",
+      "bytes": 8416
+    },
+    {
+      "path": "dist/assets/r17-pBtKpTkN.webp",
+      "bytes": 11140
+    },
+    {
+      "path": "dist/assets/r18-Bm_L28gg.webp",
+      "bytes": 8720
+    },
+    {
+      "path": "dist/assets/r19-bZsGq0si.webp",
+      "bytes": 9302
+    },
+    {
+      "path": "dist/assets/r20-CI1cxfLg.webp",
+      "bytes": 9678
+    },
+    {
+      "path": "dist/assets/r21-HeuDYvsN.webp",
+      "bytes": 7998
+    },
+    {
+      "path": "dist/assets/r22-CWmMkd86.webp",
+      "bytes": 7220
+    },
+    {
+      "path": "dist/assets/r23-DaYL-asd.webp",
+      "bytes": 7630
+    },
+    {
+      "path": "dist/assets/r24-BphvycW3.webp",
+      "bytes": 9142
+    },
+    {
+      "path": "dist/assets/r25-Dew5-aL2.webp",
+      "bytes": 8908
+    },
+    {
+      "path": "dist/assets/r26-CL_-VTpx.webp",
+      "bytes": 9242
+    },
+    {
+      "path": "dist/assets/r27-HhyJtr5c.webp",
+      "bytes": 7666
+    },
+    {
+      "path": "dist/assets/r28-uDW2SN2s.webp",
+      "bytes": 10118
+    },
+    {
+      "path": "dist/assets/r29-B-ze9CQ9.webp",
+      "bytes": 9808
+    },
+    {
+      "path": "dist/assets/r30-Z5fZy3BB.webp",
+      "bytes": 8826
+    },
+    {
+      "path": "dist/assets/r31-53bHXjfT.webp",
+      "bytes": 9860
+    },
+    {
+      "path": "dist/assets/r32-CKwNpI_z.webp",
+      "bytes": 9874
+    },
+    {
+      "path": "dist/assets/r33-s-gri60l.webp",
+      "bytes": 8418
+    },
+    {
+      "path": "dist/assets/r34-DdYgvWfR.webp",
+      "bytes": 8616
+    },
+    {
+      "path": "dist/assets/r35-DRyKifWF.webp",
+      "bytes": 9026
+    },
+    {
+      "path": "dist/assets/r36-CoSXVuAG.webp",
+      "bytes": 7860
+    },
+    {
+      "path": "dist/assets/r37-yZKO3ueO.webp",
+      "bytes": 8926
+    },
+    {
+      "path": "dist/assets/r38-BnnWfWfs.webp",
+      "bytes": 8204
+    },
+    {
+      "path": "dist/assets/r39-fQTvtpBF.webp",
+      "bytes": 7686
+    },
+    {
+      "path": "dist/assets/r40-Dj2ss9xD.webp",
+      "bytes": 7898
+    },
+    {
+      "path": "dist/assets/rapier-CmnDU9Yz.js",
+      "bytes": 2058233
+    },
+    {
+      "path": "dist/assets/three-B7uwxtQa.js",
+      "bytes": 666697
+    },
+    {
+      "path": "dist/icon.svg",
+      "bytes": 335
+    },
+    {
+      "path": "dist/index.html",
+      "bytes": 2065
+    },
+    {
+      "path": "dist/manifest.webmanifest",
+      "bytes": 378
+    },
+    {
+      "path": "dist/sw.js",
+      "bytes": 2309
+    }
+  ],
+  "inspection": {
+    "kind": "Leitura integral ou focal; não é revisão linha a linha de toda a fonte",
+    "codeFilesRead": 39,
+    "paths": [
+      "src/main.js",
+      "src/core/state.js",
+      "src/core/GameClock.ts",
+      "src/core/Quality.ts",
+      "src/core/EventBus.ts",
+      "src/persistence/SaveStore.ts",
+      "src/gameplay/Batches.ts",
+      "src/gameplay/production.js",
+      "src/gameplay/orders.js",
+      "src/gameplay/garden.js",
+      "src/gameplay/Greenhouse.ts",
+      "src/gameplay/LevelManager.ts",
+      "src/gameplay/Modes.ts",
+      "src/gameplay/Tools.ts",
+      "src/gameplay/StationQuality.ts",
+      "src/rendering/threeRenderer.js",
+      "src/rendering/RenderPipeline.ts",
+      "src/rendering/DynamicMeshes.ts",
+      "src/rendering/canvasRenderer.js",
+      "src/ui/render.js",
+      "src/ui/widgets.js",
+      "src/ui/settings.ts",
+      "src/ui/school.ts",
+      "src/ui/hud.ts",
+      "src/ui/WorkshopPanels.ts",
+      "src/ui/ArchiveRoute.ts",
+      "src/ui/Illustrations.ts",
+      "src/education/LessonManager.ts",
+      "src/physics/PhysicsWorld.ts",
+      "src/physics/CuringPhysics.ts",
+      "src/physics/MaterialFX.ts",
+      "src/physics/GranularSystem.ts",
+      "src/animations/avatar.js",
+      "src/animations/Customers.ts",
+      "src/environments/locations.js",
+      "src/audio/Sound.ts",
+      "src/audio/feedback.js",
+      "src/pwa/sw.js",
+      "src/styles/main.css"
+    ]
+  },
+  "referenceCommit": "f76f39a7ec4b6fb40f2d90cfa69002aabbaf1a4d"
+}

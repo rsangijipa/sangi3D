@@ -812,6 +812,10 @@
       underwaterGlowLight.position.set(0, -0.6, 0);
       scene.add(underwaterGlowLight);
 
+      const rimLight = new THREE.DirectionalLight(0x9bc4e8, 0.35);
+      rimLight.position.set(-14, 10, -14);
+      scene.add(rimLight);
+
       // Sky Dome Shader
       const skyUniforms = {
         uTime: { value: 0 },
@@ -866,6 +870,14 @@
             float sunAmt = max(dot(dir, uSunDir), 0.0);
             float disk = smoothstep(mix(.99952,.9991,uNight), mix(.99983,.99952,uNight), sunAmt);
             col += uSunColor * (pow(sunAmt, 15.0) * .28 + pow(sunAmt, 101.0) * .46 + disk * 1.62) * mix(1.0,.64,uNight);
+            if (uNight > 0.01 && h > 0.04) {
+              vec3 scell = floor(dir * 210.0);
+              float sr = fract(sin(dot(scell, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+              if (sr > 0.993) {
+                float tw = 0.6 + 0.4 * sin(uTime * 2.1 + sr * 80.0);
+                col += vec3(0.88, 0.93, 1.0) * smoothstep(0.04, 0.28, h) * uNight * tw * 0.9;
+              }
+            }
             vec2 cloudUv = dir.xz * (3.2 / (h + .24)) + vec2(3.7 + uTime * .012, 5.1);
             float shade = clouds(cloudUv);
             float mask = smoothstep(.72-uCloudCover*.31, .93-uCloudCover*.34, shade) * smoothstep(.015,.15,h);
@@ -1912,7 +1924,14 @@
       }
       const ffGeo = new THREE.BufferGeometry();
       ffGeo.setAttribute('position', new THREE.BufferAttribute(ffPos, 3));
-      const ffMat = new THREE.PointsMaterial({ color: 0xffe885, size: 0.14, transparent: true, opacity: 0.6 });
+      const ffTex = (() => {
+        const c = document.createElement('canvas'); c.width = c.height = 64;
+        const ctx = c.getContext('2d'), g = ctx.createRadialGradient(32, 32, 1, 32, 32, 32);
+        g.addColorStop(0, 'rgba(255,252,215,1)'); g.addColorStop(0.4, 'rgba(255,225,110,0.65)'); g.addColorStop(1, 'rgba(255,200,70,0)');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+        return new THREE.CanvasTexture(c);
+      })();
+      const ffMat = new THREE.PointsMaterial({ color: 0xffe885, map: ffTex, size: 0.24, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false });
       const firefliesMesh = new THREE.Points(ffGeo, ffMat);
       scene.add(firefliesMesh);
 

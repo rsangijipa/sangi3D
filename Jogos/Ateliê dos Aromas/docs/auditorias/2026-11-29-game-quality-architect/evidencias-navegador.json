@@ -1,0 +1,931 @@
+{
+  "capturedAt": "2026-11-29T04:17:54.912Z",
+  "browser": "158.0.8127.37",
+  "checks": [
+    {
+      "name": "startup",
+      "value": {
+        "title": "Ateliê dos Aromas — Oficina botânica",
+        "webgl": true,
+        "physics": {
+          "bodies": 9,
+          "colliders": 9
+        },
+        "debug": true
+      }
+    },
+    {
+      "name": "keyboard-focus-after-dose",
+      "value": {
+        "activeElement": "BODY",
+        "label": "\n\n  \n    OFICINA BOTÂNICA · SIMULADOR ARTESANAL\n    Ateliê d",
+        "amount": {
+          "Lavanda": 1
+        }
+      }
+    },
+    {
+      "name": "creative-stock-refund",
+      "value": {
+        "name": "Carvão vegetal",
+        "before": 24,
+        "after": 34,
+        "amount": 0
+      }
+    },
+    {
+      "name": "campaign-free-lot-isolation",
+      "value": {
+        "amount": {
+          "Lavanda": 2
+        },
+        "step": 3,
+        "water": 52,
+        "campaign": null
+      }
+    },
+    {
+      "name": "hud-select-parked-lot",
+      "value": {
+        "parkedId": 2,
+        "current": 3,
+        "actual": {
+          "batchId": 2,
+          "activeOrder": 101
+        }
+      }
+    },
+    {
+      "name": "order-expiry-parked-materials",
+      "value": {
+        "before": 3,
+        "after": 1,
+        "lots": [
+          {
+            "active": null,
+            "amount": {
+              "Lavanda": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "production-seven-stages",
+      "value": {
+        "cureInitiallyDisabled": true,
+        "observationInitiallyDisabled": true,
+        "completed": 1,
+        "collection": {
+          "recipe": 0,
+          "q": 100,
+          "shape": "Cone",
+          "day": 1,
+          "mode": "guided",
+          "ingredients": {
+            "Lavanda": 2,
+            "Camomila": 2,
+            "Sálvia branca": 2,
+            "Madeira neutra": 3,
+            "Benjoim": 1
+          },
+          "unit": "g",
+          "inspection": {
+            "dose": 100,
+            "grind": 100,
+            "sieve": 100,
+            "mix": 100,
+            "shape": 100,
+            "cure": 100,
+            "hydration": 100,
+            "ignition": 100,
+            "regularity": 100,
+            "continuity": 100,
+            "integrity": 100,
+            "ash": 0,
+            "aroma": 95,
+            "quality": 100
+          }
+        },
+        "resultVisible": true
+      }
+    },
+    {
+      "name": "reload-save",
+      "value": {
+        "before": 1,
+        "after": 1
+      }
+    },
+    {
+      "name": "paused-clock-vs-deadlines",
+      "value": {
+        "paused": true,
+        "before": 300,
+        "after": 240,
+        "secondsLost": 60
+      }
+    },
+    {
+      "name": "high-contrast-primary",
+      "value": {
+        "label": "Confirmar dosagem",
+        "normal": {
+          "fg": "rgb(37, 37, 27)",
+          "bg": "rgb(213, 180, 122)"
+        },
+        "contrast": {
+          "fg": "rgb(255, 255, 255)",
+          "bg": "rgb(213, 180, 122)"
+        }
+      }
+    },
+    {
+      "name": "malformed-save-reload",
+      "value": {
+        "state": {
+          "navButtons": 0,
+          "panel": "",
+          "debug": true
+        },
+        "errors": [
+          "Cannot convert undefined or null to object"
+        ]
+      }
+    },
+    {
+      "name": "gift-and-bulk-settlement-fixtures",
+      "value": [
+        {
+          "type": "presente",
+          "beforeMoney": 100,
+          "afterMoney": 158,
+          "packaging": {
+            "kraft": 6,
+            "box": 1
+          },
+          "deliveries": [
+            {
+              "money": 158,
+              "remaining": false,
+              "result": {
+                "title": "Pedido aprovado",
+                "ok": true,
+                "client": "Fixture",
+                "recipe": "Calmante de Lavanda",
+                "quality": 100,
+                "minQ": 80,
+                "pay": 58,
+                "rep": 7,
+                "message": "Fixture adorou! Gorjeta +18",
+                "reasons": [],
+                "weakest": []
+              }
+            }
+          ]
+        },
+        {
+          "type": "atacado",
+          "beforeMoney": 100,
+          "afterMoney": 152,
+          "deliveries": [
+            {
+              "money": 100,
+              "remaining": true,
+              "result": {
+                "title": "Pedido aprovado",
+                "ok": true,
+                "client": "Fixture",
+                "recipe": "Calmante de Lavanda",
+                "quality": 100,
+                "minQ": 80,
+                "pay": 0,
+                "rep": 0,
+                "message": "Fixture: lote 1/2 entregue. Pagamento ao fechar o pedido.",
+                "reasons": [],
+                "weakest": []
+              }
+            },
+            {
+              "money": 152,
+              "remaining": false,
+              "result": {
+                "title": "Pedido aprovado",
+                "ok": true,
+                "client": "Fixture",
+                "recipe": "Calmante de Lavanda",
+                "quality": 100,
+                "minQ": 80,
+                "pay": 52,
+                "rep": 7,
+                "message": "Fixture adorou! Gorjeta +12",
+                "reasons": [],
+                "weakest": []
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "touch-layout-and-menu",
+      "value": {
+        "archive": {
+          "hash": "#receitas",
+          "moreOpen": false,
+          "overflow": false,
+          "title": "Livro de receitas"
+        },
+        "targets": {
+          "coarse": true,
+          "quantityButtons": [
+            {
+              "width": 44,
+              "height": 44
+            },
+            {
+              "width": 44,
+              "height": 44
+            },
+            {
+              "width": 44,
+              "height": 44
+            },
+            {
+              "width": 44,
+              "height": 44
+            },
+            {
+              "width": 44,
+              "height": 44
+            },
+            {
+              "width": 44,
+              "height": 44
+            },
+            {
+              "width": 44,
+              "height": 44
+            },
+            {
+              "width": 44,
+              "height": 44
+            },
+            {
+              "width": 44,
+              "height": 44
+            },
+            {
+              "width": 44,
+              "height": 44
+            }
+          ],
+          "handleHeight": 32
+        }
+      }
+    },
+    {
+      "name": "garden-water-state-stale",
+      "value": {
+        "identicalPanel": false,
+        "actualMoisture": 0.042857142857142885,
+        "before": "ATELIÊ / HORTA\nHorta\n\nCultive, regue e colha os ingredientes do ateliê. Leve as ervas frescas para a Oficina.\n\nAlecrim\nAlho\nArruda\nCalêndula\nCamomila\nCapim-limão\nChá verde\nErva-doce\nEucalipto\nFuncho\nGengibre\nHibisco\nHortelã\nJasmim\nLavanda\nLouro\nManjericão\nPatchouli\nRosa\nSálvia branca\nTomilho\nVetiver\nRegar os que precisam\nCanteiro 1 · Lavanda\n\nSemente\n\nSolo\nIdeal · 50%\nColheita prevista · 5 un.\nRegar\nColher\nCanteiro 2 · vazio\n\nPronto para plantar\n\nPlantar · 2 ◈\nCanteiro 3 · vazio\n\nPronto para plantar\n\nPlantar · 2 ◈\nCanteiro 4 · vazio\n\nPronto para plantar\n\nPlantar · 2 ◈\nIr para secagem e estoque",
+        "after": "ATELIÊ / HORTA\nHorta\n\nCultive, regue e colha os ingredientes do ateliê. Leve as ervas frescas para a Oficina.\n\nAlecrim\nAlho\nArruda\nCalêndula\nCamomila\nCapim-limão\nChá verde\nErva-doce\nEucalipto\nFuncho\nGengibre\nHibisco\nHortelã\nJasmim\nLavanda\nLouro\nManjericão\nPatchouli\nRosa\nSálvia branca\nTomilho\nVetiver\nRegar os que precisam\nCanteiro 1 · Lavanda\n\nGerminação\n\nSolo\nSeca · 4%\nColheita prevista · 2 un.\nRegar\nColher\nCanteiro 2 · vazio\n\nPronto para plantar\n\nPlantar · 2 ◈\nCanteiro 3 · vazio\n\nPronto para plantar\n\nPlantar · 2 ◈\nCanteiro 4 · vazio\n\nPronto para plantar\n\nPlantar · 2 ◈\nIr para secagem e estoque"
+      }
+    },
+    {
+      "name": "layout-360x640",
+      "value": {
+        "viewport": [
+          360,
+          640
+        ],
+        "overflow": false,
+        "header": 80,
+        "panel": {
+          "x": 8,
+          "y": 375,
+          "width": 344,
+          "height": 192,
+          "bottom": 567
+        },
+        "dock": {
+          "x": 0,
+          "y": 572,
+          "width": 360,
+          "height": 68,
+          "bottom": 640
+        },
+        "sceneBounds": {
+          "left": 0,
+          "top": 80,
+          "right": 360,
+          "bottom": 375
+        },
+        "smallButtons": [
+          {
+            "label": "−",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "+",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "−",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "+",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "−",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "+",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "−",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "+",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "−",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "+",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "Ampliar painel ▴",
+            "width": 119.84375,
+            "height": 32
+          }
+        ]
+      }
+    },
+    {
+      "name": "layout-390x844",
+      "value": {
+        "viewport": [
+          390,
+          844
+        ],
+        "overflow": false,
+        "header": 80,
+        "panel": {
+          "x": 8,
+          "y": 517.8125,
+          "width": 374,
+          "height": 253.1875,
+          "bottom": 771
+        },
+        "dock": {
+          "x": 0,
+          "y": 776,
+          "width": 390,
+          "height": 68,
+          "bottom": 844
+        },
+        "sceneBounds": {
+          "left": 0,
+          "top": 80,
+          "right": 390,
+          "bottom": 517.8125
+        },
+        "smallButtons": [
+          {
+            "label": "−",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "+",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "−",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "+",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "−",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "+",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "−",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "+",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "−",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "+",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "Ampliar painel ▴",
+            "width": 119.84375,
+            "height": 32
+          }
+        ]
+      }
+    },
+    {
+      "name": "layout-844x390",
+      "value": {
+        "viewport": [
+          844,
+          390
+        ],
+        "overflow": false,
+        "header": 54,
+        "panel": {
+          "x": 492,
+          "y": 62,
+          "width": 340,
+          "height": 257,
+          "bottom": 319
+        },
+        "dock": {
+          "x": 0,
+          "y": 324,
+          "width": 844,
+          "height": 66,
+          "bottom": 390
+        },
+        "sceneBounds": {
+          "left": 0,
+          "top": 54,
+          "right": 492,
+          "bottom": 324
+        },
+        "smallButtons": [
+          {
+            "label": "−",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "+",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "−",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "+",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "−",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "+",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "−",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "+",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "−",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "+",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "Campanha",
+            "width": 80.328125,
+            "height": 42
+          },
+          {
+            "label": "Pedidos",
+            "width": 64.078125,
+            "height": 42
+          },
+          {
+            "label": "Oficina",
+            "width": 59.03125,
+            "height": 42
+          },
+          {
+            "label": "Horta",
+            "width": 51.265625,
+            "height": 42
+          },
+          {
+            "label": "Mercado",
+            "width": 69.765625,
+            "height": 42
+          },
+          {
+            "label": "Escola",
+            "width": 54.359375,
+            "height": 42
+          },
+          {
+            "label": "Receitas",
+            "width": 65.5625,
+            "height": 42
+          },
+          {
+            "label": "Coleção",
+            "width": 64.734375,
+            "height": 42
+          },
+          {
+            "label": "Almanaque",
+            "width": 84.015625,
+            "height": 42
+          },
+          {
+            "label": "Ajustes",
+            "width": 60.015625,
+            "height": 42
+          },
+          {
+            "label": "Som",
+            "width": 44.609375,
+            "height": 42
+          },
+          {
+            "label": "ASMR",
+            "width": 53.625,
+            "height": 42
+          }
+        ]
+      }
+    },
+    {
+      "name": "layout-768x1024",
+      "value": {
+        "viewport": [
+          768,
+          1024
+        ],
+        "overflow": false,
+        "header": 54,
+        "panel": {
+          "x": 416,
+          "y": 62,
+          "width": 340,
+          "height": 891,
+          "bottom": 953
+        },
+        "dock": {
+          "x": 0,
+          "y": 958,
+          "width": 768,
+          "height": 66,
+          "bottom": 1024
+        },
+        "sceneBounds": {
+          "left": 0,
+          "top": 54,
+          "right": 416,
+          "bottom": 958
+        },
+        "smallButtons": [
+          {
+            "label": "−",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "+",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "−",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "+",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "−",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "+",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "−",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "+",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "−",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "+",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "Campanha",
+            "width": 78.796875,
+            "height": 42
+          },
+          {
+            "label": "Pedidos",
+            "width": 62.546875,
+            "height": 42
+          },
+          {
+            "label": "Oficina",
+            "width": 57.5,
+            "height": 42
+          },
+          {
+            "label": "Horta",
+            "width": 49.734375,
+            "height": 42
+          },
+          {
+            "label": "Mercado",
+            "width": 68.234375,
+            "height": 42
+          },
+          {
+            "label": "Escola",
+            "width": 52.828125,
+            "height": 42
+          },
+          {
+            "label": "Receitas",
+            "width": 64.03125,
+            "height": 42
+          },
+          {
+            "label": "Coleção",
+            "width": 63.203125,
+            "height": 42
+          },
+          {
+            "label": "Almanaque",
+            "width": 82.484375,
+            "height": 42
+          },
+          {
+            "label": "Ajustes",
+            "width": 58.484375,
+            "height": 42
+          },
+          {
+            "label": "Som",
+            "width": 43.078125,
+            "height": 42
+          },
+          {
+            "label": "ASMR",
+            "width": 52.09375,
+            "height": 42
+          }
+        ]
+      }
+    },
+    {
+      "name": "layout-1366x768",
+      "value": {
+        "viewport": [
+          1366,
+          768
+        ],
+        "overflow": false,
+        "header": 54,
+        "panel": {
+          "x": 1014,
+          "y": 62,
+          "width": 340,
+          "height": 635,
+          "bottom": 697
+        },
+        "dock": {
+          "x": 0,
+          "y": 702,
+          "width": 1366,
+          "height": 66,
+          "bottom": 768
+        },
+        "sceneBounds": {
+          "left": 0,
+          "top": 54,
+          "right": 1014,
+          "bottom": 702
+        },
+        "smallButtons": [
+          {
+            "label": "−",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "+",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "−",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "+",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "−",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "+",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "−",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "+",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "−",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "+",
+            "width": 40,
+            "height": 40
+          },
+          {
+            "label": "Campanha",
+            "width": 89.453125,
+            "height": 42
+          },
+          {
+            "label": "Pedidos",
+            "width": 73.203125,
+            "height": 42
+          },
+          {
+            "label": "Oficina",
+            "width": 68.15625,
+            "height": 42
+          },
+          {
+            "label": "Horta",
+            "width": 60.390625,
+            "height": 42
+          },
+          {
+            "label": "Mercado",
+            "width": 78.890625,
+            "height": 42
+          },
+          {
+            "label": "Escola",
+            "width": 63.484375,
+            "height": 42
+          },
+          {
+            "label": "Receitas",
+            "width": 74.6875,
+            "height": 42
+          },
+          {
+            "label": "Coleção",
+            "width": 73.859375,
+            "height": 42
+          },
+          {
+            "label": "Almanaque",
+            "width": 93.140625,
+            "height": 42
+          },
+          {
+            "label": "Ajustes",
+            "width": 69.140625,
+            "height": 42
+          },
+          {
+            "label": "Som",
+            "width": 53.734375,
+            "height": 42
+          },
+          {
+            "label": "ASMR",
+            "width": 62.75,
+            "height": 42
+          }
+        ]
+      }
+    },
+    {
+      "name": "webgl-context-loss",
+      "value": {
+        "webgl": false,
+        "fallbackOpacity": "1",
+        "canvasCount": 1
+      }
+    },
+    {
+      "name": "production-offline-nested",
+      "value": {
+        "online": {
+          "debugPresent": false,
+          "caches": [
+            "controle-auditoria",
+            "atelie:http://127.0.0.1:4180/jogos/atelie/:6babac7e954a"
+          ]
+        },
+        "offline": {
+          "title": "Ateliê dos Aromas — Oficina botânica",
+          "buttons": 11,
+          "controlled": true,
+          "otherCachePreserved": true
+        },
+        "errors": []
+      }
+    }
+  ],
+  "errors": [],
+  "consoleWarnings": []
+}
