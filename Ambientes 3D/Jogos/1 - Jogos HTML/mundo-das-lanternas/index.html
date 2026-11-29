@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mundo das Lanternas — Sangi3D Kids</title>
+<link rel="icon" href="data:,">
+<script src="../../../Sistema/shared/vendor/three-r128.min.js"></script>
+<script src="../../../Sistema/shared/kids-kit.js"></script>
+</head>
+<body>
+<script>
+(function () {
+  'use strict';
+  const T = THREE, K = KidsKit, TAU = Math.PI * 2;
+  const kit = K.create({
+    title: 'Mundo das Lanternas', subtitle: 'Ilumine o quarto e descubra os brinquedos',
+    bg: ['#17153a', '#2a2860'], target: [0, 1.9, -1.2], radius: 10.5, theta: 0, phi: 1.47, fov: 46, minR: 8, maxR: 12, minPhi: 1.3, maxPhi: 1.55, shadow: 9, sunI: 0, hemi: ['#7d8cc4', '#1d1736', 0.34], exposure: 1.1, back: true,
+    help: 'Mova a <b>lanterna</b> com o mouse ou o dedo para iluminar os cantos do quarto. Os <b>8 brinquedos</b> escondidos aparecem quando a luz fica um pouquinho sobre eles. O feixe <b>reflete no espelho</b> e na bandeja prateada. Ligue <b>Desenhar com luz</b> e segure o botão para pintar a parede.',
+  });
+  kit.orbit.enabled = false;
+  const { scene, camera } = kit, audio = kit.audio;
+  scene.traverse((o) => { if (o.isDirectionalLight) { o.intensity = o.intensity * 0.35; o.castShadow = false; } });
+
+  /* ------------------------------------------------------------ quarto */
+  const surfaces = [];
+  const add = (mesh, x, y, z, opts) => { mesh.position.set(x, y, z); scene.add(mesh); K.shadowAll(mesh, !(opts && opts.noCast), true); surfaces.push(mesh); return mesh; };
+  const box = (w, h, d, color, o, r = 0.04) => new T.Mesh(K.roundedBox(w, h, d, r), K.mat(color, o));
+  const wallTex = K.canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#3a4a8c'; x.fillRect(0, 0, w, h); for (let i = 0; i < w; i += 32) { x.fillStyle = i % 64 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.08)'; x.fillRect(i, 0, 16, h); } x.fillStyle = '#ffd97a'; for (let i = 0; i < 14; i++) { const px = (i * 61 + 20) % w, py = (i * 97 + 30) % h; x.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, r = k % 2 ? 3 : 7; x.lineTo(px + Math.cos(a) * r, py + Math.sin(a) * r); } x.closePath(); x.fill(); } }, [3, 1.6]);
+  const paint = document.createElement('canvas'); paint.width = 1024; paint.height = 512; const pg = paint.getContext('2d'); pg.fillStyle = '#000'; pg.fillRect(0, 0, 1024, 512);
+  const paintTex = new T.CanvasTexture(paint); paintTex.encoding = T.sRGBEncoding;
+  const back = new T.Mesh(new T.PlaneGeometry(10, 4.6), (() => { const m = K.mat('#fff', { map: wallTex, roughness: 0.95 }); m.emissiveMap = paintTex; m.emissive = new T.Color(0xffffff); m.emissiveIntensity = 1.2; return m; })());
+  add(back, 0, 2.3, -3.5, { noCast: true }); back.userData.back = true;
+  const left = add(new T.Mesh(new T.PlaneGeometry(7, 4.6), K.mat('#fff', { map: wallTex, roughness: 0.95 })), -5, 2.3, 0, { noCast: true }); left.rotation.y = Math.PI / 2;
+  const right = add(new T.Mesh(new T.PlaneGeometry(7, 4.6), K.mat('#fff', { map: wallTex, roughness: 0.95 })), 5, 2.3, 0, { noCast: true }); right.rotation.y = -Math.PI / 2;
+  const floor = add(new T.Mesh(new T.PlaneGeometry(10, 8), K.mat('#fff', { map: K.woodTex('#a9743f', [3, 2.4]), roughness: 0.75 })), 0, 0, 0.5, { noCast: true }); floor.rotation.x = -Math.PI / 2;
+  const base = add(box(10, 0.2, 0.1, '#e9dcc0'), 0, 0.1, -3.45, { noCast: true });
+  const rug = new T.Mesh(new T.CylinderGeometry(2.3, 2.3, 0.03, 48), K.mat('#e8708a', { roughness: 1 })); add(rug, 0, 0.02, 0.5, { noCast: true });
+  [1.8, 1.2, 0.6].forEach((r, i) => { const m = new T.Mesh(new T.CylinderGeometry(r, r, 0.035, 48), K.mat(['#ffd36b', '#6bd0c0', '#a98cff'][i], { roughness: 1 })); add(m, 0, 0.025 + i * 0.002, 0.5, { noCast: true }); });
+
+  /* cama */
+  [[-4.6, -3.2], [-2.5, -3.2], [-4.6, 0.55], [-2.5, 0.55]].forEach(([x, z]) => add(box(0.18, 0.4, 0.18, '#b98a5a'), x, 0.2, z));
+  add(box(2.5, 0.2, 4.0, '#c99a64'), -3.55, 0.45, -1.3);
+  add(box(2.4, 0.34, 3.9, '#f3f1ff', { roughness: 0.9 }, 0.12), -3.55, 0.72, -1.3);
+  add(box(2.46, 0.16, 2.3, '#5fb3ff', { roughness: 0.95 }, 0.07), -3.55, 0.97, -0.55);
+  add(box(1.5, 0.18, 0.8, '#fff', { roughness: 0.9 }, 0.08), -3.55, 1.0, -2.9);
+  add(box(2.6, 1.5, 0.14, '#b98a5a'), -3.55, 0.95, -3.35);
+  /* estante */
+  const shelf = new T.Group(); scene.add(shelf); shelf.position.set(3.3, 0, -3.1);
+  const sm = K.mat('#d8a15f', { roughness: 0.7 }); [[0, 1.7, 0.1, 0.1, 3.4], [2.5, 1.7, 0.1, 0.1, 3.4]].forEach(([x, y, , , h]) => { const s = new T.Mesh(new T.BoxGeometry(0.1, h, 0.7), sm); s.position.set(x - 1.25, y, 0); shelf.add(s); });
+  [0.1, 0.9, 1.7, 2.5, 3.35].forEach((y) => { const s = new T.Mesh(new T.BoxGeometry(2.6, 0.08, 0.7), sm); s.position.set(0, y, 0); shelf.add(s); });
+  K.shadowAll(shelf); shelf.children.forEach((c) => surfaces.push(c));
+  /* baú de brinquedos */
+  add(box(1.7, 0.8, 1.0, '#ff9f43', {}, 0.08), 0.6, 0.4, -2.6);
+  const lid = add(box(1.78, 0.14, 1.08, '#ffbe76', {}, 0.06), 0.6, 0.86, -2.6); lid.rotation.x = -0.35; lid.position.z = -2.95; lid.position.y = 1.0;
+  /* espelho + bandeja + janela */
+  const mirrorMat = K.mat('#cfe0f5', { metalness: 0.1, roughness: 0.05, emissive: '#2c3f66', emissiveIntensity: 0.55 });
+  const mirror = new T.Mesh(new T.CylinderGeometry(0.85, 0.85, 0.06, 40), mirrorMat); mirror.rotation.x = Math.PI / 2; add(mirror, -0.9, 2.5, -3.4, { noCast: true });
+  const mf = new T.Mesh(new T.TorusGeometry(0.88, 0.09, 10, 40), K.mat('#f0c14b', { metalness: 0.7, roughness: 0.3 })); add(mf, -0.9, 2.5, -3.38, { noCast: true });
+  const tray = new T.Mesh(new T.CylinderGeometry(0.75, 0.75, 0.05, 40), K.mat('#dfe6f0', { metalness: 0.1, roughness: 0.08, emissive: '#2c3f66', emissiveIntensity: 0.5 })); add(tray, 1.3, 0.08, 1.4, { noCast: true });
+  const win = new T.Mesh(new T.PlaneGeometry(1.7, 1.9), K.basic('#26357a')); win.position.set(-3.6, 3.05, -3.47); scene.add(win);
+  const moon = new T.Mesh(new T.CircleGeometry(0.34, 32), K.basic('#fff3c4')); moon.position.set(-3.35, 3.35, -3.46); scene.add(moon);
+  const wf = new T.Mesh(new T.PlaneGeometry(0.06, 1.9), K.mat('#ffe9c9')); wf.position.set(-3.6, 3.05, -3.44); scene.add(wf);
+  const winLight = new T.PointLight(0x6f8cff, 0.35, 7); winLight.position.set(-3.6, 3.0, -2.6); scene.add(winLight);
+  /* abajur de cabeceira (luz quente suave, conforto) */
+  const lamp = new T.Mesh(new T.CylinderGeometry(0.22, 0.32, 0.4, 16), K.basic('#ffc98a')); lamp.position.set(-4.65, 1.4, -3.0); scene.add(lamp);
+  const lampLight = new T.PointLight(0xffb36b, 0.55, 5.5, 1.6); lampLight.position.set(-4.5, 1.5, -2.9); scene.add(lampLight);
+
+  /* ------------------------------------------------------------ brinquedos escondidos */
+  const S = (g, c, o) => new T.Mesh(g, K.mat(c, Object.assign({ roughness: 0.7 }, o || {})));
+  const TOYS = [
+    { id: 'urso', name: 'Ursinho', icon: '🧸', pos: [-3.3, 1.42, -1.0], make: () => { const g = new T.Group(); g.add(S(new T.SphereGeometry(0.36, 20, 16), '#b9774a')); const h = S(new T.SphereGeometry(0.27, 20, 16), '#b9774a'); h.position.y = 0.5; g.add(h); [-0.18, 0.18].forEach((x) => { const e = S(new T.SphereGeometry(0.09, 10, 8), '#b9774a'); e.position.set(x, 0.74, 0); g.add(e); }); const sn = S(new T.SphereGeometry(0.11, 10, 8), '#e8c49a'); sn.position.set(0, 0.46, 0.22); g.add(sn); [-0.09, 0.09].forEach((x) => { const e = S(new T.SphereGeometry(0.03, 8, 6), '#2a1a10'); e.position.set(x, 0.56, 0.24); g.add(e); }); return g; } },
+    { id: 'pato', name: 'Patinho', icon: '🦆', pos: [-1.9, 0.26, 1.7], make: () => { const g = new T.Group(); g.add(S(new T.SphereGeometry(0.26, 18, 14), '#ffd23d')); const h = S(new T.SphereGeometry(0.17, 16, 12), '#ffd23d'); h.position.set(0, 0.3, 0.12); g.add(h); const b = S(new T.ConeGeometry(0.06, 0.14, 8), '#ff8f1f'); b.rotation.x = Math.PI / 2; b.position.set(0, 0.28, 0.3); g.add(b); [-0.07, 0.07].forEach((x) => { const e = S(new T.SphereGeometry(0.025, 8, 6), '#222'); e.position.set(x, 0.35, 0.26); g.add(e); }); return g; } },
+    { id: 'robo', name: 'Robozinho', icon: '🤖', pos: [4.2, 0.0, 0.9], make: () => { const g = new T.Group(); const b = S(new T.BoxGeometry(0.45, 0.5, 0.35), '#aeb8c6', { metalness: 0.6, roughness: 0.4 }); b.position.y = 0.25; g.add(b); const h = S(new T.BoxGeometry(0.34, 0.28, 0.3), '#c9d2de', { metalness: 0.6, roughness: 0.4 }); h.position.y = 0.66; g.add(h); [-0.08, 0.08].forEach((x) => { const e = S(new T.SphereGeometry(0.045, 8, 6), '#43d1ff', { emissive: '#43d1ff', emissiveIntensity: 0.8 }); e.position.set(x, 0.68, 0.16); g.add(e); }); const a = S(new T.CylinderGeometry(0.015, 0.015, 0.18, 6), '#888'); a.position.set(0, 0.88, 0); g.add(a); return g; } },
+    { id: 'bola', name: 'Bola listrada', icon: '⚽', pos: [-3.3, 0.22, 1.05], make: () => { const tx = K.canvasTex(64, 64, (x, w, h) => { const c = ['#ff5a5a', '#fff', '#5fb3ff', '#fff']; for (let i = 0; i < 8; i++) { x.fillStyle = c[i % 4]; x.fillRect(i * 8, 0, 8, 64); } }); const m = new T.Mesh(new T.SphereGeometry(0.22, 20, 16), K.mat('#fff', { map: tx, roughness: 0.5 })); return m; } },
+    { id: 'dino', name: 'Dinossauro', icon: '🦕', pos: [1.8, 0.0, -3.1], make: () => { const g = new T.Group(); const c = '#58c97a'; const b = S(new T.SphereGeometry(0.3, 16, 12), c); b.scale.set(1.3, 1, 1); b.position.y = 0.3; g.add(b); const n = S(new T.CylinderGeometry(0.07, 0.1, 0.4, 8), c); n.position.set(0.32, 0.55, 0); n.rotation.z = -0.5; g.add(n); const h = S(new T.SphereGeometry(0.12, 12, 10), c); h.position.set(0.48, 0.74, 0); g.add(h); const t = S(new T.ConeGeometry(0.1, 0.4, 8), c); t.rotation.z = Math.PI / 2 + 0.2; t.position.set(-0.48, 0.25, 0); g.add(t); for (let i = 0; i < 3; i++) { const p = S(new T.ConeGeometry(0.05, 0.12, 4), '#f5a623'); p.position.set(-0.1 + i * 0.16, 0.62, 0); g.add(p); } [-0.12, 0.2].forEach((x) => [-0.12, 0.12].forEach((z) => { const l = S(new T.CylinderGeometry(0.05, 0.05, 0.14, 8), c); l.position.set(x, 0.07, z); g.add(l); })); return g; } },
+    { id: 'estrela', name: 'Estrelinha', icon: '⭐', pos: [0.6, 3.1, -1.2], make: () => { const s = new T.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 0.17 : 0.4; i ? s.lineTo(Math.cos(a) * r, Math.sin(a) * r) : s.moveTo(Math.cos(a) * r, Math.sin(a) * r); } const g = new T.Group(); const st = S(new T.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 2 }), '#ffd23d', { roughness: 0.4 }); st.position.z = -0.05; g.add(st); const str = S(new T.CylinderGeometry(0.008, 0.008, 2.4, 4), '#ddd'); str.position.y = 1.6; g.add(str); return g; } },
+    { id: 'foguete', name: 'Foguete', icon: '🚀', pos: [3.0, 0.94, -3.0], make: () => { const g = new T.Group(); const b = S(new T.CylinderGeometry(0.15, 0.17, 0.55, 14), '#f4f4f8'); b.position.y = 0.28; g.add(b); const n = S(new T.ConeGeometry(0.15, 0.3, 14), '#ff5a5a'); n.position.y = 0.7; g.add(n); [0, 1, 2].forEach((i) => { const f = S(new T.BoxGeometry(0.04, 0.2, 0.18), '#ff5a5a'); const a = (i * TAU) / 3; f.position.set(Math.cos(a) * 0.17, 0.06, Math.sin(a) * 0.17); f.rotation.y = -a; g.add(f); }); const w = S(new T.SphereGeometry(0.06, 10, 8), '#5fb3ff'); w.position.set(0, 0.35, 0.15); g.add(w); return g; } },
+    { id: 'cubos', name: 'Cubos coloridos', icon: '🧱', pos: [3.9, 0.94, -3.0], make: () => { const g = new T.Group(); [['#ff6f9c', 0, 0.13, 0], ['#43b0ff', 0.28, 0.13, 0.02], ['#ffd23d', 0.14, 0.4, 0.0]].forEach(([c, x, y, z]) => { const m = S(new T.BoxGeometry(0.27, 0.27, 0.27), c, { roughness: 0.4 }); m.position.set(x, y, z); m.rotation.y = x * 2; g.add(m); }); return g; } },
+  ];
+  TOYS.forEach((t) => { t.obj = t.make(); t.obj.position.set(...t.pos); if (t.id === 'dino') t.obj.scale.setScalar(0.75); K.shadowAll(t.obj); scene.add(t.obj); t.exp = 0; t.found = false; t.glow = 0; t.mats = []; t.obj.traverse((o) => { if (o.isMesh && o.material.emissive) t.mats.push(o.material); }); });
+
+  /* ------------------------------------------------------------ lanterna */
+  const S0 = { color: '#fff1c9', angle: 0.26, power: 3.0, room: false, draw: false, aimX: 0, aimY: 0, aiming: false, lampOn: true };
+  const spot = new T.SpotLight(0xfff1c9, S0.power, 24, S0.angle, 0.55, 1.1); spot.position.set(0.4, 1.3, 6.8); spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0006; spot.shadow.camera.near = 1; spot.shadow.camera.far = 24;
+  const tgt = new T.Object3D(); scene.add(tgt); spot.target = tgt; scene.add(spot);
+  const spot2 = new T.SpotLight(0xfff1c9, 0, 20, S0.angle * 0.8, 0.6, 1.2); const tgt2 = new T.Object3D(); scene.add(tgt2); spot2.target = tgt2; scene.add(spot2);
+  const beam = new T.Mesh(new T.ConeGeometry(1, 1, 28, 1, true), new T.MeshBasicMaterial({ color: 0xfff1c9, transparent: true, opacity: 0.1, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
+  beam.geometry.translate(0, -0.5, 0); scene.add(beam);
+  const beam2 = beam.clone(); beam2.material = beam.material.clone(); beam2.visible = false; scene.add(beam2);
+  const spotDot = new T.Mesh(new T.CircleGeometry(0.01, 24), new T.MeshBasicMaterial({ color: 0xfff1c9, transparent: true, opacity: 0.0 })); scene.add(spotDot);
+  const ray = new T.Raycaster(), _d = new T.Vector3(), _n = new T.Vector3();
+  const setBeam = (b, from, to, ang) => { _d.copy(to).sub(from); const len = _d.length(); b.position.copy(from); b.scale.set(Math.tan(ang) * len, len, Math.tan(ang) * len); b.quaternion.setFromUnitVectors(new T.Vector3(0, -1, 0), _d.normalize()); };
+  let hit = null, hit2 = null, fadeN = 0;
+
+  const progress = kit.progress(null, 'Brinquedos encontrados'); let foundCount = 0;
+  const list = kit.card('<div class="kk-row" id="toys" style="gap:4px"></div>');
+  const slots = TOYS.map((t) => { const s = document.createElement('span'); s.textContent = '❔'; s.style.cssText = 'font-size:26px;width:34px;text-align:center'; s.title = '???'; list.querySelector('#toys').appendChild(s); return s; });
+  progress(0, '0 de 8');
+
+  /* ------------------------------------------------------------ entrada */
+  const aim = (e) => { const r = kit.renderer.domElement.getBoundingClientRect(); S0.aimX = ((e.clientX - r.left) / r.width) * 2 - 1; S0.aimY = -(((e.clientY - r.top) / r.height) * 2 - 1); S0.aiming = true; };
+  kit.onDown((e) => { aim(e); S0.pressed = true; return true; });
+  kit.onMove((e) => aim(e));
+  kit.onUp(() => { S0.pressed = false; });
+  kit.renderer.domElement.addEventListener('pointerleave', () => { S0.pressed = false; });
+  aim({ clientX: innerWidth * 0.5, clientY: innerHeight * 0.45 });
+
+  const reflectors = [{ mesh: mirror, normal: new T.Vector3(0, 0, 1) }, { mesh: tray, normal: new T.Vector3(0, 1, 0) }];
+  const solid = surfaces.concat([win]);
+
+  kit.onFrame((dt, time) => {
+    /* leve paralaxe da câmera */
+    kit.setView(-S0.aimX * 0.1, 1.47 - S0.aimY * 0.04);
+    /* feixe principal */
+    ray.setFromCamera(new T.Vector2(S0.aimX, S0.aimY), camera);
+    const hits = ray.intersectObjects(solid, false); hit = hits[0] || null;
+    const aimPt = hit ? hit.point.clone() : ray.ray.at(18, new T.Vector3());
+    spot.angle = S0.angle; spot.intensity = S0.power * (S0.aiming ? 1 : 0.0); spot.color.set(K.col(S0.color));
+    beam.material.color.set(K.col(S0.color)); beam.material.opacity = 0.08 + S0.angle * 0.1;
+    const from = spot.position;
+    tgt.position.lerp(aimPt, Math.min(1, dt * 14)); tgt.updateMatrixWorld();
+    setBeam(beam, from, tgt.position, S0.angle);
+    /* reflexo */
+    spot2.intensity = 0; beam2.visible = false; hit2 = null;
+    if (hit) {
+      const rf = reflectors.find((r) => r.mesh === hit.object);
+      if (rf) {
+        const dir = tgt.position.clone().sub(from).normalize(), nrm = rf.normal.clone().transformDirection(rf.mesh.matrixWorld.clone().identity());
+        const out = dir.clone().reflect(rf.normal);
+        spot2.position.copy(hit.point).addScaledVector(rf.normal, 0.06); spot2.angle = S0.angle * 0.9; spot2.intensity = S0.power * 0.8; spot2.color.copy(spot.color);
+        ray.set(spot2.position, out); const h2 = ray.intersectObjects(solid.filter((m) => m !== rf.mesh), false)[0];
+        const end = h2 ? h2.point : spot2.position.clone().addScaledVector(out, 10); tgt2.position.copy(end); tgt2.updateMatrixWorld();
+        beam2.visible = true; beam2.material.color.copy(beam.material.color); beam2.material.opacity = beam.material.opacity * 0.7; setBeam(beam2, spot2.position, end, spot2.angle); hit2 = h2;
+      }
+    }
+    /* ponto de luz no alvo */
+    spotDot.position.copy(tgt.position); spotDot.visible = false;
+    /* desenhar com luz na parede do fundo */
+    if (S0.draw && S0.pressed && hit && hit.object.userData.back && hit.uv) {
+      const x = hit.uv.x * 1024, y = (1 - hit.uv.y) * 512, c = S0.color, rr = 10 + S0.angle * 26;
+      const g = pg.createRadialGradient(x, y, 0, x, y, rr); g.addColorStop(0, c); g.addColorStop(0.4, c + 'cc'); g.addColorStop(1, c + '00');
+      pg.globalCompositeOperation = 'lighter'; pg.fillStyle = g; pg.beginPath(); pg.arc(x, y, rr, 0, TAU); pg.fill(); pg.globalCompositeOperation = 'source-over'; paintTex.needsUpdate = true;
+    } else if (++fadeN % 8 === 0) { pg.fillStyle = 'rgba(0,0,0,0.025)'; pg.fillRect(0, 0, 1024, 512); paintTex.needsUpdate = true; }
+    /* luz geral */
+    kit.hemi.intensity += ((S0.room ? 1.5 : 0.34) - kit.hemi.intensity) * Math.min(1, dt * 3);
+    lampLight.intensity = S0.lampOn ? 0.55 + Math.sin(time * 1.2) * 0.04 : 0;
+    /* descobertas */
+    const lights = [{ pos: from, dir: tgt.position.clone().sub(from).normalize(), ang: S0.angle, on: S0.aiming }];
+    if (hit2 !== null || beam2.visible) lights.push({ pos: spot2.position.clone(), dir: tgt2.position.clone().sub(spot2.position).normalize(), ang: spot2.angle, on: true });
+    TOYS.forEach((t) => {
+      const wp = t.obj.position.clone(); wp.y += 0.25; let lit = false;
+      for (const L of lights) {
+        if (!L.on) continue; const v = wp.clone().sub(L.pos), d = v.length(); v.normalize();
+        if (v.dot(L.dir) > Math.cos(L.ang * 0.92) && d < 22) { ray.set(L.pos, v); const b = ray.intersectObjects(solid, false)[0]; if (!b || b.distance > d - 0.5) { lit = true; break; } }
+      }
+      t.exp = K.clamp(t.exp + (lit ? dt : -dt * 0.25), 0, 3);
+      if (t.exp > 0.9 && !t.found) {
+        t.found = true; foundCount++; slots[TOYS.indexOf(t)].textContent = t.icon; slots[TOYS.indexOf(t)].title = t.name; progress(foundCount / TOYS.length, foundCount + ' de ' + TOYS.length);
+        audio.chime(foundCount - 1); kit.toast('Você achou: ' + t.name + '! ' + t.icon); t.glow = 1; kit.confetti(14);
+        if (foundCount === TOYS.length) setTimeout(() => { kit.confetti(60); audio.success(); kit.toast('Você encontrou todos os brinquedos! 🌟', 4000); }, 900);
+      }
+      t.glow = Math.max(0, t.glow - dt * 0.4);
+      const bob = t.found ? Math.sin(time * 3 + TOYS.indexOf(t)) * 0.03 * t.glow : 0; t.obj.position.y = t.pos[1] + bob;
+      t.mats.forEach((m) => { if (m.userData.base === undefined) { m.userData.base = m.emissiveIntensity; m.userData.e0 = m.emissive.clone(); } if (t.found) m.emissive.copy(m.userData.e0.getHex() ? m.userData.e0 : m.color); m.emissiveIntensity = m.userData.base + t.glow * 0.5; });
+    });
+    TOYS.find((t) => t.id === 'estrela').obj.rotation.y += dt * 0.4;
+  });
+
+  /* ------------------------------------------------------------ interface */
+  kit.swatches(['#fff1c9', '#ff8fb1', '#7ec8ff', '#7be0a4', '#c4a6ff', '#ffb36b'], (c) => { S0.color = c; });
+  kit.slider('Tamanho do feixe', 0.1, 0.6, S0.angle, (v) => { S0.angle = v; });
+  kit.slider('Brilho', 1, 6, S0.power, (v) => { S0.power = v; });
+  const bRoom = kit.button('💡 Acender o quarto', () => { S0.room = !S0.room; bRoom.classList.toggle('on', S0.room); audio.click(); });
+  const bDraw = kit.button('✏️ Desenhar com luz', () => { S0.draw = !S0.draw; bDraw.classList.toggle('on', S0.draw); kit.toast(S0.draw ? 'Segure o botão e pinte a parede do fundo!' : 'Desenho desligado'); });
+  kit.button('🧹 Apagar desenho', () => { pg.fillStyle = '#000'; pg.fillRect(0, 0, 1024, 512); paintTex.needsUpdate = true; audio.soft(); });
+  let music = false, mi = 0; const NOTES = [392, 440, 523, 440, 392, 330, 392, 0, 330, 392, 440, 392, 330, 262, 0, 0];
+  const bMus = kit.button('🎵 Cantiga', () => { music = !music; bMus.classList.toggle('on', music); });
+  setInterval(() => { if (!music || document.hidden) return; const n = NOTES[mi++ % NOTES.length]; if (n) audio.tone(n, 0.7, 'sine', 0.05); }, 650);
+  window.__game = { paint, kit, S0, TOYS, scene, camera, setAim: (x, y) => { S0.aimX = x; S0.aimY = y; S0.aiming = true; }, found: () => foundCount, hit: () => hit };
+})();
+</script>
+</body>
+</html>

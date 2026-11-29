@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Oficina dos Zíperes — Sangi3D Kids</title>
+<link rel="icon" href="data:,">
+<script src="../../../Sistema/shared/vendor/three-r128.min.js"></script>
+<script src="../../../Sistema/shared/kids-kit.js"></script>
+</head>
+<body>
+<script>
+(function () {
+  'use strict';
+  const T = THREE, K = KidsKit, TAU = Math.PI * 2;
+  const kit = K.create({
+    title: 'Oficina dos Zíperes', subtitle: 'Feche, abotoe, prenda e amarre',
+    bg: ['#ffe9c9', '#fbd1de'], target: [-1.3, 0.2, 0], radius: 15.5, theta: 0, phi: 1.3, minR: 9, maxR: 22, minPhi: 1.05, maxPhi: 1.5, shadow: 10, sun: [-3, 9, 9], hemi: ['#ffffff', '#e8d6c0', 0.55],
+    help: '<b>Zíper:</b> arraste o cursor para cima e para baixo. <b>Botões:</b> arraste cada botão até a casa. <b>Velcro:</b> puxe a ponta para descolar e arraste de volta para colar. <b>Cinto:</b> puxe a ponta pela fivela. <b>Cadarço:</b> toque nele para dar cada etapa do laço. <b>Pressão:</b> toque para apertar. Troque o <b>material</b> para sentir resistências diferentes.',
+  });
+  const { scene } = kit, audio = kit.audio;
+
+  /* ------------------------------------------------------------ materiais do painel */
+  const MATERIALS = {
+    jeans: { name: '👖 Jeans', res: 0.55, pitch: 1, tex: () => K.canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#3f6fae'; x.fillRect(0, 0, w, h); for (let i = 0; i < w; i += 3) { x.fillStyle = i % 6 ? 'rgba(255,255,255,.10)' : 'rgba(0,0,40,.12)'; x.fillRect(i, 0, 1.5, h); x.fillRect(0, i, w, 1); } x.strokeStyle = '#f2c14e'; x.setLineDash([10, 7]); x.lineWidth = 2; x.strokeRect(10, 10, w - 20, h - 20); }, [3, 2]) },
+    feltro: { name: '🧶 Feltro', res: 0.25, pitch: 0.8, tex: () => K.canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#ffb3c7'; x.fillRect(0, 0, w, h); for (let i = 0; i < 4000; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '200,90,120'},${Math.random() * 0.12})`; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); } }, [2, 2]) },
+    couro: { name: '🟤 Couro', res: 0.9, pitch: 1.3, tex: () => K.canvasTex(256, 256, (x, w, h) => { x.fillStyle = '#8a5434'; x.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(0,0,0,${Math.random() * 0.12})`; x.beginPath(); x.arc(Math.random() * w, Math.random() * h, 2 + Math.random() * 4, 0, 7); x.fill(); } x.strokeStyle = '#e8c9a0'; x.setLineDash([8, 6]); x.lineWidth = 2; x.strokeRect(12, 12, w - 24, h - 24); }, [2, 2]) },
+    malha: { name: '🧵 Malha', res: 0.12, pitch: 0.7, tex: () => K.canvasTex(128, 128, (x, w, h) => { x.fillStyle = '#9ad7c3'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(40,110,90,.45)'; x.lineWidth = 3; for (let j = 0; j < h; j += 12) for (let i = 0; i < w; i += 8) { x.beginPath(); x.moveTo(i, j); x.lineTo(i + 4, j + 8); x.lineTo(i + 8, j); x.stroke(); } }, [4, 3]) },
+  };
+  let matKey = 'jeans'; const R = () => MATERIALS[matKey].res;
+  const boardMat = K.mat('#fff', { map: MATERIALS.jeans.tex(), roughness: 0.95 });
+  const board = new T.Mesh(K.roundedBox(13, 9, 0.5, 0.35), boardMat); board.position.set(0, 0, -0.25); board.receiveShadow = true; board.castShadow = true; scene.add(board);
+  const floor = new T.Mesh(new T.PlaneGeometry(60, 60), K.mat('#ffd9e3', { roughness: 1 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -4.6; floor.receiveShadow = true; scene.add(floor);
+  const PINK = '#ff6f9c', YEL = '#ffc23d', MINT = '#43d1a8', SKY = '#5fb3ff', LIL = '#9d86ff', WHITE = '#fff7ea';
+  const metal = (c = '#d9dde3') => K.mat(c, { metalness: 0.85, roughness: 0.28 });
+  const pickables = [], mechs = [];
+  const reg = (m) => { mechs.push(m); return m; };
+  const tag = (mesh, m) => { mesh.userData.mech = m; pickables.push(mesh); mesh.traverse((o) => { o.userData.mech = m; if (o.isMesh && o !== mesh) pickables.push(o); }); };
+  const label = (text, x, y) => { const c = K.canvasTex(256, 64, (g, w, h) => { g.font = '600 34px Fredoka, Segoe UI, sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.95)'; g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 4; g.fillText(text, w / 2, 44); }); const m = new T.Mesh(new T.PlaneGeometry(2.6, 0.65), new T.MeshBasicMaterial({ map: c, transparent: true })); m.position.set(x, y, 0.02); scene.add(m); };
+  let closedCount = 0; const prog = kit.progress(null, 'Mecanismos fechados');
+
+  /* ------------------------------------------------------------ ZÍPER */
+  const Z = reg({ name: 'zip', y: -2.7, target: -2.7, x: -5.2, rows: 27 });
+  {
+    const g = new T.Group(); g.position.set(Z.x, 0, 0); scene.add(g); Z.g = g; label('Zíper', Z.x, 3.95);
+    const ys = []; for (let i = 0; i < Z.rows; i++) ys.push(-3.2 + (6.4 * i) / (Z.rows - 1)); Z.ys = ys;
+    const mkStrip = (side) => {
+      const geo = new T.BufferGeometry(), n = Z.rows, pos = new Float32Array(n * 2 * 3), uv = new Float32Array(n * 2 * 2), idx = [];
+      for (let i = 0; i < n; i++) { uv.set([0, i / (n - 1), 1, i / (n - 1)], i * 4); if (i < n - 1) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+      geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('uv', new T.BufferAttribute(uv, 2)); geo.setIndex(idx);
+      const tx = K.canvasTex(32, 128, (c, w, h) => { c.fillStyle = side < 0 ? PINK : MINT; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(255,255,255,.7)'; c.setLineDash([6, 5]); c.lineWidth = 2; c.beginPath(); c.moveTo(w * (side < 0 ? 0.25 : 0.75), 0); c.lineTo(w * (side < 0 ? 0.25 : 0.75), h); c.stroke(); });
+      const m = new T.Mesh(geo, new T.MeshStandardMaterial({ map: tx, side: T.DoubleSide, roughness: 0.9 })); m.castShadow = true; m.receiveShadow = true; g.add(m); return m;
+    };
+    Z.strips = [mkStrip(-1), mkStrip(1)];
+    Z.teeth = [[], []];
+    const tm = metal('#cfd6de'), geo = new T.BoxGeometry(0.2, 0.15, 0.07);
+    for (let s = 0; s < 2; s++) for (let i = 0; i < Z.rows; i++) { const t = new T.Mesh(geo, tm); t.castShadow = true; g.add(t); Z.teeth[s].push(t); }
+    const sl = new T.Group(); sl.add(Object.assign(new T.Mesh(K.roundedBox(0.7, 0.62, 0.3, 0.12), metal('#f0c14b')), { castShadow: true }));
+    const ring = new T.Mesh(new T.TorusGeometry(0.2, 0.05, 8, 18), metal('#f0c14b')); ring.position.set(0, -0.55, 0.05); sl.add(ring);
+    const pull = new T.Mesh(K.roundedBox(0.38, 0.62, 0.1, 0.1), K.mat(YEL)); pull.position.set(0, -0.95, 0.06); sl.add(pull);
+    sl.position.z = 0.16; g.add(sl); Z.slider = sl; tag(sl, Z);
+    Z.update = (dt) => {
+      const lag = 1 - Math.pow(0.0005, dt / (0.05 + R() * 0.25));
+      Z.y += (Z.target - Z.y) * lag;
+      const moved = Math.abs(Z.y - (Z.last ?? Z.y)); Z.acc = (Z.acc || 0) + moved; Z.last = Z.y;
+      if (Z.acc > 0.22) { Z.acc = 0; audio.noise(0.04, 0.05, (2600 + MATERIALS[matKey].pitch * 900), 4); audio.tone(900 * MATERIALS[matKey].pitch, 0.03, 'square', 0.03); }
+      for (let s = 0; s < 2; s++) {
+        const side = s ? 1 : -1, st = Z.strips[s], p = st.geometry.attributes.position;
+        for (let i = 0; i < Z.rows; i++) {
+          const y = Z.ys[i], above = y > Z.y, gap = above ? Math.min(0.55, (y - Z.y) * 0.3 + 0.02) : 0, tx = side * (0.06 + gap);
+          const t = Z.teeth[s][i]; t.position.set(tx + side * 0.07 * (above ? 0 : 1) * 0, y, (above ? 0.02 : (i % 2 === s ? 0.045 : -0.0)) + 0.04);
+          t.position.x = side * (0.075 + gap) ; t.rotation.z = above ? side * -gap * 0.25 : 0;
+          p.setXYZ(i * 2, tx + side * 0.09, y, 0.01); p.setXYZ(i * 2 + 1, tx + side * 0.7, y, 0.01 + (above ? gap * 0.05 : 0));
+        }
+        p.needsUpdate = true; st.geometry.computeVertexNormals();
+      }
+      Z.slider.position.y = Z.y + 0.05; Z.slider.rotation.z = Math.sin(kit.time * 2) * 0.02 * (1 - Math.min(1, Math.abs(Z.target - Z.y)));
+      Z.done = Z.y > 2.7;
+    };
+    Z.down = (pt) => { Z.drag = true; Z.off = Z.y - pt.y; return true; };
+    Z.move = (pt) => { if (Z.drag) Z.target = K.clamp(pt.y + Z.off, -2.85, 3.0); };
+    Z.up = () => { Z.drag = false; };
+  }
+
+  /* ------------------------------------------------------------ BOTÕES */
+  const BT = { rows: [] };
+  {
+    label('Botões', -0.6, 3.95);
+    [2.9, 1.7, 0.5].forEach((y, i) => {
+      const m = reg({ name: 'btn', p: 0, target: 0, y, i });
+      const g = new T.Group(); g.position.set(-0.6, y, 0); scene.add(g);
+      const L = new T.Mesh(K.roundedBox(1.9, 0.95, 0.1, 0.08), new T.MeshStandardMaterial({ map: K.fabricTex(i % 2 ? SKY : LIL, 'rgba(255,255,255,.22)', [2, 1]), roughness: 0.9 })); L.position.set(-1.6, 0, 0.1); L.castShadow = true; g.add(L);
+      const Rr = new T.Mesh(K.roundedBox(1.9, 0.95, 0.1, 0.08), new T.MeshStandardMaterial({ map: K.fabricTex(i % 2 ? SKY : LIL, 'rgba(255,255,255,.22)', [2, 1]), roughness: 0.9 })); Rr.position.set(1.3, 0, 0.06); Rr.castShadow = true; g.add(Rr);
+      const slit = new T.Mesh(new T.BoxGeometry(0.34, 0.07, 0.02), K.mat('#2a1d33')); slit.position.set(-0.3, 0, 0.06); Rr.add(slit);
+      const bg = new T.Group(); const disc = new T.Mesh(new T.CylinderGeometry(0.27, 0.27, 0.09, 24), K.mat(YEL, { roughness: 0.35 })); disc.rotation.x = Math.PI / 2; bg.add(disc);
+      [[-0.07, -0.07], [0.07, 0.07], [-0.07, 0.07], [0.07, -0.07]].forEach(([a, b]) => { const h = new T.Mesh(new T.CylinderGeometry(0.03, 0.03, 0.1, 8), K.mat('#7a4d00')); h.rotation.x = Math.PI / 2; h.position.set(a, b, 0.0); bg.add(h); });
+      bg.position.set(-0.7, 0, 0.22); bg.castShadow = true; g.add(bg); disc.castShadow = true; tag(bg, m);
+      const xA = -2.2 + 1.5 + 0.0; // posição do botão na aba esquerda (relativa ao grupo)
+      m.update = (dt) => {
+        m.p += (m.target - m.p) * (1 - Math.pow(0.0005, dt / (0.04 + R() * 0.2)));
+        const q = K.clamp(m.p, 0, 1);
+        Rr.position.x = K.lerp(1.3, -0.55, q); Rr.position.z = K.lerp(0.06, 0.04, q); L.position.z = 0.1;
+        bg.position.x = K.lerp(-0.7, Rr.position.x - 0.3, q); bg.position.z = K.lerp(0.22, 0.15, q); bg.rotation.z = q * TAU;
+        const was = m.done; m.done = q > 0.97; if (m.done && !was) audio.tone(420 * MATERIALS[matKey].pitch, 0.1, 'triangle', 0.12);
+      };
+      m.down = (pt) => { m.drag = true; return true; };
+      m.move = (pt) => { if (m.drag) { const px = pt.x - (-0.6); m.target = K.clamp((px + 0.7) / 1.4, 0, 1.05); } };
+      m.up = () => { m.drag = false; m.target = m.target > 0.8 ? 1 : (m.target < 0.25 ? 0 : m.target); if (m.target === 1) { audio.chime(i); } };
+      BT.rows.push(m);
+    });
+  }
+
+  /* ------------------------------------------------------------ VELCRO */
+  const V = reg({ name: 'velcro', p: 0, target: 0 });
+  {
+    label('Velcro', 4.1, 3.95);
+    const g = new T.Group(); g.position.set(4.1, 2.5, 0); scene.add(g);
+    const base = new T.Mesh(K.roundedBox(3.4, 1.0, 0.08, 0.06), new T.MeshStandardMaterial({ map: K.canvasTex(128, 64, (c, w, h) => { c.fillStyle = '#e7e3dc'; c.fillRect(0, 0, w, h); for (let i = 0; i < 1500; i++) { c.fillStyle = `rgba(120,110,100,${Math.random() * 0.3})`; c.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); } }), roughness: 1 })); base.position.set(0, 0, 0.06); base.castShadow = true; g.add(base);
+    const hinge = new T.Group(); hinge.position.set(-1.7, 0, 0.14); g.add(hinge);
+    const top = new T.Mesh(K.roundedBox(3.3, 0.86, 0.1, 0.06), new T.MeshStandardMaterial({ map: K.canvasTex(128, 64, (c, w, h) => { c.fillStyle = '#ff8f4d'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(255,255,255,.35)'; for (let i = 0; i < w; i += 5) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, h); c.stroke(); } }), roughness: 0.9 })); top.position.set(1.65, 0, 0); top.castShadow = true; hinge.add(top);
+    const tab = new T.Mesh(K.roundedBox(0.4, 0.5, 0.14, 0.06), K.mat(YEL)); tab.position.set(3.15, 0, 0.1); hinge.add(tab);
+    tag(top, V); tag(tab, V);
+    V.update = (dt) => {
+      const prev = V.p; V.p += (V.target - V.p) * (1 - Math.pow(0.0005, dt / (0.05 + R() * 0.2)));
+      const a = V.p * 1.35; hinge.rotation.y = -a; hinge.position.z = 0.14 + V.p * 0.1;
+      V.acc = (V.acc || 0) + Math.abs(V.p - prev); if (V.acc > 0.045) { V.acc = 0; audio.noise(0.07, 0.07, 2000 * MATERIALS[matKey].pitch, 1.2); }
+      const was = V.done; V.done = V.p < 0.03; if (V.done && !was) audio.tone(300, 0.08, 'triangle', 0.1);
+    };
+    V.down = () => { V.drag = true; return true; };
+    V.move = (pt) => { if (V.drag) V.target = K.clamp(1 - (pt.x - (-1.7 + 0.3)) / 3.2 * 1.0 - 0.0, 0, 1) * 0 + K.clamp((5.8 - pt.x) / 3.4, 0, 1); };
+    V.up = () => { V.drag = false; V.target = V.target < 0.25 ? 0 : V.target; };
+    V.target = 0; V.moveFix = true;
+  }
+  /* velcro: arrastar para a esquerda descola; para a direita cola (ajuste da conta acima) */
+  V.move = (pt) => { if (V.drag) V.target = K.clamp((5.9 - pt.x) / 3.4, 0, 1); };
+
+  /* ------------------------------------------------------------ FIVELA */
+  const B = reg({ name: 'belt', p: 0, target: 0 });
+  {
+    label('Cinto', -1.2, -1.15);
+    const g = new T.Group(); g.position.set(-1.2, -2.1, 0); scene.add(g);
+    const strapMat = K.mat('#6b3f23', { roughness: 0.8 });
+    const left = new T.Mesh(K.roundedBox(2.2, 0.75, 0.1, 0.05), strapMat); left.position.set(-1.4, 0, 0.08); left.castShadow = true; g.add(left);
+    const frame = new T.Mesh(new T.TorusGeometry(0.46, 0.07, 8, 4), metal('#e9d27a')); frame.rotation.z = Math.PI / 4; frame.scale.set(0.75, 1, 1); frame.position.set(-0.15, 0, 0.14); frame.castShadow = true; g.add(frame);
+    const prong = new T.Mesh(new T.BoxGeometry(0.7, 0.07, 0.06), metal('#e9d27a')); prong.position.set(0.0, 0, 0.18); g.add(prong);
+    const tail = new T.Group(); g.add(tail);
+    const ts = new T.Mesh(K.roundedBox(2.2, 0.72, 0.1, 0.05), strapMat); ts.position.set(1.1, 0, 0); ts.castShadow = true; tail.add(ts);
+    for (let i = 0; i < 4; i++) { const h = new T.Mesh(new T.CylinderGeometry(0.075, 0.075, 0.12, 12), K.mat('#2a1a0e')); h.rotation.x = Math.PI / 2; h.position.set(0.55 + i * 0.4, 0, 0.01); tail.add(h); }
+    const tip = new T.Mesh(K.roundedBox(0.5, 0.72, 0.12, 0.08), K.mat(YEL)); tip.position.set(2.15, 0, 0.02); tail.add(tip); tag(ts, B); tag(tip, B);
+    B.update = (dt) => {
+      const prev = B.p; B.p += (B.target - B.p) * (1 - Math.pow(0.0005, dt / (0.05 + R() * 0.25)));
+      tail.position.x = K.lerp(0.4, -1.0, B.p); tail.position.z = K.lerp(0.02, 0.2, Math.min(1, B.p * 2)); tail.position.y = 0;
+      prong.rotation.z = B.p > 0.9 ? -0.0 : 0.15; prong.position.z = B.p > 0.9 ? 0.16 : 0.18;
+      const was = B.done; B.done = B.p > 0.93; if (B.done && !was) { audio.tone(260, 0.07, 'square', 0.12); audio.tone(190, 0.1, 'square', 0.1, 1, 0.07); }
+      if (Math.abs(B.p - prev) > 0.0035) { B.acc = (B.acc || 0) + 1; if (B.acc % 6 === 0) audio.noise(0.05, 0.04, 900, 2); }
+    };
+    B.down = () => { B.drag = true; return true; };
+    B.move = (pt) => { if (B.drag) B.target = K.clamp((0.4 - (pt.x + 1.2 - 2.15)) / 1.4, 0, 1); };
+    B.up = () => { B.drag = false; B.target = B.target > 0.82 ? 1 : (B.target < 0.3 ? 0 : B.target); };
+  }
+
+  /* ------------------------------------------------------------ CADARÇO */
+  const LC = reg({ name: 'lace', step: 0, anim: 1 });
+  {
+    label('Cadarço', 2.9, -1.15);
+    const g = new T.Group(); g.position.set(2.9, -2.2, 0.05); scene.add(g); LC.g = g;
+    const shoe = new T.Mesh(K.roundedBox(2.8, 1.4, 0.18, 0.2), K.mat('#f4f1ea', { roughness: 0.6 })); shoe.position.set(0, 0.1, 0.0); shoe.castShadow = true; g.add(shoe);
+    [-0.4, 0.4].forEach((x) => { [0.4, 0.05, -0.3].forEach((y) => { const e = new T.Mesh(new T.TorusGeometry(0.09, 0.035, 8, 14), metal('#bfc6cf')); e.position.set(x, y, 0.1); g.add(e); }); });
+    const laceMat = K.mat('#ff6f9c', { roughness: 0.7 });
+    LC.lace = new T.Group(); g.add(LC.lace);
+    const curve = (pts, r = 0.045) => new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(p[0], p[1], p[2] ?? 0.16))), 40, r, 8, false), laceMat);
+    LC.build = () => {
+      while (LC.lace.children.length) { const c = LC.lace.children.pop(); c.geometry.dispose(); }
+      const s = LC.step, add = (m) => { m.castShadow = true; LC.lace.add(m); };
+      if (s === 0) { add(curve([[-0.4, 0.4], [-0.4, 0.05], [-0.4, -0.3], [-0.85, -0.7], [-1.2, -1.0]])); add(curve([[0.4, 0.4], [0.4, 0.05], [0.4, -0.3], [0.85, -0.75], [1.3, -1.05]])); }
+      if (s === 1) { add(curve([[-0.4, 0.4], [0.0, 0.2], [0.4, 0.05], [0.0, -0.1], [-0.4, -0.3], [-0.2, -0.6], [0.0, -0.75]])); add(curve([[0.4, 0.4], [0.0, 0.2], [-0.4, 0.05], [0.0, -0.1], [0.4, -0.3], [0.2, -0.6], [0.0, -0.75]], 0.045)); }
+      if (s === 2) { add(curve([[0, -0.75], [-0.5, -0.9], [-0.95, -0.65], [-0.7, -0.35], [-0.2, -0.7]])); add(curve([[0, -0.75], [0.5, -0.9], [0.95, -0.65], [0.7, -0.35], [0.2, -0.7]])); add(curve([[-0.4, 0.4], [0.0, 0.2], [0.4, 0.05], [0.0, -0.1], [-0.4, -0.3], [-0.2, -0.6], [0, -0.75]])); }
+      if (s === 3) { add(curve([[0, -0.75], [-0.55, -0.95], [-1.0, -0.7], [-0.75, -0.4], [-0.1, -0.75]], 0.055)); add(curve([[0, -0.75], [0.55, -0.95], [1.0, -0.7], [0.75, -0.4], [0.1, -0.75]], 0.055)); add(curve([[-0.4, 0.4], [0.0, 0.2], [0.4, 0.05], [0.0, -0.1], [-0.4, -0.3], [-0.2, -0.6], [0, -0.75]])); add(curve([[0.0, -0.78], [-0.4, -1.15], [-0.7, -1.4]])); add(curve([[0.0, -0.78], [0.4, -1.15], [0.7, -1.4]])); }
+    };
+    LC.build();
+    tag(shoe, LC);
+    LC.done = false;
+    LC.update = (dt) => { LC.anim = Math.min(1, LC.anim + dt * 3); LC.lace.scale.setScalar(1 + Math.sin(LC.anim * Math.PI) * 0.06); LC.done = LC.step === 3; };
+    LC.down = (pt) => { LC.x0 = pt.x; LC.moved = false; LC.dr = true; return true; };
+    LC.move = (pt) => { if (LC.dr && Math.abs(pt.x - LC.x0) > 0.9 && !LC.moved) { LC.moved = true; if (LC.step > 0) { LC.step--; LC.build(); LC.anim = 0; audio.noise(0.12, 0.06, 1500, 2); } } };
+    LC.up = () => { if (LC.dr && !LC.moved) { LC.step = Math.min(3, LC.step + 1); LC.build(); LC.anim = 0; audio.tone(380 + LC.step * 90, 0.12, 'triangle', 0.1); audio.noise(0.1, 0.05, 2200, 3); if (LC.step === 3) kit.toast('Laço pronto! 🎀'); } LC.dr = false; };
+  }
+
+  /* ------------------------------------------------------------ PRESSÃO */
+  const SN = [];
+  {
+    label('Pressão', 5.3, -1.15);
+    [[-0.55, -2.6], [0.55, -2.6], [-0.55, -3.35], [0.55, -3.35]].forEach(([dx, dy], i) => {
+      const m = reg({ name: 'snap', p: 0, target: 0, x: 5.3 + dx, y: dy, i });
+      const g = new T.Group(); g.position.set(m.x, dy, 0); scene.add(g);
+      const bot = new T.Mesh(K.roundedBox(0.95, 0.55, 0.08, 0.06), new T.MeshStandardMaterial({ map: K.fabricTex(i % 2 ? LIL : SKY, 'rgba(255,255,255,.2)', [1, 1]), roughness: 0.9 })); bot.position.set(0, 0, 0.05); g.add(bot);
+      const topf = new T.Mesh(K.roundedBox(0.95, 0.55, 0.08, 0.06), new T.MeshStandardMaterial({ map: K.fabricTex(i % 2 ? PINK : MINT, 'rgba(255,255,255,.2)', [1, 1]), roughness: 0.9 })); topf.position.set(0, 0.65, 0.18); topf.castShadow = true; g.add(topf);
+      const dot = new T.Mesh(new T.SphereGeometry(0.17, 16, 12, 0, TAU, 0, Math.PI / 2), metal('#e7c85a')); dot.rotation.x = Math.PI / 2; dot.position.set(0, 0, 0.12); g.add(dot);
+      const ring = new T.Mesh(new T.TorusGeometry(0.14, 0.05, 8, 18), metal('#e7c85a')); ring.position.set(0, 0.65, 0.12); topf.add(ring); ring.position.set(0, 0, -0.06);
+      tag(topf, m); tag(dot, m);
+      m.update = (dt) => { m.p += (m.target - m.p) * Math.min(1, dt * (12 / (0.4 + R()))); topf.position.y = K.lerp(0.65, 0.0, m.p); topf.position.z = K.lerp(0.18, 0.14, m.p); const was = m.done; m.done = m.p > 0.95; if (m.done && !was) { audio.tone(480 * MATERIALS[matKey].pitch, 0.06, 'square', 0.12); audio.tone(240, 0.08, 'triangle', 0.1, 1, 0.04); } };
+      m.down = () => { m.dr = true; return true; }; m.up = () => { if (m.dr) { m.target = m.target ? 0 : 1; if (!m.target) audio.tone(330, 0.05, 'square', 0.08); } m.dr = false; };
+    });
+  }
+
+  /* ------------------------------------------------------------ interação / loop */
+  let active = null;
+  kit.onDown((e) => {
+    const hit = kit.pick(pickables, e, false)[0]; if (!hit) return false;
+    const m = hit.object.userData.mech; if (!m) return false;
+    const pt = kit.hitPlaneZ(0.2, e); if (!pt) return false;
+    kit.orbit.enabled = false; active = m; return m.down(pt, e) === true || true;
+  });
+  kit.onMove((e) => { if (!active || !active.move) return; const pt = kit.hitPlaneZ(0.2, e); if (pt) active.move(pt, e); });
+  kit.onUp(() => { kit.orbit.enabled = true; if (active && active.up) active.up(); active = null; });
+  const all = () => mechs.filter((m) => m.name !== undefined);
+  let wasAll = false;
+  kit.onFrame((dt) => {
+    kit.orbit.dT = K.clamp(kit.orbit.dT, -0.8, 0.8);
+    mechs.forEach((m) => m.update && m.update(dt));
+    const total = mechs.length, done = mechs.filter((m) => m.done).length;
+    if (done !== closedCount) { closedCount = done; prog(done / total, done + ' de ' + total); }
+    if (done === total && !wasAll) { wasAll = true; kit.confetti(); audio.success(); kit.toast('Tudo fechadinho! Parabéns! 🎉', 3500); }
+    if (done < total) wasAll = false;
+  });
+
+  /* ------------------------------------------------------------ interface */
+  const mc = kit.card('<b>Material do painel</b><div class="kk-row"></div>');
+  Object.entries(MATERIALS).forEach(([k, m], i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'kk-btn' + (i === 0 ? ' on' : ''); b.style.minHeight = '36px'; b.textContent = m.name; b.addEventListener('click', () => { mc.querySelectorAll('.kk-btn').forEach((x) => x.classList.remove('on')); b.classList.add('on'); matKey = k; boardMat.map = m.tex(); boardMat.needsUpdate = true; audio.pop(); kit.toast('Resistência: ' + (m.res > 0.7 ? 'bem firme' : m.res > 0.4 ? 'média' : 'bem macia')); }); mc.querySelector('.kk-row').appendChild(b); });
+  kit.button('🔓 Abrir tudo', () => { Z.target = -2.85; BT.rows.forEach((m) => (m.target = 0)); V.target = 1; B.target = 0; LC.step = 0; LC.build(); LC.anim = 0; mechs.filter((m) => m.name === 'snap').forEach((m) => (m.target = 0)); audio.soft(); });
+  kit.button('🔒 Fechar tudo', () => { Z.target = 3.0; BT.rows.forEach((m) => (m.target = 1)); V.target = 0; B.target = 1; LC.step = 3; LC.build(); LC.anim = 0; mechs.filter((m) => m.name === 'snap').forEach((m) => (m.target = 1)); audio.chime(2); });
+  mechs.forEach((m) => { if (m.name === 'velcro') { V.target = 1; V.p = 1; } });
+  window.__game = { kit, mechs, Z, V, B, LC, BT };
+})();
+</script>
+</body>
+</html>

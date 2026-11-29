@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Caixa de Encaixes — Sangi3D Kids</title>
+<link rel="icon" href="data:,">
+<script src="../../../Sistema/shared/vendor/three-r128.min.js"></script>
+<script src="../../../Sistema/shared/kids-kit.js"></script>
+</head>
+<body>
+<script>
+(function () {
+  'use strict';
+  const T = THREE, K = KidsKit, TAU = Math.PI * 2;
+  const kit = K.create({
+    title: 'Caixa de Encaixes', subtitle: 'Gire, arraste e encaixe as peças',
+    bg: ['#cfe9ff', '#fff1d6'], target: [0, 0.6, 0], radius: 15.5, theta: 0.5, phi: 1.0, minR: 8, maxR: 24, shadow: 11, sun: [5, 11, 6],
+    help: 'Arraste uma peça da mesa até a abertura da caixa e solte. Use <b>↺ ↻</b> (ou Q e E) para girar a peça. Com o <b>encaixe assistido</b> ligado, a peça se encaixa mesmo sem girar. Errar não tem problema: a peça só volta para a mesa.',
+  });
+  const { scene } = kit;
+
+  /* ---------------------------------------------------------------- formas */
+  const SHAPES = {
+    circle: { sym: 0, draw: (s) => s.absarc(0, 0, 0.5, 0, TAU, false) },
+    square: { sym: Math.PI / 2, draw: (s) => { const a = 0.44; s.moveTo(-a, -a); s.lineTo(a, -a); s.lineTo(a, a); s.lineTo(-a, a); s.closePath(); } },
+    rect: { sym: Math.PI, draw: (s) => { s.moveTo(-0.62, -0.32); s.lineTo(0.62, -0.32); s.lineTo(0.62, 0.32); s.lineTo(-0.62, 0.32); s.closePath(); } },
+    triangle: { sym: TAU / 3, draw: (s) => { for (let i = 0; i < 3; i++) { const a = Math.PI / 2 + (i * TAU) / 3; i ? s.lineTo(Math.cos(a) * 0.58, Math.sin(a) * 0.58 - 0.08) : s.moveTo(Math.cos(a) * 0.58, Math.sin(a) * 0.58 - 0.08); } s.closePath(); } },
+    star: { sym: TAU / 5, draw: (s) => { for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 0.25 : 0.58; i ? s.lineTo(Math.cos(a) * r, Math.sin(a) * r) : s.moveTo(Math.cos(a) * r, Math.sin(a) * r); } s.closePath(); } },
+    heart: { sym: TAU, draw: (s) => { s.moveTo(0, -0.5); s.bezierCurveTo(-0.75, 0.0, -0.5, 0.55, 0, 0.22); s.bezierCurveTo(0.5, 0.55, 0.75, 0.0, 0, -0.5); } },
+    plus: { sym: Math.PI / 2, draw: (s) => { const a = 0.17, b = 0.52; s.moveTo(-a, -b); s.lineTo(a, -b); s.lineTo(a, -a); s.lineTo(b, -a); s.lineTo(b, a); s.lineTo(a, a); s.lineTo(a, b); s.lineTo(-a, b); s.lineTo(-a, a); s.lineTo(-b, a); s.lineTo(-b, -a); s.lineTo(-a, -a); s.closePath(); } },
+    hexagon: { sym: Math.PI / 3, draw: (s) => { for (let i = 0; i < 6; i++) { const a = (i * TAU) / 6; i ? s.lineTo(Math.cos(a) * 0.52, Math.sin(a) * 0.52) : s.moveTo(Math.cos(a) * 0.52, Math.sin(a) * 0.52); } s.closePath(); } },
+  };
+  const COLORS = { circle: '#ff6f9c', square: '#43b0ff', rect: '#ffb02e', triangle: '#43d1a8', star: '#ffd23d', heart: '#ff5a5a', plus: '#9d86ff', hexagon: '#ff8f4d' };
+  const mkShape = (type, k = 1) => { const s = new T.Shape(); SHAPES[type].draw(s); if (k === 1) return s; const pts = s.getPoints(40).map((p) => new T.Vector2(p.x * k, p.y * k)); return new T.Shape(pts); };
+
+  /* ---------------------------------------------------------------- modelos de caixa */
+  const MODELS = [
+    { name: 'Cubo de madeira', icon: '🟫', round: false, w: 5, d: 5, h: 2.4, wall: '#d9a066', lid: '#f2c27c', holes: [['circle', -1.3, -1.2], ['square', 1.3, -1.2], ['triangle', -1.3, 0.2], ['star', 1.3, 0.2], ['heart', -1.3, 1.5], ['plus', 1.3, 1.5]] },
+    { name: 'Lata redonda', icon: '🥫', round: true, w: 5.4, d: 5.4, h: 2.2, wall: '#5fb3ff', lid: '#8fd0ff', holes: [['hexagon', -1.2, -1.1], ['circle', 1.2, -1.1], ['rect', 0, 0.2], ['star', -1.3, 1.3], ['heart', 1.3, 1.3], ['triangle', 0, -2.0]] },
+    { name: 'Baú comprido', icon: '🧰', round: false, w: 7.4, d: 4.2, h: 2.2, wall: '#b6e3a8', lid: '#d6f2c7', holes: [['circle', -2.4, -0.8], ['square', 0, -0.8], ['plus', 2.4, -0.8], ['rect', -2.2, 0.9], ['hexagon', 0, 0.9], ['star', 2.4, 0.9]] },
+  ];
+
+  /* ---------------------------------------------------------------- mesa */
+  const table = new T.Mesh(new T.CylinderGeometry(9.2, 9.2, 0.5, 64), K.mat('#fff', { map: K.woodTex('#d9a874', [3, 3]), roughness: 0.7 }));
+  table.position.y = -0.25; table.receiveShadow = true; scene.add(table);
+  const rug = new T.Mesh(new T.CylinderGeometry(7.2, 7.2, 0.04, 64), K.mat('#fff3c9', { roughness: 1 }));
+  rug.position.y = 0.02; rug.receiveShadow = true; scene.add(rug);
+  const rim = new T.Mesh(new T.TorusGeometry(7.2, 0.07, 8, 64), K.mat('#ffb02e')); rim.rotation.x = Math.PI / 2; rim.position.y = 0.05; scene.add(rim);
+
+  /* ---------------------------------------------------------------- estado */
+  const S = { model: 0, assist: true, hint: true, fitted: 0, held: null, sel: null };
+  let boxGroup, lidGroup, lidTop = 2.4, holes = [], pieces = [], lidOpen = false, lidTarget = 0;
+  const hlMats = [];
+  const progress = kit.progress(null, 'Peças na caixa');
+
+  function disposeGroup(g) { g.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); scene.remove(g); }
+
+  function buildBox(mi) {
+    if (boxGroup) disposeGroup(boxGroup);
+    pieces.forEach((p) => scene.remove(p.mesh)); pieces = []; holes = []; hlMats.length = 0;
+    const M = MODELS[mi]; S.fitted = 0; S.held = null; S.sel = null; lidOpen = false; lidTarget = 0;
+    boxGroup = new T.Group(); scene.add(boxGroup);
+    const wallMat = K.mat(M.wall, { roughness: 0.55 });
+    const th = 0.22, H = M.h;
+    if (M.round) {
+      const R = M.w / 2;
+      const wall = new T.Mesh(new T.CylinderGeometry(R, R, H, 48, 1, true), wallMat); wall.material.side = T.DoubleSide; wall.position.y = H / 2; boxGroup.add(wall);
+      const floor = new T.Mesh(new T.CylinderGeometry(R, R, 0.12, 48), K.mat('#3a2a40')); floor.position.y = 0.06; boxGroup.add(floor);
+      const band = new T.Mesh(new T.TorusGeometry(R, 0.09, 8, 48), K.mat('#ffd23d')); band.rotation.x = Math.PI / 2; band.position.y = 0.4; boxGroup.add(band);
+    } else {
+      const hw = M.w / 2, hd = M.d / 2;
+      [[0, hd - th / 2, M.w, th], [0, -hd + th / 2, M.w, th]].forEach(([x, z, w, d]) => { const m = new T.Mesh(K.roundedBox(w, H, d, 0.05), wallMat); m.position.set(x, H / 2, z); boxGroup.add(m); });
+      [[hw - th / 2, 0], [-hw + th / 2, 0]].forEach(([x, z]) => { const m = new T.Mesh(K.roundedBox(th, H, M.d - th * 2, 0.04), wallMat); m.position.set(x, H / 2, z); boxGroup.add(m); });
+      const floor = new T.Mesh(new T.BoxGeometry(M.w - 0.2, 0.12, M.d - 0.2), K.mat('#3a2a40')); floor.position.y = 0.06; boxGroup.add(floor);
+      const stripe = new T.Mesh(new T.BoxGeometry(M.w + 0.02, 0.18, M.d + 0.02), K.mat('#ffd23d')); stripe.position.y = 0.5; boxGroup.add(stripe);
+    }
+    K.shadowAll(boxGroup);
+    /* tampa com aberturas */
+    lidGroup = new T.Group(); lidGroup.position.y = H; boxGroup.add(lidGroup);
+    const outline = new T.Shape();
+    if (M.round) outline.absarc(0, 0, M.w / 2 + 0.06, 0, TAU, false);
+    else { const w = M.w + 0.14, d = M.d + 0.14, r = 0.18; outline.moveTo(-w / 2 + r, -d / 2); outline.lineTo(w / 2 - r, -d / 2); outline.quadraticCurveTo(w / 2, -d / 2, w / 2, -d / 2 + r); outline.lineTo(w / 2, d / 2 - r); outline.quadraticCurveTo(w / 2, d / 2, w / 2 - r, d / 2); outline.lineTo(-w / 2 + r, d / 2); outline.quadraticCurveTo(-w / 2, d / 2, -w / 2, d / 2 - r); outline.lineTo(-w / 2, -d / 2 + r); outline.quadraticCurveTo(-w / 2, -d / 2, -w / 2 + r, -d / 2); }
+    M.holes.forEach(([type, x, z]) => {
+      const pts = mkShape(type, 1.16).getPoints(40).map((p) => new T.Vector2(p.x + x, p.y - z)).reverse();
+      outline.holes.push(new T.Path(pts));
+      holes.push({ type, x, z });
+    });
+    const lg = new T.ExtrudeGeometry(outline, { depth: 0.18, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 2, curveSegments: 10 });
+    lg.rotateX(-Math.PI / 2); lg.translate(0, 0.05, 0);
+    const lid = new T.Mesh(lg, K.mat(M.lid, { roughness: 0.5 })); K.shadowAll(lid); lidGroup.add(lid);
+    lidTop = H + 0.28;
+    holes.forEach((h) => {
+      const g = new T.ShapeGeometry(mkShape(h.type, 1.18)); g.rotateX(-Math.PI / 2);
+      const m = K.basic('#fff27a', { transparent: true, opacity: 0, depthWrite: false });
+      const mesh = new T.Mesh(g, m); mesh.position.set(h.x, 0.3, h.z); mesh.renderOrder = 3; lidGroup.add(mesh); h.hl = m;
+    });
+    /* peças na mesa */
+    const types = M.holes.map((h) => h[0]);
+    types.forEach((type, i) => {
+      const sc = K.rand(0.86, 1.0);
+      const g = new T.ExtrudeGeometry(mkShape(type, sc), { depth: 0.3, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 3, curveSegments: 12 });
+      g.translate(0, 0, -0.15); g.rotateX(-Math.PI / 2);
+      const mesh = new T.Mesh(g, K.mat(COLORS[type], { roughness: 0.38, emissive: COLORS[type], emissiveIntensity: 0 }));
+      K.shadowAll(mesh); scene.add(mesh);
+      const a = (i / types.length) * TAU + 0.5 + K.rand(-0.15, 0.15), rad = M.round ? 5.6 : (M.w > 6 ? 6.1 : 5.4);
+      const p = { type, mesh, x: Math.cos(a) * rad, z: Math.sin(a) * rad * 0.92, rot: Math.round(K.rand(0, 8)) * (Math.PI / 4), r: 0.6 * sc + 0.1, y: 0.17, vy: 0, fitted: false, state: 'table', t: 0, from: null, to: null, kick: 0 };
+      mesh.rotation.y = p.rot; mesh.position.set(p.x, p.y, p.z); mesh.userData.piece = p; pieces.push(p);
+    });
+    progress(0, '0 de ' + pieces.length);
+    kit.setView(0.5, 1.0, M.w > 6 ? 17 : 15.5, [0, 0.6, 0]);
+  }
+
+  /* ---------------------------------------------------------------- regras */
+  const footprint = () => { const M = MODELS[S.model]; return { hw: M.w / 2 + 0.25, hd: M.d / 2 + 0.25, round: M.round }; };
+  const overLid = (x, z) => { const f = footprint(); return f.round ? Math.hypot(x, z) < f.hw : Math.abs(x) < f.hw && Math.abs(z) < f.hd; };
+  const symOk = (p) => { const s = SHAPES[p.type].sym; if (s === 0) return true; let d = ((p.rot % s) + s) % s; if (d > s / 2) d = s - d; return d < 0.38; };
+
+  function tryFit(p) {
+    const near = holes.map((h) => ({ h, d: Math.hypot(h.x - p.x, h.z - p.z) })).sort((a, b) => a.d - b.d)[0];
+    if (!near || !overLid(p.x, p.z)) return false;
+    const reach = S.assist ? 1.15 : 0.55;
+    if (near.d > reach) return false;
+    if (near.h.type !== p.type) { kit.audio.sad(); kit.toast('Esse buraco tem outro formato. Procure o par! 🔍'); return 'wrong'; }
+    if (!S.assist && !symOk(p)) { kit.toast('Quase! Gire a peça para ela caber ↺ ↻'); kit.audio.soft(); return 'rot'; }
+    p.state = 'fit'; p.t = 0; p.fromX = p.x; p.fromZ = p.z; p.fromRot = p.rot; p.hole = near.h; p.fromY = p.y;
+    return true;
+  }
+
+  function popOut(p) {
+    p.fitted = false; p.state = 'out'; p.t = 0; p.mesh.visible = true;
+    const a = K.rand(0, TAU), rad = K.rand(5.4, 6.4); p.fromX = p.x; p.fromZ = p.z; p.fromY = p.y; p.toX = Math.cos(a) * rad; p.toZ = Math.sin(a) * rad * 0.9;
+    S.fitted = Math.max(0, S.fitted - 1); progress(S.fitted / pieces.length, S.fitted + ' de ' + pieces.length); kit.audio.pop();
+  }
+
+  /* ---------------------------------------------------------------- interação */
+  let off = { x: 0, z: 0 }, lastTap = 0;
+  const free = () => pieces.filter((p) => p.state === 'table' || p.state === 'held').map((p) => p.mesh);
+  kit.onDown((e) => {
+    const hit = kit.pick(free(), e, false)[0];
+    if (!hit) { if (S.sel) { S.sel.mesh.material.emissiveIntensity = 0; S.sel = null; } return false; }
+    const p = hit.object.userData.piece; const pt = kit.hitPlane(0.7, e); if (!pt) return false;
+    if (S.sel && S.sel !== p) S.sel.mesh.material.emissiveIntensity = 0;
+    S.sel = p; S.held = p; p.state = 'held'; p.mesh.material.emissiveIntensity = 0.28; off = { x: p.x - pt.x, z: p.z - pt.z };
+    kit.audio.pop(); kit.orbit.enabled = false; return true;
+  });
+  kit.onMove((e) => {
+    const p = S.held; if (!p) return;
+    let pt = kit.hitPlane(lidTop + 0.45, e); // sobre a tampa a peça flutua mais alto: usa o plano dessa altura
+    if (!pt || !overLid(pt.x, pt.z)) pt = kit.hitPlane(0.7, e);
+    if (!pt) return;
+    const lim = 8.2, nx = pt.x + off.x * 0.0, nz = pt.z + off.z * 0.0, d = Math.hypot(nx, nz);
+    p.x = d > lim ? (nx / d) * lim : nx; p.z = d > lim ? (nz / d) * lim : nz;
+  });
+  kit.onUp(() => {
+    const p = S.held; kit.orbit.enabled = true; if (!p) return; S.held = null;
+    const res = tryFit(p);
+    if (res === true) return;
+    p.state = 'table';
+    if (res === 'wrong') { const a = Math.atan2(p.z, p.x); p.state = 'back'; p.t = 0; p.fromX = p.x; p.fromZ = p.z; p.fromY = p.y; p.toX = Math.cos(a + 0.4) * 5.8; p.toZ = Math.sin(a + 0.4) * 5.5; }
+    else if (overLid(p.x, p.z)) { p.state = 'back'; p.t = 0; p.fromX = p.x; p.fromZ = p.z; p.fromY = p.y; const a = Math.atan2(p.z, p.x || 0.01); p.toX = Math.cos(a) * 5.7; p.toZ = Math.sin(a) * 5.4; kit.audio.soft(); }
+    else kit.audio.click();
+  });
+  const rotate = (dir) => { const p = S.held || S.sel; if (!p || p.state === 'fit') return; p.rot += dir * (Math.PI / 4); p.rotAnim = true; kit.audio.click(); };
+  addEventListener('keydown', (e) => { if (e.key === 'q' || e.key === 'Q') rotate(1); if (e.key === 'e' || e.key === 'E') rotate(-1); });
+
+  /* ---------------------------------------------------------------- UI */
+  kit.button('↺ Girar', () => rotate(1)); kit.button('Girar ↻', () => rotate(-1));
+  const bAssist = kit.button('✨ Encaixe assistido', () => { S.assist = !S.assist; bAssist.classList.toggle('on', S.assist); kit.toast(S.assist ? 'Encaixe assistido ligado' : 'Agora é preciso girar a peça certinho!'); }); bAssist.classList.add('on');
+  const bHint = kit.button('💡 Dica', () => { S.hint = !S.hint; bHint.classList.toggle('on', S.hint); }); bHint.classList.add('on');
+  kit.button('📦 Abrir / fechar tampa', () => { lidOpen = !lidOpen; lidTarget = lidOpen ? 1 : 0; kit.audio.soft(); });
+  kit.button('↩ Retirar uma peça', () => { const p = [...pieces].reverse().find((q) => q.fitted); if (p) popOut(p); else kit.toast('Ainda não há peças dentro da caixa.'); });
+  const mc = kit.card('<b>Modelo de caixa</b><div class="kk-row" id="mrow"></div>', kit.side);
+  MODELS.forEach((m, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'kk-btn' + (i === 0 ? ' on' : ''); b.innerHTML = m.icon + ' ' + m.name; b.style.minHeight = '36px'; b.addEventListener('click', () => { mc.querySelectorAll('.kk-btn').forEach((x) => x.classList.remove('on')); b.classList.add('on'); S.model = i; buildBox(i); kit.audio.pop(); }); mc.querySelector('#mrow').appendChild(b); });
+
+  /* ---------------------------------------------------------------- loop */
+  const ease = (t) => t * t * (3 - 2 * t);
+  kit.onFrame((dt, time) => {
+    /* tampa */
+    const cur = lidGroup.userData.o || 0, nxt = cur + (lidTarget - cur) * Math.min(1, dt * 6); lidGroup.userData.o = nxt;
+    lidGroup.position.x = nxt * (MODELS[S.model].w * 0.62 + 1.2); lidGroup.rotation.z = -nxt * 0.0;
+    /* dica */
+    holes.forEach((h) => { const on = S.hint && S.held && S.held.type === h.type; h.hl.opacity += ((on ? 0.45 + Math.sin(time * 6) * 0.25 : 0) - h.hl.opacity) * Math.min(1, dt * 10); });
+    /* peças */
+    pieces.forEach((p) => {
+      const m = p.mesh;
+      if (p.rotAnim) { let d = p.rot - m.rotation.y; m.rotation.y += d * Math.min(1, dt * 14); if (Math.abs(d) < 0.01) { m.rotation.y = p.rot; p.rotAnim = false; } }
+      else if (p.state === 'held' || p.state === 'table') m.rotation.y = p.rot;
+      if (p.state === 'held') { const ty = overLid(p.x, p.z) ? lidTop + 0.45 : 0.75; p.y += (ty - p.y) * Math.min(1, dt * 14); }
+      else if (p.state === 'table') { p.y += (0.17 - p.y) * Math.min(1, dt * 12); }
+      else if (p.state === 'back' || p.state === 'out') {
+        p.t += dt * 1.6; const k = ease(Math.min(1, p.t));
+        p.x = K.lerp(p.fromX, p.toX, k); p.z = K.lerp(p.fromZ, p.toZ, k); p.y = K.lerp(p.fromY, 0.17, k) + Math.sin(k * Math.PI) * 1.5;
+        if (p.t >= 1) { p.state = 'table'; p.y = 0.17; kit.audio.bump(); }
+      } else if (p.state === 'fit') {
+        p.t += dt * 1.1; const t = p.t;
+        if (t < 0.45) { const k = ease(t / 0.45); p.x = K.lerp(p.fromX, p.hole.x, k); p.z = K.lerp(p.fromZ, p.hole.z, k); p.y = K.lerp(p.fromY, lidTop + 0.55, k); let d = (0 - p.fromRot); const s = SHAPES[p.type].sym || Math.PI / 2; const target = Math.round(p.fromRot / s) * s; p.rot = K.lerp(p.fromRot, target, k); p.mesh.rotation.y = p.rot; }
+        else if (t < 1) { const k = ease((t - 0.45) / 0.55); p.y = K.lerp(lidTop + 0.55, 0.9, k * k); }
+        else {
+          p.state = 'in'; p.fitted = true; p.mesh.visible = lidOpen || false; S.fitted++;
+          const M = MODELS[S.model], i = S.fitted;
+          p.x = K.rand(-M.w / 2 + 0.9, M.w / 2 - 0.9) * (M.round ? 0.7 : 1); p.z = K.rand(-M.d / 2 + 0.9, M.d / 2 - 0.9) * (M.round ? 0.7 : 1); p.y = 0.32 + 0.2 * (i % 3);
+          kit.audio.chime(S.fitted - 1); progress(S.fitted / pieces.length, S.fitted + ' de ' + pieces.length);
+          if (S.fitted === pieces.length) { kit.confetti(); kit.audio.success(); kit.toast('Muito bem! Todas as peças estão na caixa! 🎉', 3500); }
+        }
+      }
+      if (p.state === 'in') p.mesh.visible = lidOpen && lidGroup.userData.o > 0.5;
+      m.position.set(p.x, p.y, p.z);
+    });
+    /* colisões na mesa */
+    const f = footprint();
+    const act = pieces.filter((p) => p.state === 'table' || p.state === 'held');
+    for (let it = 0; it < 3; it++) {
+      for (let i = 0; i < act.length; i++) for (let j = i + 1; j < act.length; j++) {
+        const a = act[i], b = act[j]; let dx = b.x - a.x, dz = b.z - a.z; const d = Math.hypot(dx, dz) || 0.001, min = a.r + b.r;
+        if (d < min && (a.y < 1.2 || b.y < 1.2)) {
+          const push = (min - d) / 2; dx /= d; dz /= d;
+          if (a.state === 'held') { b.x += dx * push * 2; b.z += dz * push * 2; } else if (b.state === 'held') { a.x -= dx * push * 2; a.z -= dz * push * 2; } else { a.x -= dx * push; a.z -= dz * push; b.x += dx * push; b.z += dz * push; }
+        }
+      }
+      act.forEach((p) => {
+        if (p.state === 'held') return;
+        const inside = overLid(p.x, p.z) || (f.round ? Math.hypot(p.x, p.z) < f.hw + p.r : Math.abs(p.x) < f.hw + p.r && Math.abs(p.z) < f.hd + p.r);
+        if (inside) { if (f.round) { const d = Math.hypot(p.x, p.z) || 0.01, k = (f.hw + p.r) / d; p.x *= k; p.z *= k; } else { const ox = f.hw + p.r - Math.abs(p.x), oz = f.hd + p.r - Math.abs(p.z); if (ox < oz) p.x += Math.sign(p.x || 1) * ox; else p.z += Math.sign(p.z || 1) * oz; } }
+        const d = Math.hypot(p.x, p.z); if (d > 8.4) { p.x *= 8.4 / d; p.z *= 8.4 / d; }
+      });
+    }
+  });
+
+  buildBox(0);
+  window.__game = { kit, S, pieces: () => pieces, holes: () => holes, buildBox, tryFit };
+})();
+</script>
+</body>
+</html>
