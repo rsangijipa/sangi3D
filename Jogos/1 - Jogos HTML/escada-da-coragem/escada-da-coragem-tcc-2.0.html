@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Escada da Coragem — Jardins da TCC 2.0 · Experiência 3D</title>
+
+  <link rel="stylesheet" href="./src/styles/main.css" />
+
+  <!-- Local Three.js ES Modules Import Map (Zero CDN dependency) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "../../../Sistema/shared/vendor/three.module.js",
+        "three/addons/": "../../../Sistema/shared/vendor/addons/"
+      }
+    }
+  </script>
+</head>
+
+<body>
+  <!-- Loading Screen -->
+  <div id="loading-overlay" aria-live="polite">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:14px;padding:0 24px;text-align:center;">
+      <div class="glass-pill"
+        style="width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;">
+        <svg width="32" height="32" viewBox="0 0 36 36" fill="none" stroke="#f6d38b" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 29h6v-6h6v-6h6v-6h6" />
+          <path d="M23 19c3.5-5.5 8-6.5 9-6.5 0 4.5-2 9-7.5 10.5-1.5.4-2.5-.5-1.5-4z" fill="rgba(94,234,212,0.28)"
+            stroke="#5eead4" />
+        </svg>
+      </div>
+      <div>
+        <h1 class="font-serif-display" style="margin:0;font-size:26px;color:#f7f3e8;letter-spacing:0.02em;">Escada da
+          Coragem 2.0</h1>
+        <p style="margin:4px 0 0;font-size:11px;text-transform:uppercase;letter-spacing:0.22em;color:#9ad9cd;">
+          Preparando os Jardins da TCC...</p>
+      </div>
+      <div style="width:180px;height:4px;background:rgba(255,255,255,0.12);border-radius:999px;overflow:hidden;">
+        <div id="loading-bar"
+          style="height:100%;width:33%;background:linear-gradient(90deg,#5eead4,#f6d38b);transition:width 0.3s ease;">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3D Canvas Container -->
+  <div id="canvas-container" role="region" aria-label="Jardim terapêutico 3D com sete degraus interativos"></div>
+
+  <!-- Non-WebGL Functional 2D Fallback -->
+  <div id="webgl-fallback" class="hidden" role="region" aria-label="Modo Jardim Ilustrado sem WebGL"></div>
+
+  <!-- Floating 3D Step Tooltip -->
+  <div id="step-tooltip" role="tooltip">Explorar degrau 3</div>
+
+  <!-- Top Left Header -->
+  <header class="ui-hideable top-header">
+    <div class="glass-pill header-inner">
+      <div class="header-icon">
+        <svg width="24" height="24" viewBox="0 0 36 36" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 29h6v-6h6v-6h6v-6h6" stroke="#f6d38b" stroke-width="2.1" />
+          <path d="M21.5 21.5c2.5-6 7.5-8 10-8-0.2 4.8-2.4 9.2-7.8 10.6-1.8.4-3-.5-2.2-2.6z"
+            fill="rgba(138, 229, 213, 0.3)" stroke="#8ae5d5" stroke-width="1.7" />
+        </svg>
+      </div>
+      <div>
+        <div class="font-serif-display header-title">Escada da Coragem</div>
+        <div class="header-subtitle">Jardins da TCC 2.0</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Top Right Control Bar -->
+  <nav class="ui-hideable top-nav" aria-label="Controles do ambiente 3D">
+    <!-- Navigation Mode -->
+    <div class="nav-dropdown-wrap">
+      <button id="btn-nav-mode" class="glass-btn nav-btn" aria-haspopup="listbox" aria-expanded="false"
+        title="Modo de navegação">
+        <span id="nav-mode-label">Orbital</span>
+        <span style="font-size:10px;opacity:0.75;">▾</span>
+      </button>
+      <div id="nav-menu" class="hidden nav-dropdown-menu glass-panel" role="listbox">
+        <button data-nav-mode="orbital" class="dropdown-item nav-mode-opt"><span>Orbital</span><span
+            style="font-size:10px;color:#5eead4;">Livre</span></button>
+        <button data-nav-mode="firstPerson" class="dropdown-item nav-mode-opt"><span>1ª Pessoa</span><span
+            style="font-size:10px;color:#d6eae5;">WASD / Toque</span></button>
+        <button data-nav-mode="guided" class="dropdown-item nav-mode-opt"><span>Guiada</span><span
+            style="font-size:10px;color:#f6d38b;">Passeio suave</span></button>
+      </div>
+    </div>
+
+    <!-- Environmental Cycle -->
+    <div class="nav-dropdown-wrap">
+      <button id="btn-cycle" class="glass-btn nav-btn" aria-haspopup="listbox" aria-expanded="false"
+        title="Ciclo ambiental">
+        <span id="cycle-label">Amanhecer</span>
+        <span style="font-size:10px;opacity:0.75;">▾</span>
+      </button>
+      <div id="cycle-menu" class="hidden nav-dropdown-menu glass-panel" role="listbox">
+        <button data-cycle="dawn" class="dropdown-item cycle-opt"><span>Amanhecer</span><span
+            style="font-size:10px;color:#f6d38b;">Dourado</span></button>
+        <button data-cycle="noon" class="dropdown-item cycle-opt"><span>Meio-dia</span><span
+            style="font-size:10px;color:#99f6e4;">Claro</span></button>
+        <button data-cycle="sunset" class="dropdown-item cycle-opt"><span>Entardecer</span><span
+            style="font-size:10px;color:#f5a97f;">Âmbar</span></button>
+        <button data-cycle="twilight" class="dropdown-item cycle-opt"><span>Crepúsculo</span><span
+            style="font-size:10px;color:#93c5fd;">Sereno</span></button>
+        <label
+          style="display:flex;align-items:center;gap:8px;padding:8px 10px 4px;border-top:1px solid rgba(255,255,255,0.1);margin-top:4px;font-size:11.5px;color:#d6eae5;cursor:pointer;">
+          <input type="checkbox" id="chk-auto-cycle" />
+          <span>Ciclo automático</span>
+        </label>
+      </div>
+    </div>
+
+    <button id="btn-contemplation" class="glass-btn nav-btn" title="Modo Contemplação (tecla H)">
+      <span class="hide-sm">Contemplação</span>
+      <span style="font-size:13px;" aria-hidden="true">◎</span>
+    </button>
+
+    <button id="btn-camera" class="glass-btn nav-btn" title="Recentralizar câmera (tecla R)">
+      <span class="hide-sm">Câmera</span>
+      <span style="font-size:13px;" aria-hidden="true">⌖</span>
+    </button>
+
+    <button id="btn-motion" class="glass-btn nav-btn" title="Alternar movimento reduzido" aria-pressed="false">
+      <span class="hide-sm">Movimento</span>
+      <span style="font-size:12px;" aria-hidden="true">≈</span>
+    </button>
+
+    <!-- Quality Selector -->
+    <div class="nav-dropdown-wrap">
+      <button id="btn-quality" class="glass-btn nav-btn" aria-haspopup="listbox" aria-expanded="false"
+        title="Qualidade gráfica">
+        <span id="quality-label" class="hide-sm">Auto</span>
+        <span style="font-size:12px;" aria-hidden="true">⚙</span>
+      </button>
+      <div id="quality-menu" class="hidden nav-dropdown-menu glass-panel" role="listbox">
+        <button data-quality="auto" class="dropdown-item quality-opt"><span>Auto</span><span
+            style="font-size:10px;color:#5eead4;">Adaptativa</span></button>
+        <button data-quality="high" class="dropdown-item quality-opt"><span>Alta</span><span
+            style="font-size:10px;color:#99f6e4;">Cinematográfica</span></button>
+        <button data-quality="balanced" class="dropdown-item quality-opt"><span>Equilibrada</span><span
+            style="font-size:10px;color:#d6eae5;">Fluida</span></button>
+        <button data-quality="eco" class="dropdown-item quality-opt"><span>Econômica</span><span
+            style="font-size:10px;color:#d6eae5;">Leve</span></button>
+      </div>
+    </div>
+
+    <!-- Sound Toggle & Mixer -->
+    <div class="nav-dropdown-wrap" style="display:flex;align-items:center;gap:4px;">
+      <button id="btn-sound" class="glass-btn nav-btn" title="Ativar ou silenciar sons ambientais" aria-pressed="false">
+        <span id="icon-sound-off" aria-hidden="true">🔇</span>
+        <span id="icon-sound-on" class="hidden" aria-hidden="true">🔊</span>
+        <span class="hide-sm">Som</span>
+      </button>
+      <button id="btn-audio-mixer" class="glass-btn nav-btn" style="padding:8px;" aria-haspopup="true"
+        aria-expanded="false" title="Ajustar volumes individuais">🎚</button>
+      <div id="audio-menu" class="hidden nav-dropdown-menu glass-panel" style="min-width:240px;padding:12px;">
+        <div style="font-size:11px;font-weight:600;color:#f6d38b;margin-bottom:8px;">Áudio Espacial do Jardim</div>
+        <div style="display:flex;flex-direction:column;gap:8px;font-size:11.5px;color:#d8eee9;">
+          <label>Geral <input id="vol-master" type="range" min="0" max="100" class="courage-slider" /></label>
+          <label>Brisa nas folhas <input id="vol-breeze" type="range" min="0" max="100"
+              class="courage-slider" /></label>
+          <label>Riacho (espacial) <input id="vol-stream" type="range" min="0" max="100"
+              class="courage-slider" /></label>
+          <label>Pássaros <input id="vol-birds" type="range" min="0" max="100" class="courage-slider" /></label>
+          <label>Sinos dos degraus <input id="vol-chimes" type="range" min="0" max="100"
+              class="courage-slider" /></label>
+        </div>
+      </div>
+    </div>
+
+    <button id="btn-help" class="glass-btn nav-btn" style="width:36px;padding:0;font-weight:700;"
+      title="Ajuda e orientações">?</button>
+  </nav>
+
+  <!-- Contemplation Mode Overlay -->
+  <div id="contemplation-overlay" class="hidden">
+    <div class="glass-pill" style="padding:8px 16px;border-radius:999px;font-size:12px;color:#d8eee9;">
+      Respire devagar · Observe a luz, a água e o movimento do jardim
+    </div>
+    <button id="btn-exit-contemplation" class="glass-btn"
+      style="padding:8px 16px;border-radius:999px;font-size:12px;font-weight:600;">
+      Mostrar painéis
+    </button>
+  </div>
+
+  <!-- Guided Mode HUD -->
+  <div id="guided-hud" class="hidden glass-panel">
+    <button id="btn-guided-prev" class="glass-btn" style="padding:6px 10px;border-radius:999px;font-size:11.5px;">←
+      Anterior</button>
+    <button id="btn-guided-pause" class="glass-btn"
+      style="padding:6px 12px;border-radius:999px;font-size:11.5px;">Pausar</button>
+    <button id="btn-guided-next" class="glass-btn"
+      style="padding:6px 10px;border-radius:999px;font-size:11.5px;">Próximo →</button>
+  </div>
+
+  <!-- First Person Touch/Mouse Controls HUD -->
+  <div id="fp-controls-hud" class="hidden ui-hideable">
+    <div class="glass-panel" style="padding:10px;border-radius:16px;">
+      <div style="font-size:10px;color:#99f6e4;margin-bottom:6px;text-align:center;">WASD / Setas · Arraste p/ olhar
+      </div>
+      <div class="dpad-grid">
+        <span></span>
+        <button type="button" data-fp-dir="forward" class="glass-btn dpad-btn" aria-label="Avançar">↑</button>
+        <span></span>
+        <button type="button" data-fp-dir="left" class="glass-btn dpad-btn" aria-label="Esquerda">←</button>
+        <button type="button" data-fp-dir="backward" class="glass-btn dpad-btn" aria-label="Recuar">↓</button>
+        <button type="button" data-fp-dir="right" class="glass-btn dpad-btn" aria-label="Direita">→</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Left Ambient Card -->
+  <aside id="ambient-card" class="ui-hideable glass-panel">
+    <div
+      style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.16em;color:#7be4d4;font-weight:600;margin-bottom:6px;">
+      Jardim dos Pequenos Passos
+    </div>
+    <p class="font-serif-display" style="margin:0 0 10px;font-size:17px;line-height:1.3;color:#f7f5ee;">
+      Crescer também é respeitar o próprio tempo
+    </p>
+    <div
+      style="padding-top:8px;border-top:1px solid rgba(255,255,255,0.1);font-size:11px;color:rgba(199,224,218,0.85);">
+      Arraste para explorar · Clique nos degraus ou teclas 1–7
+    </div>
+  </aside>
+
+  <!-- Right Therapeutic Panel (Bottom Sheet on Mobile) -->
+  <section id="therapeutic-panel" class="ui-hideable glass-panel" aria-label="Painel terapêutico Escada da Coragem">
+    <button id="mobile-sheet-toggle"
+      style="width:100%;padding:10px 0 6px;background:transparent;border:none;border-bottom:1px solid rgba(255,255,255,0.1);display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:#99f6e4;font-size:11px;font-weight:500;"
+      class="md-hidden-toggle" aria-label="Expandir ou recolher painel">
+      <span style="width:40px;height:4px;border-radius:999px;background:rgba(255,255,255,0.3);"></span>
+      <span id="mobile-sheet-label">Toque para recolher e ver o jardim</span>
+    </button>
+    <style>
+      @media(min-width:768px) {
+        .md-hidden-toggle {
+          display: none !important;
+        }
+      }
+    </style>
+
+    <div class="panel-header">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <span
+          style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.18em;color:#7be4d4;font-weight:600;">Exploração
+          Orientada</span>
+        <div style="display:flex;align-items:center;gap:6px;" aria-label="Navegação rápida entre etapas">
+          <button data-goto-stage="1" class="stage-dot"
+            style="width:9px;height:9px;border-radius:50%;border:none;cursor:pointer;"
+            title="Etapa 1: Definir objetivo"></button>
+          <button data-goto-stage="2" class="stage-dot"
+            style="width:9px;height:9px;border-radius:50%;border:none;cursor:pointer;"
+            title="Etapa 2: Construir escada"></button>
+          <button data-goto-stage="3" class="stage-dot"
+            style="width:9px;height:9px;border-radius:50%;border:none;cursor:pointer;"
+            title="Etapa 3: Explorar degrau"></button>
+          <button data-goto-stage="4" class="stage-dot"
+            style="width:9px;height:9px;border-radius:50%;border:none;cursor:pointer;"
+            title="Etapa 4: Revisar jardim"></button>
+        </div>
+      </div>
+      <h2 class="font-serif-display" style="margin:2px 0 0;font-size:22px;color:#faf7ef;">Escada da Coragem</h2>
+      <p style="margin:2px 0 0;font-size:12px;color:rgba(205,228,222,0.82);">Cada degrau pode ter o seu ritmo.</p>
+      <div style="margin-top:10px;display:flex;align-items:center;gap:10px;">
+        <div class="progress-track">
+          <div id="stage-progress-fill" class="progress-fill" style="width:75%;"></div>
+        </div>
+        <span id="stage-counter-label" style="font-size:11px;color:rgba(214,234,229,0.85);white-space:nowrap;">Etapa 3
+          de 4</span>
+      </div>
+    </div>
+
+    <!-- Panel Tabs -->
+    <div class="panel-tabs" role="tablist" aria-label="Áreas do painel">
+      <button type="button" class="panel-tab active" data-tab="steps" role="tab" aria-selected="true">Trilha
+        (1–7)</button>
+      <button type="button" class="panel-tab" data-tab="journal" role="tab" aria-selected="false">Diário</button>
+      <button type="button" class="panel-tab" data-tab="therapist" role="tab" aria-selected="false">Terapeuta</button>
+    </div>
+
+    <!-- Scrollable Body -->
+    <div id="panel-scroll-body" class="panel-body custom-scroll">
+      <!-- TAB 1: STEPS (4 Stages) -->
+      <div id="tab-steps">
+        <!-- Stage 1 -->
+        <div id="stage-1" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+          <div>
+            <h3 class="font-serif-display" style="margin:0;font-size:18px;color:#f6d38b;">1. Definir o objetivo</h3>
+            <p style="margin:4px 0 0;font-size:12px;color:var(--text-secondary);">Descreva uma situação ou passo que
+              gostaria de abordar de forma gradual e gentil.</p>
+          </div>
+          <div>
+            <label for="goal-input" style="display:block;font-size:12px;font-weight:500;margin-bottom:6px;">Qual
+              situação você deseja aproximar aos poucos?</label>
+            <textarea id="goal-input" rows="3" class="glass-input" style="resize:none;"
+              placeholder="Ex.: Falar em pequenas reuniões, caminhar no parque..."></textarea>
+          </div>
+          <div
+            style="border-radius:12px;background:rgba(9,36,34,0.72);border:1px solid rgba(94,234,212,0.2);padding:12px;font-size:11.5px;color:var(--text-secondary);">
+            <strong style="color:#8be8d8;display:block;margin-bottom:4px;">Cuidado, limites e segurança</strong>
+            Respeite seus limites atuais — sem pressa, sem comparações e sem pontuação competitiva.
+          </div>
+          <div style="display:flex;justify-content:flex-end;">
+            <button id="btn-stage1-next" class="btn-primary-gradient"
+              style="border-radius:12px;padding:10px 18px;font-size:13px;">Construir minha escada →</button>
+          </div>
+        </div>
+
+        <!-- Stage 2: Reorderable Hierarchy -->
+        <div id="stage-2" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+          <div>
+            <h3 class="font-serif-display" style="margin:0;font-size:18px;color:#f6d38b;">2. Construir e organizar a
+              escada</h3>
+            <p style="margin:4px 0 0;font-size:12px;color:var(--text-secondary);">Edite e reorganize os 7 degraus usando
+              as setas ou arrastando os blocos.</p>
+          </div>
+          <div id="stage2-steps-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+          <div style="display:flex;gap:10px;padding-top:4px;">
+            <button id="btn-stage2-back" class="glass-btn"
+              style="flex:1;border-radius:12px;padding:10px;font-size:12px;">Voltar</button>
+            <button id="btn-stage2-next" class="btn-primary-gradient"
+              style="flex:1.6;border-radius:12px;padding:10px;font-size:13px;">Explorar degraus →</button>
+          </div>
+        </div>
+
+        <!-- Stage 3: Explore Step + Expectations & Outcomes -->
+        <div id="stage-3" style="display:flex;flex-direction:column;gap:14px;">
+          <div style="display:flex;align-items:baseline;justify-content:space-between;">
+            <h3 id="stage3-step-title" class="font-serif-display" style="margin:0;font-size:20px;color:#f6d38b;">Degrau
+              3 de 7</h3>
+            <span style="font-size:11px;color:rgba(142,230,214,0.85);">Toque na pedra ou nos números</span>
+          </div>
+
+          <input id="stage3-step-desc" type="text" class="glass-input" placeholder="Descreva este degrau..."
+            aria-label="Descrição do degrau selecionado" />
+
+          <div id="stage3-step-selector" class="step-selector-grid" role="tablist"
+            aria-label="Selecionar degrau de 1 a 7"></div>
+
+          <!-- Expected Difficulty -->
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <label for="difficulty-slider" style="font-size:12px;font-weight:500;">Expectativa antes (0–10)</label>
+              <span id="difficulty-badge"
+                style="font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:999px;background:rgba(255,255,255,0.1);">4
+                / 10</span>
+            </div>
+            <input id="difficulty-slider" type="range" min="0" max="10" step="1" value="4" class="courage-slider"
+              aria-label="Dificuldade esperada de 0 a 10" />
+          </div>
+
+          <!-- Actual / Perceived Difficulty (Optional) -->
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <label for="actual-difficulty-slider" style="font-size:12px;font-weight:500;">Como foi na prática
+                (opcional)</label>
+              <span id="actual-difficulty-badge"
+                style="font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:999px;background:rgba(246,211,139,0.14);color:#f6d38b;">Não
+                registrado</span>
+            </div>
+            <input id="actual-difficulty-slider" type="range" min="0" max="10" step="1" value="4" class="courage-slider"
+              aria-label="Dificuldade percebida na prática de 0 a 10" />
+            <span style="font-size:10.5px;color:var(--text-muted);">Qualquer sensação é válida — não é preciso reduzir a
+              ansiedade para registrar.</span>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <div style="font-size:12px;font-weight:500;">Como você gostaria de avançar?</div>
+            <div id="stage3-status-options" style="display:flex;flex-direction:column;gap:7px;" role="radiogroup"
+              aria-label="Como você gostaria de avançar?"></div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <label for="reflection-input" class="sr-only">Reflexão e planejamento</label>
+            <textarea id="reflection-input" rows="2" class="glass-input" style="resize:none;"
+              placeholder="Planejamento ou reflexão sobre este passo..."></textarea>
+            <label for="outcome-note-input" class="sr-only">Resultado percebido</label>
+            <textarea id="outcome-note-input" rows="2" class="glass-input" style="resize:none;"
+              placeholder="O que aconteceu na prática? (opcional)"></textarea>
+          </div>
+
+          <div style="display:flex;gap:10px;">
+            <button id="btn-stage3-back" class="glass-btn"
+              style="flex:1;border-radius:12px;padding:10px;font-size:12.5px;">Voltar</button>
+            <button id="btn-stage3-next" class="btn-primary-gradient"
+              style="flex:1.5;border-radius:12px;padding:10px;font-size:13px;">Ver meu jardim →</button>
+          </div>
+        </div>
+
+        <!-- Stage 4: Review & Export -->
+        <div id="stage-4" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+          <div>
+            <h3 class="font-serif-display" style="margin:0;font-size:18px;color:#f6d38b;">4. Revisar o jardim</h3>
+            <p style="margin:4px 0 0;font-size:12px;color:var(--text-secondary);">Mapa gentil dos seus sete passos.
+              Toque em qualquer degrau para revisitar.</p>
+          </div>
+          <div
+            style="border-radius:12px;background:rgba(9,38,36,0.75);border:1px solid rgba(246,211,139,0.25);padding:11px;">
+            <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.16em;color:#f6d38b;font-weight:600;">
+              Meu objetivo</div>
+            <p id="summary-goal-text" style="margin:4px 0 0;font-size:12.5px;color:#f2f7f5;"></p>
+          </div>
+          <div id="summary-steps-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+          <div style="display:flex;flex-direction:column;gap:8px;padding-top:4px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <button id="btn-export-json" class="glass-btn"
+                style="border-radius:12px;padding:9px;font-size:12px;">Exportar JSON</button>
+              <button id="btn-export-txt" class="glass-btn"
+                style="border-radius:12px;padding:9px;font-size:12px;">Resumo (.txt)</button>
+            </div>
+            <button id="btn-export-photo" class="btn-primary-gradient"
+              style="width:100%;border-radius:12px;padding:10px;font-size:13px;">Foto do Jardim (PNG)</button>
+            <div style="display:flex;gap:8px;">
+              <button id="btn-stage4-back" class="glass-btn"
+                style="flex:1;border-radius:12px;padding:9px;font-size:12px;">Voltar aos degraus</button>
+              <button id="btn-reset-open" class="btn-danger-soft"
+                style="border-radius:12px;padding:9px 14px;font-size:12px;">Reiniciar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: EXPERIENCE JOURNAL & SESSION HISTORY -->
+      <div id="tab-journal" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+        <div>
+          <h3 class="font-serif-display" style="margin:0;font-size:18px;color:#f6d38b;">Diário de Experiências</h3>
+          <p style="margin:4px 0 0;font-size:12px;color:var(--text-secondary);">Registre tentativas, pausas e
+            aprendizados no seu tempo. Sem metas obrigatórias.</p>
+        </div>
+        <select id="journal-step-select" class="glass-input" aria-label="Degrau relacionado ao registro"></select>
+        <textarea id="journal-note-input" rows="2" class="glass-input" style="resize:none;"
+          placeholder="Como foi essa experiência para você?"></textarea>
+        <input id="journal-helped-input" type="text" class="glass-input"
+          placeholder="O que trouxe apoio ou cuidado? (opcional)" />
+        <button id="btn-journal-save" class="btn-primary-gradient"
+          style="width:100%;border-radius:12px;padding:10px;font-size:12.5px;">Registrar no Diário</button>
+        <div style="border-top:1px solid rgba(255,255,255,0.1);padding-top:10px;">
+          <div style="font-size:11px;font-weight:600;color:#7be4d4;margin-bottom:8px;">Histórico de Sessões</div>
+          <div id="journal-history-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: THERAPIST MODE -->
+      <div id="tab-therapist" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+        <div
+          style="border-radius:12px;background:rgba(94,234,212,0.1);border:1px solid rgba(94,234,212,0.28);padding:10px;font-size:11px;color:#d8eee9;">
+          <strong style="color:#99f6e4;display:block;margin-bottom:2px;">Modo Terapeuta (Apoio Clínico)</strong>
+          Recurso de apoio visual e organização de sessão. Não realiza diagnósticos nem substitui acompanhamento
+          psicológico profissional.
+        </div>
+
+        <div>
+          <div style="font-size:11.5px;font-weight:600;color:#f6d38b;margin-bottom:6px;">Expectativa vs. Prática</div>
+          <div style="overflow-x:auto;">
+            <table style="width:100%;border-collapse:collapse;font-size:11px;">
+              <thead>
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.15);color:#99f6e4;text-align:left;">
+                  <th style="padding:4px;">#</th>
+                  <th style="padding:4px;">Degrau</th>
+                  <th style="padding:4px;text-align:center;">Prev.</th>
+                  <th style="padding:4px;text-align:center;">Real</th>
+                  <th style="padding:4px;">Estado</th>
+                </tr>
+              </thead>
+              <tbody id="therapist-comparison-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <label for="therapist-notes-input"
+            style="display:block;font-size:11.5px;font-weight:600;color:#f6d38b;margin-bottom:6px;">Notas colaborativas
+            da sessão</label>
+          <textarea id="therapist-notes-input" rows="3" class="glass-input" style="resize:none;"
+            placeholder="Observações de manejo, recursos de segurança, próximos passos combinados..."></textarea>
+        </div>
+
+        <button id="btn-therapist-export" class="glass-btn"
+          style="width:100%;border-radius:12px;padding:9px;font-size:12px;">Exportar Resumo da Sessão (.txt)</button>
+
+        <div id="perf-telemetry-text"
+          style="font-size:10.5px;color:var(--text-muted);text-align:center;padding-top:4px;"></div>
+      </div>
+    </div>
+
+    <div class="panel-footer">
+      <span>🔒 Salvo localmente neste navegador</span>
+      <button id="btn-privacy-open" type="button"
+        style="background:none;border:none;color:#7be4d4;font-size:11px;cursor:pointer;text-decoration:underline;font-family:inherit;">Privacidade
+        e dados</button>
+    </div>
+  </section>
+
+  <!-- Help Modal -->
+  <div id="help-modal" class="hidden modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="help-modal-title">
+    <div class="glass-panel modal-card" style="display:flex;flex-direction:column;gap:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div>
+          <span
+            style="font-size:10px;text-transform:uppercase;letter-spacing:0.18em;color:#7be4d4;font-weight:600;">Orientações
+            de Uso</span>
+          <h3 id="help-modal-title" class="font-serif-display" style="margin:2px 0 0;font-size:22px;color:#f6d38b;">
+            Sobre a Escada da Coragem 2.0</h3>
+        </div>
+        <button id="btn-help-close" class="glass-btn" style="width:32px;height:32px;border-radius:8px;"
+          aria-label="Fechar ajuda">✕</button>
+      </div>
+      <p style="margin:0;font-size:13px;color:#d8eee9;">
+        Inspirada na <strong>exposição gradual</strong> da Terapia Cognitivo-Comportamental (TCC), esta ferramenta
+        permite dividir um desafio em <strong>sete pequenos passos</strong>, no seu próprio ritmo.
+      </p>
+      <div
+        style="border-radius:12px;background:rgba(0,0,0,0.22);border:1px solid rgba(255,255,255,0.1);padding:12px;font-size:12px;color:#cde4de;">
+        <strong style="color:#99f6e4;display:block;margin-bottom:6px;">Controles e Navegação:</strong>
+        <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;">
+          <li><strong>Orbital:</strong> arraste para girar, role ou faça pinça para aproximar.</li>
+          <li><strong>1ª Pessoa:</strong> caminhe pelo jardim com WASD, setas ou D-pad na tela.</li>
+          <li><strong>Guiada:</strong> passeio automático suave pelas sete estações.</li>
+          <li><strong>Atalhos:</strong> teclas <code>1–7</code> selecionam degraus · <code>R</code> recentraliza ·
+            <code>H</code> Modo Contemplação.</li>
+        </ul>
+      </div>
+      <div style="display:flex;justify-content:flex-end;">
+        <button id="btn-help-ok" class="btn-primary-gradient"
+          style="border-radius:12px;padding:9px 18px;font-size:13px;">Entendi, voltar ao jardim</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Privacy & Local Data Modal -->
+  <div id="privacy-modal" class="hidden modal-backdrop" role="dialog" aria-modal="true"
+    aria-labelledby="privacy-modal-title">
+    <div class="glass-panel modal-card" style="display:flex;flex-direction:column;gap:14px;">
+      <h3 id="privacy-modal-title" class="font-serif-display" style="margin:0;font-size:20px;color:#f6d38b;">Privacidade
+        e Dados Locais</h3>
+      <p style="margin:0;font-size:12.5px;color:#d8eee9;">
+        Todos os seus textos, diários e escolhas ficam armazenados <strong>exclusivamente neste navegador</strong>
+        (<code>localStorage</code>). Nenhum dado é enviado para servidores externos.
+      </p>
+      <p style="margin:0;font-size:12px;color:var(--text-secondary);">
+        Esta aplicação é um recurso educativo e de apoio à reflexão; não realiza diagnósticos e não substitui
+        acompanhamento psicológico ou médico profissional.
+      </p>
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <button id="btn-privacy-delete" class="btn-danger-soft"
+          style="border-radius:12px;padding:9px 14px;font-size:12px;">Excluir todos os meus dados</button>
+        <button id="btn-privacy-close" class="btn-primary-gradient"
+          style="border-radius:12px;padding:9px 18px;font-size:12.5px;">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="reset-modal" class="hidden modal-backdrop" role="dialog" aria-modal="true"
+    aria-labelledby="reset-modal-title">
+    <div class="glass-panel modal-card" style="max-width:380px;display:flex;flex-direction:column;gap:14px;">
+      <h3 id="reset-modal-title" class="font-serif-display" style="margin:0;font-size:20px;color:#f6d38b;">Excluir dados
+        locais?</h3>
+      <p style="margin:0;font-size:12.5px;color:#d8eee9;">
+        Isso apagará suas reflexões, histórico do diário e notas salvas neste navegador, restaurando os textos iniciais.
+      </p>
+      <div style="display:flex;justify-content:flex-end;gap:10px;">
+        <button id="btn-reset-cancel" class="glass-btn"
+          style="border-radius:12px;padding:9px 14px;font-size:12px;">Cancelar</button>
+        <button id="btn-reset-confirm" class="btn-danger-soft"
+          style="border-radius:12px;padding:9px 14px;font-size:12px;font-weight:600;">Sim, excluir tudo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast-banner" class="glass-pill" role="status" aria-live="polite">
+    <span style="width:8px;height:8px;border-radius:50%;background:#5eead4;"></span>
+    <span id="toast-message">Salvo no navegador</span>
+  </div>
+
+  <script type="module" src="./src/ui/app.js"></script>
+</body>
+
+</html>

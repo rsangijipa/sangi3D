@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "equipment": [
+    { "id": "greenhouse", "name": "Estufa", "tiers": ["4 canteiros", "8 canteiros", "16 canteiros"], "capacity": [4, 8, 16] },
+    { "id": "irrigation", "name": "Irrigação", "tiers": ["Manual", "Gotejamento", "Automatizada"] },
+    { "id": "herbDrying", "name": "Secagem de ervas", "tiers": ["Varal", "Bandejas ventiladas", "Câmara controlada"], "capacity": [4, 8, 12] },
+    { "id": "grinding", "name": "Moagem", "tiers": ["Pilão", "Moinho manual", "Moinho elétrico"], "speed": [1, 1.6, 3] },
+    { "id": "weighing", "name": "Pesagem", "tiers": ["Colheres", "Balança", "Dosador"] },
+    { "id": "mixing", "name": "Mistura", "tiers": ["Tigela", "Misturador manual", "Misturador automatizado"] },
+    { "id": "shaping", "name": "Modelagem", "tiers": ["Manual", "Moldes", "Extrusora virtual"] },
+    { "id": "curing", "name": "Secagem final", "tiers": ["2 bandejas", "6 bandejas", "12 bandejas"], "capacity": [2, 6, 12] },
+    { "id": "packing", "name": "Embalagem", "tiers": ["Manual", "Estação dedicada", "Assistente"] },
+    { "id": "shop", "name": "Loja", "tiers": ["Balcão", "Vitrine", "Loja expandida"] }
+  ]
+}

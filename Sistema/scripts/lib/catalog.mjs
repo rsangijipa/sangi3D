@@ -90,6 +90,20 @@ const DISTINCT_ENTRY_IDS = new Set([
   '4-kit-17-jogos-04-observatorio-da-luz',
   '1-jogos-html-observatorio-da-luz-index-html',
   '01_jogos_html-terrario-de-vidro-terr_rio_de_vidro_verde_mi_do_plantas-html',
+  '1-jogos-html-terrario-de-vidro-terr_rio_de_vidro_verde_mi_do_plantas-html',
+  // Consolidação 2026-11-28: implementações paralelas (premium monolítica × modular src/)
+  // ficam como entradas próprias em vez de "versões anteriores".
+  '1-jogos-html-escada-da-coragem-escada_da_coragem_jardins_da_tcc_experi_ncia_3d-html',
+  '1-jogos-html-escada-da-coragem-escada-da-coragem-tcc-2-0-html',
+  '1-jogos-html-escada-da-coragem-escada-da-coragem-html',
+  '1-jogos-html-bancada-do-florista-bancada-do-florista-html',
+  '1-jogos-html-bancada-do-florista-bancada-do-florista-3-0-html',
+  '1-jogos-html-estufa-das-borboletas-estufa-das-borboletas-html',
+  '1-jogos-html-estufa-das-borboletas-estufa-das-borboletas-simulador-html',
+  '1-jogos-html-colmeia-transparente-colmeia-transparente-html',
+  '1-jogos-html-colmeia-transparente-index-html',
+  '1-jogos-html-confeitaria-de-bolos-3d',
+  '1-jogos-html-confeitaria-de-bolos-premium-index-html',
   '1-jogos-html-terrario-de-vidro-terrario-de-vidro-atelier-expandido-html',
   '5-sangi3d-15-experiencias-05-trem-sem-destino',
   '1-jogos-html-trem-sem-destino-trem-sem-destino-html',
@@ -185,6 +199,40 @@ function computeEntryContentHash(rootDir, entry) {
   return h.digest('hex').slice(0, 16);
 }
 
+const ESCADA_TCC_ID = '1-jogos-html-escada-da-coragem-escada_da_coragem_jardins_da_tcc_experi_ncia_3d-html';
+const CONSOLIDATION_VARIANTS = {
+  [ESCADA_TCC_ID]: { name: 'Escada da Coragem', subtitle: 'Jardins da TCC — Experiência 3D', canonicalRole: 'canonical' },
+  '1-jogos-html-escada-da-coragem-escada-da-coragem-tcc-2-0-html': {
+    name: 'Escada da Coragem 2.0', subtitle: 'Jardins da TCC — arquitetura modular', canonicalRole: 'variant', variantOf: ESCADA_TCC_ID,
+  },
+  '1-jogos-html-escada-da-coragem-escada-da-coragem-html': {
+    name: 'Escada da Coragem (clássica)', canonicalRole: 'variant', variantOf: ESCADA_TCC_ID,
+  },
+  '1-jogos-html-bancada-do-florista-bancada-do-florista-html': { canonicalRole: 'canonical' },
+  '1-jogos-html-bancada-do-florista-bancada-do-florista-3-0-html': {
+    name: 'Bancada do Florista 3.0', subtitle: 'Botanical Design Studio', canonicalRole: 'variant',
+    variantOf: '1-jogos-html-bancada-do-florista-bancada-do-florista-html',
+  },
+  '1-jogos-html-estufa-das-borboletas-estufa-das-borboletas-html': { canonicalRole: 'canonical' },
+  '1-jogos-html-estufa-das-borboletas-estufa-das-borboletas-simulador-html': {
+    name: 'Butterfly Ecosystem Simulator', subtitle: 'Estufa das Borboletas — ciclo de vida e ecossistema', canonicalRole: 'variant',
+    variantOf: '1-jogos-html-estufa-das-borboletas-estufa-das-borboletas-html',
+  },
+  '1-jogos-html-colmeia-transparente-index-html': {
+    name: 'Colmeia Transparente 3D', subtitle: 'Ecossistema modular da colmeia', canonicalRole: 'canonical',
+  },
+  '1-jogos-html-colmeia-transparente-colmeia-transparente-html': {
+    name: 'Colmeia Transparente (premium)', canonicalRole: 'variant', variantOf: '1-jogos-html-colmeia-transparente-index-html',
+  },
+  '1-jogos-html-confeitaria-de-bolos-3d': {
+    name: 'Confeitaria de Bolos 3D', subtitle: 'Maison Amélie 2.0 — simulador modular', canonicalRole: 'canonical',
+  },
+  '1-jogos-html-confeitaria-de-bolos-premium-index-html': {
+    name: 'Confeitaria de Bolos (premium)', subtitle: 'Pós-processamento, luz de janela, encomendas e áudio', canonicalRole: 'variant',
+    variantOf: '1-jogos-html-confeitaria-de-bolos-3d',
+  },
+};
+
 export function applyCanonicalOverrides(apps) {
   for (const app of apps) {
     if (BATCH1_KIT17_IDS.has(app.id)) {
@@ -203,6 +251,10 @@ export function applyCanonicalOverrides(apps) {
       app.subtitle = 'Ateliê 3D Realista';
       app.canonicalRole = 'variant';
       app.variantOf = '2-projetos-01-oficina-do-vitralista';
+    } else if (CONSOLIDATION_VARIANTS[app.id]) {
+      // Consolidação 2026-11-28 (worktrees colmeia_transparente_3d_ecosystem e
+      // butterfly_ecosystem_simulator): ver Documentos/Consolidacao/MAPA_DE_MIGRACAO.md.
+      Object.assign(app, CONSOLIDATION_VARIANTS[app.id]);
     } else if (app.id === '4-kit-17-jogos-04-observatorio-da-luz') {
       app.name = 'Observatório da Luz';
       app.canonicalRole = 'canonical';

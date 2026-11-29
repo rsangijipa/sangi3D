@@ -1,0 +1,599 @@
+[
+  {
+    "id": "r01",
+    "name": "Calmante de Lavanda",
+    "items": {
+      "Lavanda": 2,
+      "Camomila": 2,
+      "Sálvia branca": 2,
+      "Madeira neutra": 3,
+      "Benjoim": 1
+    },
+    "oil": "Lavanda (opcional)",
+    "unit": "g",
+    "dry": "7–10 dias",
+    "page": 8
+  },
+  {
+    "id": "r02",
+    "name": "Energizante de Limão e Eucalipto",
+    "items": {
+      "Casca de limão": 2,
+      "Eucalipto": 2,
+      "Hortelã": 2,
+      "Carvão vegetal": 3,
+      "Goma arábica": 1
+    },
+    "oil": "Limão ou eucalipto",
+    "unit": "g",
+    "dry": "7–10 dias",
+    "page": 9
+  },
+  {
+    "id": "r03",
+    "name": "Conexão Espiritual de Sândalo e Vetiver",
+    "items": {
+      "Sândalo": 2,
+      "Vetiver": 2,
+      "Olíbano": 2,
+      "Carvão vegetal": 3,
+      "Goma arábica": 1
+    },
+    "oil": "",
+    "unit": "g",
+    "dry": "7–10 dias",
+    "page": 9
+  },
+  {
+    "id": "r04",
+    "name": "Estimulante de Laranja e Alecrim",
+    "items": {
+      "Casca de laranja": 2,
+      "Alecrim": 2,
+      "Canela": 2,
+      "Carvão vegetal": 3,
+      "Goma arábica": 1
+    },
+    "oil": "Laranja-doce",
+    "unit": "g",
+    "dry": "7–10 dias",
+    "page": 9
+  },
+  {
+    "id": "r05",
+    "name": "Harmonizador de Rosa e Jasmim",
+    "items": {
+      "Rosa": 2,
+      "Jasmim": 2,
+      "Lavanda": 2,
+      "Madeira neutra": 3,
+      "Benjoim": 1
+    },
+    "oil": "Rosa",
+    "unit": "g",
+    "dry": "7–10 dias",
+    "page": 9
+  },
+  {
+    "id": "r06",
+    "name": "Proteção de Arruda e Breu Branco",
+    "items": {
+      "Arruda": 3,
+      "Alecrim": 3,
+      "Breu branco": 1,
+      "Carvão vegetal": 3
+    },
+    "oil": "Cravo ou louro (opcional)",
+    "unit": "g",
+    "dry": "7–10 dias",
+    "page": 9
+  },
+  {
+    "id": "r07",
+    "name": "Concentração com Louro e Sálvia",
+    "items": {
+      "Louro": 2,
+      "Sálvia branca": 2,
+      "Anis-estrelado": 2,
+      "Carvão vegetal": 3,
+      "Breu branco": 1
+    },
+    "oil": "Hortelã",
+    "unit": "g",
+    "dry": "7–10 dias",
+    "page": 9
+  },
+  {
+    "id": "r08",
+    "name": "Alegria com Canela e Laranja",
+    "items": {
+      "Canela": 2,
+      "Casca de laranja": 2,
+      "Calêndula": 2,
+      "Madeira neutra": 3,
+      "Benjoim": 1
+    },
+    "oil": "Bergamota",
+    "unit": "g",
+    "dry": "7–10 dias",
+    "page": 9
+  },
+  {
+    "id": "r09",
+    "name": "Purificação com Lavanda e Alecrim",
+    "items": {
+      "Lavanda": 2,
+      "Alecrim": 2,
+      "Casca de limão": 2,
+      "Madeira neutra": 3,
+      "Olíbano": 1
+    },
+    "oil": "",
+    "unit": "g",
+    "dry": "7–10 dias",
+    "page": 9
+  },
+  {
+    "id": "r10",
+    "name": "Intuição com Mirra e Sândalo",
+    "items": {
+      "Sândalo": 2,
+      "Mirra": 2,
+      "Jasmim": 2,
+      "Carvão vegetal": 3,
+      "Goma arábica": 1
+    },
+    "oil": "",
+    "unit": "g",
+    "dry": "7–10 dias",
+    "page": 9
+  },
+  {
+    "id": "r11",
+    "name": "Clareza de Hortelã e Erva-Doce",
+    "items": {
+      "Hortelã": 2,
+      "Erva-doce": 2,
+      "Alecrim": 2,
+      "Carvão vegetal": 3,
+      "Goma arábica": 1
+    },
+    "oil": "Hortelã-pimenta",
+    "unit": "g",
+    "dry": "7–10 dias",
+    "page": 9
+  },
+  {
+    "id": "r12",
+    "name": "Vitalidade com Gengibre e Cravo",
+    "items": {
+      "Gengibre": 2,
+      "Cravo": 2,
+      "Canela": 2,
+      "Madeira neutra": 3,
+      "Breu branco": 1
+    },
+    "oil": "Gengibre",
+    "unit": "g",
+    "dry": "7–10 dias",
+    "page": 10
+  },
+  {
+    "id": "r13",
+    "name": "Amor-Próprio com Baunilha e Rosa",
+    "items": {
+      "Rosa": 2,
+      "Lavanda": 2,
+      "Camomila": 2,
+      "Madeira neutra": 3,
+      "Benjoim": 1
+    },
+    "oil": "Baunilha",
+    "unit": "g",
+    "dry": "7–10 dias",
+    "page": 10
+  },
+  {
+    "id": "r14",
+    "name": "Prosperidade com Louro e Canela",
+    "items": {
+      "Louro": 2,
+      "Canela": 2,
+      "Noz-moscada": 2,
+      "Madeira neutra": 3,
+      "Olíbano": 1
+    },
+    "oil": "Laranja",
+    "unit": "g",
+    "dry": "7–10 dias",
+    "page": 10
+  },
+  {
+    "id": "r15",
+    "name": "Serenidade com Camomila e Sálvia",
+    "items": {
+      "Camomila": 2,
+      "Sálvia branca": 2,
+      "Lavanda": 2,
+      "Carvão vegetal": 3,
+      "Goma arábica": 1
+    },
+    "oil": "Camomila",
+    "unit": "g",
+    "dry": "7–10 dias",
+    "page": 10
+  },
+  {
+    "id": "r16",
+    "name": "Limpeza Profunda com Arruda e Alho",
+    "items": {
+      "Arruda": 3,
+      "Alho": 3,
+      "Breu branco": 1,
+      "Carvão vegetal": 3
+    },
+    "oil": "Cravo",
+    "unit": "g",
+    "dry": "7–10 dias",
+    "page": 10
+  },
+  {
+    "id": "r17",
+    "name": "Renovação com Capim-Limão e Lavanda",
+    "items": {
+      "Capim-limão": 2,
+      "Lavanda": 2,
+      "Casca de limão": 2,
+      "Madeira neutra": 3,
+      "Goma arábica": 1
+    },
+    "oil": "Citronela ou capim-limão",
+    "unit": "g",
+    "dry": "7–10 dias",
+    "page": 10
+  },
+  {
+    "id": "r18",
+    "name": "Meditação com Olíbano e Cedro",
+    "items": {
+      "Olíbano": 1,
+      "Cedro": 3,
+      "Lavanda": 3,
+      "Carvão vegetal": 3
+    },
+    "oil": "Sândalo",
+    "unit": "g",
+    "dry": "7–10 dias",
+    "page": 10
+  },
+  {
+    "id": "r19",
+    "name": "Inspiração com Alecrim e Manjericão",
+    "items": {
+      "Alecrim": 2,
+      "Manjericão": 2,
+      "Casca de laranja": 2,
+      "Madeira neutra": 3,
+      "Goma arábica": 1
+    },
+    "oil": "Ylang ylang ou bergamota",
+    "unit": "g",
+    "dry": "7–10 dias",
+    "page": 10
+  },
+  {
+    "id": "r20",
+    "name": "Conforto Emocional com Lavanda e Baunilha",
+    "items": {
+      "Lavanda": 2,
+      "Rosa": 2,
+      "Camomila": 2,
+      "Madeira neutra": 3,
+      "Goma arábica": 1
+    },
+    "oil": "Extrato de baunilha",
+    "unit": "g",
+    "dry": "7–10 dias",
+    "page": 10
+  },
+  {
+    "id": "r21",
+    "name": "Mel e Lavanda",
+    "items": {
+      "Lavanda": 1,
+      "Mel em pó": 1,
+      "Madeira neutra": 2,
+      "Goma arábica": 2
+    },
+    "oil": "",
+    "unit": "col.",
+    "dry": "24–72 h",
+    "approx": true,
+    "page": 11
+  },
+  {
+    "id": "r22",
+    "name": "Cacau",
+    "items": {
+      "Cacau": 1,
+      "Baunilha": 1,
+      "Madeira neutra": 2,
+      "Goma arábica": 2
+    },
+    "oil": "",
+    "unit": "col.",
+    "dry": "24–72 h",
+    "approx": true,
+    "page": 11
+  },
+  {
+    "id": "r23",
+    "name": "Gengibre e Alecrim",
+    "items": {
+      "Gengibre": 1,
+      "Alecrim": 1,
+      "Madeira neutra": 2,
+      "Goma arábica": 2
+    },
+    "oil": "",
+    "unit": "col.",
+    "dry": "24–72 h",
+    "approx": true,
+    "page": 11
+  },
+  {
+    "id": "r24",
+    "name": "Canela e Casca de Laranja",
+    "items": {
+      "Canela": 1,
+      "Casca de laranja": 1,
+      "Carvão vegetal": 2,
+      "Makko": 2
+    },
+    "oil": "",
+    "unit": "col.",
+    "dry": "24–48 h",
+    "approx": false,
+    "page": 11
+  },
+  {
+    "id": "r25",
+    "name": "Alecrim com Eucalipto",
+    "items": {
+      "Alecrim": 1,
+      "Eucalipto": 1,
+      "Carvão vegetal": 2,
+      "Makko": 2
+    },
+    "oil": "",
+    "unit": "col.",
+    "dry": "24–48 h",
+    "approx": false,
+    "page": 11
+  },
+  {
+    "id": "r26",
+    "name": "Lavanda com Hortelã",
+    "items": {
+      "Lavanda": 1,
+      "Hortelã": 1,
+      "Carvão vegetal": 2,
+      "Makko": 2
+    },
+    "oil": "",
+    "unit": "col.",
+    "dry": "24–48 h",
+    "approx": false,
+    "page": 12
+  },
+  {
+    "id": "r27",
+    "name": "Cravo e Canela",
+    "items": {
+      "Cravo": 1,
+      "Canela": 1,
+      "Carvão vegetal": 2,
+      "Makko": 2
+    },
+    "oil": "",
+    "unit": "col.",
+    "dry": "24–48 h",
+    "approx": false,
+    "page": 12
+  },
+  {
+    "id": "r28",
+    "name": "Camomila com Baunilha",
+    "items": {
+      "Camomila": 1,
+      "Baunilha": 1,
+      "Carvão vegetal": 2,
+      "Makko": 2
+    },
+    "oil": "",
+    "unit": "col.",
+    "dry": "24–48 h",
+    "approx": false,
+    "page": 12
+  },
+  {
+    "id": "r29",
+    "name": "Capim-Limão com Chá Verde",
+    "items": {
+      "Capim-limão": 1,
+      "Chá verde": 1,
+      "Carvão vegetal": 2,
+      "Makko": 2
+    },
+    "oil": "",
+    "unit": "col.",
+    "dry": "24–48 h",
+    "approx": false,
+    "page": 12
+  },
+  {
+    "id": "r30",
+    "name": "Cedro com Sálvia",
+    "items": {
+      "Cedro": 1,
+      "Sálvia branca": 1,
+      "Carvão vegetal": 2,
+      "Makko": 2
+    },
+    "oil": "",
+    "unit": "col.",
+    "dry": "24–48 h",
+    "approx": false,
+    "page": 12
+  },
+  {
+    "id": "r31",
+    "name": "Rosas com Hibisco",
+    "items": {
+      "Rosa": 1,
+      "Hibisco": 1,
+      "Carvão vegetal": 2,
+      "Makko": 2
+    },
+    "oil": "",
+    "unit": "col.",
+    "dry": "24–48 h",
+    "approx": false,
+    "page": 12
+  },
+  {
+    "id": "r32",
+    "name": "Jasmim com Manjericão",
+    "items": {
+      "Jasmim": 1,
+      "Manjericão": 1,
+      "Carvão vegetal": 2,
+      "Makko": 2
+    },
+    "oil": "",
+    "unit": "col.",
+    "dry": "24–48 h",
+    "approx": false,
+    "page": 12
+  },
+  {
+    "id": "r33",
+    "name": "Sândalo com Patchouli",
+    "items": {
+      "Sândalo": 1,
+      "Patchouli": 1,
+      "Carvão vegetal": 2,
+      "Makko": 2
+    },
+    "oil": "",
+    "unit": "col.",
+    "dry": "24–48 h",
+    "approx": false,
+    "page": 13
+  },
+  {
+    "id": "r34",
+    "name": "Alecrim com Limão",
+    "items": {
+      "Alecrim": 1,
+      "Casca de limão": 1,
+      "Carvão vegetal": 2,
+      "Makko": 2
+    },
+    "oil": "",
+    "unit": "col.",
+    "dry": "24–48 h",
+    "approx": false,
+    "page": 13
+  },
+  {
+    "id": "r35",
+    "name": "Menta com Gengibre",
+    "items": {
+      "Hortelã": 1,
+      "Gengibre": 1,
+      "Carvão vegetal": 2,
+      "Makko": 2
+    },
+    "oil": "",
+    "unit": "col.",
+    "dry": "24–48 h",
+    "approx": false,
+    "page": 13
+  },
+  {
+    "id": "r36",
+    "name": "Cardamomo com Casca de Maçã",
+    "items": {
+      "Cardamomo": 1,
+      "Casca de maçã": 1,
+      "Carvão vegetal": 2,
+      "Makko": 2
+    },
+    "oil": "",
+    "unit": "col.",
+    "dry": "24–48 h",
+    "approx": false,
+    "page": 13
+  },
+  {
+    "id": "r37",
+    "name": "Tomilho com Sementes de Funcho",
+    "items": {
+      "Tomilho": 1,
+      "Funcho": 1,
+      "Carvão vegetal": 2,
+      "Makko": 2
+    },
+    "oil": "",
+    "unit": "col.",
+    "dry": "24–48 h",
+    "approx": false,
+    "page": 13
+  },
+  {
+    "id": "r38",
+    "name": "Casca de Banana com Cacau",
+    "items": {
+      "Casca de banana": 1,
+      "Cacau": 1,
+      "Carvão vegetal": 2,
+      "Makko": 2
+    },
+    "oil": "",
+    "unit": "col.",
+    "dry": "24–48 h",
+    "approx": false,
+    "page": 13
+  },
+  {
+    "id": "r39",
+    "name": "Erva-Doce com Canela",
+    "items": {
+      "Erva-doce": 1,
+      "Canela": 1,
+      "Carvão vegetal": 2,
+      "Makko": 2
+    },
+    "oil": "",
+    "unit": "col.",
+    "dry": "24–48 h",
+    "approx": false,
+    "page": 13
+  },
+  {
+    "id": "r40",
+    "name": "Chá Preto com Laranja",
+    "items": {
+      "Chá preto": 1,
+      "Casca de laranja": 1,
+      "Carvão vegetal": 2,
+      "Makko": 2
+    },
+    "oil": "",
+    "unit": "col.",
+    "dry": "24–48 h",
+    "approx": false,
+    "page": 14
+  }
+]

@@ -1,0 +1,3192 @@
+{
+  "schemaVersion": 1,
+  "chapters": [
+    {
+      "id": 1,
+      "title": "Primeiros aromas",
+      "summary": "Lavanda, camomila e madeira neutra. Pedidos simples, cones e dosagem."
+    },
+    {
+      "id": 2,
+      "title": "A pequena estufa",
+      "summary": "Plantio, irrigação, colheita e secagem de ervas."
+    },
+    {
+      "id": 3,
+      "title": "Mestres do pilão",
+      "summary": "Moagem, peneiração, granulometria e resinas."
+    },
+    {
+      "id": 4,
+      "title": "A arte da mistura",
+      "summary": "Óleos, hidratação, homogeneidade e novas fórmulas."
+    },
+    {
+      "id": 5,
+      "title": "Formas e texturas",
+      "summary": "Varetas, bolinhas, moldes e padronização."
+    },
+    {
+      "id": 6,
+      "title": "O tempo dos aromas",
+      "summary": "Secagem simultânea, prateleiras e otimização dos lotes."
+    },
+    {
+      "id": 7,
+      "title": "Coleções aromáticas",
+      "summary": "Embalagens, encomendas especiais e kits personalizados."
+    },
+    {
+      "id": 8,
+      "title": "A loja floresce",
+      "summary": "Múltiplos clientes, funcionários, estoque e pedidos de atacado."
+    },
+    {
+      "id": 9,
+      "title": "Jardim lunar",
+      "summary": "Eventos temáticos inspirados nos ciclos naturais."
+    },
+    {
+      "id": 10,
+      "title": "Mestre dos aromas",
+      "summary": "Todas as estações em operação e grande feira artesanal."
+    }
+  ],
+  "levels": [
+    {
+      "id": 1,
+      "chapter": 1,
+      "title": "A primeira encomenda",
+      "goal": "Concluir 2 pedidos de cone com a receita Mel e Lavanda.",
+      "durationSec": 300,
+      "recipes": [
+        "r21"
+      ],
+      "shapes": [
+        "Cone"
+      ],
+      "stations": [
+        "counter",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 2,
+        "maxSimultaneous": 1,
+        "intervalSec": 60,
+        "patienceSec": 240,
+        "types": [
+          "simples"
+        ]
+      },
+      "stock": {
+        "Lavanda": 4,
+        "Mel em pó": 4,
+        "Madeira neutra": 10,
+        "Goma arábica": 10
+      },
+      "stars": {
+        "ordersDone": [
+          1,
+          2,
+          2
+        ],
+        "minAvgQuality": [
+          0,
+          60,
+          85
+        ]
+      },
+      "tutorial": "lesson-1"
+    },
+    {
+      "id": 2,
+      "chapter": 1,
+      "title": "Dona Cida volta",
+      "goal": "Concluir 3 pedidos; um deles com qualidade acima de 80%.",
+      "durationSec": 360,
+      "recipes": [
+        "r21",
+        "r26"
+      ],
+      "shapes": [
+        "Cone"
+      ],
+      "stations": [
+        "counter",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 3,
+        "maxSimultaneous": 2,
+        "intervalSec": 50,
+        "patienceSec": 200,
+        "types": [
+          "simples"
+        ]
+      },
+      "stock": {
+        "Lavanda": 6,
+        "Mel em pó": 4,
+        "Hortelã": 4,
+        "Carvão vegetal": 10,
+        "Madeira neutra": 10,
+        "Goma arábica": 10,
+        "Makko": 10
+      },
+      "stars": {
+        "ordersDone": [
+          2,
+          3,
+          3
+        ],
+        "minAvgQuality": [
+          0,
+          65,
+          85
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "chapter": 1,
+      "title": "Uma nova mistura",
+      "goal": "Trabalhar com duas receitas e concluir quatro pedidos.",
+      "durationSec": 360,
+      "recipes": [
+        "r26",
+        "r28"
+      ],
+      "shapes": [
+        "Cone"
+      ],
+      "stations": [
+        "counter",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 4,
+        "maxSimultaneous": 2,
+        "intervalSec": 45,
+        "patienceSec": 180,
+        "types": [
+          "simples"
+        ]
+      },
+      "stock": {
+        "Lavanda": 6,
+        "Hortelã": 6,
+        "Camomila": 6,
+        "Baunilha": 4,
+        "Carvão vegetal": 16,
+        "Makko": 16
+      },
+      "stars": {
+        "ordersDone": [
+          2,
+          3,
+          4
+        ],
+        "minAvgQuality": [
+          0,
+          70,
+          88
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "chapter": 1,
+      "title": "Calma na bancada",
+      "goal": "Produzir o Calmante de Lavanda em gramas e concluir 4 pedidos.",
+      "durationSec": 420,
+      "recipes": [
+        "r01",
+        "r28"
+      ],
+      "shapes": [
+        "Cone"
+      ],
+      "stations": [
+        "counter",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 4,
+        "maxSimultaneous": 3,
+        "intervalSec": 45,
+        "patienceSec": 170,
+        "types": [
+          "simples",
+          "expresso",
+          "presente"
+        ]
+      },
+      "stock": {
+        "Lavanda": 8,
+        "Camomila": 8,
+        "Sálvia branca": 4,
+        "Benjoim": 2,
+        "Baunilha": 4,
+        "Madeira neutra": 12,
+        "Carvão vegetal": 12,
+        "Makko": 12
+      },
+      "stars": {
+        "ordersDone": [
+          3,
+          4,
+          4
+        ],
+        "minAvgQuality": [
+          0,
+          70,
+          90
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "chapter": 1,
+      "title": "Sábado de feira",
+      "goal": "Três clientes simultâneos, três receitas, cinco pedidos.",
+      "durationSec": 578,
+      "recipes": [
+        "r01",
+        "r21",
+        "r15"
+      ],
+      "shapes": [
+        "Cone"
+      ],
+      "stations": [
+        "counter",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 5,
+        "maxSimultaneous": 3,
+        "intervalSec": 40,
+        "patienceSec": 160,
+        "types": [
+          "simples",
+          "expresso",
+          "atacado",
+          "composto"
+        ]
+      },
+      "stock": {
+        "Lavanda": 15,
+        "Camomila": 15,
+        "Sálvia branca": 15,
+        "Benjoim": 8,
+        "Mel em pó": 8,
+        "Madeira neutra": 23,
+        "Carvão vegetal": 23,
+        "Goma arábica": 15
+      },
+      "stars": {
+        "ordersDone": [
+          3,
+          4,
+          5
+        ],
+        "minAvgQuality": [
+          0,
+          72,
+          90
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "chapter": 2,
+      "title": "Primeiras sementes",
+      "goal": "Plantar, colher e secar lavanda para concluir 2 pedidos de Mel e Lavanda.",
+      "durationSec": 540,
+      "recipes": [
+        "r21"
+      ],
+      "shapes": [
+        "Cone"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 2,
+        "maxSimultaneous": 1,
+        "intervalSec": 120,
+        "patienceSec": 420,
+        "types": [
+          "simples"
+        ]
+      },
+      "stock": {
+        "Mel em pó": 4,
+        "Madeira neutra": 10,
+        "Goma arábica": 10
+      },
+      "garden": {
+        "plots": 2,
+        "trays": 2
+      },
+      "stars": {
+        "ordersDone": [
+          1,
+          2,
+          2
+        ],
+        "minAvgQuality": [
+          0,
+          60,
+          85
+        ]
+      },
+      "tutorial": "greenhouse-1"
+    },
+    {
+      "id": 7,
+      "chapter": 2,
+      "title": "Regar na medida",
+      "goal": "Manter o solo na faixa ideal e concluir 3 pedidos com lavanda e hortelã.",
+      "durationSec": 600,
+      "recipes": [
+        "r21",
+        "r26"
+      ],
+      "shapes": [
+        "Cone"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 3,
+        "maxSimultaneous": 2,
+        "intervalSec": 100,
+        "patienceSec": 400,
+        "types": [
+          "simples"
+        ]
+      },
+      "stock": {
+        "Mel em pó": 4,
+        "Madeira neutra": 10,
+        "Goma arábica": 10,
+        "Carvão vegetal": 10,
+        "Makko": 10,
+        "Lavanda": 1
+      },
+      "garden": {
+        "plots": 3,
+        "trays": 2
+      },
+      "stars": {
+        "ordersDone": [
+          2,
+          3,
+          3
+        ],
+        "minAvgQuality": [
+          0,
+          65,
+          85
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "chapter": 2,
+      "title": "Varal cheio",
+      "goal": "Duas bandejas de secagem para três ervas: organize a fila e conclua 3 pedidos.",
+      "durationSec": 660,
+      "recipes": [
+        "r25",
+        "r26"
+      ],
+      "shapes": [
+        "Cone"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 3,
+        "maxSimultaneous": 2,
+        "intervalSec": 90,
+        "patienceSec": 380,
+        "types": [
+          "simples"
+        ]
+      },
+      "stock": {
+        "Carvão vegetal": 12,
+        "Makko": 12
+      },
+      "garden": {
+        "plots": 4,
+        "trays": 2,
+        "dried": {
+          "Eucalipto": 2
+        }
+      },
+      "stars": {
+        "ordersDone": [
+          2,
+          3,
+          3
+        ],
+        "minAvgQuality": [
+          0,
+          68,
+          88
+        ]
+      }
+    },
+    {
+      "id": 9,
+      "chapter": 2,
+      "title": "Dia úmido",
+      "goal": "O ar úmido atrasa a secagem: use o ventilador e conclua 4 pedidos.",
+      "durationSec": 720,
+      "recipes": [
+        "r21",
+        "r25",
+        "r26"
+      ],
+      "shapes": [
+        "Cone"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 4,
+        "maxSimultaneous": 2,
+        "intervalSec": 85,
+        "patienceSec": 360,
+        "types": [
+          "simples",
+          "expresso",
+          "presente"
+        ]
+      },
+      "stock": {
+        "Mel em pó": 4,
+        "Madeira neutra": 10,
+        "Goma arábica": 10,
+        "Carvão vegetal": 12,
+        "Makko": 12,
+        "Eucalipto": 2
+      },
+      "garden": {
+        "plots": 4,
+        "trays": 3,
+        "humidity": 0.2
+      },
+      "stars": {
+        "ordersDone": [
+          3,
+          4,
+          4
+        ],
+        "minAvgQuality": [
+          0,
+          70,
+          88
+        ]
+      }
+    },
+    {
+      "id": 10,
+      "chapter": 2,
+      "title": "A estufa a todo vapor",
+      "goal": "Cinco pedidos, três receitas, plantio contínuo.",
+      "durationSec": 840,
+      "recipes": [
+        "r21",
+        "r25",
+        "r28"
+      ],
+      "shapes": [
+        "Cone"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 5,
+        "maxSimultaneous": 3,
+        "intervalSec": 75,
+        "patienceSec": 340,
+        "types": [
+          "simples",
+          "expresso",
+          "atacado",
+          "composto"
+        ]
+      },
+      "stock": {
+        "Mel em pó": 8,
+        "Madeira neutra": 15,
+        "Goma arábica": 15,
+        "Carvão vegetal": 16,
+        "Makko": 16,
+        "Eucalipto": 2,
+        "Baunilha": 8
+      },
+      "garden": {
+        "plots": 4,
+        "trays": 3
+      },
+      "stars": {
+        "ordersDone": [
+          3,
+          4,
+          5
+        ],
+        "minAvgQuality": [
+          0,
+          72,
+          90
+        ]
+      }
+    },
+    {
+      "id": 11,
+      "chapter": 3,
+      "title": "Pó fino",
+      "goal": "Concluir 4 pedidos.",
+      "durationSec": 640,
+      "recipes": [
+        "r35",
+        "r25"
+      ],
+      "shapes": [
+        "Cone"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 4,
+        "maxSimultaneous": 1,
+        "intervalSec": 68,
+        "patienceSec": 326,
+        "types": [
+          "simples",
+          "expresso"
+        ]
+      },
+      "stock": {
+        "Hortelã": 5,
+        "Gengibre": 5,
+        "Carvão vegetal": 11,
+        "Makko": 11,
+        "Alecrim": 5,
+        "Eucalipto": 5
+      },
+      "stars": {
+        "ordersDone": [
+          3,
+          3,
+          4
+        ],
+        "minAvgQuality": [
+          0,
+          68,
+          83
+        ]
+      }
+    },
+    {
+      "id": 12,
+      "chapter": 3,
+      "title": "A peneira não perdoa",
+      "goal": "Concluir 4 pedidos.",
+      "durationSec": 640,
+      "recipes": [
+        "r24",
+        "r25",
+        "r10"
+      ],
+      "shapes": [
+        "Cone"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 4,
+        "maxSimultaneous": 2,
+        "intervalSec": 68,
+        "patienceSec": 326,
+        "types": [
+          "simples",
+          "expresso"
+        ]
+      },
+      "stock": {
+        "Canela": 5,
+        "Casca de laranja": 5,
+        "Carvão vegetal": 14,
+        "Makko": 11,
+        "Alecrim": 5,
+        "Eucalipto": 5,
+        "Sândalo": 8,
+        "Mirra": 8,
+        "Jasmim": 8,
+        "Goma arábica": 8
+      },
+      "stars": {
+        "ordersDone": [
+          3,
+          3,
+          4
+        ],
+        "minAvgQuality": [
+          0,
+          68,
+          83
+        ]
+      }
+    },
+    {
+      "id": 13,
+      "chapter": 3,
+      "title": "Resinas na bancada",
+      "goal": "Concluir 5 pedidos · desafio: Perfeição.",
+      "durationSec": 710,
+      "recipes": [
+        "r24",
+        "r35",
+        "r34"
+      ],
+      "shapes": [
+        "Cone"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 5,
+        "maxSimultaneous": 2,
+        "intervalSec": 68,
+        "patienceSec": 326,
+        "types": [
+          "simples",
+          "expresso"
+        ]
+      },
+      "stock": {
+        "Canela": 5,
+        "Casca de laranja": 5,
+        "Carvão vegetal": 12,
+        "Makko": 12,
+        "Hortelã": 5,
+        "Gengibre": 5,
+        "Alecrim": 5,
+        "Casca de limão": 5
+      },
+      "stars": {
+        "ordersDone": [
+          3,
+          4,
+          5
+        ],
+        "minAvgQuality": [
+          0,
+          68,
+          83
+        ]
+      },
+      "challenge": "perfect"
+    },
+    {
+      "id": 14,
+      "chapter": 3,
+      "title": "Granulometria",
+      "goal": "Concluir 5 pedidos.",
+      "durationSec": 710,
+      "recipes": [
+        "r24",
+        "r25",
+        "r10"
+      ],
+      "shapes": [
+        "Cone"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 5,
+        "maxSimultaneous": 2,
+        "intervalSec": 68,
+        "patienceSec": 326,
+        "types": [
+          "simples",
+          "expresso"
+        ]
+      },
+      "stock": {
+        "Canela": 5,
+        "Casca de laranja": 5,
+        "Carvão vegetal": 16,
+        "Makko": 12,
+        "Alecrim": 5,
+        "Eucalipto": 5,
+        "Sândalo": 9,
+        "Mirra": 9,
+        "Jasmim": 9,
+        "Goma arábica": 8
+      },
+      "stars": {
+        "ordersDone": [
+          3,
+          4,
+          5
+        ],
+        "minAvgQuality": [
+          0,
+          68,
+          83
+        ]
+      }
+    },
+    {
+      "id": 15,
+      "chapter": 3,
+      "title": "Mestre do pilão",
+      "goal": "Concluir 6 pedidos · desafio: Correria.",
+      "durationSec": 780,
+      "recipes": [
+        "r35",
+        "r34",
+        "r25"
+      ],
+      "shapes": [
+        "Cone"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 6,
+        "maxSimultaneous": 2,
+        "intervalSec": 68,
+        "patienceSec": 326,
+        "types": [
+          "simples",
+          "expresso"
+        ]
+      },
+      "stock": {
+        "Hortelã": 6,
+        "Gengibre": 6,
+        "Carvão vegetal": 14,
+        "Makko": 14,
+        "Alecrim": 6,
+        "Casca de limão": 6,
+        "Eucalipto": 6
+      },
+      "stars": {
+        "ordersDone": [
+          4,
+          5,
+          6
+        ],
+        "minAvgQuality": [
+          0,
+          68,
+          83
+        ]
+      },
+      "challenge": "rush"
+    },
+    {
+      "id": 16,
+      "chapter": 4,
+      "title": "Gotas de laranja",
+      "goal": "Concluir 5 pedidos.",
+      "durationSec": 710,
+      "recipes": [
+        "r19",
+        "r04",
+        "r08"
+      ],
+      "shapes": [
+        "Cone"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 5,
+        "maxSimultaneous": 2,
+        "intervalSec": 64,
+        "patienceSec": 308,
+        "types": [
+          "simples",
+          "presente"
+        ]
+      },
+      "stock": {
+        "Alecrim": 9,
+        "Manjericão": 9,
+        "Casca de laranja": 9,
+        "Madeira neutra": 16,
+        "Goma arábica": 8,
+        "Canela": 9,
+        "Carvão vegetal": 16,
+        "Calêndula": 9,
+        "Benjoim": 5
+      },
+      "stars": {
+        "ordersDone": [
+          3,
+          4,
+          5
+        ],
+        "minAvgQuality": [
+          0,
+          69,
+          84
+        ]
+      }
+    },
+    {
+      "id": 17,
+      "chapter": 4,
+      "title": "Ponto de massa",
+      "goal": "Concluir 5 pedidos.",
+      "durationSec": 710,
+      "recipes": [
+        "r17",
+        "r19",
+        "r02"
+      ],
+      "shapes": [
+        "Cone"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 5,
+        "maxSimultaneous": 2,
+        "intervalSec": 64,
+        "patienceSec": 308,
+        "types": [
+          "simples",
+          "presente"
+        ]
+      },
+      "stock": {
+        "Capim-limão": 9,
+        "Lavanda": 9,
+        "Casca de limão": 9,
+        "Madeira neutra": 16,
+        "Goma arábica": 8,
+        "Alecrim": 9,
+        "Manjericão": 9,
+        "Casca de laranja": 9,
+        "Eucalipto": 9,
+        "Hortelã": 9,
+        "Carvão vegetal": 16
+      },
+      "stars": {
+        "ordersDone": [
+          3,
+          4,
+          5
+        ],
+        "minAvgQuality": [
+          0,
+          69,
+          84
+        ]
+      }
+    },
+    {
+      "id": 18,
+      "chapter": 4,
+      "title": "Óleos e equilíbrio",
+      "goal": "Concluir 6 pedidos · desafio: Atacado.",
+      "durationSec": 894,
+      "recipes": [
+        "r02",
+        "r11",
+        "r08"
+      ],
+      "shapes": [
+        "Cone"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 6,
+        "maxSimultaneous": 2,
+        "intervalSec": 64,
+        "patienceSec": 308,
+        "types": [
+          "atacado"
+        ]
+      },
+      "stock": {
+        "Casca de limão": 24,
+        "Eucalipto": 24,
+        "Hortelã": 24,
+        "Carvão vegetal": 36,
+        "Goma arábica": 12,
+        "Erva-doce": 24,
+        "Alecrim": 24,
+        "Canela": 24,
+        "Casca de laranja": 24,
+        "Calêndula": 24,
+        "Madeira neutra": 36,
+        "Benjoim": 12
+      },
+      "stars": {
+        "ordersDone": [
+          4,
+          5,
+          6
+        ],
+        "minAvgQuality": [
+          0,
+          69,
+          84
+        ]
+      },
+      "challenge": "bulk"
+    },
+    {
+      "id": 19,
+      "chapter": 4,
+      "title": "Mistura homogênea",
+      "goal": "Concluir 6 pedidos.",
+      "durationSec": 780,
+      "recipes": [
+        "r19",
+        "r02",
+        "r11"
+      ],
+      "shapes": [
+        "Cone"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 6,
+        "maxSimultaneous": 2,
+        "intervalSec": 64,
+        "patienceSec": 308,
+        "types": [
+          "simples",
+          "presente"
+        ]
+      },
+      "stock": {
+        "Alecrim": 11,
+        "Manjericão": 11,
+        "Casca de laranja": 11,
+        "Madeira neutra": 19,
+        "Goma arábica": 9,
+        "Casca de limão": 11,
+        "Eucalipto": 11,
+        "Hortelã": 11,
+        "Carvão vegetal": 19,
+        "Erva-doce": 11
+      },
+      "stars": {
+        "ordersDone": [
+          4,
+          5,
+          6
+        ],
+        "minAvgQuality": [
+          0,
+          69,
+          84
+        ]
+      }
+    },
+    {
+      "id": 20,
+      "chapter": 4,
+      "title": "A arte da mistura",
+      "goal": "Concluir 7 pedidos.",
+      "durationSec": 850,
+      "recipes": [
+        "r17",
+        "r02",
+        "r19",
+        "r11"
+      ],
+      "shapes": [
+        "Cone"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 7,
+        "maxSimultaneous": 3,
+        "intervalSec": 64,
+        "patienceSec": 308,
+        "types": [
+          "simples",
+          "presente"
+        ]
+      },
+      "stock": {
+        "Capim-limão": 13,
+        "Lavanda": 13,
+        "Casca de limão": 13,
+        "Madeira neutra": 21,
+        "Goma arábica": 10,
+        "Eucalipto": 13,
+        "Hortelã": 13,
+        "Carvão vegetal": 21,
+        "Alecrim": 13,
+        "Manjericão": 13,
+        "Casca de laranja": 13,
+        "Erva-doce": 13
+      },
+      "stars": {
+        "ordersDone": [
+          5,
+          6,
+          7
+        ],
+        "minAvgQuality": [
+          0,
+          69,
+          84
+        ]
+      }
+    },
+    {
+      "id": 21,
+      "chapter": 5,
+      "title": "Primeiras varetas",
+      "goal": "Concluir 5 pedidos.",
+      "durationSec": 710,
+      "recipes": [
+        "r29",
+        "r23",
+        "r22"
+      ],
+      "shapes": [
+        "Cone",
+        "Vareta",
+        "Bolinha"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 5,
+        "maxSimultaneous": 2,
+        "intervalSec": 60,
+        "patienceSec": 290,
+        "types": [
+          "simples",
+          "composto"
+        ]
+      },
+      "stock": {
+        "Capim-limão": 5,
+        "Chá verde": 5,
+        "Carvão vegetal": 12,
+        "Makko": 12,
+        "Gengibre": 5,
+        "Alecrim": 5,
+        "Madeira neutra": 12,
+        "Goma arábica": 12,
+        "Cacau": 5,
+        "Baunilha": 5
+      },
+      "stars": {
+        "ordersDone": [
+          3,
+          4,
+          5
+        ],
+        "minAvgQuality": [
+          0,
+          70,
+          85
+        ]
+      }
+    },
+    {
+      "id": 22,
+      "chapter": 5,
+      "title": "Bolinhas perfumadas",
+      "goal": "Concluir 5 pedidos.",
+      "durationSec": 710,
+      "recipes": [
+        "r31",
+        "r33",
+        "r22"
+      ],
+      "shapes": [
+        "Cone",
+        "Vareta",
+        "Bolinha"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 5,
+        "maxSimultaneous": 2,
+        "intervalSec": 60,
+        "patienceSec": 290,
+        "types": [
+          "simples",
+          "composto"
+        ]
+      },
+      "stock": {
+        "Rosa": 5,
+        "Hibisco": 5,
+        "Carvão vegetal": 12,
+        "Makko": 12,
+        "Sândalo": 5,
+        "Patchouli": 5,
+        "Cacau": 5,
+        "Baunilha": 5,
+        "Madeira neutra": 12,
+        "Goma arábica": 12
+      },
+      "stars": {
+        "ordersDone": [
+          3,
+          4,
+          5
+        ],
+        "minAvgQuality": [
+          0,
+          70,
+          85
+        ]
+      }
+    },
+    {
+      "id": 23,
+      "chapter": 5,
+      "title": "Moldes na bancada",
+      "goal": "Concluir 6 pedidos · desafio: Perfeição.",
+      "durationSec": 780,
+      "recipes": [
+        "r23",
+        "r33",
+        "r29"
+      ],
+      "shapes": [
+        "Cone",
+        "Vareta",
+        "Bolinha"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 6,
+        "maxSimultaneous": 2,
+        "intervalSec": 60,
+        "patienceSec": 290,
+        "types": [
+          "simples",
+          "composto"
+        ]
+      },
+      "stock": {
+        "Gengibre": 6,
+        "Alecrim": 6,
+        "Madeira neutra": 14,
+        "Goma arábica": 14,
+        "Sândalo": 6,
+        "Patchouli": 6,
+        "Carvão vegetal": 14,
+        "Makko": 14,
+        "Capim-limão": 6,
+        "Chá verde": 6
+      },
+      "stars": {
+        "ordersDone": [
+          4,
+          5,
+          6
+        ],
+        "minAvgQuality": [
+          0,
+          70,
+          85
+        ]
+      },
+      "challenge": "perfect"
+    },
+    {
+      "id": 24,
+      "chapter": 5,
+      "title": "Três formatos",
+      "goal": "Concluir 6 pedidos.",
+      "durationSec": 780,
+      "recipes": [
+        "r27",
+        "r23",
+        "r22",
+        "r31"
+      ],
+      "shapes": [
+        "Cone",
+        "Vareta",
+        "Bolinha"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 6,
+        "maxSimultaneous": 3,
+        "intervalSec": 60,
+        "patienceSec": 290,
+        "types": [
+          "simples",
+          "composto"
+        ]
+      },
+      "stock": {
+        "Cravo": 6,
+        "Canela": 6,
+        "Carvão vegetal": 14,
+        "Makko": 14,
+        "Gengibre": 6,
+        "Alecrim": 6,
+        "Madeira neutra": 14,
+        "Goma arábica": 14,
+        "Cacau": 6,
+        "Baunilha": 6,
+        "Rosa": 6,
+        "Hibisco": 6
+      },
+      "stars": {
+        "ordersDone": [
+          4,
+          5,
+          6
+        ],
+        "minAvgQuality": [
+          0,
+          70,
+          85
+        ]
+      }
+    },
+    {
+      "id": 25,
+      "chapter": 5,
+      "title": "Formas e texturas",
+      "goal": "Concluir 7 pedidos.",
+      "durationSec": 850,
+      "recipes": [
+        "r29",
+        "r22",
+        "r33",
+        "r31"
+      ],
+      "shapes": [
+        "Cone",
+        "Vareta",
+        "Bolinha"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 7,
+        "maxSimultaneous": 3,
+        "intervalSec": 60,
+        "patienceSec": 290,
+        "types": [
+          "simples",
+          "composto"
+        ]
+      },
+      "stock": {
+        "Capim-limão": 7,
+        "Chá verde": 7,
+        "Carvão vegetal": 16,
+        "Makko": 16,
+        "Cacau": 7,
+        "Baunilha": 7,
+        "Madeira neutra": 16,
+        "Goma arábica": 16,
+        "Sândalo": 7,
+        "Patchouli": 7,
+        "Rosa": 7,
+        "Hibisco": 7
+      },
+      "stars": {
+        "ordersDone": [
+          5,
+          6,
+          7
+        ],
+        "minAvgQuality": [
+          0,
+          70,
+          85
+        ]
+      }
+    },
+    {
+      "id": 26,
+      "chapter": 6,
+      "title": "Prateleiras cheias",
+      "goal": "Concluir 6 pedidos cultivando as ervas na estufa.",
+      "durationSec": 960,
+      "recipes": [
+        "r15",
+        "r01",
+        "r18"
+      ],
+      "shapes": [
+        "Cone",
+        "Vareta"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 6,
+        "maxSimultaneous": 2,
+        "intervalSec": 56,
+        "patienceSec": 272,
+        "types": [
+          "simples",
+          "atacado"
+        ]
+      },
+      "stock": {
+        "Carvão vegetal": 27,
+        "Goma arábica": 9,
+        "Madeira neutra": 27,
+        "Benjoim": 9,
+        "Olíbano": 9,
+        "Cedro": 27
+      },
+      "garden": {
+        "plots": 4,
+        "trays": 3
+      },
+      "stars": {
+        "ordersDone": [
+          4,
+          5,
+          6
+        ],
+        "minAvgQuality": [
+          0,
+          71,
+          86
+        ]
+      }
+    },
+    {
+      "id": 27,
+      "chapter": 6,
+      "title": "Cura simultânea",
+      "goal": "Concluir 6 pedidos cultivando as ervas na estufa.",
+      "durationSec": 960,
+      "recipes": [
+        "r01",
+        "r18",
+        "r13"
+      ],
+      "shapes": [
+        "Cone",
+        "Vareta"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 6,
+        "maxSimultaneous": 2,
+        "intervalSec": 56,
+        "patienceSec": 272,
+        "types": [
+          "simples",
+          "atacado"
+        ]
+      },
+      "stock": {
+        "Madeira neutra": 27,
+        "Benjoim": 9,
+        "Olíbano": 9,
+        "Cedro": 27,
+        "Carvão vegetal": 27
+      },
+      "garden": {
+        "plots": 4,
+        "trays": 3
+      },
+      "stars": {
+        "ordersDone": [
+          4,
+          5,
+          6
+        ],
+        "minAvgQuality": [
+          0,
+          71,
+          86
+        ]
+      }
+    },
+    {
+      "id": 28,
+      "chapter": 6,
+      "title": "Lotes em fila",
+      "goal": "Concluir 7 pedidos cultivando as ervas na estufa · desafio: Atacado.",
+      "durationSec": 1109,
+      "recipes": [
+        "r13",
+        "r15",
+        "r01",
+        "r20"
+      ],
+      "shapes": [
+        "Cone",
+        "Vareta"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 7,
+        "maxSimultaneous": 3,
+        "intervalSec": 56,
+        "patienceSec": 272,
+        "types": [
+          "atacado"
+        ]
+      },
+      "stock": {
+        "Madeira neutra": 42,
+        "Benjoim": 14,
+        "Carvão vegetal": 42,
+        "Goma arábica": 14
+      },
+      "garden": {
+        "plots": 4,
+        "trays": 3
+      },
+      "stars": {
+        "ordersDone": [
+          5,
+          6,
+          7
+        ],
+        "minAvgQuality": [
+          0,
+          71,
+          86
+        ]
+      },
+      "challenge": "bulk"
+    },
+    {
+      "id": 29,
+      "chapter": 6,
+      "title": "Tempo dos aromas",
+      "goal": "Concluir 7 pedidos cultivando as ervas na estufa.",
+      "durationSec": 1030,
+      "recipes": [
+        "r15",
+        "r05",
+        "r20",
+        "r01"
+      ],
+      "shapes": [
+        "Cone",
+        "Vareta"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 7,
+        "maxSimultaneous": 3,
+        "intervalSec": 56,
+        "patienceSec": 272,
+        "types": [
+          "simples",
+          "atacado"
+        ]
+      },
+      "stock": {
+        "Carvão vegetal": 32,
+        "Goma arábica": 11,
+        "Madeira neutra": 32,
+        "Benjoim": 11
+      },
+      "garden": {
+        "plots": 4,
+        "trays": 3
+      },
+      "stars": {
+        "ordersDone": [
+          5,
+          6,
+          7
+        ],
+        "minAvgQuality": [
+          0,
+          71,
+          86
+        ]
+      }
+    },
+    {
+      "id": 30,
+      "chapter": 6,
+      "title": "Otimização dos lotes",
+      "goal": "Concluir 8 pedidos cultivando as ervas na estufa.",
+      "durationSec": 1100,
+      "recipes": [
+        "r01",
+        "r20",
+        "r15",
+        "r05"
+      ],
+      "shapes": [
+        "Cone",
+        "Vareta"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 8,
+        "maxSimultaneous": 3,
+        "intervalSec": 56,
+        "patienceSec": 272,
+        "types": [
+          "simples",
+          "atacado"
+        ]
+      },
+      "stock": {
+        "Madeira neutra": 36,
+        "Benjoim": 12,
+        "Goma arábica": 12,
+        "Carvão vegetal": 36
+      },
+      "garden": {
+        "plots": 4,
+        "trays": 3
+      },
+      "stars": {
+        "ordersDone": [
+          5,
+          7,
+          8
+        ],
+        "minAvgQuality": [
+          0,
+          71,
+          86
+        ]
+      }
+    },
+    {
+      "id": 31,
+      "chapter": 7,
+      "title": "Kits de presente",
+      "goal": "Concluir 6 pedidos.",
+      "durationSec": 780,
+      "recipes": [
+        "r09",
+        "r12",
+        "r07"
+      ],
+      "shapes": [
+        "Cone",
+        "Vareta",
+        "Bolinha"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 6,
+        "maxSimultaneous": 2,
+        "intervalSec": 52,
+        "patienceSec": 254,
+        "types": [
+          "presente",
+          "composto",
+          "simples"
+        ]
+      },
+      "stock": {
+        "Lavanda": 11,
+        "Alecrim": 11,
+        "Casca de limão": 11,
+        "Madeira neutra": 19,
+        "Olíbano": 6,
+        "Gengibre": 11,
+        "Cravo": 11,
+        "Canela": 11,
+        "Breu branco": 6,
+        "Louro": 11,
+        "Sálvia branca": 11,
+        "Anis-estrelado": 11,
+        "Carvão vegetal": 19
+      },
+      "stars": {
+        "ordersDone": [
+          4,
+          5,
+          6
+        ],
+        "minAvgQuality": [
+          0,
+          72,
+          87
+        ]
+      }
+    },
+    {
+      "id": 32,
+      "chapter": 7,
+      "title": "Encomenda especial",
+      "goal": "Concluir 6 pedidos.",
+      "durationSec": 780,
+      "recipes": [
+        "r12",
+        "r07",
+        "r06",
+        "r16"
+      ],
+      "shapes": [
+        "Cone",
+        "Vareta",
+        "Bolinha"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 6,
+        "maxSimultaneous": 3,
+        "intervalSec": 52,
+        "patienceSec": 254,
+        "types": [
+          "presente",
+          "composto",
+          "simples"
+        ]
+      },
+      "stock": {
+        "Gengibre": 11,
+        "Cravo": 11,
+        "Canela": 11,
+        "Madeira neutra": 19,
+        "Breu branco": 6,
+        "Louro": 11,
+        "Sálvia branca": 11,
+        "Anis-estrelado": 11,
+        "Carvão vegetal": 19,
+        "Arruda": 16,
+        "Alecrim": 16,
+        "Alho": 16
+      },
+      "stars": {
+        "ordersDone": [
+          4,
+          5,
+          6
+        ],
+        "minAvgQuality": [
+          0,
+          72,
+          87
+        ]
+      }
+    },
+    {
+      "id": 33,
+      "chapter": 7,
+      "title": "Coleção de inverno",
+      "goal": "Concluir 7 pedidos · desafio: Perfeição.",
+      "durationSec": 850,
+      "recipes": [
+        "r09",
+        "r06",
+        "r07",
+        "r12"
+      ],
+      "shapes": [
+        "Cone",
+        "Vareta",
+        "Bolinha"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 7,
+        "maxSimultaneous": 3,
+        "intervalSec": 52,
+        "patienceSec": 254,
+        "types": [
+          "presente",
+          "composto",
+          "simples"
+        ]
+      },
+      "stock": {
+        "Lavanda": 13,
+        "Alecrim": 18,
+        "Casca de limão": 13,
+        "Madeira neutra": 21,
+        "Olíbano": 7,
+        "Arruda": 18,
+        "Breu branco": 7,
+        "Carvão vegetal": 21,
+        "Louro": 13,
+        "Sálvia branca": 13,
+        "Anis-estrelado": 13,
+        "Gengibre": 13,
+        "Cravo": 13,
+        "Canela": 13
+      },
+      "stars": {
+        "ordersDone": [
+          5,
+          6,
+          7
+        ],
+        "minAvgQuality": [
+          0,
+          72,
+          87
+        ]
+      },
+      "challenge": "perfect"
+    },
+    {
+      "id": 34,
+      "chapter": 7,
+      "title": "Caixas sortidas",
+      "goal": "Concluir 7 pedidos.",
+      "durationSec": 850,
+      "recipes": [
+        "r16",
+        "r07",
+        "r06",
+        "r09"
+      ],
+      "shapes": [
+        "Cone",
+        "Vareta",
+        "Bolinha"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 7,
+        "maxSimultaneous": 3,
+        "intervalSec": 52,
+        "patienceSec": 254,
+        "types": [
+          "presente",
+          "composto",
+          "simples"
+        ]
+      },
+      "stock": {
+        "Arruda": 18,
+        "Alho": 18,
+        "Breu branco": 7,
+        "Carvão vegetal": 21,
+        "Louro": 13,
+        "Sálvia branca": 13,
+        "Anis-estrelado": 13,
+        "Alecrim": 18,
+        "Lavanda": 13,
+        "Casca de limão": 13,
+        "Madeira neutra": 21,
+        "Olíbano": 7
+      },
+      "stars": {
+        "ordersDone": [
+          5,
+          6,
+          7
+        ],
+        "minAvgQuality": [
+          0,
+          72,
+          87
+        ]
+      }
+    },
+    {
+      "id": 35,
+      "chapter": 7,
+      "title": "Coleções aromáticas",
+      "goal": "Concluir 8 pedidos.",
+      "durationSec": 920,
+      "recipes": [
+        "r07",
+        "r16",
+        "r14",
+        "r09"
+      ],
+      "shapes": [
+        "Cone",
+        "Vareta",
+        "Bolinha"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 8,
+        "maxSimultaneous": 3,
+        "intervalSec": 52,
+        "patienceSec": 254,
+        "types": [
+          "presente",
+          "composto",
+          "simples"
+        ]
+      },
+      "stock": {
+        "Louro": 14,
+        "Sálvia branca": 14,
+        "Anis-estrelado": 14,
+        "Carvão vegetal": 24,
+        "Breu branco": 8,
+        "Arruda": 21,
+        "Alho": 21,
+        "Canela": 14,
+        "Noz-moscada": 14,
+        "Madeira neutra": 24,
+        "Olíbano": 8,
+        "Lavanda": 14,
+        "Alecrim": 14,
+        "Casca de limão": 14
+      },
+      "stars": {
+        "ordersDone": [
+          5,
+          7,
+          8
+        ],
+        "minAvgQuality": [
+          0,
+          72,
+          87
+        ]
+      }
+    },
+    {
+      "id": 36,
+      "chapter": 8,
+      "title": "Fila na porta",
+      "goal": "Concluir 7 pedidos cultivando as ervas na estufa.",
+      "durationSec": 1030,
+      "recipes": [
+        "r36",
+        "r28",
+        "r26",
+        "r38"
+      ],
+      "shapes": [
+        "Cone",
+        "Vareta",
+        "Bolinha"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 7,
+        "maxSimultaneous": 3,
+        "intervalSec": 48,
+        "patienceSec": 236,
+        "types": [
+          "simples",
+          "atacado",
+          "expresso",
+          "composto"
+        ]
+      },
+      "stock": {
+        "Cardamomo": 11,
+        "Casca de maçã": 11,
+        "Carvão vegetal": 21,
+        "Makko": 21,
+        "Baunilha": 11,
+        "Casca de banana": 11,
+        "Cacau": 11
+      },
+      "garden": {
+        "plots": 6,
+        "trays": 4
+      },
+      "stars": {
+        "ordersDone": [
+          5,
+          6,
+          7
+        ],
+        "minAvgQuality": [
+          0,
+          73,
+          88
+        ]
+      }
+    },
+    {
+      "id": 37,
+      "chapter": 8,
+      "title": "Atacado da feira",
+      "goal": "Concluir 7 pedidos cultivando as ervas na estufa.",
+      "durationSec": 1030,
+      "recipes": [
+        "r38",
+        "r32",
+        "r28",
+        "r36"
+      ],
+      "shapes": [
+        "Cone",
+        "Vareta",
+        "Bolinha"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 7,
+        "maxSimultaneous": 3,
+        "intervalSec": 48,
+        "patienceSec": 236,
+        "types": [
+          "simples",
+          "atacado",
+          "expresso",
+          "composto"
+        ]
+      },
+      "stock": {
+        "Casca de banana": 11,
+        "Cacau": 11,
+        "Carvão vegetal": 21,
+        "Makko": 21,
+        "Baunilha": 11,
+        "Cardamomo": 11,
+        "Casca de maçã": 11
+      },
+      "garden": {
+        "plots": 6,
+        "trays": 4
+      },
+      "stars": {
+        "ordersDone": [
+          5,
+          6,
+          7
+        ],
+        "minAvgQuality": [
+          0,
+          73,
+          88
+        ]
+      }
+    },
+    {
+      "id": 38,
+      "chapter": 8,
+      "title": "Balcão lotado",
+      "goal": "Concluir 8 pedidos cultivando as ervas na estufa · desafio: Atacado.",
+      "durationSec": 1232,
+      "recipes": [
+        "r32",
+        "r30",
+        "r28",
+        "r26"
+      ],
+      "shapes": [
+        "Cone",
+        "Vareta",
+        "Bolinha"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 8,
+        "maxSimultaneous": 3,
+        "intervalSec": 48,
+        "patienceSec": 236,
+        "types": [
+          "atacado"
+        ]
+      },
+      "stock": {
+        "Carvão vegetal": 32,
+        "Makko": 32,
+        "Cedro": 16,
+        "Baunilha": 16
+      },
+      "garden": {
+        "plots": 6,
+        "trays": 4
+      },
+      "stars": {
+        "ordersDone": [
+          5,
+          7,
+          8
+        ],
+        "minAvgQuality": [
+          0,
+          73,
+          88
+        ]
+      },
+      "challenge": "bulk"
+    },
+    {
+      "id": 39,
+      "chapter": 8,
+      "title": "Dia de movimento",
+      "goal": "Concluir 8 pedidos cultivando as ervas na estufa.",
+      "durationSec": 1100,
+      "recipes": [
+        "r32",
+        "r36",
+        "r26",
+        "r28"
+      ],
+      "shapes": [
+        "Cone",
+        "Vareta",
+        "Bolinha"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 8,
+        "maxSimultaneous": 3,
+        "intervalSec": 48,
+        "patienceSec": 236,
+        "types": [
+          "simples",
+          "atacado",
+          "expresso",
+          "composto"
+        ]
+      },
+      "stock": {
+        "Carvão vegetal": 24,
+        "Makko": 24,
+        "Cardamomo": 12,
+        "Casca de maçã": 12,
+        "Baunilha": 12
+      },
+      "garden": {
+        "plots": 6,
+        "trays": 4
+      },
+      "stars": {
+        "ordersDone": [
+          5,
+          7,
+          8
+        ],
+        "minAvgQuality": [
+          0,
+          73,
+          88
+        ]
+      }
+    },
+    {
+      "id": 40,
+      "chapter": 8,
+      "title": "A loja floresce",
+      "goal": "Concluir 9 pedidos cultivando as ervas na estufa.",
+      "durationSec": 1170,
+      "recipes": [
+        "r26",
+        "r28",
+        "r36",
+        "r38",
+        "r37"
+      ],
+      "shapes": [
+        "Cone",
+        "Vareta",
+        "Bolinha"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 9,
+        "maxSimultaneous": 4,
+        "intervalSec": 48,
+        "patienceSec": 236,
+        "types": [
+          "simples",
+          "atacado",
+          "expresso",
+          "composto"
+        ]
+      },
+      "stock": {
+        "Carvão vegetal": 27,
+        "Makko": 27,
+        "Baunilha": 14,
+        "Cardamomo": 14,
+        "Casca de maçã": 14,
+        "Casca de banana": 14,
+        "Cacau": 14
+      },
+      "garden": {
+        "plots": 6,
+        "trays": 4
+      },
+      "stars": {
+        "ordersDone": [
+          6,
+          8,
+          9
+        ],
+        "minAvgQuality": [
+          0,
+          73,
+          88
+        ]
+      }
+    },
+    {
+      "id": 41,
+      "chapter": 9,
+      "title": "Lua nova",
+      "goal": "Concluir 7 pedidos cultivando as ervas na estufa.",
+      "durationSec": 1030,
+      "recipes": [
+        "r03",
+        "r10",
+        "r40",
+        "r39"
+      ],
+      "shapes": [
+        "Cone",
+        "Vareta"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 7,
+        "maxSimultaneous": 3,
+        "intervalSec": 44,
+        "patienceSec": 218,
+        "types": [
+          "simples",
+          "presente"
+        ]
+      },
+      "stock": {
+        "Sândalo": 13,
+        "Olíbano": 13,
+        "Carvão vegetal": 21,
+        "Goma arábica": 10,
+        "Mirra": 13,
+        "Chá preto": 7,
+        "Casca de laranja": 7,
+        "Makko": 16,
+        "Canela": 7
+      },
+      "garden": {
+        "plots": 4,
+        "trays": 3,
+        "humidity": 0.1
+      },
+      "stars": {
+        "ordersDone": [
+          5,
+          6,
+          7
+        ],
+        "minAvgQuality": [
+          0,
+          74,
+          89
+        ]
+      }
+    },
+    {
+      "id": 42,
+      "chapter": 9,
+      "title": "Lua crescente",
+      "goal": "Concluir 7 pedidos cultivando as ervas na estufa.",
+      "durationSec": 1030,
+      "recipes": [
+        "r03",
+        "r10",
+        "r39",
+        "r18"
+      ],
+      "shapes": [
+        "Cone",
+        "Vareta"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 7,
+        "maxSimultaneous": 3,
+        "intervalSec": 44,
+        "patienceSec": 218,
+        "types": [
+          "simples",
+          "presente"
+        ]
+      },
+      "stock": {
+        "Sândalo": 13,
+        "Olíbano": 13,
+        "Carvão vegetal": 21,
+        "Goma arábica": 10,
+        "Mirra": 13,
+        "Canela": 7,
+        "Makko": 16,
+        "Cedro": 18
+      },
+      "garden": {
+        "plots": 4,
+        "trays": 3,
+        "humidity": 0.1
+      },
+      "stars": {
+        "ordersDone": [
+          5,
+          6,
+          7
+        ],
+        "minAvgQuality": [
+          0,
+          74,
+          89
+        ]
+      }
+    },
+    {
+      "id": 43,
+      "chapter": 9,
+      "title": "Lua cheia",
+      "goal": "Concluir 8 pedidos cultivando as ervas na estufa · desafio: Dia úmido.",
+      "durationSec": 1100,
+      "recipes": [
+        "r09",
+        "r10",
+        "r40",
+        "r39"
+      ],
+      "shapes": [
+        "Cone",
+        "Vareta"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 8,
+        "maxSimultaneous": 3,
+        "intervalSec": 44,
+        "patienceSec": 218,
+        "types": [
+          "simples",
+          "presente"
+        ]
+      },
+      "stock": {
+        "Casca de limão": 14,
+        "Madeira neutra": 24,
+        "Olíbano": 8,
+        "Sândalo": 14,
+        "Mirra": 14,
+        "Carvão vegetal": 24,
+        "Goma arábica": 11,
+        "Chá preto": 8,
+        "Casca de laranja": 8,
+        "Makko": 17,
+        "Canela": 8
+      },
+      "garden": {
+        "plots": 4,
+        "trays": 3,
+        "humidity": 0.30000000000000004
+      },
+      "stars": {
+        "ordersDone": [
+          5,
+          7,
+          8
+        ],
+        "minAvgQuality": [
+          0,
+          74,
+          89
+        ]
+      },
+      "challenge": "humid"
+    },
+    {
+      "id": 44,
+      "chapter": 9,
+      "title": "Lua minguante",
+      "goal": "Concluir 8 pedidos cultivando as ervas na estufa.",
+      "durationSec": 1100,
+      "recipes": [
+        "r40",
+        "r03",
+        "r18",
+        "r39",
+        "r09"
+      ],
+      "shapes": [
+        "Cone",
+        "Vareta"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 8,
+        "maxSimultaneous": 4,
+        "intervalSec": 44,
+        "patienceSec": 218,
+        "types": [
+          "simples",
+          "presente"
+        ]
+      },
+      "stock": {
+        "Chá preto": 8,
+        "Casca de laranja": 8,
+        "Carvão vegetal": 24,
+        "Makko": 17,
+        "Sândalo": 14,
+        "Olíbano": 14,
+        "Goma arábica": 11,
+        "Cedro": 21,
+        "Canela": 8,
+        "Casca de limão": 14,
+        "Madeira neutra": 24
+      },
+      "garden": {
+        "plots": 4,
+        "trays": 3,
+        "humidity": 0.1
+      },
+      "stars": {
+        "ordersDone": [
+          5,
+          7,
+          8
+        ],
+        "minAvgQuality": [
+          0,
+          74,
+          89
+        ]
+      }
+    },
+    {
+      "id": 45,
+      "chapter": 9,
+      "title": "Jardim lunar",
+      "goal": "Concluir 9 pedidos cultivando as ervas na estufa.",
+      "durationSec": 1170,
+      "recipes": [
+        "r10",
+        "r03",
+        "r39",
+        "r40",
+        "r09"
+      ],
+      "shapes": [
+        "Cone",
+        "Vareta"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 9,
+        "maxSimultaneous": 4,
+        "intervalSec": 44,
+        "patienceSec": 218,
+        "types": [
+          "simples",
+          "presente"
+        ]
+      },
+      "stock": {
+        "Sândalo": 16,
+        "Mirra": 16,
+        "Carvão vegetal": 26,
+        "Goma arábica": 12,
+        "Olíbano": 16,
+        "Canela": 9,
+        "Makko": 19,
+        "Chá preto": 9,
+        "Casca de laranja": 9,
+        "Casca de limão": 16,
+        "Madeira neutra": 26
+      },
+      "garden": {
+        "plots": 4,
+        "trays": 3,
+        "humidity": 0.1
+      },
+      "stars": {
+        "ordersDone": [
+          6,
+          8,
+          9
+        ],
+        "minAvgQuality": [
+          0,
+          74,
+          89
+        ]
+      }
+    },
+    {
+      "id": 46,
+      "chapter": 10,
+      "title": "Preparativos da feira",
+      "goal": "Concluir 8 pedidos cultivando as ervas na estufa.",
+      "durationSec": 1100,
+      "recipes": [
+        "r01",
+        "r20",
+        "r05",
+        "r09"
+      ],
+      "shapes": [
+        "Cone",
+        "Vareta",
+        "Bolinha"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 8,
+        "maxSimultaneous": 3,
+        "intervalSec": 40,
+        "patienceSec": 210,
+        "types": [
+          "simples",
+          "expresso",
+          "atacado",
+          "composto",
+          "presente"
+        ]
+      },
+      "stock": {
+        "Madeira neutra": 34,
+        "Benjoim": 12,
+        "Goma arábica": 12,
+        "Casca de limão": 23,
+        "Olíbano": 12
+      },
+      "garden": {
+        "plots": 8,
+        "trays": 6
+      },
+      "stars": {
+        "ordersDone": [
+          5,
+          7,
+          8
+        ],
+        "minAvgQuality": [
+          0,
+          75,
+          90
+        ]
+      }
+    },
+    {
+      "id": 47,
+      "chapter": 10,
+      "title": "Primeiro dia de feira",
+      "goal": "Concluir 8 pedidos cultivando as ervas na estufa.",
+      "durationSec": 1100,
+      "recipes": [
+        "r15",
+        "r16",
+        "r17",
+        "r08"
+      ],
+      "shapes": [
+        "Cone",
+        "Vareta",
+        "Bolinha"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 8,
+        "maxSimultaneous": 3,
+        "intervalSec": 40,
+        "patienceSec": 210,
+        "types": [
+          "simples",
+          "expresso",
+          "atacado",
+          "composto",
+          "presente"
+        ]
+      },
+      "stock": {
+        "Carvão vegetal": 34,
+        "Goma arábica": 12,
+        "Breu branco": 12,
+        "Casca de limão": 23,
+        "Madeira neutra": 34,
+        "Canela": 23,
+        "Casca de laranja": 23,
+        "Benjoim": 12
+      },
+      "garden": {
+        "plots": 8,
+        "trays": 6
+      },
+      "stars": {
+        "ordersDone": [
+          5,
+          7,
+          8
+        ],
+        "minAvgQuality": [
+          0,
+          75,
+          90
+        ]
+      }
+    },
+    {
+      "id": 48,
+      "chapter": 10,
+      "title": "Segundo dia de feira",
+      "goal": "Concluir 9 pedidos cultivando as ervas na estufa · desafio: Atacado.",
+      "durationSec": 1390,
+      "recipes": [
+        "r06",
+        "r03",
+        "r02",
+        "r07",
+        "r04"
+      ],
+      "shapes": [
+        "Cone",
+        "Vareta",
+        "Bolinha"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 9,
+        "maxSimultaneous": 4,
+        "intervalSec": 40,
+        "patienceSec": 210,
+        "types": [
+          "atacado"
+        ]
+      },
+      "stock": {
+        "Breu branco": 18,
+        "Carvão vegetal": 54,
+        "Sândalo": 36,
+        "Olíbano": 36,
+        "Goma arábica": 18,
+        "Casca de limão": 36,
+        "Anis-estrelado": 36,
+        "Casca de laranja": 36,
+        "Canela": 36
+      },
+      "garden": {
+        "plots": 8,
+        "trays": 6
+      },
+      "stars": {
+        "ordersDone": [
+          6,
+          8,
+          9
+        ],
+        "minAvgQuality": [
+          0,
+          75,
+          90
+        ]
+      },
+      "challenge": "bulk"
+    },
+    {
+      "id": 49,
+      "chapter": 10,
+      "title": "Encerramento da feira",
+      "goal": "Concluir 9 pedidos cultivando as ervas na estufa.",
+      "durationSec": 1170,
+      "recipes": [
+        "r12",
+        "r09",
+        "r11",
+        "r13",
+        "r10"
+      ],
+      "shapes": [
+        "Cone",
+        "Vareta",
+        "Bolinha"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 9,
+        "maxSimultaneous": 4,
+        "intervalSec": 40,
+        "patienceSec": 210,
+        "types": [
+          "simples",
+          "expresso",
+          "atacado",
+          "composto",
+          "presente"
+        ]
+      },
+      "stock": {
+        "Cravo": 26,
+        "Canela": 26,
+        "Madeira neutra": 38,
+        "Breu branco": 13,
+        "Casca de limão": 26,
+        "Olíbano": 13,
+        "Carvão vegetal": 38,
+        "Goma arábica": 13,
+        "Benjoim": 13,
+        "Sândalo": 26,
+        "Mirra": 26
+      },
+      "garden": {
+        "plots": 8,
+        "trays": 6
+      },
+      "stars": {
+        "ordersDone": [
+          6,
+          8,
+          9
+        ],
+        "minAvgQuality": [
+          0,
+          75,
+          90
+        ]
+      }
+    },
+    {
+      "id": 50,
+      "chapter": 10,
+      "title": "Mestre dos aromas",
+      "goal": "Concluir 10 pedidos cultivando as ervas na estufa.",
+      "durationSec": 1240,
+      "recipes": [
+        "r16",
+        "r13",
+        "r03",
+        "r02",
+        "r17"
+      ],
+      "shapes": [
+        "Cone",
+        "Vareta",
+        "Bolinha"
+      ],
+      "stations": [
+        "counter",
+        "greenhouse",
+        "dryingRack",
+        "cabinet",
+        "mortar",
+        "sieve",
+        "bench",
+        "curing",
+        "test"
+      ],
+      "orders": {
+        "count": 10,
+        "maxSimultaneous": 4,
+        "intervalSec": 40,
+        "patienceSec": 210,
+        "types": [
+          "simples",
+          "expresso",
+          "atacado",
+          "composto",
+          "presente"
+        ]
+      },
+      "stock": {
+        "Breu branco": 14,
+        "Carvão vegetal": 42,
+        "Madeira neutra": 42,
+        "Benjoim": 14,
+        "Sândalo": 28,
+        "Olíbano": 28,
+        "Goma arábica": 14,
+        "Casca de limão": 28
+      },
+      "garden": {
+        "plots": 8,
+        "trays": 6
+      },
+      "stars": {
+        "ordersDone": [
+          6,
+          9,
+          10
+        ],
+        "minAvgQuality": [
+          0,
+          75,
+          90
+        ]
+      }
+    }
+  ],
+  "challenges": {
+    "rush": {
+      "name": "Correria",
+      "text": "Clientes com 40% menos paciência."
+    },
+    "perfect": {
+      "name": "Perfeição",
+      "text": "Todo pedido exige qualidade mínima de 85%."
+    },
+    "bulk": {
+      "name": "Atacado",
+      "text": "Cada pedido exige dois lotes da mesma receita e do mesmo formato."
+    },
+    "humid": {
+      "name": "Dia úmido",
+      "text": "Ar muito úmido: a secagem demora mais."
+    }
+  }
+}

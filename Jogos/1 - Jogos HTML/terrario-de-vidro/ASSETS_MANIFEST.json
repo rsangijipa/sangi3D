@@ -1,0 +1,32 @@
+{
+  "version": "2.0.0",
+  "dependencies": [
+    { "name": "three.module.js", "path": "../../shared/vendor/three.module.js", "license": "MIT" },
+    { "name": "OrbitControls.js", "path": "../../shared/vendor/addons/controls/OrbitControls.js", "license": "MIT" },
+    { "name": "sangi-bridge.js", "path": "../../../Sistema/shared/sangi-bridge.js", "license": "Internal" }
+  ],
+  "proceduralTextures": [
+    "wood_grain_and_bump",
+    "pebble_granular",
+    "sand_granular",
+    "charcoal_granular",
+    "soil_granular",
+    "organic_bark_granular",
+    "moss_granular",
+    "veined_leaf_alpha",
+    "linen_bag_weave",
+    "cork_stopper",
+    "contact_shadow_radial",
+    "caustics_patch",
+    "studio_backdrop",
+    "dynamic_condensation_droplets"
+  ],
+  "proceduralAudio": [
+    "pink_white_noise_grains_6_materials",
+    "water_spray_bandpass",
+    "water_droplet_chirp",
+    "rain_ambience_loop",
+    "glass_resonance",
+    "tool_wood_snip_leaf"
+  ]
+}

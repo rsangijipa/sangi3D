@@ -44,7 +44,8 @@
           }
         }
       }
-      root.parent.postMessage(payload, '*');
+      var targetOrigin = (loc.origin && loc.origin !== 'null') ? loc.origin : '*';
+      root.parent.postMessage(payload, targetOrigin);
     } catch (e) {}
   }
 
@@ -144,8 +145,17 @@
     if (!event || !event.persisted) dispose();
   }
 
+  function isTrustedMessage(e) {
+    if (!e) return false;
+    if (e.source && root.parent && e.source !== root.parent && e.source !== root) return false;
+    var expectedOrigin = root.location && root.location.origin;
+    if (expectedOrigin && expectedOrigin !== 'null' && e.origin && e.origin !== expectedOrigin) return false;
+    return true;
+  }
+
   function onMessage(e) {
-    handleMessage(e && e.data);
+    if (!isTrustedMessage(e)) return;
+    handleMessage(e.data);
   }
 
   function getState() {

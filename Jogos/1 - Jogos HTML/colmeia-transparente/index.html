@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Colmeia Transparente 3D — Ecossistema Vivo</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three-0.160.0/build/three.module.js",
+      "three/addons/": "./vendor/three-0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <main id="stage" aria-label="Simulador tridimensional da colmeia e ecossistema"></main>
+
+  <div id="fallback" hidden>
+    <div class="fallbacklabel" id="fallbackLabel">Carregando ambiente 3D…</div>
+    <div id="diagram2d"></div>
+  </div>
+
+  <header>
+    <div class="brand glass">
+      <small>Observatório Natural · Apis mellifera</small>
+      <h1>Colmeia Transparente 3D</h1>
+    </div>
+    <div class="topactions glass">
+      <button id="pauseBtn" aria-pressed="false">Ⅱ Pausar</button>
+      <button id="soundBtn" aria-pressed="false">Som: off</button>
+      <select id="speedSelect" aria-label="Velocidade da simulação">
+        <option value="0.5">0.5×</option>
+        <option value="1" selected>1×</option>
+        <option value="2">2×</option>
+        <option value="4">4×</option>
+      </select>
+      <button id="hideUiBtn">Ocultar (H)</button>
+      <button id="helpBtn" aria-label="Ajuda">?</button>
+    </div>
+  </header>
+
+  <section id="healthPanel" class="glass" aria-label="Saúde da colônia">
+    <small id="hudDay">Dia 1 · 09:12 · Céu limpo</small>
+    <div class="stat"><span>População</span><b id="hudPop">—</b></div>
+    <div class="stat"><span>Mel operculado</span><b id="hudHoney">—</b></div>
+    <div class="bar"><span id="hudBar"></span></div>
+    <div class="stat"><span>Néctar em maturação</span><b id="hudRipening">—</b></div>
+    <div class="stat"><span>Pólen armazenado</span><b id="hudPollen">—</b></div>
+    <div class="stat"><span>Cria (ovo/larva/pupa)</span><b id="hudBrood">—</b></div>
+    <div class="stat"><span>Microclima colmeia</span><b id="hudTemp">—</b></div>
+    <div class="stat"><span>Diversidade floral</span><b id="hudDiv">—</b></div>
+    <div class="stat"><span>Potes colhidos</span><b id="hudJars">—</b></div>
+    <p class="hint" id="hudMission"></p>
+  </section>
+
+  <div id="toast" class="glass" hidden role="status" aria-live="polite"></div>
+  <aside id="drawer" class="glass" hidden data-open="0" aria-label="Painel de ferramentas"></aside>
+
+  <nav id="navDock" class="glass" aria-label="Navegação principal">
+    <button data-nav="explore" aria-pressed="true">Explorar</button>
+    <button data-nav="colony">Colônia</button>
+    <button data-nav="garden">Jardim</button>
+    <button data-nav="build">Construção</button>
+    <button data-nav="lab">Laboratório</button>
+    <button data-nav="missions">Missões</button>
+    <button data-nav="encyclopedia">Enciclopédia</button>
+    <button data-nav="journal">Diário</button>
+    <button data-nav="cameras">Câmeras</button>
+    <button data-nav="settings">Configurações</button>
+  </nav>
+
+  <div id="helpModal" class="modal" hidden>
+    <article class="glass">
+      <small>Caderno do Observador</small>
+      <h2>Ecossistema Vivo · Apis mellifera</h2>
+      <p>Observe a colmeia de vidro, clique em abelhas, alvéolos individuais, canteiros florais ou no microscópio do laboratório.</p>
+      <p>Arraste para orbitar, use a roda/pinça para aproximar até o modo macro. Pressione <b>Esc</b> para pausar/fechar painéis e <b>H</b> para ocultar a interface.</p>
+      <button id="closeHelpBtn" class="primary">Explorar</button>
+    </article>
+  </div>
+
+  <div id="microscopeModal" class="modal" hidden>
+    <article class="glass">
+      <small>Estação Científica</small>
+      <h2 id="microscopeTitle">Microscópio Virtual</h2>
+      <label>Espécime
+        <select id="microscopeSpecimens">
+          <option value="pollen">Grãos de Pólen (400×)</option>
+          <option value="eye">Olho Composto (200×)</option>
+          <option value="wing">Asa e Hâmulos (100×)</option>
+          <option value="egg">Ovo de Apis mellifera (40×)</option>
+          <option value="larva">Larva em C (25×)</option>
+        </select>
+      </label>
+      <canvas id="microscopeCanvas" width="320" height="240" style="width:100%;border-radius:12px;margin:8px 0"></canvas>
+      <p id="microscopeDesc" class="hint"></p>
+      <button id="closeMicroscopeBtn" class="primary">Fechar Lente</button>
+    </article>
+  </div>
+
+  <input id="fileInput" type="file" accept="application/json,.json" hidden>
+  <script src="./vendor/sangi-bridge.js"></script>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

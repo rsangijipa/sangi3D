@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="description" content="Estufa das Borboletas 3.0 — Simulador de ecossistema vivo, metamorfose e jardim botânico em 3D.">
+  <title>Estufa das Borboletas</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles/estufa.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "../../../Sistema/shared/vendor/three.module.js",
+      "three/addons/": "../../../Sistema/shared/vendor/addons/"
+    }
+  }
+  </script>
+  <script src="../../../Sistema/shared/sangi-bridge.js"></script>
+</head>
+<body>
+  <div id="world"></div>
+
+  <div id="fallback">
+    <div>
+      <div class="eyebrow">Borboletário Experimental 3.0</div>
+      <h2 id="loadTitle">Cultivando a estufa…</h2>
+      <p id="loadText">Preparando a cena tridimensional. Os controles ecológicos também funcionam sem WebGL.</p>
+      <button id="retry" hidden>Recarregar visualização</button>
+    </div>
+  </div>
+
+  <header>
+    <div class="brand">
+      <small>Natureza · Ecossistema Vivo 3.0</small>
+      <h1>Estufa das Borboletas</h1>
+    </div>
+    <div class="controls">
+      <select id="expMode" aria-label="Modo de experiência">
+        <option value="gardening">Modo: Jardinagem</option>
+        <option value="contemplative">Modo: Contemplativo</option>
+        <option value="researcher">Modo: Pesquisador</option>
+        <option value="photographer">Modo: Fotógrafo</option>
+        <option value="metamorphosis">Modo: Metamorfose</option>
+        <option value="balance">Modo: Equilíbrio</option>
+        <option value="sandbox">Modo: Sandbox</option>
+      </select>
+      <select id="cameraMode" aria-label="Câmera">
+        <option value="orbit">Câmera: Orbital</option>
+        <option value="first_person">Câmera: 1ª Pessoa</option>
+        <option value="macro">Câmera: Macro</option>
+        <option value="follow">Câmera: Seguir</option>
+        <option value="top">Câmera: Superior</option>
+        <option value="cinematic">Câmera: Cinema</option>
+        <option value="free">Câmera: Livre</option>
+      </select>
+      <select id="quality" aria-label="Qualidade gráfica">
+        <option>Equilibrado</option>
+        <option>Leve</option>
+        <option>Alto</option>
+        <option>Cinema</option>
+        <option>Auto</option>
+      </select>
+      <button id="sound" aria-pressed="false">Som: off</button>
+      <button id="full" aria-label="Tela cheia">⛶</button>
+      <button id="hide" aria-label="Recolher interface">H</button>
+    </div>
+  </header>
+
+  <div id="stats" class="glass">
+    <div><small>Dia simulado</small><strong id="day">1,0</strong></div>
+    <div><small>Plantas</small><strong id="plantCount">0</strong></div>
+    <div><small>Adultas</small><strong id="adultCount">0</strong></div>
+  </div>
+
+  <div id="microclimate-pill" class="glass" aria-live="off">09:12 · Céu limpo · 25.0°C · 68% UR</div>
+
+  <div id="minimap-wrap" class="glass" aria-label="Minimapa da estufa">
+    <canvas id="minimap" width="132" height="132"></canvas>
+  </div>
+
+  <div id="viewfinder" class="grid" hidden>
+    <div class="vf-hud">
+      <span id="vfSubject">Estufa das Borboletas</span>
+      <span id="vfMeta">1.0× · f/4.0</span>
+    </div>
+  </div>
+
+  <aside class="glass" id="panel" hidden></aside>
+  <div id="hint">Arraste para orbitar · WASD em 1ª pessoa · clique no canteiro para selecionar</div>
+  <div class="glass" id="toast" role="status" aria-live="polite"></div>
+
+  <nav id="dock" class="glass" aria-label="Ferramentas">
+    <button data-tool="plant">♧ Plantar</button>
+    <button data-tool="habitat">◈ Habitat</button>
+    <button data-tool="life">◎ Estágios</button>
+    <button data-tool="time">◷ Clima</button>
+    <button data-tool="photo">📷 Foto</button>
+    <button data-tool="lab">🔬 Lab</button>
+    <button data-tool="menu">☰ Jardim</button>
+  </nav>
+
+  <section id="labModal" class="glass" hidden aria-modal="true" role="dialog" aria-label="Laboratório de Observação"></section>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

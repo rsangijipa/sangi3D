@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ateliê dos Aromas — Oficina botânica</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#14251e">
+<meta name="description" content="Simulador de produção artesanal de incensos: estufa, pilão, fases, escola e loja.">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="eyebrow">OFICINA BOTÂNICA · SIMULADOR ARTESANAL</div>
+    <div class="brand-title"><h1>Ateliê dos Aromas</h1><span id="day">Dia 1</span></div>
+  </div>
+  <div class="stats"><span>◈ <b id="money">0</b> moedas</span><span>✦ <b id="xp">0</b> XP</span><span>♥ <b id="rep">50</b> rep.</span><span id="rank">Aprendiz</span></div>
+</header>
+<main id="layout">
+  <section id="world" aria-label="Oficina tridimensional">
+    <canvas id="scene"></canvas>
+    <aside id="station-stock" aria-label="Estoque do equipamento" hidden>
+      <strong id="station-stock-title"></strong>
+      <span id="station-stock-brief"></span>
+    </aside>
+    <div id="subtitle" role="status" aria-live="polite" hidden></div>
+  </section>
+  <aside id="panel" aria-label="Controles do jogo"></aside>
+</main>
+<footer id="dock">
+  <section id="orderbar" aria-label="Fila de pedidos" hidden></section>
+  <div class="dock-controls">
+    <nav id="nav" aria-label="Menu principal"></nav>
+    <div id="audio-controls" role="group" aria-label="Áudio">
+      <button id="sound" type="button" aria-pressed="false">Som</button>
+      <button id="asmr" type="button" aria-pressed="false" title="Sons de ferramentas e ambiente">ASMR</button>
+    </div>
+  </div>
+</footer>
+<div id="toast" role="status"></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

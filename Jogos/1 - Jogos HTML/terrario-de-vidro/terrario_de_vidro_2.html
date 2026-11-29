@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Terrário de Vidro 2.0 — Verde Miúdo Plantas</title>
+  <link rel="stylesheet" href="./src/styles/main.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "../../../Sistema/shared/vendor/three.module.js",
+        "three/addons/": "../../../Sistema/shared/vendor/addons/"
+      }
+    }
+  </script>
+  <script src="../../../Sistema/shared/sangi-bridge.js"></script>
+</head>
+<body>
+  <div id="aria-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <div id="scene-container" role="region" aria-label="Simulador Botânico 3D Terrário de Vidro 2.0"></div>
+  <div id="photo-dof-overlay" aria-hidden="true"></div>
+
+  <!-- Fallback 2D -->
+  <div id="fallback-view" aria-live="polite">
+    <div class="herbarium-card" style="max-width:440px;padding:24px;">
+      <h2 style="font-family:var(--fonte-titulo);margin:0 0 8px;color:var(--cor-primaria);">Terrário de Vidro 2.0</h2>
+      <p style="font-size:0.88rem;color:var(--cor-texto-suave);margin:0 0 14px;">
+        O modo WebGL não pôde ser iniciado neste dispositivo. Você pode solicitar seu kit personalizado diretamente abaixo.
+      </p>
+      <button type="button" class="seed-btn primary" id="fallback-cta-btn">Montar o meu</button>
+    </div>
+  </div>
+
+  <!-- Top Navigation -->
+  <header id="demo-nav" class="hide-on-contemplate">
+    <a href="#inicio" class="nav-brand" id="brand-logo-link">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 21V9"/><path d="M12 13C8 13 5 10 5 6c4 0 7 2 7 7z"/><path d="M12 10c4 0 7-3 7-7-4 0-7 2-7 7z"/></svg>
+      <span id="brand-logo-text">Verde Miúdo Plantas</span>
+    </a>
+
+    <div class="nav-actions">
+      <button type="button" class="seed-btn compact" id="btn-undo" title="Desfazer (Ctrl+Z)">↶</button>
+      <button type="button" class="seed-btn compact" id="btn-redo" title="Refazer (Ctrl+Y)">↷</button>
+      <button type="button" class="icon-btn" id="btn-sound" aria-label="Ativar ou silenciar som" title="Som (M)">
+        <span id="icon-sound-off">🔇</span>
+        <span id="icon-sound-on" style="display:none;">🔊</span>
+      </button>
+      <button type="button" class="seed-btn compact" id="nav-quality-btn" title="Perfil gráfico">Auto</button>
+      <button type="button" class="seed-btn compact" id="btn-about-open">Sobre</button>
+      <button type="button" class="seed-btn primary compact" id="nav-cta-btn">Montar o meu</button>
+    </div>
+  </header>
+
+  <!-- Embed Mode Bar -->
+  <div id="embed-cta-bar" class="hide-on-contemplate">
+    <button type="button" class="icon-btn" id="embed-sound-btn" aria-label="Alternar som">🔊</button>
+    <button type="button" class="icon-btn" id="embed-about-btn" aria-label="Sobre">ℹ</button>
+    <button type="button" class="seed-btn primary compact" id="embed-cta-btn">Montar o meu</button>
+  </div>
+
+  <!-- Quick Mode & Camera Bar -->
+  <div id="mode-camera-bar" class="hide-on-contemplate">
+    <select id="sel-mode" class="seed-btn compact" aria-label="Modo de experiência">
+      <option value="criativo">Modo: Criativo</option>
+      <option value="aprendizado">Modo: Aprendizado</option>
+      <option value="laboratorio">Modo: Laboratório</option>
+      <option value="cultivo">Modo: Cultivo</option>
+      <option value="contemplacao">Modo: Contemplação</option>
+      <option value="fotografia">Modo: Fotografia Macro</option>
+    </select>
+    <select id="sel-camera" class="seed-btn compact" aria-label="Visão da câmera">
+      <option value="orbital">Câmera: Orbital</option>
+      <option value="macro">Câmera: Macro</option>
+      <option value="superior">Câmera: Superior</option>
+      <option value="lateral">Câmera: Lateral</option>
+      <option value="corte">Câmera: Corte Didático</option>
+      <option value="foco">Câmera: Foco Planta</option>
+    </select>
+  </div>
+
+  <!-- Hero & Guided Steps -->
+  <section id="hero-overlay" class="hide-on-contemplate" aria-label="Introdução e guia">
+    <div class="hero-copy">
+      <span class="hero-kicker">Ateliê Botânico 3D · 2.0</span>
+      <h1 id="hero-title">Um mundo num pote.</h1>
+      <p id="hero-subtitle">Monte camadas reais, plante espécies vivas e observe o microclima ganhar vida.</p>
+    </div>
+    <div id="steps-card" class="herbarium-card">
+      <div class="steps-header">
+        <span class="steps-header-title">Guia do Ecossistema</span>
+        <button type="button" class="steps-toggle" id="steps-toggle-btn">Recolher</button>
+      </div>
+      <ol id="steps-list">
+        <li><button type="button" class="step-item active" data-step="0"><span class="step-num">1</span><span>Escolha pote e bioma</span></button></li>
+        <li><button type="button" class="step-item" data-step="1"><span class="step-num">2</span><span>Modele as camadas</span></button></li>
+        <li><button type="button" class="step-item" data-step="2"><span class="step-num">3</span><span>Plante e decore</span></button></li>
+        <li><button type="button" class="step-item" data-step="3"><span class="step-num">4</span><span>Regue e simule o tempo</span></button></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- Contextual Panel -->
+  <aside id="tool-panel" class="herbarium-card closed hide-on-contemplate" aria-label="Painel contextual">
+    <div class="panel-header">
+      <h2 class="panel-title" id="panel-title">Painel</h2>
+      <button type="button" class="panel-close" id="panel-close-btn" aria-label="Fechar">&times;</button>
+    </div>
+    <div id="panel-body"></div>
+  </aside>
+
+  <!-- Bottom Dock -->
+  <div id="dock-wrap" class="hide-on-contemplate">
+    <nav id="dock" aria-label="Ferramentas principais">
+      <button type="button" class="dock-btn" data-dock="pote">🏺 <span>Pote/Bioma</span></button>
+      <button type="button" class="dock-btn" data-dock="camadas">🪨 <span>Camadas</span></button>
+      <button type="button" class="dock-btn" data-dock="plantas">🌿 <span>Plantas</span></button>
+      <button type="button" class="dock-btn" data-dock="decorar">🍄 <span>Decorar</span></button>
+      <button type="button" class="dock-btn" data-dock="ferramentas">🛠 <span>Ferramentas</span></button>
+      <button type="button" class="dock-btn" data-dock="agua">💧 <span>Água/Tampa</span></button>
+      <button type="button" class="dock-btn" data-dock="tempo">⏱ <span>Ecologia</span></button>
+      <button type="button" class="dock-btn" data-dock="salvar">💾 <span>Salvar/Foto</span></button>
+    </nav>
+  </div>
+
+  <!-- Contemplation Exit Bar -->
+  <div id="contemplation-exit-bar">
+    <button type="button" class="seed-btn primary" id="btn-exit-contemplation">Sair da Contemplação</button>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- About / Presets / Telemetry Modal -->
+  <div id="modal-about" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="herbarium-card modal-box">
+      <div class="panel-header">
+        <h2 style="margin:0;">Terrário de Vidro 2.0</h2>
+        <button type="button" class="panel-close" data-close-modal="modal-about">&times;</button>
+      </div>
+      <p>Simulador botânico 3D com física granular localizada, balanço hídrico simplificado (não científico) e 7 espécies procedurais com raízes.</p>
+      <div style="margin:10px 0;">
+        <div class="metric-row"><span>Preset da Marca (<code>MARCA</code>)</span></div>
+        <div class="panel-actions">
+          <button type="button" class="seed-btn compact" id="preset-verde-btn">Verde Miúdo Plantas</button>
+          <button type="button" class="seed-btn compact" id="preset-neutro-btn">Ateliê Terrário</button>
+        </div>
+      </div>
+      <div style="margin:10px 0;">
+        <div class="metric-row"><span>Qualidade</span><span class="metric-val" id="modal-perf-info">Auto</span></div>
+        <div id="modal-telemetry" style="font-size:0.78rem;color:var(--cor-texto-suave);"></div>
+      </div>
+      <div class="panel-actions">
+        <button type="button" class="seed-btn primary" data-close-modal="modal-about">Continuar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CTA Modal -->
+  <div id="modal-cta" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="herbarium-card modal-box">
+      <div class="panel-header">
+        <h2 style="margin:0;">Montar o meu kit</h2>
+        <button type="button" class="panel-close" data-close-modal="modal-cta">&times;</button>
+      </div>
+      <div id="kit-summary" style="background:rgba(255,255,255,0.65);border:1px solid var(--cor-borda);border-radius:12px;padding:12px;margin-bottom:12px;font-size:0.84rem;"></div>
+      <div class="panel-actions">
+        <button type="button" class="seed-btn" id="modal-save-img-btn">Cartão Postal (PNG)</button>
+        <button type="button" class="seed-btn primary" data-close-modal="modal-cta">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/ui/app.js"></script>
+</body>
+</html>
