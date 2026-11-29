@@ -117,15 +117,43 @@ export async function prepareOnlineBuild({
       cwd: dir, shell: true, windowsHide: true, stdio: quiet ? 'pipe' : 'inherit',
       env: { ...process.env, BROWSER: 'none', FORCE_COLOR: '0', NO_COLOR: '1' },
     });
+
+    if (installDeps) {
+      let entries = [];
+      try { entries = fs.readdirSync(path.join(rootDir, 'Jogos'), { withFileTypes: true }); } catch {}
+      for (const ent of entries) {
+        if (!ent.isDirectory()) continue;
+        const colDir = path.join(rootDir, 'Jogos', ent.name);
+        const pkg = await readPackage(colDir);
+        const deps = Object.keys({ ...pkg?.dependencies, ...pkg?.devDependencies });
+        if (deps.length && !(await hasInstalledDependencies(colDir, deps))) {
+          const canCi = fs.existsSync(path.join(colDir, 'package-lock.json'));
+          const command = canCi ? 'npm ci' : 'npm install';
+          log(`[build] Instalando dependências compartilhadas da coleção ${path.relative(rootDir, colDir)}...`);
+          let install = run(command + ' --include=dev --no-audit --no-fund', colDir);
+          if (install.status !== 0 && canCi) {
+            log(`[build] 'npm ci' falhou em ${path.relative(rootDir, colDir)}. Tentando 'npm install'...`);
+            install = run('npm install --include=dev --no-audit --no-fund', colDir);
+          }
+          if (install.status !== 0) throw new Error(`Falha ao instalar dependências da coleção ${path.relative(rootDir, colDir)} (exit ${install.status})`);
+        }
+      }
+    }
+
     for (const dir of await findBuildProjects(path.join(rootDir, 'Jogos'))) {
       if (!rebuild && !(await needsBuild(dir))) continue;
       const pkg = await readPackage(dir);
       const deps = Object.keys({ ...pkg?.dependencies, ...pkg?.devDependencies });
       if (deps.length && !(await hasInstalledDependencies(dir, deps))) {
         if (!installDeps) throw new Error(`Dependências ausentes para compilar ${path.relative(rootDir, dir)}`);
-        const command = fs.existsSync(path.join(dir, 'package-lock.json')) ? 'npm ci' : 'npm install';
+        const canCi = fs.existsSync(path.join(dir, 'package-lock.json'));
+        const command = canCi ? 'npm ci' : 'npm install';
         log(`[build] Instalando dependências de ${path.relative(rootDir, dir)}...`);
-        const install = run(command + ' --include=dev --no-audit --no-fund', dir);
+        let install = run(command + ' --include=dev --no-audit --no-fund', dir);
+        if (install.status !== 0 && canCi) {
+          log(`[build] 'npm ci' falhou em ${path.relative(rootDir, dir)}. Tentando 'npm install'...`);
+          install = run('npm install --include=dev --no-audit --no-fund', dir);
+        }
         if (install.status !== 0) throw new Error(`Falha ao instalar dependências de ${path.relative(rootDir, dir)} (exit ${install.status})`);
       }
       log(`[build] Compilando ${path.relative(rootDir, dir)}...`);

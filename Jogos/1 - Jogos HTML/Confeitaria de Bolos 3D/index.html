@@ -620,8 +620,7 @@ body.embed header {
 
     <script type="module">
 // === MODULE: core/Config.js ===
-const MARCA = { nome: 'Maison Amélie', ctaURL: '' };
-const CONFIG = {
+const MARCA = { nome: 'Maison Amélie', ctaURL: '' };const CONFIG = {
   radius: 1.04,
   maxLayers: 6,
   maxDecor: 320,
@@ -634,8 +633,7 @@ const CONFIG = {
   storageKey: 'amelie-cake-v2',
   legacyStorageKey: 'amelie-cake-v1',
   qualityKey: 'amelie-quality',
-};
-const CAKE_SHAPES = [
+};const CAKE_SHAPES = [
   'Redondo',
   'Quadrado',
   'Retangular',
@@ -644,33 +642,28 @@ const CAKE_SHAPES = [
   'Cupcake',
   'Torta',
   'Minibolo',
-];
-const MASSES = {
+];const MASSES = {
   Baunilha: { color: '#d5a467', crumb: '#e5bc82', crust: '#b57b3d', density: 0.48 },
   Chocolate: { color: '#6b3e26', crumb: '#7c4b30', crust: '#472515', density: 0.54 },
   'Red velvet': { color: '#9e3b35', crumb: '#b64942', crust: '#712622', density: 0.50 },
   Pistache: { color: '#9fb06c', crumb: '#b5c484', crust: '#78894c', density: 0.51 },
   Limão: { color: '#e5cf78', crumb: '#f0df96', crust: '#bfa346', density: 0.46 },
   Café: { color: '#7a583f', crumb: '#8f694e', crust: '#4f3523', density: 0.52 },
-};
-const FILLINGS = {
+};const FILLINGS = {
   Morango: { color: '#b94967', roughness: 0.42, viscosity: 0.65 },
   Ganache: { color: '#4c2a23', roughness: 0.28, viscosity: 0.85 },
   Baunilha: { color: '#f1d8ab', roughness: 0.48, viscosity: 0.60 },
   Framboesa: { color: '#a52d50', roughness: 0.40, viscosity: 0.62 },
   'Doce de leite': { color: '#b8763e', roughness: 0.34, viscosity: 0.78 },
   Limão: { color: '#e8d87a', roughness: 0.36, viscosity: 0.55 },
-};
-const FROSTINGS = {
+};const FROSTINGS = {
   Marfim: { color: '#f6e6d0', roughness: 0.46, sheen: 0.35 },
   Rosa: { color: '#e0a4a9', roughness: 0.45, sheen: 0.35 },
   Chocolate: { color: '#794b39', roughness: 0.35, sheen: 0.25 },
   Pistache: { color: '#c4ca9d', roughness: 0.46, sheen: 0.35 },
   'Chantilly': { color: '#fcf8f0', roughness: 0.52, sheen: 0.4 },
   'Ganache Brilhante': { color: '#3b211a', roughness: 0.16, sheen: 0.2 },
-};
-const FINISHES = ['Liso', 'Espatulado', 'Ondulado', 'Rústico'];
-const PIPING_TIPS = [
+};const FINISHES = ['Liso', 'Espatulado', 'Ondulado', 'Rústico'];const PIPING_TIPS = [
   'Pitanga',
   'Estrela aberta',
   'Estrela fechada',
@@ -683,8 +676,7 @@ const PIPING_TIPS = [
   'Chuveirinho',
   'Russo floral',
   'Circular fino',
-];
-const DECOR_CATEGORIES = {
+];const DECOR_CATEGORIES = {
   Bicos: PIPING_TIPS,
   Frutas: [
     'Morango',
@@ -710,14 +702,12 @@ const DECOR_CATEGORIES = {
   ],
   Botânicos: ['Flor comestível', 'Folha de hortelã'],
   Festa: ['Vela', 'Laço', 'Mensagem'],
-};
-const QUALITY_PROFILES = {
+};const QUALITY_PROFILES = {
   Cinema: { dprMax: 2.0, shadowSize: 2048, shadows: true, particlesMax: 260, envIntensity: 0.55, exposure: 1.04 },
   Alto: { dprMax: 1.75, shadowSize: 1536, shadows: true, particlesMax: 180, envIntensity: 0.50, exposure: 1.02 },
   Equilibrado: { dprMax: 1.45, shadowSize: 1024, shadows: true, particlesMax: 120, envIntensity: 0.45, exposure: 1.02 },
   Leve: { dprMax: 0.85, shadowSize: 512, shadows: false, particlesMax: 50, envIntensity: 0.38, exposure: 1.0 },
-};
-const LIGHTING_MODES = {
+};const LIGHTING_MODES = {
   'Manhã ensolarada': {
     bg: '#d9c6b2',
     fog: '#d9c6b2',
@@ -788,8 +778,7 @@ const LIGHTING_MODES = {
     envIntensity: 0.62,
     exposure: 1.06,
   },
-};
-const GAME_MODES = [
+};const GAME_MODES = [
   { id: 'free', label: 'Ateliê livre', desc: 'Liberdade total de criação, sem metas ou limites de tempo.' },
   { id: 'school', label: 'Escola de confeitaria', desc: 'Aulas guiadas passo a passo para dominar técnicas clássicas.' },
   { id: 'orders', label: 'Modo encomendas', desc: 'Atenda clientes virtuais e receba avaliação de acabamento.' },
@@ -797,8 +786,7 @@ const GAME_MODES = [
   { id: 'lab', label: 'Laboratório experimental', desc: 'Combine formatos, sabores, texturas e cores sem restrições.' },
   { id: 'contemplative', label: 'Modo contemplativo', desc: 'Ritmo sereno, sem pontuação ou cronômetros, com áudio suave.' },
   { id: 'therapeutic', label: 'Modo terapêutico', desc: 'Atividades opcionais de sequenciamento, coordenação e atenção.' },
-];
-const PROGRESSION_LEVELS = [
+];const PROGRESSION_LEVELS = [
   { level: 1, title: 'Aprendiz', xp: 0 },
   { level: 2, title: 'Assistente de confeitaria', xp: 120 },
   { level: 3, title: 'Confeiteiro artesanal', xp: 300 },
@@ -808,32 +796,25 @@ const PROGRESSION_LEVELS = [
 
 
 // === MODULE: core/Utils.js ===
-const $ = (id) => document.getElementById(id);
-const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
-const lerp = (a, b, t) => a + (b - a) * t;
-const copy = (value) => structuredClone(value);
-function rng(seed) {
+const $ = (id) => document.getElementById(id);const clamp = (n, min, max) => Math.max(min, Math.min(max, n));const lerp = (a, b, t) => a + (b - a) * t;const copy = (value) => structuredClone(value);function rng(seed) {
   let value = (seed >>> 0) || 1;
   return () => {
     value = (Math.imul(value, 1664525) + 1013904223) >>> 0;
     return value / 4294967296;
   };
-}
-function downloadBlob(blob, filename) {
+}function downloadBlob(blob, filename) {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
   link.download = filename;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 3000);
-}
-function escapeHtml(str) {
+}function escapeHtml(str) {
   return String(str)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
-}
-function mixHexColors(hexA, hexB, t) {
+}function mixHexColors(hexA, hexB, t) {
   const a = parseInt(hexA.slice(1), 16);
   const b = parseInt(hexB.slice(1), 16);
   const r = Math.round(lerp((a >> 16) & 255, (b >> 16) & 255, clamp(t, 0, 1)));
@@ -1007,8 +988,7 @@ async function loadThreeEngine() {
   } finally {
     clearTimeout(deadline);
   }
-}
-function createRenderer(THREE) {
+}function createRenderer(THREE) {
   const canvasTest = document.createElement('canvas');
   const gl = canvasTest.getContext('webgl2') || canvasTest.getContext('webgl');
   if (!gl) throw new Error('WebGL indisponível neste dispositivo');
@@ -1381,8 +1361,7 @@ const INGREDIENT_CATALOG = {
   cream: { id: 'cream', name: 'Creme de leite', unit: 'ml', step: 50, defaultTemp: 6, physicalState: 'líquido', color: '#faf3e4' },
   strawberry: { id: 'strawberry', name: 'Morango picado', unit: 'g', step: 30, defaultTemp: 12, physicalState: 'picado', color: '#c43b4b' },
   pistachio: { id: 'pistachio', name: 'Pasta de pistache', unit: 'g', step: 20, defaultTemp: 22, physicalState: 'cremoso', color: '#9ab065' },
-};
-function createPrepState() {
+};function createPrepState() {
   return {
     bowl: [], // { id, name, amount, unit, temp, physicalState, color }
     scaleTarget: 'flour',
@@ -1395,8 +1374,7 @@ function createPrepState() {
     choppedPieces: 0,
     eggSeparated: { yolks: 0, whites: 0 },
   };
-}
-function addIngredientToBowl(prep, key, overrides = {}) {
+}function addIngredientToBowl(prep, key, overrides = {}) {
   const spec = INGREDIENT_CATALOG[key];
   if (!spec) return null;
   const amount = overrides.amount ?? spec.step;
@@ -1418,8 +1396,7 @@ function addIngredientToBowl(prep, key, overrides = {}) {
     });
   }
   return spec;
-}
-function getBowlSummary(prep) {
+}function getBowlSummary(prep) {
   if (!prep.bowl.length) {
     return { totalMass: 0, color: '#f5ede0', avgTemp: 22, liquidity: 0.3, fillLevel: 0 };
   }
@@ -1642,8 +1619,7 @@ const DECOR_DEFAULTS = {
   Vela: { color: '#f2d9b6', size: 0.18, adhesion: 0.95 },
   Laço: { color: '#9c3d4e', size: 0.20, adhesion: 0.88 },
   Mensagem: { color: '#5c3324', size: 0.22, adhesion: 0.92 },
-};
-function createDecorMeshFactory(THREE, foodGeometry, mats) {
+};function createDecorMeshFactory(THREE, foodGeometry, mats) {
   const geoCache = new Map();
 
   function getGeometry(kind) {
@@ -3744,8 +3720,7 @@ const RECIPES = [
     count: 12,
     size: 0.14,
   },
-];
-function emptyCake() {
+];function emptyCake() {
   return {
     schemaVersion: 2,
     name: 'Meu bolo',
@@ -3759,23 +3734,19 @@ function emptyCake() {
     seed: 5621,
     nextID: 1,
   };
-}
-function cakeHeight(cake) {
+}function cakeHeight(cake) {
   return cake.layers.reduce(
     (total, layer) => total + layer.h + (layer.f ? CONFIG.fillingHeight : 0),
     0,
   );
-}
-function cakeSurfaceHeight(cake) {
+}function cakeSurfaceHeight(cake) {
   return cakeHeight(cake) + (cake.coat ? CONFIG.coatHeight : 0);
-}
-function ringPositions(count, radius = 0.79) {
+}function ringPositions(count, radius = 0.79) {
   return Array.from({ length: count }, (_, index) => {
     const a = (2 * Math.PI * index) / count;
     return { x: radius * Math.cos(a), z: radius * Math.sin(a), u: 1, side: false, rotY: -a };
   });
-}
-function presetCake(index) {
+}function presetCake(index) {
   const recipe = RECIPES[index] || RECIPES[0];
   const cake = emptyCake();
   cake.name = recipe.name;
@@ -3806,7 +3777,6 @@ function presetCake(index) {
 
 // === MODULE: game/OrderSystem.js ===
 
-
 const CLIENTS = [
   'Mme. Laurent',
   'M. Beaumont',
@@ -3814,8 +3784,7 @@ const CLIENTS = [
   'Chef Henri',
   'Sra. Moreau',
   'Atelier Lumière',
-];
-function createOrderSystem() {
+];function createOrderSystem() {
   let seed = 1042;
   let currentOrder = null;
 
@@ -4074,8 +4043,7 @@ function validateCake(raw) {
     result.nextID = Math.max(result.nextID, raw.nextID);
   }
   return result;
-}
-function createSaveSystem() {
+}function createSaveSystem() {
   const DB_NAME = 'MaisonAmelieDB';
   const STORE = 'projects';
 
@@ -4200,8 +4168,7 @@ function setupAccessibility({ onToggleInterface, onClosePanel, onUndoRedo, onSel
       onSelectToolIndex(Number(key) - 1);
     }
   });
-}
-function announce(message) {
+}function announce(message) {
   const el = $('status');
   if (el) el.textContent = message;
 }
@@ -4253,10 +4220,6 @@ function renderFallback2D(state) {
 
 // === MODULE: ui/UI.js ===
 
-
-
-
-
 const ICONS = {
   prep: '<path d="M5 12h14l-1.5 6.5a2 2 0 0 1-2 1.5h-7a2 2 0 0 1-2-1.5L5 12Z"/><path d="M9 12V7a3 3 0 0 1 6 0v5"/>',
   mixer: '<path d="M4 20h16M7 20v-7a2 2 0 0 1 2-2h7l2 2v7M11 11V7a3 3 0 0 1 6 0v2"/>',
@@ -4275,9 +4238,7 @@ const ICONS = {
   hide: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M15 5v14"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2l-1.5 1.4v1M12 16.5h.01"/>',
   close: '<path d="m7 7 10 10m0-10L7 17"/>',
-};
-const iconSvg = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;
-const TOOLS = [
+};const iconSvg = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;const TOOLS = [
   { id: 'prep', label: 'Preparo', title: 'Preparar ingredientes' },
   { id: 'mixer', label: 'Batedeira', title: 'Mistura e batedeira' },
   { id: 'oven', label: 'Forno', title: 'Forno e cozimento' },
@@ -4297,8 +4258,7 @@ function selectHtml(label, id, options, current) {
       return `<option value="${escapeHtml(val)}"${val === current ? ' selected' : ''}>${escapeHtml(text)}</option>`;
     })
     .join('')}</select>`;
-}
-function createUI(ctx) {
+}function createUI(ctx) {
   function render() {
     const focused = document.activeElement?.id;
     const state = ctx.getState();
@@ -4595,33 +4555,6 @@ function createUI(ctx) {
 
 
 // === MODULE: main.js ===
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const quality = createQualityManager();
