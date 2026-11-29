@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0f12">
+<title>Mundos 3D</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23e9e2d0'/%3E%3Cpath d='M16 6 26 11v10l-10 5-10-5V11z' fill='none' stroke='%230d0f12' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Fredoka:wght@500;600;700&family=Manrope:wght@500;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d0f12;--ink:#f1ece0;--mute:#a9a597}
+*{box-sizing:border-box;margin:0;padding:0}
+html{color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:'Manrope',system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+header{padding:clamp(28px,6vh,64px) clamp(20px,5vw,72px) 8px}
+.kick{font-family:'Space Mono',monospace;font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute)}
+h1{font-family:'Fraunces',serif;font-weight:400;font-size:clamp(44px,8vw,112px);line-height:.95;letter-spacing:-.02em;margin-top:12px}
+h1 em{font-style:italic;color:#c9e3b8}
+.lead{margin-top:18px;max-width:52ch;color:var(--mute);font-size:clamp(15px,1.6vw,18px);line-height:1.5}
+main{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(12px,1.6vw,22px);padding:clamp(20px,4vh,44px) clamp(20px,5vw,72px) clamp(28px,5vh,60px)}
+.door{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:clamp(320px,56vh,560px);padding:clamp(20px,2.4vw,34px);overflow:hidden;color:inherit;text-decoration:none;isolation:isolate;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.door::before{content:"";position:absolute;inset:0;z-index:-2;background:var(--img,none) center/cover;transition:transform .8s cubic-bezier(.2,.8,.2,1),filter .4s}
+.door:hover,.door:focus-visible{transform:translateY(-6px);outline:0}
+.door:hover::before{transform:scale(1.06)}
+.door .n{font-size:13px;margin-bottom:10px}
+.door h2{line-height:1}
+.door p{margin-top:10px;max-width:32ch;line-height:1.45;font-size:15px}
+.door .go{margin-top:20px;display:inline-flex;align-items:center;gap:10px;font-weight:800;font-size:14px;width:max-content}
+.d-cenas{border-radius:4px;background:#0a110c}
+.d-cenas::before{filter:saturate(.85) brightness(.7)}
+.d-cenas::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#0a110c00 20%,#0a110cf0 100%)}
+.d-cenas h2{font-family:'Fraunces',serif;font-weight:400;font-style:italic;font-size:clamp(36px,4.2vw,60px)}
+.d-cenas .n{font-family:'Fraunces',serif;font-style:italic;color:#c9e3b8}
+.d-cenas .go{color:#c9e3b8;border-bottom:1px solid #c9e3b866;padding-bottom:4px}
+.d-jogos{border-radius:14px;border:1px solid #9ff6df44;background:#0e151b}
+.d-jogos::before{filter:grayscale(.4) brightness(.45) contrast(1.1)}
+.d-jogos::after{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(0deg,#9ff6df10 0 1px,transparent 1px 28px),repeating-linear-gradient(90deg,#9ff6df10 0 1px,transparent 1px 28px),linear-gradient(180deg,#0e151b00 10%,#0e151bf2 100%)}
+.d-jogos h2{font-family:'Space Mono',monospace;font-weight:700;font-size:clamp(32px,3.8vw,52px);letter-spacing:-.03em;color:#9ff6df}
+.d-jogos .n{font-family:'Space Mono',monospace;color:#9ff6df;opacity:.8}
+.d-jogos .go{font-family:'Space Mono',monospace;color:#0e151b;background:#9ff6df;padding:10px 16px;border-radius:8px}
+.d-jogos:hover{box-shadow:0 0 0 1px #9ff6df88,0 18px 60px #9ff6df22}
+.d-kids{border-radius:36px;background:linear-gradient(160deg,#ffd36b,#ff8fb1 55%,#8fb8ff);color:#3b2a4a}
+.d-kids::before{opacity:.35;mix-blend-mode:multiply}
+.d-kids h2{font-family:'Fredoka',sans-serif;font-weight:700;font-size:clamp(34px,4vw,58px);color:#fff;text-shadow:0 4px 0 #3b2a4a30}
+.d-kids .n{font-family:'Fredoka',sans-serif;font-weight:600;background:#fff;display:inline-block;padding:4px 14px;border-radius:99px;width:max-content}
+.d-kids p{color:#3b2a4a;font-weight:700}
+.d-kids .go{font-family:'Fredoka',sans-serif;background:#fff;padding:12px 22px;border-radius:99px;font-size:17px;box-shadow:0 5px 0 #3b2a4a30}
+.d-kids:hover{transform:translateY(-6px) rotate(-.8deg)}
+footer{padding:0 clamp(20px,5vw,72px) 28px;color:var(--mute);font-size:12px;font-family:'Space Mono',monospace}
+@media (max-width:860px){main{grid-template-columns:1fr}.door{min-height:240px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="kick">Coleção interativa</div>
+  <h1>Mundos <em>3D</em></h1>
+  <p class="lead">Três portas: cenas para contemplar, jogos para explorar e um cantinho colorido para as crianças.</p>
+</header>
+<main>
+  <a class="door d-cenas" href="/cenas" id="d-cenas">
+    <div class="n"><span data-n="cenas">—</span> cenas</div>
+    <h2>Cenas 3D</h2>
+    <p>Paisagens, texturas e detalhes da natureza em cenas para girar, aproximar e contemplar.</p>
+    <span class="go">Entrar na galeria →</span>
+  </a>
+  <a class="door d-jogos" href="/jogos" id="d-jogos">
+    <div class="n">&gt; <span data-n="jogos">—</span> experiências</div>
+    <h2>Jogos</h2>
+    <p>Jogos e ambientes interativos, com busca, favoritos, histórico e curadoria.</p>
+    <span class="go">Abrir o catálogo</span>
+  </a>
+  <a class="door d-kids" href="/infantil" id="d-kids">
+    <div class="n"><span data-n="kids">—</span> aventuras</div>
+    <h2>Recursos infantis</h2>
+    <p>Brincar, descobrir e sentir. Toque num mundo para entrar!</p>
+    <span class="go">Vamos brincar! ★</span>
+  </a>
+</main>
+<footer>Abra pelo “Abrir Launcher.cmd” para carregar o conteúdo.</footer>
+<script>
+(async () => {
+  try {
+    const [apps, kids, jg] = await Promise.all([
+      fetch('/api/apps', { cache: 'no-store' }).then(r => r.json()),
+      fetch('/launcher/infantil.json', { cache: 'no-store' }).then(r => r.json()),
+      fetch('/launcher/jogos.json', { cache: 'no-store' }).then(r => r.json()).catch(() => ({ ids: [] })),
+    ]);
+    const k = new Set(kids.ids), jx = new Set(jg.ids);
+    const ready = apps.filter(a => a.status === 'ready' && a.url);
+    const cenas = ready.filter(a => a.collection === 'Cenas 3D' && !k.has(a.id) && !jx.has(a.id));
+    const kidsL = ready.filter(a => k.has(a.id));
+    const jogos = ready.filter(a => (a.collection !== 'Cenas 3D' || jx.has(a.id)) && !k.has(a.id));
+    const set = (key, n) => { document.querySelector('[data-n="' + key + '"]').textContent = n; };
+    set('cenas', cenas.length); set('jogos', jogos.length); set('kids', kidsL.length);
+    const img = (id, list) => { const a = list.find(x => x.thumb); if (a) document.getElementById(id).style.setProperty('--img', 'url("' + a.thumb + '")'); };
+    img('d-cenas', cenas.slice(2)); img('d-jogos', jogos); img('d-kids', kidsL);
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>

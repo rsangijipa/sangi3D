@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Oficina de Bonsais 2.0 · The Art of Time</title>
+  <meta name="description" content="Simulador botânico 3D completo de cultivo, formação, escultura e contemplação de bonsais tradicionais.">
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #252b22;
+      --muted: #676c5e;
+      --paper: #f8f5ed;
+      --green: #37533c;
+      --green-dark: #273d2b;
+      --gold: #c49a55;
+      --line: #dedacc;
+      --shadow: 0 16px 40px rgba(18, 28, 19, 0.16);
+      --hanko: #a63f2c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      color: var(--ink);
+      background: #cfd4c2;
+      overflow: hidden;
+      width: 100vw;
+      height: 100dvh;
+      user-select: none;
+    }
+    button, select, input { font: inherit; color: inherit; }
+    button, select {
+      border: 1px solid var(--line);
+      background: #fffdf7;
+      border-radius: 9px;
+      min-height: 44px;
+      padding: 8px 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.16s ease;
+    }
+    button:hover { background: #eeeee0; border-color: #cac5b2; }
+    button:focus-visible, select:focus-visible, input:focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 2px;
+    }
+    button[aria-pressed="true"], button.primary {
+      background: var(--green);
+      color: #fff;
+      border-color: var(--green-dark);
+    }
+    button[aria-pressed="true"]:hover, button.primary:hover { background: var(--green-dark); }
+    button:disabled { opacity: 0.38; cursor: not-allowed; }
+    [hidden], .hidden { display: none !important; }
+
+    #world { position: absolute; inset: 0; overflow: hidden; background: #cbd5c1; }
+    #world canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+    .launcher-btn {
+      position: fixed; top: 14px; left: 14px; z-index: 12;
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 14px; min-height: 40px; border-radius: 999px;
+      background: rgba(22, 28, 22, 0.85);
+      border: 1px solid rgba(220, 200, 160, 0.35);
+      color: #f6efe2; text-decoration: none; font-size: 12px; font-weight: 600;
+      backdrop-filter: blur(10px);
+    }
+
+    .restore-ui-btn {
+      position: fixed; top: 14px; right: 14px; z-index: 20;
+      border-radius: 999px; background: rgba(37, 43, 34, 0.85); color: #f8f5ed;
+      border: 1px solid rgba(255,255,255,0.25); padding: 8px 14px;
+    }
+
+    header {
+      position: absolute; z-index: 6; left: 130px; right: 16px; top: 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      pointer-events: none;
+    }
+    header > * { pointer-events: auto; }
+
+    .brand, .top, .panel, .dock, .info, .notice, .dialog {
+      background: rgba(248, 245, 237, 0.93);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: var(--shadow);
+      border-radius: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 6px 14px; }
+    .seal {
+      background: var(--hanko); color: #fff8eb; font: bold 20px Georgia, serif;
+      display: grid; place-items: center; width: 38px; height: 38px; border-radius: 6px;
+    }
+    .eyebrow {
+      font-size: 10px; font-weight: 700; letter-spacing: 1.5px;
+      color: var(--muted); text-transform: uppercase;
+    }
+    h1 { font: 20px/1.15 Georgia, serif; }
+    .top { display: flex; gap: 4px; padding: 4px; align-items: center; flex-wrap: wrap; }
+    .top button, .top select { border: 0; background: transparent; padding: 6px 10px; min-height: 38px; font-size: 13px; }
+
+    .info {
+      position: absolute; top: 80px; left: 16px; padding: 12px 16px;
+      max-width: 280px; pointer-events: none; z-index: 4;
+    }
+    .info h2 { font: 20px Georgia, serif; margin: 2px 0; }
+    .tag { font-size: 12px; color: var(--muted); font-style: italic; }
+    .stats { margin-top: 6px; font-size: 12px; color: var(--ink); font-weight: 500; }
+
+    .panel {
+      position: absolute; top: 80px; right: 16px; width: 320px; max-height: calc(100dvh - 175px);
+      overflow-y: auto; padding: 16px; z-index: 8; display: flex; flex-direction: column; gap: 8px;
+    }
+    .panel .close {
+      position: absolute; top: 10px; right: 10px; min-height: 34px; width: 34px; padding: 0; border-radius: 50%;
+    }
+    .full { width: 100%; }
+    .row { display: flex; gap: 6px; width: 100%; }
+    .row > * { flex: 1; }
+    .tab-bar { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 8px; }
+    .tab-bar button { flex: 1 1 30%; min-height: 36px; font-size: 12px; padding: 4px 6px; }
+
+    .dock {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      z-index: 8; display: flex; gap: 4px; padding: 6px; max-width: calc(100vw - 24px);
+      overflow-x: auto;
+    }
+    .dock button { min-height: 44px; padding: 6px 10px; font-size: 12px; white-space: nowrap; }
+    .kbd-hint { font-size: 10px; opacity: 0.6; }
+
+    .hint {
+      position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%);
+      font-size: 12px; color: rgba(37, 43, 34, 0.78); background: rgba(248, 245, 237, 0.72);
+      padding: 4px 12px; border-radius: 999px; pointer-events: none; z-index: 3;
+    }
+    .notice {
+      position: fixed; top: 78px; left: 50%; transform: translateX(-50%);
+      padding: 10px 18px; z-index: 30; font-weight: 500;
+    }
+
+    .dialog-backdrop {
+      position: fixed; inset: 0; z-index: 40; background: rgba(18, 24, 18, 0.45);
+      display: grid; place-items: center; padding: 16px;
+    }
+    .dialog-backdrop[hidden] { display: none; }
+    .dialog {
+      position: relative; width: min(520px, 100%); max-height: 84dvh; overflow-y: auto; padding: 22px;
+    }
+    .dialog .close {
+      position: absolute; top: 12px; right: 12px; min-height: 36px; width: 36px; padding: 0; border-radius: 50%;
+    }
+    .journal-entry {
+      padding: 10px; border: 1px solid var(--line); border-radius: 8px;
+      background: #fffdf7; margin-top: 8px; font-size: 13px;
+    }
+
+    @media (max-width: 780px) {
+      header { left: 14px; top: 60px; flex-direction: column; align-items: stretch; }
+      .info { top: auto; bottom: 80px; left: 10px; max-width: 220px; padding: 8px 12px; }
+      .panel {
+        top: auto; bottom: 72px; left: 10px; right: 10px; width: auto;
+        max-height: 48dvh; border-radius: 16px 16px 12px 12px;
+      }
+      .hint, .kbd-hint { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+    }
+  </style>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/three.module.js",
+      "three/addons/": "./vendor/three/addons/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="world" aria-label="Ateliê tridimensional de cultivo de bonsais"></div>
+
+  <a href="/" id="launcherBtn" class="launcher-btn" title="Voltar ao Launcher Sangi3D">&larr; Launcher</a>
+  <button id="restoreUiBtn" class="restore-ui-btn" hidden title="Restaurar interface [H]">Restaurar UI [H]</button>
+
+  <header id="header">
+    <div class="brand">
+      <span class="seal" aria-hidden="true">盆栽</span>
+      <div>
+        <div class="eyebrow">The Art of Time · v2.0</div>
+        <h1>Oficina de Bonsais</h1>
+      </div>
+    </div>
+    <div class="top">
+      <button id="helpBtn" title="Guia e atalhos">? Guia</button>
+      <button id="soundBtn" aria-pressed="false" title="Ligar/Desligar som">🔇 Som: off</button>
+      <button id="reducedMotionBtn" aria-pressed="false" title="Modo de movimento reduzido">Mov. Reduzido</button>
+      <select id="qualitySelect" aria-label="Perfil de qualidade gráfica">
+        <option value="Equilibrado">Equilibrado</option>
+        <option value="Alta">Alta</option>
+        <option value="Cinema">Cinema</option>
+        <option value="Leve">Leve</option>
+        <option value="Automático">Automático</option>
+      </select>
+      <button id="cameraBtn" title="Alternar câmera e zonas">Geral</button>
+      <button id="photoBtn" title="Captura HD [F]">📷 Foto HD</button>
+      <button id="hideBtn" title="Ocultar interface [H]">−</button>
+    </div>
+  </header>
+
+  <aside class="info" id="info">
+    <div class="eyebrow" id="seasonLabel">Primavera · Ano 8</div>
+    <h2 id="speciesLabel">Pinheiro negro</h2>
+    <div id="styleLabel" class="tag">Moyogi · Pinus thunbergii</div>
+    <div class="stats" id="stats">Carregando...</div>
+  </aside>
+
+  <aside id="panel" class="panel" hidden></aside>
+  <div class="hint" id="hint">Arraste para orbitar · [P] Podar · [E] Avançar estação · [F] Foto HD · [H] Ocultar UI</div>
+  <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+  <nav class="dock" id="dock" aria-label="Ferramentas de jardinagem"></nav>
+
+  <!-- Modal Diário Botânico -->
+  <div id="journalModal" class="dialog-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="journalTitle">
+    <div class="dialog">
+      <button class="close" id="closeJournalBtn" aria-label="Fechar diário">×</button>
+      <div class="eyebrow">Registro Cronológico</div>
+      <h2 id="journalTitle">Diário do Bonsai</h2>
+      <div class="tag" id="journalMeta"></div>
+      <div class="journal-entry" id="journalStatsBox"></div>
+      <div id="journalHistoryList"></div>
+      <div class="row" style="margin-top: 14px;">
+        <button id="exportJournalTxt">Exportar Diário (.txt)</button>
+        <button id="exportBonsaiJson" class="primary">Exportar Projeto (.json)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Guia e Atalhos -->
+  <div id="helpModal" class="dialog-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="dialog">
+      <button class="close" id="closeHelpBtn" aria-label="Fechar guia">×</button>
+      <div class="eyebrow">Manual Rápido</div>
+      <h2 id="helpTitle">Oficina de Bonsais 2.0</h2>
+      <div class="journal-entry">
+        <strong>Atalhos de teclado:</strong><br>
+        • <strong>[P]</strong> Podar ramo selecionado<br>
+        • <strong>[E]</strong> Avançar estação do ano<br>
+        • <strong>[F]</strong> Capturar fotografia HD com selo Hanko<br>
+        • <strong>[H]</strong> Modo contemplação (ocultar/restaurar UI)<br>
+        • <strong>[Ctrl+Z / Ctrl+Y]</strong> Desfazer e Refazer
+      </div>
+      <div class="journal-entry">
+        <strong>Acessibilidade:</strong> Todas as ações de poda, aramação, irrigação e transplante possuem botões no painel lateral além da interação direta 3D.
+      </div>
+    </div>
+  </div>
+
+  <input type="file" id="fileInput" accept="application/json,.json" hidden>
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

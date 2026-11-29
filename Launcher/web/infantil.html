@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fff3d6">
+<title>Cantinho das Aventuras 3D</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23ffc94d'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23ff7a59'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff3d6;--ink:#3b2a4a;--muted:#7a6a88;--pink:#ff6f9c;--sun:#ffc23d;--mint:#43d1a8;--sky:#5fb3ff;--lilac:#9d86ff;--orange:#ff8f4d}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{font-family:'Nunito',system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;overflow-x:hidden;position:relative}
+a{color:inherit;text-decoration:none}
+button{font:inherit;cursor:pointer;border:0}
+/* fundo: bolhas e estrelas flutuando */
+.sky{position:fixed;inset:0;z-index:-1;overflow:hidden;background:linear-gradient(180deg,#fff3d6 0%,#ffe3ec 55%,#e0efff 100%)}
+.sky i{position:absolute;border-radius:50%;opacity:.55;animation:float var(--d,14s) ease-in-out infinite alternate}
+.sky i:nth-child(1){width:34vw;height:34vw;left:-9vw;top:-8vw;background:radial-gradient(circle at 30% 30%,#fff0b0,#ffc23d)}
+.sky i:nth-child(2){width:26vw;height:26vw;right:-6vw;top:20vh;background:radial-gradient(circle at 30% 30%,#d6e9ff,#9d86ff);--d:18s}
+.sky i:nth-child(3){width:20vw;height:20vw;left:10vw;bottom:-6vw;background:radial-gradient(circle at 30% 30%,#c9fff0,#43d1a8);--d:16s}
+.sky i:nth-child(4){width:14vw;height:14vw;right:18vw;bottom:8vh;background:radial-gradient(circle at 30% 30%,#ffd2e2,#ff6f9c);--d:12s}
+.sky b{position:absolute;font-size:clamp(18px,2.6vw,34px);animation:twinkle 3s ease-in-out infinite;opacity:.8}
+@keyframes float{to{transform:translate(2vw,3vh) scale(1.06)}}
+@keyframes twinkle{50%{transform:scale(1.4) rotate(18deg);opacity:.4}}
+/* topo */
+.nav{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:16px clamp(16px,4vw,48px)}
+.nav a{font-family:'Fredoka',sans-serif;font-weight:600;font-size:16px;padding:10px 20px;border-radius:999px;background:#fff;box-shadow:0 5px 0 #3b2a4a1f;transition:transform .15s}
+.nav a:hover{transform:translateY(-3px) rotate(-1.5deg)}
+.nav a.home{background:var(--ink);color:#fff}
+.nav a.cur{background:var(--pink);color:#fff}
+.nav .sp{flex:1}
+/* herói */
+.hero{max-width:1100px;margin:0 auto;padding:clamp(10px,4vh,36px) clamp(16px,4vw,48px) 8px;text-align:center}
+h1{font-family:'Fredoka',sans-serif;font-weight:700;font-size:clamp(42px,8.5vw,96px);line-height:.98;letter-spacing:-.01em}
+h1 span{display:inline-block;animation:bob 3.2s ease-in-out infinite;animation-delay:calc(var(--i)*.18s)}
+h1 span:nth-child(1){color:var(--pink)}h1 span:nth-child(2){color:var(--orange)}h1 span:nth-child(3){color:var(--mint)}h1 span:nth-child(4){color:var(--sky)}h1 span:nth-child(5){color:var(--lilac)}
+@keyframes bob{50%{transform:translateY(-8px) rotate(-2deg)}}
+.lead{margin:16px auto 0;max-width:44ch;font-size:clamp(16px,2vw,21px);color:var(--muted);font-weight:800}
+.actions{margin-top:22px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.big{font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px;padding:14px 30px;border-radius:999px;background:var(--sun);color:var(--ink);box-shadow:0 7px 0 #c98f00;transition:transform .12s,box-shadow .12s}
+.big:hover{transform:translateY(-3px)}
+.big:active{transform:translateY(4px);box-shadow:0 3px 0 #c98f00}
+.big.alt{background:#fff;box-shadow:0 7px 0 #3b2a4a22}
+/* onda */
+.wave{display:block;width:100%;height:46px;margin-top:22px;color:#fff8}
+/* cartões */
+.grid{max-width:1180px;margin:0 auto;padding:18px clamp(16px,4vw,48px) 90px;display:grid;gap:clamp(18px,2.6vw,32px);grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.card{position:relative;display:flex;flex-direction:column;background:#fff;border-radius:34px;overflow:hidden;box-shadow:0 9px 0 var(--c),0 22px 36px #3b2a4a1f;transition:transform .3s cubic-bezier(.3,1.7,.5,1),box-shadow .3s;animation:pop .6s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(var(--i)*60ms)}
+@keyframes pop{from{opacity:0;transform:scale(.8) translateY(26px)}to{opacity:1;transform:none}}
+.card:hover,.card:focus-visible{outline:0;transform:translateY(-10px) rotate(var(--r,-1.2deg));box-shadow:0 15px 0 var(--c),0 30px 44px #3b2a4a2b}
+.card:nth-child(even){--r:1.2deg}
+.thumb{position:relative;aspect-ratio:4/3;background:var(--c)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .em{position:absolute;inset:0;display:grid;place-items:center;font-size:84px;filter:drop-shadow(0 6px 0 #0002)}
+.badge{position:absolute;left:14px;top:14px;font-family:'Fredoka',sans-serif;font-weight:600;font-size:14px;background:#fff;padding:5px 14px;border-radius:99px;box-shadow:0 3px 0 #3b2a4a22}
+.body{padding:18px 22px 24px;display:flex;flex-direction:column;flex:1}
+.body h2{font-family:'Fredoka',sans-serif;font-weight:600;font-size:25px;line-height:1.1}
+.body p{margin-top:8px;font-size:15px;color:var(--muted);font-weight:800;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.play{margin-top:auto;padding-top:16px}
+.play span{display:inline-flex;align-items:center;gap:10px;padding:11px 24px;border-radius:999px;background:var(--c);color:#fff;font-family:'Fredoka',sans-serif;font-weight:600;font-size:19px;text-shadow:0 2px 0 #0002;box-shadow:0 5px 0 #0002}
+.empty{grid-column:1/-1;text-align:center;font-family:'Fredoka';font-size:24px;padding:60px 0;color:var(--muted)}
+@media (max-width:560px){.nav a{font-size:14px;padding:9px 14px}.thumb .em{font-size:64px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="sky" aria-hidden="true"><i></i><i></i><i></i><i></i>
+  <b style="left:8%;top:18%">⭐</b><b style="left:86%;top:12%;animation-delay:.8s">✨</b><b style="left:70%;top:62%;animation-delay:1.4s">⭐</b><b style="left:22%;top:72%;animation-delay:.4s">✨</b><b style="left:48%;top:8%;animation-delay:2s">🌈</b>
+</div>
+<nav class="nav" aria-label="Seções">
+  <a class="home" href="/">← Início</a>
+  <a href="/cenas">🌿 Cenas 3D</a>
+  <a href="/jogos">🎮 Jogos</a>
+  <a class="cur" href="/infantil">🧒 Recursos infantis</a>
+</nav>
+<header class="hero">
+  <h1><span style="--i:0">Cantinho</span> <span style="--i:1">das</span> <span style="--i:2">Aventuras</span> <span style="--i:3">3D</span></h1>
+  <p class="lead">Brincar, descobrir e sentir. Toque num mundo para entrar!</p>
+  <div class="actions">
+    <button class="big" id="rand" type="button">🎲 Surpreenda-me!</button>
+    <a class="big alt" href="#mundos">👇 Ver todos os mundos</a>
+  </div>
+  <svg class="wave" viewBox="0 0 1200 46" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24 Q100 0 200 24 T400 24 T600 24 T800 24 T1000 24 T1200 24 V46 H0Z" fill="currentColor"/></svg>
+</header>
+<main class="grid" id="mundos"></main>
+
+<script>
+const COLORS = ['#ff6f9c', '#ffa23d', '#43d1a8', '#5fb3ff', '#9d86ff', '#ff8f4d'];
+const EMOJI = ['🌈', '🦋', '🐢', '🚀', '🌻', '🐠', '🎈', '🍀'];
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const clean = n => String(n).replace(/^\d+\.\s*/, '');
+let list = [];
+const open = (a) => '/ver?u=' + encodeURIComponent(a.url) + '&b=/infantil&t=' + encodeURIComponent(clean(a.name));
+(async () => {
+  const grid = document.getElementById('mundos');
+  try {
+    const [apps, kids] = await Promise.all([
+      fetch('/api/apps', { cache: 'no-store' }).then(r => r.json()),
+      fetch('/launcher/infantil.json', { cache: 'no-store' }).then(r => r.json()),
+    ]);
+    const set = new Set(kids.ids);
+    list = apps.filter(a => set.has(a.id) && a.status === 'ready' && a.url);
+    grid.innerHTML = list.length ? list.map((a, i) => {
+      const c = COLORS[i % COLORS.length];
+      return '<a class="card" href="' + esc(open(a)) + '" style="--c:' + c + ';--i:' + i + '">' +
+        '<div class="thumb">' + (a.thumb ? '<img loading="lazy" src="' + esc(a.thumb) + '" alt="" onerror="this.remove()">' : '') +
+        '<div class="em" style="' + (a.thumb ? 'display:none' : '') + '">' + EMOJI[i % EMOJI.length] + '</div>' +
+        '<span class="badge">' + EMOJI[(i + 3) % EMOJI.length] + ' Mundo ' + (i + 1) + '</span></div>' +
+        '<div class="body"><h2>' + esc(clean(a.name)) + '</h2><p>' + esc(a.description || a.subtitle || '') + '</p>' +
+        '<div class="play"><span>▶ Brincar</span></div></div></a>';
+    }).join('') : '<div class="empty">Nenhuma aventura por aqui ainda.</div>';
+  } catch (e) { grid.innerHTML = '<div class="empty">Abra pelo “Abrir Launcher.cmd” para carregar as aventuras.</div>'; }
+})();
+document.getElementById('rand').addEventListener('click', () => { if (list.length) location.href = open(list[Math.floor(Math.random() * list.length)]); });
+</script>
+</body>
+</html>

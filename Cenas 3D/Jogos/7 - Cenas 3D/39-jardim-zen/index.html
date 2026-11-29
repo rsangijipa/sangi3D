@@ -1,0 +1,2980 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Jardim Zen — Areia, Pedras e Silêncio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg-panel: rgba(24, 26, 23, 0.72);
+      --bg-panel-hover: rgba(38, 41, 36, 0.86);
+      --border-soft: rgba(235, 228, 212, 0.16);
+      --border-active: rgba(196, 178, 138, 0.65);
+      --text-main: #f3efe6;
+      --text-muted: rgba(243, 239, 230, 0.66);
+      --accent-sand: #d8c39e;
+      --accent-moss: #8ca87c;
+      --accent-water: #8cb2bd;
+      --shadow-soft: 0 12px 32px rgba(0, 0, 0, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1b1e1a;
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #canvas-wrap {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    #canvas-wrap.mode-camera {
+      cursor: grab;
+    }
+    #canvas-wrap.mode-camera:active {
+      cursor: grabbing;
+    }
+    #canvas-wrap.mode-stone {
+      cursor: pointer;
+    }
+    #canvas-wrap.dragging-stone {
+      cursor: grabbing;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Glass Panels */
+    .glass {
+      background: var(--bg-panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-soft);
+      box-shadow: var(--shadow-soft);
+    }
+
+    /* Top Bar */
+    .top-bar {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 20;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    .brand-card {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 14px;
+      border-radius: 14px;
+    }
+
+    .brand-emblem {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1.5px solid var(--accent-sand);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: radial-gradient(circle at 35% 35%, rgba(216, 195, 158, 0.25), rgba(140, 168, 124, 0.1));
+    }
+
+    .brand-title {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 1.15rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      line-height: 1.1;
+      color: var(--text-main);
+    }
+
+    .brand-sub {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+    }
+
+    .top-controls {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .pill-group {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px;
+      border-radius: 12px;
+      gap: 2px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 500;
+      padding: 7px 10px;
+      min-height: 36px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn.active {
+      background: rgba(216, 195, 158, 0.2);
+      color: var(--text-main);
+      border-color: var(--border-active);
+    }
+
+    .btn.moss-active {
+      background: rgba(140, 168, 124, 0.24);
+      color: #e9f2e4;
+      border-color: rgba(140, 168, 124, 0.65);
+    }
+
+    .btn-icon {
+      padding: 7px 9px;
+      min-width: 36px;
+    }
+
+    .btn svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    /* Bottom Floating Dock */
+    .bottom-dock-wrap {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      max-width: calc(100vw - 24px);
+      pointer-events: none;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    .sub-dock {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 100%;
+    }
+
+    .main-dock {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px;
+      border-radius: 16px;
+    }
+
+    .main-dock .btn {
+      padding: 9px 14px;
+      min-height: 42px;
+      font-size: 0.82rem;
+    }
+
+    .divider {
+      width: 1px;
+      height: 22px;
+      background: var(--border-soft);
+      margin: 0 2px;
+    }
+
+    .slider-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 8px;
+      font-size: 0.73rem;
+      color: var(--text-muted);
+    }
+
+    .slider-wrap input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 78px;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(243, 239, 230, 0.22);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .slider-wrap input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent-sand);
+      border: 2px solid #222520;
+      cursor: pointer;
+    }
+
+    .slider-wrap input[type="range"]::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent-sand);
+      border: 2px solid #222520;
+      cursor: pointer;
+    }
+
+    /* Subtle Hint Toast */
+    .hint-pill {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 7px 14px;
+      border-radius: 99px;
+      font-size: 0.74rem;
+      color: var(--text-main);
+      letter-spacing: 0.01em;
+      pointer-events: none;
+      z-index: 18;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      text-align: center;
+      max-width: calc(100vw - 32px);
+    }
+
+    .hint-pill.visible {
+      opacity: 1;
+    }
+
+    /* Immersive Mode */
+    body.immersive .top-bar,
+    body.immersive .bottom-dock-wrap {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-10px);
+    }
+    body.immersive .bottom-dock-wrap {
+      transform: translate(-50%, 14px);
+    }
+
+    #btn-exit-immersive {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 25;
+      opacity: 0;
+      pointer-events: none;
+      border-radius: 99px;
+      padding: 9px 14px;
+      transition: opacity 0.35s ease;
+    }
+
+    body.immersive #btn-exit-immersive {
+      opacity: 0.85;
+      pointer-events: auto;
+    }
+
+    /* Mobile Stone Lift Controls (visible while holding stone on touch/small screens) */
+    .stone-hold-bar {
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+    .stone-hold-bar.show {
+      display: inline-flex;
+    }
+
+    /* Settings Popover */
+    .popover {
+      position: fixed;
+      top: 64px;
+      right: 14px;
+      width: 248px;
+      padding: 14px;
+      border-radius: 16px;
+      z-index: 30;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .popover.open {
+      display: flex;
+    }
+
+    .popover-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .popover-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .popover-pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+
+    .popover-pills .btn {
+      padding: 6px 4px;
+      min-height: 32px;
+      font-size: 0.72rem;
+    }
+
+    .kbd-hints {
+      border-top: 1px solid var(--border-soft);
+      padding-top: 10px;
+      font-size: 0.69rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    /* WebGL Fallback */
+    #webgl-fallback {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #1b1e1a;
+      color: var(--text-main);
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      z-index: 100;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 720px) {
+      .brand-sub {
+        display: none;
+      }
+      .top-bar {
+        top: 10px;
+        left: 10px;
+        right: 10px;
+      }
+      .brand-card {
+        padding: 6px 10px;
+      }
+      .btn {
+        padding: 6px 8px;
+        font-size: 0.72rem;
+      }
+      .main-dock .btn {
+        padding: 8px 10px;
+        font-size: 0.76rem;
+      }
+      .hide-sm {
+        display: none;
+      }
+      .slider-wrap input[type="range"] {
+        width: 62px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap" aria-label="Jardim Zen tridimensional interativo"></div>
+
+  <div id="webgl-fallback">
+    <div>
+      <h2 style="font-family: 'Cormorant Garamond', serif; font-size: 1.8rem; margin-bottom: 10px;">Jardim Zen 3D</h2>
+      <p style="max-width: 420px; color: rgba(243,239,230,0.75); font-size: 0.92rem; line-height: 1.5;">
+        Seu navegador não conseguiu iniciar o contexto gráfico WebGL. Tente ativar a aceleração de hardware ou abrir em um navegador atualizado.
+      </p>
+    </div>
+  </div>
+
+  <!-- Top Bar -->
+  <header class="top-bar">
+    <div class="brand-card glass">
+      <div class="brand-emblem" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#d8c39e" stroke-width="1.6" stroke-linecap="round">
+          <path d="M4 15c2.5-2 5.5-2 8 0s5.5 2 8 0" />
+          <path d="M4 10.5c2.5-2 5.5-2 8 0s5.5 2 8 0" />
+          <circle cx="15.5" cy="6.5" r="2" fill="#8ca87c" stroke="none" />
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">Jardim Zen</div>
+        <div class="brand-sub">Areia, Pedras &amp; Silêncio</div>
+      </div>
+    </div>
+
+    <div class="top-controls">
+      <!-- Lighting Moods -->
+      <div class="pill-group glass" role="group" aria-label="Iluminação natural">
+        <button class="btn" data-light="morning" title="Luz da manhã">Manhã</button>
+        <button class="btn active" data-light="noon" title="Luz suave do dia">Dia</button>
+        <button class="btn" data-light="sunset" title="Fim de tarde dourado">Tarde</button>
+        <button class="btn" data-light="dusk" title="Crepúsculo com lanterna">Noite</button>
+      </div>
+
+      <!-- Camera / Audio / Settings / Immersive -->
+      <div class="pill-group glass">
+        <button class="btn btn-icon" id="btn-cam-view" title="Alternar ângulo da câmera">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+            <circle cx="12" cy="13" r="4" />
+          </svg>
+          <span class="hide-sm" id="cam-label">Livre</span>
+        </button>
+
+        <button class="btn btn-icon" id="btn-audio" title="Ativar ou silenciar sons da natureza (M)">
+          <svg id="icon-audio-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <line x1="23" y1="9" x2="17" y2="15" />
+            <line x1="17" y1="9" x2="23" y2="15" />
+          </svg>
+          <svg id="icon-audio-on" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+        </button>
+
+        <button class="btn btn-icon" id="btn-settings" title="Ambiente e qualidade">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </button>
+
+        <button class="btn btn-icon" id="btn-immersive" title="Modo contemplação (H)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Settings Popover -->
+  <aside class="popover glass" id="settings-popover" aria-label="Ajustes do ambiente">
+    <div class="popover-row">
+      <div class="popover-label">
+        <span>Vento suave</span>
+        <span id="wind-val">Suave</span>
+      </div>
+      <input type="range" id="wind-slider" min="0" max="100" value="42" style="width:100%" />
+    </div>
+
+    <div class="popover-row">
+      <div class="popover-label">
+        <span>Volume ambiente</span>
+        <span id="vol-val">65%</span>
+      </div>
+      <input type="range" id="vol-slider" min="0" max="100" value="65" style="width:100%" />
+    </div>
+
+    <div class="popover-row">
+      <div class="popover-label"><span>Qualidade gráfica</span></div>
+      <div class="popover-pills">
+        <button class="btn" data-quality="low">Leve</button>
+        <button class="btn active" data-quality="medium">Média</button>
+        <button class="btn" data-quality="high">Alta</button>
+      </div>
+    </div>
+
+    <div class="kbd-hints">
+      <div><strong>Arrastar:</strong> rastelar areia ou mover pedra</div>
+      <div><strong>Botão direito / 2 dedos:</strong> girar câmera</div>
+      <div><strong>Roda do mouse / Q E:</strong> altura ou girar pedra</div>
+      <div><strong>Teclas 1, 2, 3:</strong> modos · <strong>R:</strong> alisar · <strong>H:</strong> ocultar HUD</div>
+    </div>
+  </aside>
+
+  <!-- Floating Hint -->
+  <div class="hint-pill glass" id="hint-pill"></div>
+
+  <!-- Exit Immersive -->
+  <button class="btn glass" id="btn-exit-immersive">Mostrar controles (H)</button>
+
+  <!-- Bottom Floating Dock -->
+  <div class="bottom-dock-wrap">
+    <!-- Sub-dock for Rake Mode -->
+    <div class="sub-dock glass" id="subdock-rake">
+      <button class="btn active" data-rake="classic" title="Rastelo tradicional de 5 dentes">5 dentes</button>
+      <button class="btn" data-rake="fine" title="Rastelo fino de 9 dentes">9 dentes</button>
+      <button class="btn" data-rake="wide" title="Rastelo largo de 3 dentes">3 dentes</button>
+      <button class="btn" data-rake="smooth" title="Espátula para alisar a areia">Alisar</button>
+      <div class="divider"></div>
+      <label class="slider-wrap" title="Profundidade do sulco">
+        <span>Sulco</span>
+        <input type="range" id="depth-slider" min="25" max="100" value="68" />
+      </label>
+      <div class="divider"></div>
+      <button class="btn" id="btn-reset-sand" title="Alisar toda a areia (R)">Limpar areia</button>
+    </div>
+
+    <!-- Sub-dock for Stone Mode -->
+    <div class="sub-dock glass" id="subdock-stone" style="display:none">
+      <button class="btn" data-spawn="flat" title="Adicionar pedra plana ideal para empilhar">+ Plana</button>
+      <button class="btn" data-spawn="river" title="Adicionar seixo liso de rio">+ Seixo</button>
+      <button class="btn" data-spawn="boulder" title="Adicionar rocha natural">+ Rocha</button>
+      <button class="btn" data-spawn="mossy" title="Adicionar pedra com musgo">+ Musgo</button>
+      <div class="divider"></div>
+      <div class="stone-hold-bar" id="stone-hold-bar">
+        <button class="btn" id="btn-lift-up" title="Erguer pedra">↑</button>
+        <button class="btn" id="btn-lift-down" title="Abaixar pedra">↓</button>
+        <button class="btn" id="btn-rot-stone" title="Girar pedra">↻</button>
+        <div class="divider"></div>
+      </div>
+      <button class="btn" id="btn-remove-stone" title="Remover última pedra adicionada">Remover</button>
+      <button class="btn" id="btn-reset-stones" title="Restaurar composição inicial de pedras">Reorganizar</button>
+    </div>
+
+    <!-- Sub-dock for Camera Mode -->
+    <div class="sub-dock glass" id="subdock-camera" style="display:none">
+      <button class="btn active" data-preset="orbit">Vista Jardim</button>
+      <button class="btn" data-preset="top">Vista Zen (Topo)</button>
+      <button class="btn" data-preset="fountain">Fonte &amp; Bambus</button>
+      <button class="btn" data-preset="cairn">Detalhe Pedras</button>
+    </div>
+
+    <!-- Main Mode Switcher -->
+    <nav class="main-dock glass" aria-label="Ferramentas principais">
+      <button class="btn active" data-mode="rake" id="mode-rake">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <path d="M3 16c2.5-2 5-2 7.5 0s5 2 7.5 0 3-1 3-1" />
+          <path d="M3 11c2.5-2 5-2 7.5 0s5 2 7.5 0 3-1 3-1" />
+          <path d="M3 6c2.5-2 5-2 7.5 0s5 2 7.5 0 3-1 3-1" />
+        </svg>
+        <span>Rastelar</span>
+      </button>
+
+      <button class="btn" data-mode="stone" id="mode-stone">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <ellipse cx="12" cy="18" rx="7" ry="3" />
+          <ellipse cx="12" cy="12.5" rx="5" ry="2.4" />
+          <ellipse cx="12" cy="8" rx="3" ry="1.8" />
+        </svg>
+        <span>Pedras</span>
+      </button>
+
+      <button class="btn" data-mode="camera" id="mode-camera">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 3a14 14 0 0 0 0 18" />
+          <path d="M12 3a14 14 0 0 1 0 18" />
+          <line x1="3" y1="12" x2="21" y2="12" />
+        </svg>
+        <span>Explorar</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. GLOBAL STATE & CONFIGURATION
+      // =========================================================================
+      const SAND_W = 10.4;
+      const SAND_D = 7.4;
+      const GRID_X = 160;
+      const GRID_Z = 114;
+      const BASE_SAND_Y = 0.0;
+
+      const state = {
+        mode: 'rake',           // 'rake' | 'stone' | 'camera'
+        rakeType: 'classic',    // 'classic' | 'fine' | 'wide' | 'smooth'
+        rakeDepth: 0.68,
+        lighting: 'noon',       // 'morning' | 'noon' | 'sunset' | 'dusk'
+        quality: 'medium',      // 'low' | 'medium' | 'high'
+        windStrength: 0.42,
+        audioEnabled: false,
+        audioVolume: 0.65,
+        immersive: false,
+        cameraPreset: 'orbit',
+        isPointerDown: false,
+        isRightDragging: false,
+        pointerButton: 0,
+        lastRakePos: null,
+        rakeHeading: 0,
+        rakeSpeed: 0,
+        heldStone: null,
+        heldTargetPos: new THREE.Vector3(),
+        heldLiftOffset: 0.55,
+        hoveredStone: null,
+        time: 0,
+        physicsAccum: 0
+      };
+
+      const RAKE_PROFILES = {
+        classic: { teeth: 5, width: 1.05, depth: 0.095, ridge: 0.048, label: 'Rastelo clássico (5 dentes)' },
+        fine:    { teeth: 9, width: 1.12, depth: 0.062, ridge: 0.032, label: 'Rastelo fino (9 dentes)' },
+        wide:    { teeth: 3, width: 1.02, depth: 0.135, ridge: 0.068, label: 'Rastelo largo (3 dentes)' },
+        smooth:  { teeth: 0, width: 1.25, depth: 0.0,   ridge: 0.0,   label: 'Espátula de alisamento' }
+      };
+
+      // =========================================================================
+      // 2. PROCEDURAL NOISE & TEXTURE STUDIO (PBR Canvas Textures)
+      // =========================================================================
+      function hash2(x, y) {
+        const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+        return n - Math.floor(n);
+      }
+
+      function hash3(x, y, z) {
+        const n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453123;
+        return n - Math.floor(n);
+      }
+
+      function valueNoise3D(x, y, z) {
+        const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+        const fx = x - ix, fy = y - iy, fz = z - iz;
+        const ux = fx * fx * (3 - 2 * fx);
+        const uy = fy * fy * (3 - 2 * fy);
+        const uz = fz * fz * (3 - 2 * fz);
+        const c000 = hash3(ix, iy, iz);
+        const c100 = hash3(ix + 1, iy, iz);
+        const c010 = hash3(ix, iy + 1, iz);
+        const c110 = hash3(ix + 1, iy + 1, iz);
+        const c001 = hash3(ix, iy, iz + 1);
+        const c101 = hash3(ix + 1, iy, iz + 1);
+        const c011 = hash3(ix, iy + 1, iz + 1);
+        const c111 = hash3(ix + 1, iy + 1, iz + 1);
+        const x00 = c000 + (c100 - c000) * ux;
+        const x10 = c010 + (c110 - c010) * ux;
+        const x01 = c001 + (c101 - c001) * ux;
+        const x11 = c011 + (c111 - c011) * ux;
+        const y0 = x00 + (x10 - x00) * uy;
+        const y1 = x01 + (x11 - x01) * uy;
+        return y0 + (y1 - y0) * uz;
+      }
+
+      function fbm3D(x, y, z, octaves) {
+        let val = 0, amp = 0.5, freq = 1.0;
+        for (let i = 0; i < octaves; i++) {
+          val += amp * valueNoise3D(x * freq, y * freq, z * freq);
+          freq *= 2.04;
+          amp *= 0.5;
+        }
+        return val;
+      }
+
+      function createSandTextures() {
+        const size = 512;
+        const cAlbedo = document.createElement('canvas');
+        const cBump = document.createElement('canvas');
+        cAlbedo.width = cBump.width = size;
+        cAlbedo.height = cBump.height = size;
+        const ctxA = cAlbedo.getContext('2d');
+        const ctxB = cBump.getContext('2d');
+
+        const imgA = ctxA.createImageData(size, size);
+        const imgB = ctxB.createImageData(size, size);
+
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            const idx = (y * size + x) * 4;
+            const n1 = hash2(x * 0.7, y * 0.7);
+            const n2 = hash2(x * 1.9 + 13.7, y * 1.9 + 5.1);
+            const speckle = n2 > 0.955 ? -26 : (n2 < 0.045 ? 16 : 0);
+            const grain = (n1 - 0.5) * 18 + speckle;
+
+            // Shirakawa-suna warm silver-ivory granite sand
+            imgA.data[idx]     = Math.min(255, Math.max(0, 224 + grain));
+            imgA.data[idx + 1] = Math.min(255, Math.max(0, 217 + grain * 0.95));
+            imgA.data[idx + 2] = Math.min(255, Math.max(0, 204 + grain * 0.9));
+            imgA.data[idx + 3] = 255;
+
+            const b = Math.min(255, Math.max(0, 128 + (n1 - 0.5) * 130 + speckle * 1.4));
+            imgB.data[idx] = imgB.data[idx + 1] = imgB.data[idx + 2] = b;
+            imgB.data[idx + 3] = 255;
+          }
+        }
+        ctxA.putImageData(imgA, 0, 0);
+        ctxB.putImageData(imgB, 0, 0);
+
+        const texA = new THREE.CanvasTexture(cAlbedo);
+        const texB = new THREE.CanvasTexture(cBump);
+        texA.encoding = THREE.sRGBEncoding;
+        [texA, texB].forEach(t => {
+          t.wrapS = t.wrapT = THREE.RepeatWrapping;
+          t.repeat.set(9, 6.4);
+          t.anisotropy = 4;
+        });
+        return { map: texA, bumpMap: texB };
+      }
+
+      function createWoodTextures() {
+        const w = 512, h = 256;
+        const cA = document.createElement('canvas');
+        const cB = document.createElement('canvas');
+        cA.width = cB.width = w;
+        cA.height = cB.height = h;
+        const ctxA = cA.getContext('2d');
+        const ctxB = cB.getContext('2d');
+
+        ctxA.fillStyle = '#73573d';
+        ctxA.fillRect(0, 0, w, h);
+        ctxB.fillStyle = '#808080';
+        ctxB.fillRect(0, 0, w, h);
+
+        for (let y = 0; y < h; y++) {
+          const wave = Math.sin(y * 0.14) * 8 + Math.sin(y * 0.03) * 14;
+          const tone = (hash2(1.7, y * 0.4) - 0.5) * 18 + Math.sin((y + wave) * 0.35) * 10;
+          const r = Math.min(255, Math.max(0, 114 + tone));
+          const g = Math.min(255, Math.max(0, 86 + tone * 0.78));
+          const b = Math.min(255, Math.max(0, 61 + tone * 0.58));
+          ctxA.fillStyle = `rgb(${r|0},${g|0},${b|0})`;
+          ctxA.fillRect(0, y, w, 1);
+
+          const bv = Math.min(255, Math.max(0, 128 + tone * 2.2));
+          ctxB.fillStyle = `rgb(${bv|0},${bv|0},${bv|0})`;
+          ctxB.fillRect(0, y, w, 1);
+        }
+
+        // Subtle grain streaks
+        for (let i = 0; i < 180; i++) {
+          const y = Math.random() * h;
+          ctxA.fillStyle = `rgba(42, 28, 18, ${0.05 + Math.random() * 0.12})`;
+          ctxA.fillRect(0, y, w, 1 + Math.random() * 1.5);
+        }
+
+        const texA = new THREE.CanvasTexture(cA);
+        const texB = new THREE.CanvasTexture(cB);
+        texA.encoding = THREE.sRGBEncoding;
+        [texA, texB].forEach(t => {
+          t.wrapS = t.wrapT = THREE.RepeatWrapping;
+          t.repeat.set(3, 1);
+          t.anisotropy = 4;
+        });
+        return { map: texA, bumpMap: texB };
+      }
+
+      function createStoneTextures(baseHex, accentHex) {
+        const size = 256;
+        const cA = document.createElement('canvas');
+        const cB = document.createElement('canvas');
+        cA.width = cB.width = size;
+        cA.height = cB.height = size;
+        const ctxA = cA.getContext('2d');
+        const ctxB = cB.getContext('2d');
+        const base = new THREE.Color(baseHex);
+        const acc = new THREE.Color(accentHex);
+        const imgA = ctxA.createImageData(size, size);
+        const imgB = ctxB.createImageData(size, size);
+
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            const idx = (y * size + x) * 4;
+            const n = fbm3D(x * 0.045, y * 0.045, 2.3, 4);
+            const fine = (hash2(x * 1.3, y * 1.3) - 0.5) * 0.14;
+            const mix = Math.min(1, Math.max(0, n + fine));
+            const r = (base.r * (1 - mix) + acc.r * mix) * 255;
+            const g = (base.g * (1 - mix) + acc.g * mix) * 255;
+            const b = (base.b * (1 - mix) + acc.b * mix) * 255;
+            imgA.data[idx] = r;
+            imgA.data[idx + 1] = g;
+            imgA.data[idx + 2] = b;
+            imgA.data[idx + 3] = 255;
+
+            const bv = Math.min(255, Math.max(0, (n + fine * 1.6) * 255));
+            imgB.data[idx] = imgB.data[idx + 1] = imgB.data[idx + 2] = bv;
+            imgB.data[idx + 3] = 255;
+          }
+        }
+        ctxA.putImageData(imgA, 0, 0);
+        ctxB.putImageData(imgB, 0, 0);
+
+        const texA = new THREE.CanvasTexture(cA);
+        const texB = new THREE.CanvasTexture(cB);
+        texA.encoding = THREE.sRGBEncoding;
+        [texA, texB].forEach(t => {
+          t.wrapS = t.wrapT = THREE.RepeatWrapping;
+          t.repeat.set(2, 2);
+        });
+        return { map: texA, bumpMap: texB };
+      }
+
+      function createMossTexture() {
+        const size = 256;
+        const c = document.createElement('canvas');
+        const cB = document.createElement('canvas');
+        c.width = cB.width = size;
+        c.height = cB.height = size;
+        const ctx = c.getContext('2d');
+        const ctxB = cB.getContext('2d');
+        const img = ctx.createImageData(size, size);
+        const imgB = ctxB.createImageData(size, size);
+
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            const idx = (y * size + x) * 4;
+            const n = fbm3D(x * 0.08, y * 0.08, 7.1, 4);
+            const tuft = hash2(x * 2.1, y * 2.1);
+            img.data[idx]     = Math.min(255, 58 + n * 48 + tuft * 18);
+            img.data[idx + 1] = Math.min(255, 92 + n * 62 + tuft * 24);
+            img.data[idx + 2] = Math.min(255, 42 + n * 28 + tuft * 12);
+            img.data[idx + 3] = 255;
+
+            const bv = Math.min(255, (n * 0.6 + tuft * 0.4) * 255);
+            imgB.data[idx] = imgB.data[idx + 1] = imgB.data[idx + 2] = bv;
+            imgB.data[idx + 3] = 255;
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+        ctxB.putImageData(imgB, 0, 0);
+        const map = new THREE.CanvasTexture(c);
+        const bumpMap = new THREE.CanvasTexture(cB);
+        map.encoding = THREE.sRGBEncoding;
+        map.wrapS = map.wrapT = bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+        map.repeat.set(2, 2);
+        bumpMap.repeat.set(2, 2);
+        return { map, bumpMap };
+      }
+
+      // =========================================================================
+      // 3. PROCEDURAL WEB AUDIO ENGINE (Water, Shishi-Odoshi, Wind, Sand, Stone)
+      // =========================================================================
+      class ZenAudioEngine {
+        constructor() {
+          this.ctx = null;
+          this.masterGain = null;
+          this.waterGain = null;
+          this.windGain = null;
+          this.windFilter = null;
+          this.sandGain = null;
+          this.sandFilter = null;
+          this.noiseBuffer = null;
+          this.ready = false;
+          this.dripTimer = 0;
+        }
+
+        init() {
+          if (this.ready) {
+            if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+            return;
+          }
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+
+          this.ctx = new AudioCtx();
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = state.audioEnabled ? state.audioVolume : 0.0001;
+          this.masterGain.connect(this.ctx.destination);
+
+          // Create 3-second pink-ish noise buffer
+          const sr = this.ctx.sampleRate;
+          const len = sr * 3;
+          this.noiseBuffer = this.ctx.createBuffer(1, len, sr);
+          const data = this.noiseBuffer.getChannelData(0);
+          let b0 = 0, b1 = 0, b2 = 0;
+          for (let i = 0; i < len; i++) {
+            const white = Math.random() * 2 - 1;
+            b0 = 0.997 * b0 + white * 0.029;
+            b1 = 0.985 * b1 + white * 0.032;
+            b2 = 0.950 * b2 + white * 0.048;
+            data[i] = (b0 + b1 + b2 + white * 0.018) * 1.8;
+          }
+
+          // Continuous trickling water stream
+          const waterSrc = this.ctx.createBufferSource();
+          waterSrc.buffer = this.noiseBuffer;
+          waterSrc.loop = true;
+          const waterFilter = this.ctx.createBiquadFilter();
+          waterFilter.type = 'bandpass';
+          waterFilter.frequency.value = 950;
+          waterFilter.Q.value = 1.2;
+          const waterLfo = this.ctx.createOscillator();
+          waterLfo.frequency.value = 0.22;
+          const waterLfoGain = this.ctx.createGain();
+          waterLfoGain.gain.value = 220;
+          waterLfo.connect(waterLfoGain);
+          waterLfoGain.connect(waterFilter.frequency);
+          waterLfo.start();
+
+          this.waterGain = this.ctx.createGain();
+          this.waterGain.gain.value = 0.16;
+          waterSrc.connect(waterFilter);
+          waterFilter.connect(this.waterGain);
+          this.waterGain.connect(this.masterGain);
+          waterSrc.start();
+
+          // Gentle bamboo wind
+          const windSrc = this.ctx.createBufferSource();
+          windSrc.buffer = this.noiseBuffer;
+          windSrc.loop = true;
+          this.windFilter = this.ctx.createBiquadFilter();
+          this.windFilter.type = 'bandpass';
+          this.windFilter.frequency.value = 420;
+          this.windFilter.Q.value = 2.4;
+          this.windGain = this.ctx.createGain();
+          this.windGain.gain.value = 0.06;
+          windSrc.connect(this.windFilter);
+          this.windFilter.connect(this.windGain);
+          this.windGain.connect(this.masterGain);
+          windSrc.start();
+
+          // Granular sand raking loop
+          const sandSrc = this.ctx.createBufferSource();
+          sandSrc.buffer = this.noiseBuffer;
+          sandSrc.loop = true;
+          this.sandFilter = this.ctx.createBiquadFilter();
+          this.sandFilter.type = 'bandpass';
+          this.sandFilter.frequency.value = 1850;
+          this.sandFilter.Q.value = 0.9;
+          this.sandGain = this.ctx.createGain();
+          this.sandGain.gain.value = 0.0001;
+          sandSrc.connect(this.sandFilter);
+          this.sandFilter.connect(this.sandGain);
+          this.sandGain.connect(this.masterGain);
+          sandSrc.start();
+
+          this.ready = true;
+        }
+
+        setEnabled(enabled) {
+          state.audioEnabled = enabled;
+          if (enabled) this.init();
+          if (!this.ready) return;
+          const now = this.ctx.currentTime;
+          this.masterGain.gain.cancelScheduledValues(now);
+          this.masterGain.gain.setTargetAtTime(enabled ? state.audioVolume : 0.0001, now, 0.15);
+        }
+
+        setVolume(v) {
+          state.audioVolume = v;
+          if (!this.ready || !state.audioEnabled) return;
+          this.masterGain.gain.setTargetAtTime(v, this.ctx.currentTime, 0.1);
+        }
+
+        update(dt, wind, rakeSpeed) {
+          if (!this.ready || !state.audioEnabled) return;
+          const now = this.ctx.currentTime;
+          const targetWindGain = 0.02 + wind * 0.11;
+          const targetWindFreq = 320 + wind * 380 + Math.sin(state.time * 0.4) * 60;
+          this.windGain.gain.setTargetAtTime(targetWindGain, now, 0.25);
+          this.windFilter.frequency.setTargetAtTime(targetWindFreq, now, 0.25);
+
+          const sGain = Math.min(0.24, rakeSpeed * 0.09);
+          this.sandGain.gain.setTargetAtTime(sGain > 0.003 ? sGain : 0.0001, now, 0.06);
+          this.sandFilter.frequency.setTargetAtTime(1400 + Math.min(1800, rakeSpeed * 650), now, 0.08);
+
+          // Occasional soft water droplet
+          this.dripTimer -= dt;
+          if (this.dripTimer <= 0) {
+            this.dripTimer = 0.65 + Math.random() * 1.4;
+            this.playWaterDrop(0.03 + Math.random() * 0.035);
+          }
+        }
+
+        playWaterDrop(amp = 0.04) {
+          if (!this.ready || !state.audioEnabled) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          const baseFreq = 680 + Math.random() * 520;
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(baseFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.75, now + 0.065);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(amp, now + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+          osc.connect(g);
+          g.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.1);
+        }
+
+        playShishiOdoshiKnock() {
+          if (!this.ready || !state.audioEnabled) return;
+          const now = this.ctx.currentTime;
+          // Warm hollow bamboo knock (dual resonant tones)
+          [245, 518].forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now);
+            osc.frequency.exponentialRampToValueAtTime(freq * 0.86, now + 0.16);
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(i === 0 ? 0.22 : 0.11, now + 0.004);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + (i === 0 ? 0.22 : 0.13));
+            osc.connect(g);
+            g.connect(this.masterGain);
+            osc.start(now);
+            osc.stop(now + 0.25);
+          });
+        }
+
+        playStoneImpact(intensity, onSand) {
+          if (!this.ready || !state.audioEnabled || intensity < 0.05) return;
+          const now = this.ctx.currentTime;
+          const vol = Math.min(0.28, intensity * 0.22);
+          if (onSand) {
+            const src = this.ctx.createBufferSource();
+            src.buffer = this.noiseBuffer;
+            const flt = this.ctx.createBiquadFilter();
+            flt.type = 'lowpass';
+            flt.frequency.value = 480 + intensity * 300;
+            const g = this.ctx.createGain();
+            g.gain.setValueAtTime(vol * 0.8, now);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+            src.connect(flt);
+            flt.connect(g);
+            g.connect(this.masterGain);
+            src.start(now);
+            src.stop(now + 0.16);
+          } else {
+            // Stone-on-stone crisp mineral clack
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sine';
+            const f = 540 + Math.random() * 260;
+            osc.frequency.setValueAtTime(f, now);
+            osc.frequency.exponentialRampToValueAtTime(f * 0.52, now + 0.07);
+            g.gain.setValueAtTime(vol, now);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
+            osc.connect(g);
+            g.connect(this.masterGain);
+            osc.start(now);
+            osc.stop(now + 0.09);
+          }
+        }
+      }
+
+      const audio = new ZenAudioEngine();
+
+      // =========================================================================
+      // 4. THREE.JS SCENE, RENDERER & LIGHTING
+      // =========================================================================
+      const container = document.getElementById('canvas-wrap');
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      } catch (e) {
+        document.getElementById('webgl-fallback').style.display = 'flex';
+        return;
+      }
+
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.06;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      renderer.domElement.addEventListener('webglcontextlost', (e) => {
+        e.preventDefault();
+        showHint('Contexto gráfico pausado — restaurando jardim...');
+      });
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xdbe3e4);
+      scene.fog = new THREE.FogExp2(0xdbe3e4, 0.022);
+
+      const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
+
+      // Custom Smooth Spherical Orbit Camera Controller
+      const camCtrl = {
+        target: new THREE.Vector3(0, 0.15, 0),
+        goalTarget: new THREE.Vector3(0, 0.15, 0),
+        theta: 0.42,
+        goalTheta: 0.42,
+        phi: 0.86,
+        goalPhi: 0.86,
+        radius: 10.6,
+        goalRadius: 10.6,
+        minRadius: 3.6,
+        maxRadius: 18.0,
+        minPhi: 0.16,
+        maxPhi: 1.38,
+        update(dt) {
+          const damp = 1 - Math.exp(-7.5 * dt);
+          this.theta += (this.goalTheta - this.theta) * damp;
+          this.phi += (this.goalPhi - this.phi) * damp;
+          this.radius += (this.goalRadius - this.radius) * damp;
+          this.target.lerp(this.goalTarget, damp);
+
+          const sinPhi = Math.sin(this.phi);
+          camera.position.set(
+            this.target.x + this.radius * sinPhi * Math.sin(this.theta),
+            this.target.y + this.radius * Math.cos(this.phi),
+            this.target.z + this.radius * sinPhi * Math.cos(this.theta)
+          );
+          camera.lookAt(this.target);
+        }
+      };
+
+      const CAMERA_PRESETS = {
+        orbit:    { theta: 0.42, phi: 0.86, radius: 10.6, target: [0, 0.15, 0], label: 'Livre' },
+        top:      { theta: 0.0,  phi: 0.18, radius: 11.4, target: [0, 0.0, 0],  label: 'Topo' },
+        fountain: { theta: 0.72, phi: 1.02, radius: 5.4,  target: [4.3, 0.65, -2.9], label: 'Fonte' },
+        cairn:    { theta: -0.58, phi: 1.06, radius: 5.2, target: [-1.4, 0.35, -0.4], label: 'Pedras' }
+      };
+
+      function applyCameraPreset(name) {
+        const p = CAMERA_PRESETS[name] || CAMERA_PRESETS.orbit;
+        state.cameraPreset = name;
+        camCtrl.goalTheta = p.theta;
+        camCtrl.goalPhi = p.phi;
+        camCtrl.goalRadius = p.radius;
+        camCtrl.goalTarget.set(p.target[0], p.target[1], p.target[2]);
+        document.getElementById('cam-label').textContent = p.label;
+        document.querySelectorAll('[data-preset]').forEach(b => {
+          b.classList.toggle('active', b.dataset.preset === name);
+        });
+      }
+
+      // Lighting Rig
+      const hemiLight = new THREE.HemisphereLight(0xf6f9fc, 0x827866, 0.78);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight(0xfff5e4, 1.35);
+      sunLight.position.set(8.5, 11.5, 6.5);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.set(2048, 2048);
+      sunLight.shadow.camera.near = 1;
+      sunLight.shadow.camera.far = 34;
+      sunLight.shadow.camera.left = -9;
+      sunLight.shadow.camera.right = 9;
+      sunLight.shadow.camera.top = 9;
+      sunLight.shadow.camera.bottom = -9;
+      sunLight.shadow.bias = -0.00045;
+      sunLight.shadow.normalBias = 0.02;
+      scene.add(sunLight);
+
+      const fillLight = new THREE.DirectionalLight(0xc4d8e8, 0.36);
+      fillLight.position.set(-7, 5, -6);
+      scene.add(fillLight);
+
+      // Stone Lantern Warm Point Light
+      const lanternLight = new THREE.PointLight(0xffb55a, 0.0, 9.5, 1.8);
+      lanternLight.position.set(-4.9, 1.38, -3.55);
+      scene.add(lanternLight);
+
+      const LIGHTING_MOODS = {
+        morning: {
+          bg: 0xd9e4e8, fog: 0xd9e4e8, fogD: 0.026,
+          sunColor: 0xffe8cc, sunInt: 1.25, sunPos: [11, 7.2, 5.5],
+          hemiSky: 0xdbeeff, hemiGnd: 0x7c7464, hemiInt: 0.72,
+          fillColor: 0xb8d4e8, fillInt: 0.32,
+          lanternInt: 0.25, exposure: 1.04
+        },
+        noon: {
+          bg: 0xdfe6e3, fog: 0xdfe6e3, fogD: 0.020,
+          sunColor: 0xfff8ec, sunInt: 1.38, sunPos: [7.5, 12.0, 6.0],
+          hemiSky: 0xf7fbff, hemiGnd: 0x8c816f, hemiInt: 0.82,
+          fillColor: 0xc9dce6, fillInt: 0.38,
+          lanternInt: 0.0, exposure: 1.06
+        },
+        sunset: {
+          bg: 0xd9bfa5, fog: 0xd4b598, fogD: 0.027,
+          sunColor: 0xffa65c, sunInt: 1.65, sunPos: [-11.5, 4.4, 5.2],
+          hemiSky: 0xffcfa3, hemiGnd: 0x5c4b3f, hemiInt: 0.58,
+          fillColor: 0x8ea3c2, fillInt: 0.28,
+          lanternInt: 1.35, exposure: 1.02
+        },
+        dusk: {
+          bg: 0x202833, fog: 0x1e2630, fogD: 0.032,
+          sunColor: 0x8cb0db, sunInt: 0.58, sunPos: [-6.0, 10.5, -7.5],
+          hemiSky: 0x455a78, hemiGnd: 0x262924, hemiInt: 0.45,
+          fillColor: 0x3b4d66, fillInt: 0.22,
+          lanternInt: 2.6, exposure: 0.96
+        }
+      };
+
+      const targetMood = {
+        bg: new THREE.Color(LIGHTING_MOODS.noon.bg),
+        fog: new THREE.Color(LIGHTING_MOODS.noon.fog),
+        sunColor: new THREE.Color(LIGHTING_MOODS.noon.sunColor),
+        sunPos: new THREE.Vector3(...LIGHTING_MOODS.noon.sunPos),
+        hemiSky: new THREE.Color(LIGHTING_MOODS.noon.hemiSky),
+        hemiGnd: new THREE.Color(LIGHTING_MOODS.noon.hemiGnd),
+        fillColor: new THREE.Color(LIGHTING_MOODS.noon.fillColor),
+        sunInt: LIGHTING_MOODS.noon.sunInt,
+        hemiInt: LIGHTING_MOODS.noon.hemiInt,
+        fillInt: LIGHTING_MOODS.noon.fillInt,
+        lanternInt: LIGHTING_MOODS.noon.lanternInt,
+        fogD: LIGHTING_MOODS.noon.fogD,
+        exposure: LIGHTING_MOODS.noon.exposure
+      };
+
+      function setLightingMood(key) {
+        const m = LIGHTING_MOODS[key];
+        if (!m) return;
+        state.lighting = key;
+        targetMood.bg.setHex(m.bg);
+        targetMood.fog.setHex(m.fog);
+        targetMood.sunColor.setHex(m.sunColor);
+        targetMood.sunPos.set(m.sunPos[0], m.sunPos[1], m.sunPos[2]);
+        targetMood.hemiSky.setHex(m.hemiSky);
+        targetMood.hemiGnd.setHex(m.hemiGnd);
+        targetMood.fillColor.setHex(m.fillColor);
+        targetMood.sunInt = m.sunInt;
+        targetMood.hemiInt = m.hemiInt;
+        targetMood.fillInt = m.fillInt;
+        targetMood.lanternInt = m.lanternInt;
+        targetMood.fogD = m.fogD;
+        targetMood.exposure = m.exposure;
+
+        document.querySelectorAll('[data-light]').forEach(b => {
+          b.classList.toggle('active', b.dataset.light === key);
+        });
+      }
+
+      // =========================================================================
+      // 5. DEFORMABLE SAND HEIGHTFIELD ENGINE
+      // =========================================================================
+      const sandTex = createSandTextures();
+      const sandGeo = new THREE.PlaneGeometry(SAND_W, SAND_D, GRID_X - 1, GRID_Z - 1);
+      sandGeo.rotateX(-Math.PI / 2);
+
+      const sandVertCount = GRID_X * GRID_Z;
+      const sandHeights = new Float32Array(sandVertCount);
+      const sandColors = new Float32Array(sandVertCount * 3);
+      sandGeo.setAttribute('color', new THREE.BufferAttribute(sandColors, 3));
+
+      const sandMat = new THREE.MeshStandardMaterial({
+        map: sandTex.map,
+        bumpMap: sandTex.bumpMap,
+        bumpScale: 0.018,
+        roughness: 0.94,
+        metalness: 0.0,
+        vertexColors: true
+      });
+
+      const sandMesh = new THREE.Mesh(sandGeo, sandMat);
+      sandMesh.receiveShadow = true;
+      sandMesh.castShadow = false;
+      scene.add(sandMesh);
+
+      // Helper: world (x, z) <-> grid (gx, gz)
+      function worldToGrid(x, z) {
+        const gx = ((x + SAND_W * 0.5) / SAND_W) * (GRID_X - 1);
+        const gz = ((z + SAND_D * 0.5) / SAND_D) * (GRID_Z - 1);
+        return { gx, gz };
+      }
+
+      function getSandHeight(x, z) {
+        const { gx, gz } = worldToGrid(x, z);
+        const ix = Math.max(0, Math.min(GRID_X - 2, Math.floor(gx)));
+        const iz = Math.max(0, Math.min(GRID_Z - 2, Math.floor(gz)));
+        const fx = Math.max(0, Math.min(1, gx - ix));
+        const fz = Math.max(0, Math.min(1, gz - iz));
+        const h00 = sandHeights[iz * GRID_X + ix];
+        const h10 = sandHeights[iz * GRID_X + ix + 1];
+        const h01 = sandHeights[(iz + 1) * GRID_X + ix];
+        const h11 = sandHeights[(iz + 1) * GRID_X + ix + 1];
+        const h0 = h00 + (h10 - h00) * fx;
+        const h1 = h01 + (h11 - h01) * fx;
+        return BASE_SAND_Y + h0 + (h1 - h0) * fz;
+      }
+
+      let sandDirty = false;
+      function syncSandGeometry(minX = 0, maxX = GRID_X - 1, minZ = 0, maxZ = GRID_Z - 1) {
+        const pos = sandGeo.attributes.position.array;
+        const col = sandGeo.attributes.color.array;
+        const x0 = Math.max(0, minX);
+        const x1 = Math.min(GRID_X - 1, maxX);
+        const z0 = Math.max(0, minZ);
+        const z1 = Math.min(GRID_Z - 1, maxZ);
+
+        for (let iz = z0; iz <= z1; iz++) {
+          for (let ix = x0; ix <= x1; ix++) {
+            const i = iz * GRID_X + ix;
+            const h = sandHeights[i];
+            pos[i * 3 + 1] = BASE_SAND_Y + h;
+
+            // Subtle crevice shading: valleys slightly cooler/darker, ridges warm & bright
+            const shade = Math.max(0.80, Math.min(1.08, 0.96 + h * 1.45));
+            col[i * 3]     = Math.min(1, shade * 1.01);
+            col[i * 3 + 1] = Math.min(1, shade * 0.99);
+            col[i * 3 + 2] = Math.min(1, shade * 0.96);
+          }
+        }
+        sandGeo.attributes.position.needsUpdate = true;
+        sandGeo.attributes.color.needsUpdate = true;
+        sandDirty = true;
+      }
+
+      function computeInitialZenPattern() {
+        // Gentle classic parallel wave grooves + concentric ripple around main anchor rock
+        for (let iz = 0; iz < GRID_Z; iz++) {
+          const z = (iz / (GRID_Z - 1) - 0.5) * SAND_D;
+          for (let ix = 0; ix < GRID_X; ix++) {
+            const x = (ix / (GRID_X - 1) - 0.5) * SAND_W;
+            const idx = iz * GRID_X + ix;
+
+            // Distance to anchor rock group at (-2.4, -0.9) and (2.1, 1.1)
+            const d1 = Math.hypot(x + 2.4, z + 0.9);
+            const d2 = Math.hypot(x - 2.1, z - 1.1);
+
+            let h = Math.sin(z * 11.5 + Math.sin(x * 0.65) * 0.85) * 0.028;
+            if (d1 < 2.2) {
+              const blend = Math.max(0, 1 - d1 / 2.2);
+              const ring = Math.sin(d1 * 16.0) * 0.036;
+              h = h * (1 - blend) + ring * blend;
+            }
+            if (d2 < 1.85) {
+              const blend = Math.max(0, 1 - d2 / 1.85);
+              const ring = Math.sin(d2 * 16.0) * 0.032;
+              h = h * (1 - blend) + ring * blend;
+            }
+            // Taper smoothly at wooden frame edges
+            const edgeX = Math.min(1, (SAND_W * 0.5 - Math.abs(x)) / 0.35);
+            const edgeZ = Math.min(1, (SAND_D * 0.5 - Math.abs(z)) / 0.35);
+            sandHeights[idx] = h * Math.max(0, Math.min(edgeX, edgeZ));
+          }
+        }
+        syncSandGeometry();
+        sandGeo.computeVertexNormals();
+      }
+
+      function flattenAllSand() {
+        for (let i = 0; i < sandVertCount; i++) {
+          sandHeights[i] *= 0.0;
+        }
+        // Re-indent settled stones softly
+        for (const s of stones) {
+          if (s.pos.y - s.ry < 0.12) {
+            indentSandAt(s.pos.x, s.pos.z, Math.max(s.rx, s.rz) * 1.05, 0.045);
+          }
+        }
+        syncSandGeometry();
+        sandGeo.computeVertexNormals();
+        showHint('Areia alisada — pronta para novos traços.');
+      }
+
+      function indentSandAt(wx, wz, radius, depth) {
+        const { gx, gz } = worldToGrid(wx, wz);
+        const rx = Math.ceil((radius / SAND_W) * GRID_X) + 2;
+        const rz = Math.ceil((radius / SAND_D) * GRID_Z) + 2;
+        const x0 = Math.max(1, Math.floor(gx - rx));
+        const x1 = Math.min(GRID_X - 2, Math.ceil(gx + rx));
+        const z0 = Math.max(1, Math.floor(gz - rz));
+        const z1 = Math.min(GRID_Z - 2, Math.ceil(gz + rz));
+
+        for (let iz = z0; iz <= z1; iz++) {
+          const z = (iz / (GRID_Z - 1) - 0.5) * SAND_D;
+          for (let ix = x0; ix <= x1; ix++) {
+            const x = (ix / (GRID_X - 1) - 0.5) * SAND_W;
+            const dist = Math.hypot(x - wx, z - wz);
+            if (dist < radius * 1.45) {
+              const t = dist / radius;
+              const idx = iz * GRID_X + ix;
+              if (t < 1.0) {
+                const depression = -depth * Math.cos(t * Math.PI * 0.5);
+                sandHeights[idx] = Math.min(sandHeights[idx], depression);
+              } else {
+                // Soft displaced sand rim around stone
+                const rimT = (t - 1.0) / 0.45;
+                const rim = Math.sin(rimT * Math.PI) * depth * 0.28;
+                sandHeights[idx] = Math.max(sandHeights[idx], sandHeights[idx] * 0.7 + rim);
+              }
+            }
+          }
+        }
+        syncSandGeometry(x0, x1, z0, z1);
+      }
+
+      function applyRakeStamp(wx, wz, dirX, dirZ) {
+        const profile = RAKE_PROFILES[state.rakeType];
+        const halfW = profile.width * 0.5;
+        const perpX = -dirZ;
+        const perpZ = dirX;
+        const reach = halfW + 0.22;
+
+        const { gx, gz } = worldToGrid(wx, wz);
+        const radX = Math.ceil((reach / SAND_W) * GRID_X) + 2;
+        const radZ = Math.ceil((reach / SAND_D) * GRID_Z) + 2;
+        const x0 = Math.max(1, Math.floor(gx - radX));
+        const x1 = Math.min(GRID_X - 2, Math.ceil(gx + radX));
+        const z0 = Math.max(1, Math.floor(gz - radZ));
+        const z1 = Math.min(GRID_Z - 2, Math.ceil(gz + radZ));
+
+        const depthScale = 0.45 + state.rakeDepth * 0.85;
+
+        for (let iz = z0; iz <= z1; iz++) {
+          const z = (iz / (GRID_Z - 1) - 0.5) * SAND_D;
+          for (let ix = x0; ix <= x1; ix++) {
+            const x = (ix / (GRID_X - 1) - 0.5) * SAND_W;
+            const dx = x - wx;
+            const dz = z - wz;
+
+            // Project onto rake forward (along) and sideways (across)
+            const along = dx * dirX + dz * dirZ;
+            const across = dx * perpX + dz * perpZ;
+
+            if (Math.abs(along) > 0.19 || Math.abs(across) > halfW + 0.14) continue;
+
+            const alongFalloff = Math.cos((along / 0.19) * Math.PI * 0.5);
+            const idx = iz * GRID_X + ix;
+
+            if (state.rakeType === 'smooth') {
+              const acrossFalloff = Math.max(0, 1 - Math.abs(across) / (halfW + 0.1));
+              const blend = alongFalloff * acrossFalloff * 0.34;
+              sandHeights[idx] += (0 - sandHeights[idx]) * blend;
+            } else {
+              // Multi-tine sinusoidal furrow + displaced ridge profile
+              const u = across / halfW; // -1..1 across rake head
+              let targetH = 0;
+              if (Math.abs(u) <= 1.0) {
+                const phase = (u * 0.5 + 0.5) * (profile.teeth - 1) * Math.PI * 2;
+                // Cosine = +1 at tines (carve down), -1 between tines (ridge up)
+                const wave = -Math.cos(phase);
+                targetH = wave * profile.depth * 0.65 * depthScale;
+              } else {
+                // Soft outer sand berm pushed to sides
+                const edgeT = (Math.abs(u) - 1.0) / (0.14 / halfW);
+                targetH = Math.sin(Math.min(1, edgeT) * Math.PI) * profile.ridge * 0.75 * depthScale;
+              }
+              const blend = Math.min(1, alongFalloff * 0.55);
+              sandHeights[idx] += (targetH - sandHeights[idx]) * blend;
+              sandHeights[idx] = Math.max(-0.14, Math.min(0.12, sandHeights[idx]));
+            }
+          }
+        }
+        syncSandGeometry(x0, x1, z0, z1);
+      }
+
+      // =========================================================================
+      // 6. GARDEN ARCHITECTURE: WOODEN FRAME, COURTYARD, LANTERN, BAMBOO & FOUNTAIN
+      // =========================================================================
+      const woodTex = createWoodTextures();
+      const woodMat = new THREE.MeshStandardMaterial({
+        map: woodTex.map,
+        bumpMap: woodTex.bumpMap,
+        bumpScale: 0.015,
+        roughness: 0.78,
+        metalness: 0.04
+      });
+
+      const darkWoodMat = new THREE.MeshStandardMaterial({
+        map: woodTex.map,
+        bumpMap: woodTex.bumpMap,
+        bumpScale: 0.015,
+        color: 0x9c8b78,
+        roughness: 0.82,
+        metalness: 0.05
+      });
+
+      // Outer Zen courtyard ground (dark compacted earth / river gravel)
+      const gravelTex = createStoneTextures(0x4b4c47, 0x353733);
+      gravelTex.map.repeat.set(16, 16);
+      gravelTex.bumpMap.repeat.set(16, 16);
+      const groundMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(46, 46),
+        new THREE.MeshStandardMaterial({
+          map: gravelTex.map,
+          bumpMap: gravelTex.bumpMap,
+          bumpScale: 0.035,
+          roughness: 0.96
+        })
+      );
+      groundMesh.rotation.x = -Math.PI / 2;
+      groundMesh.position.y = -0.18;
+      groundMesh.receiveShadow = true;
+      scene.add(groundMesh);
+
+      // Timber Frame (Hinoki Wood Border)
+      const frameGroup = new THREE.Group();
+      const beamH = 0.34, beamW = 0.28;
+      const topBottomLen = SAND_W + beamW * 2;
+      const sideLen = SAND_D;
+
+      const beamN = new THREE.Mesh(new THREE.BoxGeometry(topBottomLen, beamH, beamW), woodMat);
+      beamN.position.set(0, -0.02, -(SAND_D * 0.5 + beamW * 0.5));
+      const beamS = beamN.clone();
+      beamS.position.z = SAND_D * 0.5 + beamW * 0.5;
+
+      const beamWMesh = new THREE.Mesh(new THREE.BoxGeometry(beamW, beamH, sideLen), woodMat);
+      beamWMesh.position.set(-(SAND_W * 0.5 + beamW * 0.5), -0.02, 0);
+      const beamEMesh = beamWMesh.clone();
+      beamEMesh.position.x = SAND_W * 0.5 + beamW * 0.5;
+
+      // Subtle wooden veranda step (Engawa) on the south-west side
+      const engawa = new THREE.Mesh(new THREE.BoxGeometry(topBottomLen + 1.2, 0.14, 1.05), darkWoodMat);
+      engawa.position.set(0, -0.11, SAND_D * 0.5 + beamW + 0.52);
+
+      [beamN, beamS, beamWMesh, beamEMesh, engawa].forEach(m => {
+        m.castShadow = true;
+        m.receiveShadow = true;
+        frameGroup.add(m);
+      });
+      scene.add(frameGroup);
+
+      // Stepping Stones (Tobi-ishi) along outer courtyard
+      const stepStoneTex = createStoneTextures(0x6b6d68, 0x51534e);
+      const stepStoneMat = new THREE.MeshStandardMaterial({
+        map: stepStoneTex.map,
+        bumpMap: stepStoneTex.bumpMap,
+        bumpScale: 0.025,
+        roughness: 0.88
+      });
+      [
+        [-3.6, 5.2, 0.55, 0.42],
+        [-2.2, 5.45, 0.48, 0.38],
+        [-0.8, 5.25, 0.58, 0.44],
+        [0.7, 5.42, 0.52, 0.40],
+        [2.2, 5.22, 0.56, 0.42]
+      ].forEach(([sx, sz, rx, rz], i) => {
+        const g = new THREE.CylinderGeometry(rx, rx * 1.06, 0.12, 12);
+        g.scale(1, 1, rz / rx);
+        const m = new THREE.Mesh(g, stepStoneMat);
+        m.position.set(sx, -0.14, sz);
+        m.rotation.y = i * 0.7;
+        m.receiveShadow = true;
+        m.castShadow = true;
+        scene.add(m);
+      });
+
+      // Traditional Japanese Stone Lantern (Tōrō) at Back-Left Corner
+      const lanternGroup = new THREE.Group();
+      const lanternStoneMat = new THREE.MeshStandardMaterial({
+        map: stepStoneTex.map,
+        bumpMap: stepStoneTex.bumpMap,
+        bumpScale: 0.03,
+        color: 0x9b998e,
+        roughness: 0.92
+      });
+      const lBase = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 0.18, 6), lanternStoneMat);
+      lBase.position.y = 0.09;
+      const lPost = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.88, 8), lanternStoneMat);
+      lPost.position.y = 0.62;
+      const lPlat = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.24, 0.14, 6), lanternStoneMat);
+      lPlat.position.y = 1.12;
+      const lCoreMat = new THREE.MeshStandardMaterial({
+        color: 0xffd79a,
+        emissive: 0xff9b3d,
+        emissiveIntensity: 0.05,
+        roughness: 0.6
+      });
+      const lCore = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.32, 6), lCoreMat);
+      lCore.position.y = 1.35;
+      const lRoof = new THREE.Mesh(new THREE.ConeGeometry(0.54, 0.34, 6), lanternStoneMat);
+      lRoof.position.y = 1.66;
+      const lFinial = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), lanternStoneMat);
+      lFinial.position.y = 1.86;
+      [lBase, lPost, lPlat, lCore, lRoof, lFinial].forEach(m => {
+        m.castShadow = true;
+        m.receiveShadow = true;
+        lanternGroup.add(m);
+      });
+      lanternGroup.position.set(-4.9, -0.18, -3.55);
+      scene.add(lanternGroup);
+
+      // Moss Cushions (Musgos vivos)
+      const mossTex = createMossTexture();
+      const mossMat = new THREE.MeshStandardMaterial({
+        map: mossTex.map,
+        bumpMap: mossTex.bumpMap,
+        bumpScale: 0.04,
+        roughness: 0.96,
+        metalness: 0.0
+      });
+
+      function createMossPatch(x, y, z, rx, ry, rz) {
+        const g = new THREE.SphereGeometry(1, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.56);
+        const pos = g.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
+          const n = fbm3D(vx * 2.1 + x, vy * 2.1, vz * 2.1 + z, 3);
+          const s = 0.85 + n * 0.32;
+          pos.setXYZ(i, vx * rx * s, vy * ry * s, vz * rz * s);
+        }
+        g.computeVertexNormals();
+        const m = new THREE.Mesh(g, mossMat);
+        m.position.set(x, y, z);
+        m.receiveShadow = true;
+        m.castShadow = true;
+        scene.add(m);
+        return m;
+      }
+
+      // Lush moss beds around anchor points & courtyard corners
+      createMossPatch(-2.45, -0.02, -0.92, 0.92, 0.14, 0.78);
+      createMossPatch(-2.05, -0.02, -1.25, 0.55, 0.11, 0.48);
+      createMossPatch(2.12, -0.02, 1.12, 0.76, 0.13, 0.65);
+      createMossPatch(-4.85, -0.18, -3.45, 1.25, 0.22, 1.15);
+      createMossPatch(4.75, -0.18, -3.35, 1.35, 0.24, 1.25);
+      createMossPatch(-5.55, -0.18, 2.8, 1.1, 0.18, 0.95);
+      createMossPatch(5.55, -0.18, 2.5, 1.05, 0.18, 0.92);
+
+      // =========================================================================
+      // 7. BAMBOO GROVE (Animated with Gentle Wind)
+      // =========================================================================
+      const bambooStalks = [];
+      const bambooCulmMat = new THREE.MeshStandardMaterial({
+        color: 0x6f8b52,
+        roughness: 0.48,
+        metalness: 0.04
+      });
+      const bambooNodeMat = new THREE.MeshStandardMaterial({
+        color: 0x8da065,
+        roughness: 0.62
+      });
+      const bambooLeafMat = new THREE.MeshStandardMaterial({
+        color: 0x5c7c44,
+        roughness: 0.65,
+        side: THREE.DoubleSide
+      });
+
+      // Slender lanceolate bamboo leaf geometry
+      const leafShape = new THREE.Shape();
+      leafShape.moveTo(0, 0);
+      leafShape.quadraticCurveTo(0.06, 0.14, 0.015, 0.36);
+      leafShape.lineTo(0, 0.42);
+      leafShape.lineTo(-0.015, 0.36);
+      leafShape.quadraticCurveTo(-0.06, 0.14, 0, 0);
+      const bambooLeafGeo = new THREE.ShapeGeometry(leafShape, 5);
+
+      function addBambooStalk(x, z, height, radius, leanX, leanZ, phase) {
+        const root = new THREE.Group();
+        root.position.set(x, -0.18, z);
+
+        const segs = 6;
+        const segH = height / segs;
+        let curY = 0;
+
+        for (let i = 0; i < segs; i++) {
+          const rBot = radius * (1 - i * 0.09);
+          const rTop = radius * (1 - (i + 1) * 0.09);
+          const cyl = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, segH * 0.97, 8), bambooCulmMat);
+          cyl.position.y = curY + segH * 0.5;
+          cyl.castShadow = true;
+          cyl.receiveShadow = true;
+          root.add(cyl);
+
+          // Internode ring
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(rBot * 1.03, rBot * 0.12, 5, 10), bambooNodeMat);
+          ring.rotation.x = Math.PI / 2;
+          ring.position.y = curY + segH;
+          root.add(ring);
+
+          // Foliage clusters on upper segments
+          if (i >= 2) {
+            const branches = 2 + (i % 2);
+            for (let b = 0; b < branches; b++) {
+              const bAng = (i * 2.1 + b * 2.5 + phase) % (Math.PI * 2);
+              const twig = new THREE.Group();
+              twig.position.y = curY + segH;
+              twig.rotation.y = bAng;
+              twig.rotation.z = 0.55 + Math.random() * 0.35;
+
+              for (let l = 0; l < 4; l++) {
+                const lf = new THREE.Mesh(bambooLeafGeo, bambooLeafMat);
+                lf.position.set(0, 0.12 + l * 0.11, 0);
+                lf.rotation.x = 0.4 + Math.random() * 0.6;
+                lf.rotation.y = (l - 1.5) * 0.55;
+                lf.rotation.z = (l % 2 === 0 ? 1 : -1) * 0.35;
+                lf.scale.setScalar(0.85 + Math.random() * 0.45);
+                lf.castShadow = false;
+                twig.add(lf);
+              }
+              root.add(twig);
+            }
+          }
+          curY += segH;
+        }
+
+        root.userData = { baseLeanX: leanX, baseLeanZ: leanZ, phase, stiffness: 0.7 + Math.random() * 0.6 };
+        scene.add(root);
+        bambooStalks.push(root);
+      }
+
+      // Back-left & back-right bamboo clusters + gentle side framing
+      const bambooLayout = [
+        [-5.7, -4.3, 5.2, 0.068, 0.04, 0.03, 0.2],
+        [-5.2, -4.7, 4.6, 0.056, -0.03, 0.05, 1.1],
+        [-6.1, -3.5, 5.5, 0.072, 0.05, -0.02, 2.3],
+        [-4.1, -4.8, 4.3, 0.054, 0.02, 0.06, 3.0],
+        [-6.2, -2.2, 4.8, 0.060, 0.06, 0.01, 4.2],
+        [5.6, -4.2, 5.4, 0.070, -0.05, 0.04, 0.7],
+        [6.1, -3.4, 4.9, 0.062, -0.06, 0.02, 1.9],
+        [4.9, -4.8, 4.4, 0.055, -0.02, 0.05, 2.8],
+        [6.3, -2.1, 4.6, 0.058, -0.04, -0.02, 3.9],
+        [3.6, -4.9, 4.1, 0.050, -0.01, 0.05, 5.1]
+      ];
+      bambooLayout.forEach(b => addBambooStalk(...b));
+
+      // =========================================================================
+      // 8. WATER FOUNTAIN (TSUKUBAI BASIN + KAKEHI SPOUT + SHISHI-ODOSHI)
+      // =========================================================================
+      const fountainGroup = new THREE.Group();
+      fountainGroup.position.set(4.55, -0.18, -3.25);
+
+      const basinTex = createStoneTextures(0x5d625a, 0x3f473c);
+      const basinMat = new THREE.MeshStandardMaterial({
+        map: basinTex.map,
+        bumpMap: basinTex.bumpMap,
+        bumpScale: 0.03,
+        roughness: 0.76,
+        metalness: 0.05
+      });
+
+      // Carved stone basin (Tsukubai)
+      const basinOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.48, 0.56, 18), basinMat);
+      basinOuter.position.y = 0.28;
+      basinOuter.castShadow = true;
+      basinOuter.receiveShadow = true;
+      fountainGroup.add(basinOuter);
+
+      // Dark inner hollow rim
+      const basinRim = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.09, 10, 20), basinMat);
+      basinRim.rotation.x = Math.PI / 2;
+      basinRim.position.y = 0.55;
+      basinRim.castShadow = true;
+      fountainGroup.add(basinRim);
+
+      // Translucent shimmering water surface inside basin
+      const waterMat = new THREE.MeshPhysicalMaterial({
+        color: 0x4b747a,
+        roughness: 0.08,
+        metalness: 0.05,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.06,
+        transparent: true,
+        opacity: 0.86
+      });
+      const waterSurface = new THREE.Mesh(new THREE.CircleGeometry(0.44, 24), waterMat);
+      waterSurface.rotation.x = -Math.PI / 2;
+      waterSurface.position.y = 0.535;
+      fountainGroup.add(waterSurface);
+
+      // Expanding water ripple rings
+      const rippleRings = [];
+      for (let i = 0; i < 3; i++) {
+        const rMat = new THREE.MeshBasicMaterial({
+          color: 0xdff2f5,
+          transparent: true,
+          opacity: 0.0,
+          side: THREE.DoubleSide
+        });
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.03, 0.048, 24), rMat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(-0.08, 0.542, 0.02);
+        ring.userData = { age: i * 0.7 };
+        fountainGroup.add(ring);
+        rippleRings.push(ring);
+      }
+
+      // Bamboo water spout (Kakehi)
+      const spoutPost = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.054, 1.18, 10), bambooCulmMat);
+      spoutPost.position.set(0.48, 0.59, -0.25);
+      spoutPost.castShadow = true;
+      fountainGroup.add(spoutPost);
+
+      const spoutPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.72, 10), bambooCulmMat);
+      spoutPipe.position.set(0.22, 1.02, -0.12);
+      spoutPipe.rotation.z = Math.PI / 2 + 0.22;
+      spoutPipe.rotation.y = 0.42;
+      spoutPipe.castShadow = true;
+      fountainGroup.add(spoutPipe);
+
+      // Articulated Shishi-Odoshi Rocker Bamboo
+      const shishiPivot = new THREE.Group();
+      shishiPivot.position.set(0.18, 0.74, 0.36);
+
+      const shishiStandL = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.025, 0.82, 8), bambooCulmMat);
+      shishiStandL.position.set(0.18, 0.41, 0.48);
+      const shishiStandR = shishiStandL.clone();
+      shishiStandR.position.set(0.18, 0.41, 0.24);
+      fountainGroup.add(shishiStandL, shishiStandR);
+
+      const shishiArm = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.042, 0.84, 10), bambooNodeMat);
+      shishiArm.rotation.z = Math.PI / 2;
+      shishiArm.castShadow = true;
+      shishiPivot.add(shishiArm);
+      fountainGroup.add(shishiPivot);
+
+      // Wet knock stone under shishi-odoshi tail
+      const knockStone = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16, 1), basinMat);
+      knockStone.scale.set(1.2, 0.65, 1.0);
+      knockStone.position.set(0.56, 0.09, 0.36);
+      fountainGroup.add(knockStone);
+
+      // Animated water stream particles (pouring from spout into basin)
+      const waterDrops = [];
+      const dropGeo = new THREE.SphereGeometry(0.017, 6, 6);
+      const dropMat = new THREE.MeshPhysicalMaterial({
+        color: 0xd9f0f4,
+        roughness: 0.05,
+        transparent: true,
+        opacity: 0.76
+      });
+      for (let i = 0; i < 24; i++) {
+        const d = new THREE.Mesh(dropGeo, dropMat);
+        d.userData = { t: i / 24 };
+        fountainGroup.add(d);
+        waterDrops.push(d);
+      }
+
+      scene.add(fountainGroup);
+
+      const shishiState = {
+        fill: 0.0,
+        tipping: false,
+        angle: -0.26,
+        vel: 0
+      };
+
+      function updateFountain(dt) {
+        // Pouring water arc from spout tip (-0.08, 0.94, 0.02) down to basin (0.54)
+        for (const d of waterDrops) {
+          d.userData.t += dt * 2.1;
+          if (d.userData.t > 1.0) d.userData.t -= 1.0;
+          const t = d.userData.t;
+          d.position.set(
+            -0.06 - t * 0.09,
+            0.94 - t * t * 0.42,
+            0.01 + t * 0.03
+          );
+          d.scale.set(0.85, 1.3 + t * 0.6, 0.85);
+        }
+
+        // Ripples on water surface
+        for (const r of rippleRings) {
+          r.userData.age += dt * 0.95;
+          if (r.userData.age > 2.1) r.userData.age = 0;
+          const p = r.userData.age / 2.1;
+          const s = 1.0 + p * 7.5;
+          r.scale.set(s, s, 1);
+          r.material.opacity = Math.sin(p * Math.PI) * 0.35;
+        }
+
+        // Shishi-Odoshi cycle (fills gently ~8s, tips forward, knocks back with wooden tok)
+        if (!shishiState.tipping) {
+          shishiState.fill += dt * 0.125;
+          const targetAngle = -0.26 + shishiState.fill * 0.18;
+          shishiState.angle += (targetAngle - shishiState.angle) * Math.min(1, dt * 4);
+          if (shishiState.fill >= 1.0) {
+            shishiState.tipping = true;
+            shishiState.vel = 2.4;
+          }
+        } else {
+          shishiState.angle += shishiState.vel * dt;
+          if (shishiState.angle > 0.48) {
+            shishiState.angle = 0.48;
+            shishiState.vel = -2.8;
+            audio.playWaterDrop(0.065);
+          } else if (shishiState.angle < -0.26 && shishiState.vel < 0) {
+            shishiState.angle = -0.26;
+            shishiState.vel = 0;
+            shishiState.fill = 0;
+            shishiState.tipping = false;
+            audio.playShishiOdoshiKnock();
+          }
+        }
+        shishiPivot.rotation.z = shishiState.angle;
+      }
+
+      // =========================================================================
+      // 9. NATURAL STONES & RIGID-BODY PHYSICS ENGINE (Gravity, Friction, Cairns)
+      // =========================================================================
+      const stonePalettes = {
+        flat:    { base: 0x62666b, acc: 0x45494e, rough: 0.72 },
+        river:   { base: 0x76746e, acc: 0x56544e, rough: 0.60 },
+        boulder: { base: 0x5c5b57, acc: 0x3b3c39, rough: 0.88 },
+        mossy:   { base: 0x5a6355, acc: 0x45583c, rough: 0.86 }
+      };
+
+      const stoneMaterials = {};
+      Object.keys(stonePalettes).forEach(k => {
+        const p = stonePalettes[k];
+        const t = createStoneTextures(p.base, p.acc);
+        stoneMaterials[k] = new THREE.MeshStandardMaterial({
+          map: t.map,
+          bumpMap: t.bumpMap,
+          bumpScale: 0.025,
+          roughness: p.rough,
+          metalness: 0.05
+        });
+      });
+
+      const stones = [];
+      let nextStoneId = 1;
+
+      function createSculptedStoneMesh(type, rx, ry, rz, seed) {
+        const geo = new THREE.IcosahedronGeometry(1, 3);
+        const pos = geo.attributes.position;
+        const isFlat = type === 'flat';
+        const isRiver = type === 'river';
+
+        for (let i = 0; i < pos.count; i++) {
+          let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+          const n = fbm3D(x * 1.45 + seed, y * 1.45 + seed * 0.7, z * 1.45 - seed, 3);
+          const disp = isRiver ? (0.90 + n * 0.18) : (0.78 + n * 0.42);
+          x *= rx * disp;
+          y *= ry * disp;
+          z *= rz * disp;
+
+          // Flatten top & bottom of balancing stones so cairns stack authentically
+          if (isFlat) {
+            const cap = ry * 0.82;
+            if (y > cap) y = cap + (y - cap) * 0.18;
+            if (y < -cap) y = -cap + (y + cap) * 0.18;
+          } else if (isRiver) {
+            const cap = ry * 0.88;
+            if (y < -cap) y = -cap + (y + cap) * 0.35;
+          }
+          pos.setXYZ(i, x, y, z);
+        }
+        geo.computeVertexNormals();
+
+        const mesh = new THREE.Mesh(geo, stoneMaterials[type]);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+
+        // Add organic moss cap on 'mossy' stones
+        if (type === 'mossy') {
+          const capGeo = new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.42);
+          capGeo.scale(rx * 0.88, ry * 0.88, rz * 0.88);
+          const cap = new THREE.Mesh(capGeo, mossMat);
+          cap.position.y = ry * 0.16;
+          cap.receiveShadow = true;
+          mesh.add(cap);
+        }
+        return mesh;
+      }
+
+      function spawnStone(type, x, y, z, scale = 1.0, customDims = null) {
+        let rx, ry, rz;
+        if (customDims) {
+          [rx, ry, rz] = customDims;
+        } else if (type === 'flat') {
+          rx = (0.40 + Math.random() * 0.22) * scale;
+          ry = (0.13 + Math.random() * 0.06) * scale;
+          rz = (0.36 + Math.random() * 0.20) * scale;
+        } else if (type === 'river') {
+          rx = (0.28 + Math.random() * 0.16) * scale;
+          ry = (0.18 + Math.random() * 0.09) * scale;
+          rz = (0.26 + Math.random() * 0.14) * scale;
+        } else if (type === 'mossy') {
+          rx = (0.48 + Math.random() * 0.22) * scale;
+          ry = (0.34 + Math.random() * 0.14) * scale;
+          rz = (0.44 + Math.random() * 0.18) * scale;
+        } else {
+          rx = (0.50 + Math.random() * 0.26) * scale;
+          ry = (0.42 + Math.random() * 0.22) * scale;
+          rz = (0.45 + Math.random() * 0.22) * scale;
+        }
+
+        const seed = nextStoneId * 17.31;
+        const mesh = createSculptedStoneMesh(type, rx, ry, rz, seed);
+        scene.add(mesh);
+
+        const body = {
+          id: nextStoneId++,
+          type,
+          mesh,
+          rx, ry, rz,
+          mass: rx * ry * rz * 14.0,
+          pos: new THREE.Vector3(x, y, z),
+          vel: new THREE.Vector3(),
+          quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.random() * Math.PI * 2, 0)),
+          angVel: new THREE.Vector3(),
+          friction: type === 'flat' ? 0.88 : 0.72,
+          restitution: 0.07,
+          sleeping: false,
+          sleepTimer: 0
+        };
+        mesh.position.copy(body.pos);
+        mesh.quaternion.copy(body.quat);
+        mesh.userData.stoneBody = body;
+        stones.push(body);
+        return body;
+      }
+
+      function setupInitialStones() {
+        // Dispose existing stones cleanly
+        while (stones.length > 0) {
+          const s = stones.pop();
+          scene.remove(s.mesh);
+          s.mesh.geometry.dispose();
+        }
+        state.heldStone = null;
+        state.hoveredStone = null;
+
+        // Primary triad (Sanzon-seki) — classic asymmetric Zen stone arrangement
+        spawnStone('mossy',   -2.42, 0.42, -0.92, 1.0, [0.76, 0.56, 0.64]);
+        spawnStone('boulder', -1.55, 0.34, -1.25, 1.0, [0.46, 0.36, 0.42]);
+        spawnStone('river',   -2.95, 0.22, -0.32, 1.0, [0.34, 0.22, 0.30]);
+
+        // Secondary island stone
+        spawnStone('mossy',    2.12, 0.36,  1.12, 1.0, [0.62, 0.44, 0.54]);
+        spawnStone('river',    2.72, 0.20,  0.72, 1.0, [0.32, 0.20, 0.28]);
+
+        // Balanced Cairn starter (3 stacked flat stones!)
+        spawnStone('flat', -1.20, 0.14,  1.25, 1.0, [0.46, 0.15, 0.42]);
+        spawnStone('flat', -1.20, 0.41,  1.25, 1.0, [0.35, 0.13, 0.32]);
+        spawnStone('flat', -1.20, 0.64,  1.25, 1.0, [0.24, 0.11, 0.22]);
+
+        // Extra loose stones ready for sculpting
+        spawnStone('flat',  0.65, 0.16, -1.55, 1.0, [0.44, 0.14, 0.38]);
+        spawnStone('flat',  1.35, 0.14, -1.35, 1.0, [0.32, 0.12, 0.30]);
+        spawnStone('river', 0.15, 0.18,  1.65, 1.0, [0.30, 0.19, 0.26]);
+
+        for (const s of stones) {
+          indentSandAt(s.pos.x, s.pos.z, Math.max(s.rx, s.rz) * 0.95, 0.04);
+        }
+      }
+
+      // Helper: effective vertical half-height of rotated ellipsoid
+      const _upAxis = new THREE.Vector3();
+      function getEffectiveSupportHeight(body) {
+        _upAxis.set(0, 1, 0).applyQuaternion(body.quat.clone().invert());
+        return Math.sqrt(
+          (_upAxis.x * body.rx) ** 2 +
+          (_upAxis.y * body.ry) ** 2 +
+          (_upAxis.z * body.rz) ** 2
+        );
+      }
+
+      // Fixed-step Rigid-Body Physics Simulation (1/60s)
+      const GRAVITY = -11.5;
+      const _tmpV1 = new THREE.Vector3();
+      const _tmpV2 = new THREE.Vector3();
+      const _tmpQuat = new THREE.Quaternion();
+
+      function stepPhysics(dt) {
+        const maxX = SAND_W * 0.5 - 0.35;
+        const maxZ = SAND_D * 0.5 - 0.35;
+
+        // 1. Integrate gravity & velocities
+        for (const s of stones) {
+          if (s === state.heldStone) {
+            // Smooth spring-follow toward user pointer target
+            s.pos.lerp(state.heldTargetPos, 0.28);
+            s.vel.set(0, 0, 0);
+            s.angVel.multiplyScalar(0.8);
+            s.sleeping = false;
+            continue;
+          }
+          if (s.sleeping) continue;
+
+          s.vel.y += GRAVITY * dt;
+          s.pos.addScaledVector(s.vel, dt);
+
+          // Integrate angular velocity into quaternion
+          const angSpeed = s.angVel.length();
+          if (angSpeed > 0.0001) {
+            _tmpV1.copy(s.angVel).divideScalar(angSpeed);
+            _tmpQuat.setFromAxisAngle(_tmpV1, angSpeed * dt);
+            s.quat.premultiply(_tmpQuat).normalize();
+          }
+
+          // Air damping
+          s.vel.multiplyScalar(0.992);
+          s.angVel.multiplyScalar(0.94);
+
+          // Frame wooden wall containment
+          if (s.pos.x < -maxX + s.rx) { s.pos.x = -maxX + s.rx; s.vel.x *= -0.25; }
+          if (s.pos.x >  maxX - s.rx) { s.pos.x =  maxX - s.rx; s.vel.x *= -0.25; }
+          if (s.pos.z < -maxZ + s.rz) { s.pos.z = -maxZ + s.rz; s.vel.z *= -0.25; }
+          if (s.pos.z >  maxZ - s.rz) { s.pos.z =  maxZ - s.rz; s.vel.z *= -0.25; }
+        }
+
+        // 2. Sand-bed collision & indentation
+        for (const s of stones) {
+          if (s === state.heldStone || s.sleeping) continue;
+          const sandY = getSandHeight(s.pos.x, s.pos.z);
+          const halfH = getEffectiveSupportHeight(s) * 0.90;
+          const bottomY = s.pos.y - halfH;
+
+          if (bottomY < sandY) {
+            const impactSpeed = -s.vel.y;
+            s.pos.y = sandY + halfH;
+            if (impactSpeed > 0.65) {
+              audio.playStoneImpact(impactSpeed * 0.35, true);
+              indentSandAt(s.pos.x, s.pos.z, Math.max(s.rx, s.rz) * 1.05, Math.min(0.075, impactSpeed * 0.025));
+            }
+            if (s.vel.y < 0) s.vel.y *= -s.restitution;
+
+            // High sand friction + gentle self-leveling torque for flat stones resting in sand
+            s.vel.x *= 0.72;
+            s.vel.z *= 0.72;
+            s.angVel.multiplyScalar(0.76);
+
+            // Softly settle flat stones toward horizontal on sand
+            const localUp = _tmpV1.set(0, 1, 0).applyQuaternion(s.quat);
+            if (localUp.y > 0.55) {
+              const tiltAxis = _tmpV2.crossVectors(localUp, new THREE.Vector3(0, 1, 0));
+              s.angVel.addScaledVector(tiltAxis, 5.5 * dt);
+            }
+          }
+        }
+
+        // 3. Stone-on-Stone Collisions & Balanced Cairn Support Solver (3 iterations)
+        for (let iter = 0; iter < 3; iter++) {
+          for (let i = 0; i < stones.length; i++) {
+            for (let j = i + 1; j < stones.length; j++) {
+              const a = stones[i];
+              const b = stones[j];
+              if (a === state.heldStone || b === state.heldStone) continue;
+              if (a.sleeping && b.sleeping) continue;
+
+              const dx = b.pos.x - a.pos.x;
+              const dy = b.pos.y - a.pos.y;
+              const dz = b.pos.z - a.pos.z;
+
+              // Ellipsoid-normalized distance test
+              const sumRx = (a.rx + b.rx) * 0.92;
+              const sumRy = (getEffectiveSupportHeight(a) + getEffectiveSupportHeight(b)) * 0.88;
+              const sumRz = (a.rz + b.rz) * 0.92;
+
+              const nx = dx / sumRx;
+              const ny = dy / sumRy;
+              const nz = dz / sumRz;
+              const distSq = nx * nx + ny * ny + nz * nz;
+
+              if (distSq < 1.0 && distSq > 1e-6) {
+                const dist = Math.sqrt(distSq);
+                const penFactor = 1.0 - dist;
+
+                // Contact normal in world space
+                const normal = _tmpV1.set(nx / sumRx, ny / sumRy, nz / sumRz).normalize();
+                const overlap = penFactor * (
+                  Math.abs(normal.x) * sumRx +
+                  Math.abs(normal.y) * sumRy +
+                  Math.abs(normal.z) * sumRz
+                ) * 0.52;
+
+                // Wake sleeping stone on collision
+                if (iter === 0 && (a.vel.lengthSq() > 0.08 || b.vel.lengthSq() > 0.08)) {
+                  a.sleeping = false;
+                  b.sleeping = false;
+                }
+
+                // Mass-weighted positional separation
+                const invMassA = a.sleeping ? 0 : 1 / a.mass;
+                const invMassB = b.sleeping ? 0 : 1 / b.mass;
+                const invSum = invMassA + invMassB;
+                if (invSum <= 0) continue;
+
+                a.pos.addScaledVector(normal, -overlap * (invMassA / invSum));
+                b.pos.addScaledVector(normal,  overlap * (invMassB / invSum));
+
+                // Relative velocity along normal
+                const rvx = b.vel.x - a.vel.x;
+                const rvy = b.vel.y - a.vel.y;
+                const rvz = b.vel.z - a.vel.z;
+                const velAlongNormal = rvx * normal.x + rvy * normal.y + rvz * normal.z;
+
+                if (velAlongNormal < 0) {
+                  const e = Math.min(a.restitution, b.restitution);
+                  const jImp = -(1 + e) * velAlongNormal / invSum;
+                  a.vel.addScaledVector(normal, -jImp * invMassA);
+                  b.vel.addScaledVector(normal,  jImp * invMassB);
+
+                  if (iter === 0 && -velAlongNormal > 0.55) {
+                    audio.playStoneImpact(-velAlongNormal * 0.45, false);
+                  }
+
+                  // Tangential Coulomb friction (crucial for stable stone stacking!)
+                  const tx = rvx - velAlongNormal * normal.x;
+                  const ty = rvy - velAlongNormal * normal.y;
+                  const tz = rvz - velAlongNormal * normal.z;
+                  const tLen = Math.hypot(tx, ty, tz);
+                  if (tLen > 1e-4) {
+                    const mu = Math.min(a.friction, b.friction);
+                    const jt = Math.min(tLen / invSum, jImp * mu);
+                    const fx = (tx / tLen) * jt;
+                    const fy = (ty / tLen) * jt;
+                    const fz = (tz / tLen) * jt;
+                    a.vel.x += fx * invMassA; a.vel.y += fy * invMassA; a.vel.z += fz * invMassA;
+                    b.vel.x -= fx * invMassB; b.vel.y -= fy * invMassB; b.vel.z -= fz * invMassB;
+                  }
+                }
+
+                // Vertical stacking balance physics (cairn stability vs off-center tipping)
+                if (Math.abs(normal.y) > 0.62) {
+                  const upper = normal.y > 0 ? b : a;
+                  const lower = normal.y > 0 ? a : b;
+                  const offX = upper.pos.x - lower.pos.x;
+                  const offZ = upper.pos.z - lower.pos.z;
+                  const supportR = Math.min(lower.rx, lower.rz) * (lower.type === 'flat' ? 0.78 : 0.56);
+                  const offDist = Math.hypot(offX, offZ);
+
+                  if (offDist < supportR) {
+                    // Within support polygon -> high static grip & calming leveling torque
+                    upper.vel.x *= 0.78;
+                    upper.vel.z *= 0.78;
+                    upper.angVel.multiplyScalar(0.75);
+                    const uUp = _tmpV2.set(0, 1, 0).applyQuaternion(upper.quat);
+                    if (uUp.y > 0.6) {
+                      const corr = new THREE.Vector3().crossVectors(uUp, new THREE.Vector3(0, 1, 0));
+                      upper.angVel.addScaledVector(corr, 6.2 * dt);
+                    }
+                  } else {
+                    // Center of mass outside support edge -> realistic gravity tipping torque!
+                    const tipStrength = Math.min(1.8, (offDist - supportR) / Math.max(0.12, supportR)) * 9.5;
+                    const dirX = offX / (offDist + 1e-4);
+                    const dirZ = offZ / (offDist + 1e-4);
+                    upper.vel.x += dirX * tipStrength * 0.25 * dt;
+                    upper.vel.z += dirZ * tipStrength * 0.25 * dt;
+                    upper.angVel.z -= dirX * tipStrength * 0.7 * dt;
+                    upper.angVel.x += dirZ * tipStrength * 0.7 * dt;
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        // 4. Sync meshes & sleep settled stones
+        for (const s of stones) {
+          s.mesh.position.copy(s.pos);
+          s.mesh.quaternion.copy(s.quat);
+
+          if (s === state.heldStone) continue;
+          const speedSq = s.vel.lengthSq() + s.angVel.lengthSq();
+          if (speedSq < 0.0025) {
+            s.sleepTimer += dt;
+            if (s.sleepTimer > 0.65) {
+              s.sleeping = true;
+              s.vel.set(0, 0, 0);
+              s.angVel.set(0, 0, 0);
+            }
+          } else {
+            s.sleepTimer = 0;
+            s.sleeping = false;
+          }
+        }
+      }
+
+      // =========================================================================
+      // 10. VIRTUAL 3D WOODEN RAKE CURSOR & STONE PLUMB ALIGNMENT RING
+      // =========================================================================
+      const rakeCursor = new THREE.Group();
+      const rakeHeadMesh = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.055, 0.065), woodMat);
+      rakeHeadMesh.castShadow = true;
+      rakeCursor.add(rakeHeadMesh);
+
+      const rakeHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 1.35, 8), woodMat);
+      rakeHandle.position.set(0, 0.56, -0.42);
+      rakeHandle.rotation.x = 0.64;
+      rakeHandle.castShadow = true;
+      rakeCursor.add(rakeHandle);
+
+      const rakeTeethGroup = new THREE.Group();
+      rakeCursor.add(rakeTeethGroup);
+      rakeCursor.visible = false;
+      scene.add(rakeCursor);
+
+      function rebuildRakeCursorVisual() {
+        while (rakeTeethGroup.children.length) {
+          const c = rakeTeethGroup.children.pop();
+          c.geometry.dispose();
+        }
+        const prof = RAKE_PROFILES[state.rakeType];
+        rakeHeadMesh.scale.x = prof.width / 1.08;
+
+        if (prof.teeth === 0) {
+          // Flat smoothing blade
+          const blade = new THREE.Mesh(new THREE.BoxGeometry(prof.width, 0.11, 0.022), woodMat);
+          blade.position.y = -0.06;
+          rakeTeethGroup.add(blade);
+        } else {
+          for (let i = 0; i < prof.teeth; i++) {
+            const u = prof.teeth === 1 ? 0 : (i / (prof.teeth - 1) - 0.5);
+            const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.14, 0.028), darkWoodMat);
+            tooth.position.set(u * prof.width * 0.92, -0.075, 0);
+            rakeTeethGroup.add(tooth);
+          }
+        }
+      }
+      rebuildRakeCursorVisual();
+
+      // Subtle center-of-gravity alignment ring when holding a stone for cairn balancing
+      const plumbRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.11, 0.15, 28),
+        new THREE.MeshBasicMaterial({ color: 0xe9d8b4, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
+      );
+      plumbRing.rotation.x = -Math.PI / 2;
+      plumbRing.visible = false;
+      scene.add(plumbRing);
+
+      // =========================================================================
+      // 11. FALLING LEAVES PARTICLE SYSTEM (Pooled, Wind-Driven)
+      // =========================================================================
+      const leaves = [];
+      const LEAF_COUNT = 32;
+      const leafColors = [0x8b9e56, 0xa8924f, 0xc46b3b, 0x6f874a, 0xd48e48];
+
+      const fallLeafShape = new THREE.Shape();
+      fallLeafShape.moveTo(0, -0.08);
+      fallLeafShape.quadraticCurveTo(0.07, -0.02, 0.05, 0.06);
+      fallLeafShape.quadraticCurveTo(0.01, 0.12, 0, 0.14);
+      fallLeafShape.quadraticCurveTo(-0.01, 0.12, -0.05, 0.06);
+      fallLeafShape.quadraticCurveTo(-0.07, -0.02, 0, -0.08);
+      const fallLeafGeo = new THREE.ShapeGeometry(fallLeafShape, 4);
+
+      function resetLeaf(leaf, randomHeight) {
+        leaf.position.set(
+          (Math.random() - 0.5) * 14,
+          randomHeight ? (0.4 + Math.random() * 5.8) : (4.8 + Math.random() * 2.5),
+          (Math.random() - 0.5) * 11
+        );
+        leaf.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+        leaf.userData = {
+          fallSpeed: 0.24 + Math.random() * 0.22,
+          swayFreq: 1.1 + Math.random() * 1.4,
+          swayPhase: Math.random() * Math.PI * 2,
+          landed: false,
+          restTimer: 0
+        };
+      }
+
+      for (let i = 0; i < LEAF_COUNT; i++) {
+        const mat = new THREE.MeshStandardMaterial({
+          color: leafColors[i % leafColors.length],
+          roughness: 0.72,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.92
+        });
+        const m = new THREE.Mesh(fallLeafGeo, mat);
+        m.scale.setScalar(0.85 + Math.random() * 0.55);
+        resetLeaf(m, true);
+        scene.add(m);
+        leaves.push(m);
+      }
+
+      function updateLeaves(dt) {
+        const w = state.windStrength;
+        for (const lf of leaves) {
+          const u = lf.userData;
+          if (!u.landed) {
+            lf.position.y -= u.fallSpeed * dt;
+            lf.position.x += (0.25 + w * 1.35 + Math.sin(state.time * u.swayFreq + u.swayPhase) * 0.42) * dt;
+            lf.position.z += (0.08 + w * 0.45 + Math.cos(state.time * u.swayFreq * 0.8 + u.swayPhase) * 0.30) * dt;
+            lf.rotation.x += (0.8 + w * 1.2) * dt;
+            lf.rotation.y += 0.9 * dt;
+            lf.rotation.z += Math.sin(state.time * u.swayFreq + u.swayPhase) * 1.4 * dt;
+
+            const inTray = Math.abs(lf.position.x) < SAND_W * 0.49 && Math.abs(lf.position.z) < SAND_D * 0.49;
+            const groundY = inTray ? getSandHeight(lf.position.x, lf.position.z) + 0.015 : -0.16;
+
+            if (lf.position.y <= groundY) {
+              lf.position.y = groundY;
+              lf.rotation.x = -Math.PI / 2;
+              u.landed = true;
+              u.restTimer = 5.0 + Math.random() * 6.0;
+            }
+          } else {
+            u.restTimer -= dt;
+            if (u.restTimer < 1.2) {
+              lf.material.opacity = Math.max(0, (u.restTimer / 1.2) * 0.92);
+            }
+            if (u.restTimer <= 0) {
+              lf.material.opacity = 0.92;
+              resetLeaf(lf, false);
+            }
+          }
+        }
+      }
+
+      // =========================================================================
+      // 12. INTERACTION: RAYCASTING, RAKING, STONE DRAGGING & ORBIT CONTROLS
+      // =========================================================================
+      const raycaster = new THREE.Raycaster();
+      const pointerNDC = new THREE.Vector2();
+      const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+      const hitPoint = new THREE.Vector3();
+
+      let lastPointerX = 0, lastPointerY = 0;
+      const activePointers = new Map();
+      let lastPinchDist = null;
+
+      function updatePointerNDC(clientX, clientY) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      }
+
+      function raycastSand() {
+        raycaster.setFromCamera(pointerNDC, camera);
+        const hits = raycaster.intersectObject(sandMesh);
+        return hits.length > 0 ? hits[0].point : null;
+      }
+
+      function raycastStone() {
+        raycaster.setFromCamera(pointerNDC, camera);
+        const meshes = stones.map(s => s.mesh);
+        const hits = raycaster.intersectObjects(meshes, false);
+        return hits.length > 0 ? hits[0].object.userData.stoneBody : null;
+      }
+
+      function performRakeMove(worldPt) {
+        if (!worldPt) return;
+        const clampedX = Math.max(-SAND_W * 0.48, Math.min(SAND_W * 0.48, worldPt.x));
+        const clampedZ = Math.max(-SAND_D * 0.48, Math.min(SAND_D * 0.48, worldPt.z));
+
+        if (!state.lastRakePos) {
+          state.lastRakePos = new THREE.Vector3(clampedX, 0, clampedZ);
+          return;
+        }
+
+        const dx = clampedX - state.lastRakePos.x;
+        const dz = clampedZ - state.lastRakePos.z;
+        const dist = Math.hypot(dx, dz);
+
+        if (dist > 0.035) {
+          const dirX = dx / dist;
+          const dirZ = dz / dist;
+          state.rakeHeading = Math.atan2(dirX, dirZ);
+          state.rakeSpeed = Math.min(6, dist * 16);
+
+          // Sub-step along stroke so rapid strokes stay silky smooth
+          const steps = Math.max(1, Math.ceil(dist / 0.055));
+          for (let s = 1; s <= steps; s++) {
+            const t = s / steps;
+            const px = state.lastRakePos.x + dx * t;
+            const pz = state.lastRakePos.z + dz * t;
+            applyRakeStamp(px, pz, dirX, dirZ);
+          }
+          state.lastRakePos.set(clampedX, 0, clampedZ);
+        }
+      }
+
+      function updateHeldStoneTarget() {
+        if (!state.heldStone) return;
+        raycaster.setFromCamera(pointerNDC, camera);
+        dragPlane.constant = -state.heldLiftOffset;
+        if (raycaster.ray.intersectPlane(dragPlane, hitPoint)) {
+          const limX = SAND_W * 0.46;
+          const limZ = SAND_D * 0.46;
+          const tx = Math.max(-limX, Math.min(limX, hitPoint.x));
+          const tz = Math.max(-limZ, Math.min(limZ, hitPoint.z));
+
+          // Find highest surface directly below the held stone (sand or another stone!)
+          let surfaceY = getSandHeight(tx, tz);
+          for (const other of stones) {
+            if (other === state.heldStone) continue;
+            const d = Math.hypot(tx - other.pos.x, tz - other.pos.z);
+            if (d < Math.max(other.rx, other.rz) * 0.98) {
+              const topY = other.pos.y + getEffectiveSupportHeight(other) * 0.88;
+              if (topY > surfaceY) surfaceY = topY;
+            }
+          }
+
+          state.heldTargetPos.set(tx, Math.max(state.heldLiftOffset, surfaceY + state.heldStone.ry + 0.16), tz);
+          plumbRing.position.set(tx, surfaceY + 0.015, tz);
+          plumbRing.visible = true;
+        }
+      }
+
+      function onPointerDown(e) {
+        if (e.target !== renderer.domElement) return;
+        audio.init();
+
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (activePointers.size === 2) {
+          // Two-finger touch orbit/pinch overrides tool action
+          state.isPointerDown = false;
+          state.lastRakePos = null;
+          releaseHeldStone();
+          const pts = Array.from(activePointers.values());
+          lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          lastPointerX = (pts[0].x + pts[1].x) * 0.5;
+          lastPointerY = (pts[0].y + pts[1].y) * 0.5;
+          return;
+        }
+
+        updatePointerNDC(e.clientX, e.clientY);
+        lastPointerX = e.clientX;
+        lastPointerY = e.clientY;
+        state.pointerButton = e.button;
+
+        if (e.button === 2 || state.mode === 'camera') {
+          state.isRightDragging = true;
+          return;
+        }
+
+        state.isPointerDown = true;
+
+        if (state.mode === 'rake') {
+          const pt = raycastSand();
+          if (pt) {
+            state.lastRakePos = new THREE.Vector3(pt.x, 0, pt.z);
+            rakeCursor.visible = true;
+            rakeCursor.position.set(pt.x, getSandHeight(pt.x, pt.z) + 0.06, pt.z);
+          }
+        } else if (state.mode === 'stone') {
+          const st = raycastStone();
+          if (st) {
+            state.heldStone = st;
+            st.sleeping = false;
+            state.heldLiftOffset = Math.max(0.55, st.pos.y + 0.25);
+            container.classList.add('dragging-stone');
+            document.getElementById('stone-hold-bar').classList.add('show');
+            // Wake nearby stones in case user pulls a lower stone from a cairn!
+            for (const other of stones) {
+              if (other !== st && other.pos.distanceTo(st.pos) < 1.8) {
+                other.sleeping = false;
+                other.sleepTimer = 0;
+              }
+            }
+            updateHeldStoneTarget();
+          } else {
+            // Dragging empty space in stone mode gently orbits camera
+            state.isRightDragging = true;
+          }
+        }
+      }
+
+      function onPointerMove(e) {
+        if (activePointers.has(e.pointerId)) {
+          activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        }
+
+        if (activePointers.size === 2) {
+          const pts = Array.from(activePointers.values());
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          const midX = (pts[0].x + pts[1].x) * 0.5;
+          const midY = (pts[0].y + pts[1].y) * 0.5;
+          if (lastPinchDist !== null) {
+            camCtrl.goalRadius = Math.max(camCtrl.minRadius, Math.min(camCtrl.maxRadius, camCtrl.goalRadius - (dist - lastPinchDist) * 0.025));
+          }
+          camCtrl.goalTheta -= (midX - lastPointerX) * 0.0065;
+          camCtrl.goalPhi = Math.max(camCtrl.minPhi, Math.min(camCtrl.maxPhi, camCtrl.goalPhi - (midY - lastPointerY) * 0.0065));
+          lastPinchDist = dist;
+          lastPointerX = midX;
+          lastPointerY = midY;
+          return;
+        }
+
+        updatePointerNDC(e.clientX, e.clientY);
+        const dx = e.clientX - lastPointerX;
+        const dy = e.clientY - lastPointerY;
+        lastPointerX = e.clientX;
+        lastPointerY = e.clientY;
+
+        if (state.isRightDragging) {
+          camCtrl.goalTheta -= dx * 0.006;
+          camCtrl.goalPhi = Math.max(camCtrl.minPhi, Math.min(camCtrl.maxPhi, camCtrl.goalPhi - dy * 0.006));
+          return;
+        }
+
+        if (state.mode === 'rake') {
+          const pt = raycastSand();
+          if (pt) {
+            rakeCursor.visible = true;
+            const sy = getSandHeight(pt.x, pt.z);
+            rakeCursor.position.set(pt.x, sy + (state.isPointerDown ? 0.055 : 0.16), pt.z);
+            if (state.isPointerDown) {
+              performRakeMove(pt);
+            }
+          } else {
+            rakeCursor.visible = false;
+          }
+        } else if (state.mode === 'stone') {
+          rakeCursor.visible = false;
+          if (state.heldStone) {
+            updateHeldStoneTarget();
+          }
+        }
+      }
+
+      function releaseHeldStone() {
+        if (!state.heldStone) return;
+        state.heldStone.vel.set(0, -0.25, 0);
+        state.heldStone = null;
+        plumbRing.visible = false;
+        container.classList.remove('dragging-stone');
+        document.getElementById('stone-hold-bar').classList.remove('show');
+      }
+
+      function onPointerUp(e) {
+        activePointers.delete(e.pointerId);
+        if (activePointers.size < 2) lastPinchDist = null;
+        state.isPointerDown = false;
+        state.isRightDragging = false;
+        state.lastRakePos = null;
+        releaseHeldStone();
+      }
+
+      function onWheel(e) {
+        e.preventDefault();
+        if (state.heldStone) {
+          state.heldLiftOffset = Math.max(0.25, Math.min(2.6, state.heldLiftOffset - e.deltaY * 0.0012));
+          updateHeldStoneTarget();
+        } else {
+          camCtrl.goalRadius = Math.max(camCtrl.minRadius, Math.min(camCtrl.maxRadius, camCtrl.goalRadius + e.deltaY * 0.006));
+        }
+      }
+
+      renderer.domElement.addEventListener('pointerdown', onPointerDown);
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', onPointerUp);
+      window.addEventListener('pointercancel', onPointerUp);
+      renderer.domElement.addEventListener('wheel', onWheel, { passive: false });
+      renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+
+      // =========================================================================
+      // 13. UI CONTROLS, QUALITY PROFILES & KEYBOARD SHORTCUTS
+      // =========================================================================
+      let hintTimeout = null;
+      function showHint(text) {
+        const el = document.getElementById('hint-pill');
+        el.textContent = text;
+        el.classList.add('visible');
+        clearTimeout(hintTimeout);
+        hintTimeout = setTimeout(() => el.classList.remove('visible'), 2800);
+      }
+
+      function setMode(mode) {
+        state.mode = mode;
+        releaseHeldStone();
+        state.lastRakePos = null;
+        rakeCursor.visible = false;
+
+        container.classList.remove('mode-camera', 'mode-stone');
+        if (mode === 'camera') container.classList.add('mode-camera');
+        if (mode === 'stone') container.classList.add('mode-stone');
+
+        document.querySelectorAll('[data-mode]').forEach(b => {
+          b.classList.toggle('active', b.dataset.mode === mode);
+        });
+        document.getElementById('subdock-rake').style.display = mode === 'rake' ? 'flex' : 'none';
+        document.getElementById('subdock-stone').style.display = mode === 'stone' ? 'flex' : 'none';
+        document.getElementById('subdock-camera').style.display = mode === 'camera' ? 'flex' : 'none';
+
+        if (mode === 'rake') showHint('Arraste sobre a areia para desenhar sulcos com o rastelo.');
+        else if (mode === 'stone') showHint('Arraste qualquer pedra para mover ou empilhar esculturas equilibradas.');
+        else showHint('Arraste para explorar o jardim em 360° ou escolha uma vista.');
+      }
+
+      function setQuality(q) {
+        state.quality = q;
+        document.querySelectorAll('[data-quality]').forEach(b => {
+          b.classList.toggle('active', b.dataset.quality === q);
+        });
+        if (q === 'low') {
+          renderer.setPixelRatio(1);
+          renderer.shadowMap.enabled = false;
+        } else if (q === 'medium') {
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+          renderer.shadowMap.enabled = true;
+          sunLight.shadow.mapSize.set(1024, 1024);
+        } else {
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.shadowMap.enabled = true;
+          sunLight.shadow.mapSize.set(2048, 2048);
+        }
+        if (sunLight.shadow.map) {
+          sunLight.shadow.map.dispose();
+          sunLight.shadow.map = null;
+        }
+      }
+
+      function toggleAudio() {
+        const next = !state.audioEnabled;
+        audio.setEnabled(next);
+        document.getElementById('icon-audio-off').style.display = next ? 'none' : 'block';
+        document.getElementById('icon-audio-on').style.display = next ? 'block' : 'none';
+        document.getElementById('btn-audio').classList.toggle('moss-active', next);
+        showHint(next ? 'Sons da fonte, vento e areia ativados.' : 'Áudio silenciado.');
+      }
+
+      function toggleImmersive() {
+        state.immersive = !state.immersive;
+        document.body.classList.toggle('immersive', state.immersive);
+        document.getElementById('settings-popover').classList.remove('open');
+      }
+
+      // Wire up UI listeners
+      document.querySelectorAll('[data-mode]').forEach(btn => {
+        btn.addEventListener('click', () => setMode(btn.dataset.mode));
+      });
+
+      document.querySelectorAll('[data-rake]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.rakeType = btn.dataset.rake;
+          document.querySelectorAll('[data-rake]').forEach(b => b.classList.toggle('active', b === btn));
+          rebuildRakeCursorVisual();
+          showHint(RAKE_PROFILES[state.rakeType].label);
+        });
+      });
+
+      document.getElementById('depth-slider').addEventListener('input', e => {
+        state.rakeDepth = Number(e.target.value) / 100;
+      });
+
+      document.getElementById('btn-reset-sand').addEventListener('click', flattenAllSand);
+
+      document.querySelectorAll('[data-spawn]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          audio.init();
+          if (stones.length >= 26) {
+            showHint('Jardim bem povoado — remova uma pedra para adicionar outra.');
+            return;
+          }
+          const t = btn.dataset.spawn;
+          const sx = (Math.random() - 0.5) * 3.2;
+          const sz = (Math.random() - 0.5) * 2.2;
+          spawnStone(t, sx, 1.35, sz, 1.0);
+          showHint('Nova pedra adicionada — arraste para posicionar ou empilhar.');
+        });
+      });
+
+      document.getElementById('btn-remove-stone').addEventListener('click', () => {
+        if (stones.length <= 1) return;
+        const removed = stones.pop();
+        if (state.heldStone === removed) releaseHeldStone();
+        scene.remove(removed.mesh);
+        removed.mesh.geometry.dispose();
+        showHint('Última pedra removida.');
+      });
+
+      document.getElementById('btn-reset-stones').addEventListener('click', () => {
+        setupInitialStones();
+        showHint('Composição original de pedras restaurada.');
+      });
+
+      document.getElementById('btn-lift-up').addEventListener('click', () => {
+        if (!state.heldStone) return;
+        state.heldLiftOffset = Math.min(2.6, state.heldLiftOffset + 0.18);
+        updateHeldStoneTarget();
+      });
+      document.getElementById('btn-lift-down').addEventListener('click', () => {
+        if (!state.heldStone) return;
+        state.heldLiftOffset = Math.max(0.25, state.heldLiftOffset - 0.18);
+        updateHeldStoneTarget();
+      });
+      document.getElementById('btn-rot-stone').addEventListener('click', () => {
+        if (!state.heldStone) return;
+        state.heldStone.quat.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 6));
+      });
+
+      document.querySelectorAll('[data-light]').forEach(btn => {
+        btn.addEventListener('click', () => setLightingMood(btn.dataset.light));
+      });
+
+      document.querySelectorAll('[data-preset]').forEach(btn => {
+        btn.addEventListener('click', () => applyCameraPreset(btn.dataset.preset));
+      });
+
+      const presetOrder = ['orbit', 'top', 'fountain', 'cairn'];
+      document.getElementById('btn-cam-view').addEventListener('click', () => {
+        const idx = (presetOrder.indexOf(state.cameraPreset) + 1) % presetOrder.length;
+        applyCameraPreset(presetOrder[idx]);
+      });
+
+      document.getElementById('btn-audio').addEventListener('click', toggleAudio);
+      document.getElementById('btn-immersive').addEventListener('click', toggleImmersive);
+      document.getElementById('btn-exit-immersive').addEventListener('click', toggleImmersive);
+
+      const popover = document.getElementById('settings-popover');
+      document.getElementById('btn-settings').addEventListener('click', (e) => {
+        e.stopPropagation();
+        popover.classList.toggle('open');
+      });
+      window.addEventListener('click', (e) => {
+        if (!popover.contains(e.target) && e.target.id !== 'btn-settings') {
+          popover.classList.remove('open');
+        }
+      });
+
+      document.getElementById('wind-slider').addEventListener('input', e => {
+        const v = Number(e.target.value);
+        state.windStrength = v / 100;
+        const lbl = v < 15 ? 'Calmo' : (v < 55 ? 'Suave' : (v < 85 ? 'Brisa' : 'Vento'));
+        document.getElementById('wind-val').textContent = lbl;
+      });
+
+      document.getElementById('vol-slider').addEventListener('input', e => {
+        const v = Number(e.target.value);
+        document.getElementById('vol-val').textContent = `${v}%`;
+        audio.setVolume(v / 100);
+      });
+
+      document.querySelectorAll('[data-quality]').forEach(btn => {
+        btn.addEventListener('click', () => setQuality(btn.dataset.quality));
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT') return;
+        const k = e.key.toLowerCase();
+        if (k === '1') setMode('rake');
+        else if (k === '2') setMode('stone');
+        else if (k === '3') setMode('camera');
+        else if (k === 'r') flattenAllSand();
+        else if (k === 'm') toggleAudio();
+        else if (k === 'h') toggleImmersive();
+        else if (k === 'q' && state.heldStone) {
+          state.heldStone.quat.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.25));
+        } else if (k === 'e' && state.heldStone) {
+          state.heldStone.quat.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -0.25));
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      });
+
+      // =========================================================================
+      // 14. INITIALIZATION & MAIN ANIMATION LOOP
+      // =========================================================================
+      computeInitialZenPattern();
+      setupInitialStones();
+      applyCameraPreset('orbit');
+      setLightingMood('noon');
+      setQuality('medium');
+
+      let lastTime = performance.now();
+      let normalThrottle = 0;
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        state.time += dt;
+
+        // Smooth lighting mood transitions
+        const lDamp = 1 - Math.exp(-3.2 * dt);
+        scene.background.lerp(targetMood.bg, lDamp);
+        scene.fog.color.lerp(targetMood.fog, lDamp);
+        scene.fog.density += (targetMood.fogD - scene.fog.density) * lDamp;
+        sunLight.color.lerp(targetMood.sunColor, lDamp);
+        sunLight.position.lerp(targetMood.sunPos, lDamp);
+        sunLight.intensity += (targetMood.sunInt - sunLight.intensity) * lDamp;
+        hemiLight.color.lerp(targetMood.hemiSky, lDamp);
+        hemiLight.groundColor.lerp(targetMood.hemiGnd, lDamp);
+        hemiLight.intensity += (targetMood.hemiInt - hemiLight.intensity) * lDamp;
+        fillLight.color.lerp(targetMood.fillColor, lDamp);
+        fillLight.intensity += (targetMood.fillInt - fillLight.intensity) * lDamp;
+        lanternLight.intensity += (targetMood.lanternInt - lanternLight.intensity) * lDamp;
+        lCoreMat.emissiveIntensity = lanternLight.intensity * 0.55;
+        renderer.toneMappingExposure += (targetMood.exposure - renderer.toneMappingExposure) * lDamp;
+
+        // Subtle stone lantern flicker in sunset/dusk
+        if (lanternLight.intensity > 0.2) {
+          lanternLight.intensity += Math.sin(state.time * 7.3) * 0.03;
+        }
+
+        // Gentle wind swaying bamboo stalks
+        const wAmp = 0.015 + state.windStrength * 0.065;
+        for (const stalk of bambooStalks) {
+          const u = stalk.userData;
+          const sway = Math.sin(state.time * (1.1 + state.windStrength * 0.9) * u.stiffness + u.phase);
+          const gust = Math.sin(state.time * 0.37 + u.phase * 0.5) * 0.5 + 0.5;
+          stalk.rotation.z = u.baseLeanX + sway * wAmp * (0.6 + gust * 0.7);
+          stalk.rotation.x = u.baseLeanZ + Math.cos(state.time * 0.9 + u.phase) * wAmp * 0.45;
+        }
+
+        // Smooth rake cursor heading alignment
+        if (rakeCursor.visible) {
+          const diff = Math.atan2(Math.sin(state.rakeHeading - rakeCursor.rotation.y), Math.cos(state.rakeHeading - rakeCursor.rotation.y));
+          rakeCursor.rotation.y += diff * Math.min(1, dt * 14);
+        }
+
+        // Decay rake speed for granular sand sound
+        state.rakeSpeed *= Math.exp(-9 * dt);
+
+        // Fixed timestep physics (1/60s)
+        state.physicsAccum = Math.min(0.1, state.physicsAccum + dt);
+        const FIXED_DT = 1 / 60;
+        while (state.physicsAccum >= FIXED_DT) {
+          stepPhysics(FIXED_DT);
+          state.physicsAccum -= FIXED_DT;
+        }
+
+        // Recompute sand normals cleanly when modified (throttled to ~30Hz for silky mobile FPS)
+        normalThrottle += dt;
+        if (sandDirty && normalThrottle >= 0.032) {
+          sandGeo.computeVertexNormals();
+          sandDirty = false;
+          normalThrottle = 0;
+        }
+
+        updateFountain(dt);
+        updateLeaves(dt);
+        camCtrl.update(dt);
+        audio.update(dt, state.windStrength, state.rakeSpeed);
+
+        renderer.render(scene, camera);
+      }
+
+      window.onload = function () {
+        lastTime = performance.now();
+        requestAnimationFrame(animate);
+        setTimeout(() => showHint('Arraste na areia para desenhar · Clique em Pedras para empilhar'), 700);
+      };
+    })();
+  </script>
+</body>
+</html>

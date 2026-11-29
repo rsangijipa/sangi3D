@@ -1,0 +1,40 @@
+# Cópia para publicar online (gerada por Sistema/scripts/prepare-online-build.mjs)
+Publicacao_Online/
+
+# Dependências e pacotes
+node_modules/
+**/node_modules/
+
+# Builds compilados pelo launcher (gerados de novo ao abrir o launcher)
+dist/
+**/dist/
+.dist-launcher-backup/
+**/.dist-launcher-backup/
+.launcher-build
+**/.launcher-build
+.vite/
+**/.vite/
+
+# Caches de ferramentas e frameworks
+.hyperframes/
+**/.hyperframes/
+.cache/
+**/.cache/
+
+# Caches e logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+.eslintcache
+.tmp/
+tmp/
+
+# Sistema Operacional
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editores e ferramentas
+.vscode/
+.idea/
+.claude/

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0818">
+<title>Jogos 3D</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%237c5cff'/%3E%3Cpath d='M12 9l11 7-11 7z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0818;--panel:#141029;--panel2:#1b1638;--ink:#f3f0ff;--mute:#a59fc6;--line:#ffffff14;--a:#7c5cff;--b:#22d3ee;--c:#ff4fa3;--g:linear-gradient(120deg,#7c5cff,#22d3ee)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{color-scheme:dark}
+body{background:radial-gradient(1200px 600px at 80% -10%,#2a1a6a55,transparent),radial-gradient(900px 500px at -10% 10%,#0e5a7a33,transparent),var(--bg);color:var(--ink);font-family:'Sora',system-ui,sans-serif;min-height:100vh}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:12px clamp(16px,3.5vw,48px);background:#0a0818d9;backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.logo{font-weight:800;letter-spacing:-.02em;font-size:18px;display:flex;align-items:center;gap:10px}
+.logo i{width:30px;height:30px;border-radius:9px;background:var(--g);display:grid;place-items:center;font-style:normal;font-size:13px}
+.search{flex:1;max-width:520px;display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:0 16px;height:42px}
+.search:focus-within{border-color:var(--a);box-shadow:0 0 0 3px #7c5cff33}
+.search input{flex:1;background:none;border:0;outline:0;color:var(--ink);font:inherit;font-size:14px}
+.links{margin-left:auto;display:flex;gap:6px;font-size:13px}
+.links a{padding:9px 14px;border-radius:999px;color:var(--mute)}
+.links a:hover{color:var(--ink);background:var(--panel)}
+.links .cur{color:#fff;background:var(--panel2)}
+.hero{position:relative;margin:clamp(14px,2.4vw,28px) clamp(16px,3.5vw,48px) 0;border-radius:28px;overflow:hidden;min-height:clamp(320px,52vh,520px);display:flex;align-items:flex-end;isolation:isolate;border:1px solid var(--line)}
+.hero::before{content:"";position:absolute;inset:0;z-index:-2;background:var(--h) center/cover;transform:scale(1.02)}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0a0818ee 10%,#0a081855 70%),linear-gradient(0deg,#0a0818 0%,transparent 55%)}
+.hero .in{padding:clamp(22px,4vw,52px);max-width:640px}
+.tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;padding:6px 12px;border-radius:999px;background:#ffffff1c;backdrop-filter:blur(8px)}
+.hero h1{margin-top:14px;font-size:clamp(34px,5.6vw,72px);line-height:1;letter-spacing:-.035em;font-weight:800}
+.hero p{margin-top:12px;color:#d6d1ee;line-height:1.55;font-size:15px;max-width:52ch}
+.btns{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 24px;border-radius:999px;border:0;font-weight:700;font-size:14px}
+.btn.p{background:var(--g);color:#06101c;box-shadow:0 10px 30px #22d3ee33}
+.btn.s{background:#ffffff1c;backdrop-filter:blur(8px)}
+.btn:hover{filter:brightness(1.1)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:22px clamp(16px,3.5vw,48px) 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:38px;padding:0 16px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--mute);font-size:13px;font-weight:600}
+.chip:hover{color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--g);color:#06101c;border-color:transparent}
+section.row{padding-top:clamp(22px,3.6vw,40px)}
+.rh{display:flex;align-items:baseline;gap:12px;padding:0 clamp(16px,3.5vw,48px) 14px}
+.rh h2{font-size:clamp(18px,2.2vw,24px);letter-spacing:-.02em}
+.rh span{color:var(--mute);font-size:13px}
+.rail{display:flex;gap:16px;overflow-x:auto;padding:6px clamp(16px,3.5vw,48px) 22px;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#ffffff30 transparent}
+.card{position:relative;flex:none;width:clamp(220px,22vw,300px);scroll-snap-align:start;border-radius:20px;overflow:hidden;background:var(--panel);border:1px solid var(--line);transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s,border-color .3s;display:block}
+.card:hover,.card:focus-visible{transform:translateY(-6px);border-color:#7c5cff88;box-shadow:0 18px 40px #7c5cff33;outline:0}
+.cv{aspect-ratio:16/11;background:var(--ph) center/cover;position:relative}
+.cv img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s}
+.card:hover .cv img{transform:scale(1.07)}
+.cv::after{content:"▶";position:absolute;right:12px;bottom:12px;width:40px;height:40px;border-radius:50%;background:var(--g);color:#06101c;display:grid;place-items:center;font-size:13px;opacity:0;transform:scale(.7);transition:.25s}
+.card:hover .cv::after,.card:focus-visible .cv::after{opacity:1;transform:none}
+.cb{padding:14px 16px 16px}
+.cb b{display:block;font-size:15px;line-height:1.25;letter-spacing:-.01em}
+.cb small{display:block;margin-top:5px;color:var(--mute);font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.fav{position:absolute;top:10px;right:10px;z-index:2;width:36px;height:36px;border-radius:50%;border:0;background:#0a0818aa;backdrop-filter:blur(8px);font-size:16px;line-height:1;color:#fff}
+.fav[aria-pressed=true]{color:#ffd24a}
+.fav:hover{background:#0a0818ee}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:16px;padding:6px clamp(16px,3.5vw,48px) 40px}
+.grid .card{width:auto}
+.empty{padding:60px 20px;text-align:center;color:var(--mute)}
+footer{padding:20px clamp(16px,3.5vw,48px) 40px;color:var(--mute);font-size:12px;display:flex;gap:16px;flex-wrap:wrap}
+footer a{text-decoration:underline}
+@media (max-width:720px){.links a:not(.cur){display:none}.logo span{display:none}.card{width:70vw}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="/"><i>▶</i><span>Jogos 3D</span></a>
+  <label class="search"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="Buscar jogo, tema ou coleção…" autocomplete="off" aria-label="Buscar"></label>
+  <nav class="links"><a href="/">Início</a><a href="/cenas">Cenas 3D</a><a href="/infantil">Infantil</a><a class="cur" href="/jogos">Jogos</a></nav>
+</header>
+
+<section class="hero" id="hero">
+  <div class="in">
+    <span class="tag" id="htag">Em destaque</span>
+    <h1 id="ht">Jogos 3D</h1>
+    <p id="hd">Ambientes e experiências interativas para explorar.</p>
+    <div class="btns"><a class="btn p" id="hplay" href="#all">▶ Jogar agora</a><button class="btn s" id="hrand" type="button">🎲 Surpreenda-me</button></div>
+  </div>
+</section>
+
+<nav class="chips" id="chips" aria-label="Filtros"></nav>
+<main id="main"></main>
+<footer><span id="count"></span><a href="/jogos-classico">Catálogo completo (versão clássica)</a></footer>
+
+<script>
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const clean = n => String(n).replace(/^\d+\.\s*/, '');
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+let apps = [], fav = new Set(store.get('jogos.fav', [])), recent = store.get('jogos.recent', []), filter = 'all', query = '';
+const PH = ['#3b2a8f,#0f6e8a', '#8f2a6b,#2a3b8f', '#0f6e5a,#2a5b8f', '#8f5a2a,#6b2a8f', '#2a6b8f,#5a2a8f'];
+const ph = a => 'linear-gradient(135deg,' + PH[[...a.id].reduce((s, c) => s + c.charCodeAt(0), 0) % PH.length] + ')';
+const text = a => (clean(a.name) + ' ' + (a.subtitle || '') + ' ' + (a.collection || '') + ' ' + (a.description || '')).toLowerCase();
+const open = (a) => '/ver?u=' + encodeURIComponent(a.url) + '&b=/jogos&t=' + encodeURIComponent(clean(a.name));
+const card = a => '<a class="card" href="' + esc(open(a)) + '" data-id="' + esc(a.id) + '">' +
+  '<button class="fav" type="button" aria-pressed="' + fav.has(a.id) + '" aria-label="Favoritar" data-fav="' + esc(a.id) + '">' + (fav.has(a.id) ? '★' : '☆') + '</button>' +
+  '<div class="cv" style="--ph:' + ph(a) + '">' + (a.thumb ? '<img loading="lazy" src="' + esc(a.thumb) + '" alt="" onerror="this.remove()">' : '') + '</div>' +
+  '<div class="cb"><b>' + esc(clean(a.name)) + '</b><small>' + esc(a.description || a.subtitle || a.collection || '') + '</small></div></a>';
+const rail = (title, list, sub) => list.length ? '<section class="row"><div class="rh"><h2>' + esc(title) + '</h2><span>' + (sub || list.length + ' jogos') + '</span></div><div class="rail">' + list.map(card).join('') + '</div></section>' : '';
+
+function render() {
+  const q = query.trim().toLowerCase();
+  const base = apps.filter(a => !q || text(a).includes(q));
+  let html = '';
+  if (q || filter !== 'all') {
+    let list = base;
+    if (filter === 'fav') list = base.filter(a => fav.has(a.id));
+    else if (filter === 'recent') list = recent.map(id => base.find(a => a.id === id)).filter(Boolean);
+    else if (filter !== 'all') list = base.filter(a => a.collection === filter);
+    html = list.length ? '<div class="grid" id="all">' + list.map(card).join('') + '</div>' : '<div class="empty">Nada por aqui ainda.</div>';
+  } else {
+    html += rail('Continue de onde parou', recent.map(id => apps.find(a => a.id === id)).filter(Boolean).slice(0, 12), 'histórico');
+    html += rail('Seus favoritos', apps.filter(a => fav.has(a.id)), 'marcados com ★');
+    const cols = [...new Set(apps.map(a => a.collection))];
+    for (const c of cols) html += rail(c, apps.filter(a => a.collection === c));
+    html = '<span id="all"></span>' + html;
+  }
+  document.getElementById('main').innerHTML = html;
+}
+function chips() {
+  const cols = [...new Set(apps.map(a => a.collection))];
+  const items = [['all', 'Todos'], ['fav', '★ Favoritos'], ['recent', 'Recentes'], ...cols.map(c => [c, c])];
+  document.getElementById('chips').innerHTML = items.map(([k, l]) => '<button class="chip" type="button" data-f="' + esc(k) + '" aria-pressed="' + (k === filter) + '">' + esc(l) + '</button>').join('');
+}
+document.addEventListener('click', e => {
+  const f = e.target.closest('[data-fav]');
+  if (f) { e.preventDefault(); const id = f.dataset.fav; fav.has(id) ? fav.delete(id) : fav.add(id); store.set('jogos.fav', [...fav]); render(); return; }
+  const c = e.target.closest('.chip');
+  if (c) { filter = c.dataset.f; chips(); render(); return; }
+  const card = e.target.closest('.card');
+  if (card) { recent = [card.dataset.id, ...recent.filter(x => x !== card.dataset.id)].slice(0, 20); store.set('jogos.recent', recent); }
+});
+document.getElementById('q').addEventListener('input', e => { query = e.target.value; render(); });
+(async () => {
+  try {
+    const [all, kids, jg] = await Promise.all([
+      fetch('/api/apps', { cache: 'no-store' }).then(r => r.json()),
+      fetch('/launcher/infantil.json', { cache: 'no-store' }).then(r => r.json()).catch(() => ({ ids: [] })),
+      fetch('/launcher/jogos.json', { cache: 'no-store' }).then(r => r.json()).catch(() => ({ ids: [] })),
+    ]);
+    const k = new Set(kids.ids), jx = new Set(jg.ids);
+    apps = all.filter(a => a.status === 'ready' && a.url && !k.has(a.id) && (a.collection !== 'Cenas 3D' || jx.has(a.id)))
+      .map(a => jx.has(a.id) ? Object.assign({}, a, { collection: 'Jogos interativos' }) : a);
+    apps.sort((x, y) => (y.collection === 'Jogos interativos') - (x.collection === 'Jogos interativos'));
+    const withImg = apps.filter(a => a.thumb);
+    let hero = withImg.find(a => /lago-3d/.test(a.id)) || withImg[0];
+    const setHero = a => {
+      if (!a) return;
+      const h = document.getElementById('hero'); h.style.setProperty('--h', 'url("' + a.thumb + '")');
+      document.getElementById('ht').textContent = clean(a.name);
+      document.getElementById('hd').textContent = a.description || a.subtitle || a.collection;
+      document.getElementById('htag').textContent = a.collection;
+      document.getElementById('hplay').href = open(a);
+    };
+    setHero(hero);
+    document.getElementById('hrand').addEventListener('click', () => { const a = apps[Math.floor(Math.random() * apps.length)]; location.href = open(a); });
+    document.getElementById('count').textContent = apps.length + ' jogos e experiências';
+    chips(); render();
+  } catch (e) { document.getElementById('main').innerHTML = '<div class="empty">Abra pelo “Abrir Launcher.cmd” para carregar os jogos.</div>'; }
+})();
+</script>
+</body>
+</html>

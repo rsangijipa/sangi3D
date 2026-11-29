@@ -1,0 +1,43 @@
+{
+  "project": "C:\\Users\\aless\\Downloads\\Ambientes 3D\\Jogos\\Ateliê dos Aromas",
+  "startedAt": "2026-11-29T04:57:58.235Z",
+  "completedAt": "2026-11-29T05:00:08.886Z",
+  "browser": "158.0.8127.37",
+  "platform": "win32",
+  "durationMs": 120000,
+  "warmupMs": 5000,
+  "environment": {
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "cores": 16,
+    "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "profile": "medio",
+    "adaptive": false,
+    "viewport": [
+      1366,
+      768
+    ],
+    "dpr": 1,
+    "scenario": "3 customers, 2 curing lots, 1 burning lot, fixed RNG seed 529"
+  },
+  "samples": 1090,
+  "renderedFrameIntervalMs": {
+    "p50": 108.39999999999418,
+    "p95": 174.90000000000146
+  },
+  "cpuSubmissionMs": {
+    "p50": 0.599999999627471,
+    "p95": 1.099999999627471
+  },
+  "webglCallsPerFrame": {
+    "p50": 72,
+    "p95": 72
+  },
+  "submittedTrianglesPerFrame": {
+    "p50": 36296,
+    "p95": 36456
+  },
+  "heapBytes": 27606983,
+  "particles": 58,
+  "errors": [],
+  "limits": "Headless local only; includes WebGL shadow passes; CPU submission is not GPU execution time. Not physical mobile certification."
+}

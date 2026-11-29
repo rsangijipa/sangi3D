@@ -1,0 +1,47 @@
+/* Cidade das Conexões — Edição Infantil: botões flutuantes, missões e acabamento visual */
+.kx { position: fixed; inset: 0; pointer-events: none; z-index: 30; font-family: 'Fredoka', 'Nunito', 'Segoe UI', system-ui, sans-serif; }
+.kx > * { pointer-events: auto; }
+.kx-b {
+  position: relative; display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 16px 0 10px; border: 0; border-radius: 999px;
+  background: #fffaf0f2; color: #3b2a4a; font: 700 13px/1 inherit; cursor: pointer; box-shadow: 0 4px 0 #3b2a4a26, 0 10px 20px #1f2a3326;
+  transition: transform .15s, background .2s;
+}
+.kx-b:hover { transform: translateY(-2px) rotate(-1deg); }
+.kx-b:active { transform: translateY(2px); box-shadow: 0 1px 0 #3b2a4a26; }
+.kx-b.on { background: #ffd24a; }
+.kx-i { font-size: 20px; line-height: 1; }
+.kx > .kx-b { position: fixed; left: 14px; }
+.kx > .kx-b:nth-of-type(1) { top: 92px; }
+.kx > .kx-b:nth-of-type(2) { top: 146px; }
+.kx > .kx-b:nth-of-type(3) { top: 200px; }
+.kx > .kx-b:nth-of-type(4) { top: 254px; }
+.kx > .kx-b:nth-of-type(5) { top: 308px; }
+.kx > .kx-b:nth-of-type(6) { top: 362px; }
+.kx-panel {
+  position: fixed; left: 14px; top: 420px; width: min(340px, calc(100vw - 28px)); max-height: calc(100vh - 520px); overflow: auto;
+  background: #fffaf0f7; border-radius: 22px; padding: 14px; box-shadow: 0 14px 40px #1f2a3340; color: #3b2a4a;
+}
+.kx-panel[hidden] { display: none; }
+.kx-panel header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 16px; }
+.kx-x { border: 0; background: #3b2a4a14; border-radius: 50%; width: 30px; height: 30px; cursor: pointer; font-size: 14px; }
+.kx-m { display: grid; grid-template-columns: 28px 1fr auto; gap: 8px; align-items: center; padding: 8px 4px; border-bottom: 1px dashed #3b2a4a22; font-size: 13px; }
+.kx-m b { font-weight: 700; }
+.kx-m em { font-style: normal; font-weight: 700; color: #7a6a88; font-size: 12px; }
+.kx-m.ok b { color: #2f7a5e; }
+.kx-s { font-size: 20px; }
+.kx-bar { height: 7px; background: #3b2a4a18; border-radius: 99px; margin-top: 5px; overflow: hidden; }
+.kx-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffc23d, #43d1a8); border-radius: 99px; transition: width .4s; }
+.kx-win { margin: 10px 0 4px; text-align: center; font-weight: 700; color: #2f7a5e; }
+.kx-reset { margin-top: 8px; width: 100%; height: 34px; border: 0; border-radius: 99px; background: #3b2a4a12; cursor: pointer; font: 600 12px inherit; color: #3b2a4a; }
+/* acabamento: vinheta suave e tom por período do dia */
+.kx-vig { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 58%, #1f2a3338 100%); mix-blend-mode: multiply; }
+.kx.night .kx-vig { background: radial-gradient(ellipse at center, transparent 45%, #050a1888 100%); }
+.build-palette { flex-wrap: wrap; justify-content: center; row-gap: 6px; }
+@media (max-width: 760px) {
+  .kx-l { display: none; }
+  .kx-b { padding: 0 11px; min-height: 42px; }
+  .kx > .kx-b:nth-of-type(1) { top: 70px; } .kx > .kx-b:nth-of-type(2) { top: 118px; } .kx > .kx-b:nth-of-type(3) { top: 166px; }
+  .kx > .kx-b:nth-of-type(4) { top: 214px; } .kx > .kx-b:nth-of-type(5) { top: 262px; } .kx > .kx-b:nth-of-type(6) { top: 310px; }
+  .kx-panel { top: 360px; max-height: calc(100vh - 460px); }
+}
+@media (prefers-reduced-motion: reduce) { .kx-b, .kx-bar i { transition: none; } }

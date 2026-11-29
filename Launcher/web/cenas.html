@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080b09">
+<title>Cenas 3D — Galeria</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23080b09'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23c9e3b8' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300;1,9..144,400&family=Manrope:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#080b09;--ink:#ece8dc;--mute:#9a9a8c;--leaf:#c9e3b8}
+*{box-sizing:border-box;margin:0;padding:0}
+html{color-scheme:dark;scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:'Manrope',system-ui,sans-serif}
+nav{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;gap:22px;padding:16px clamp(18px,4vw,56px);background:linear-gradient(#080b09f2 30%,#080b0900);font-size:13px;text-shadow:0 1px 8px #000}
+nav a{color:var(--ink);text-decoration:none;opacity:.75}
+nav a:hover{opacity:1}
+nav .sp{flex:1}
+nav .cur{font-family:'Fraunces',serif;font-style:italic;font-size:17px;color:var(--leaf)}
+.hero{position:relative;min-height:88vh;display:flex;align-items:flex-end;padding:clamp(24px,5vw,72px);overflow:hidden;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:0;z-index:-2;background:var(--h) center/cover;animation:slow 24s ease-in-out infinite alternate}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#080b09 2%,#080b0966 45%,#080b0933 100%)}
+@keyframes slow{to{transform:scale(1.08)}}
+.hero small{font-family:'Fraunces',serif;font-style:italic;color:var(--leaf);font-size:18px}
+.hero h1{font-family:'Fraunces',serif;font-weight:300;font-size:clamp(44px,9vw,128px);line-height:.95;letter-spacing:-.02em;max-width:14ch;margin-top:8px}
+.hero .cta{display:inline-block;margin-top:26px;padding:13px 26px;border:1px solid var(--leaf);color:var(--leaf);text-decoration:none;font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+.hero .cta:hover{background:var(--leaf);color:var(--bg)}
+.bar{display:flex;flex-wrap:wrap;align-items:baseline;gap:16px;padding:clamp(36px,6vw,80px) clamp(18px,4vw,56px) 22px}
+.bar h2{font-family:'Fraunces',serif;font-weight:300;font-size:clamp(28px,4vw,48px)}
+.bar h2 em{color:var(--leaf)}
+.bar .sp{flex:1}
+.bar input{background:transparent;border:0;border-bottom:1px solid #ece8dc44;color:var(--ink);padding:8px 2px;min-width:min(100%,260px);font:inherit;outline:0}
+.bar input:focus{border-color:var(--leaf)}
+.wall{columns:4 280px;column-gap:14px;padding:0 clamp(18px,4vw,56px) 80px}
+.tile{position:relative;display:block;break-inside:avoid;margin-bottom:14px;overflow:hidden;background:#111612;color:inherit;text-decoration:none}
+.tile img{display:block;width:100%;height:auto;transition:transform .9s cubic-bezier(.2,.8,.2,1),filter .4s;filter:saturate(.92)}
+.tile.ph{aspect-ratio:4/5;display:grid;place-items:center;color:#ffffff40;font-family:'Fraunces',serif;font-style:italic;padding:12px;text-align:center}
+.tile .cap{position:absolute;inset:auto 0 0 0;padding:44px 16px 16px;background:linear-gradient(0deg,#080b09f0,#080b0900);transform:translateY(40%);opacity:0;transition:.4s}
+.tile .cap b{display:block;font-family:'Fraunces',serif;font-weight:400;font-size:20px;line-height:1.15}
+.tile .cap span{font-size:12px;color:var(--leaf)}
+.tile:hover img,.tile:focus-visible img{transform:scale(1.05);filter:saturate(1.1)}
+.tile:hover .cap,.tile:focus-visible .cap{transform:none;opacity:1}
+.tile:focus-visible{outline:2px solid var(--leaf)}
+.empty{padding:80px;text-align:center;color:var(--mute);font-family:'Fraunces',serif;font-style:italic;font-size:22px}
+@media (hover:none){.tile .cap{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<nav><span class="cur">Cenas 3D</span><span class="sp"></span><a href="/">Início</a><a href="/jogos">Jogos</a><a href="/infantil">Recursos infantis</a></nav>
+<section class="hero" id="hero">
+  <div>
+    <small id="hcount">Galeria de cenas</small>
+    <h1 id="htitle">Cenas 3D</h1>
+    <a class="cta" id="hcta" href="#wall">Explorar a galeria</a>
+  </div>
+</section>
+<div class="bar"><h2>Todas as <em>cenas</em></h2><span class="sp"></span><input id="q" type="search" placeholder="Buscar cena…" aria-label="Buscar cena" autocomplete="off"></div>
+<main class="wall" id="wall"></main>
+<script>
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const clean = n => String(n).replace(/^\d+\.\s*/, '');
+let list = [];
+const open = (a) => '/ver?u=' + encodeURIComponent(a.url) + '&b=/cenas&t=' + encodeURIComponent(clean(a.name));
+const draw = () => {
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  const v = list.filter(a => !q || (clean(a.name) + ' ' + (a.subtitle || '') + ' ' + (a.description || '')).toLowerCase().includes(q));
+  document.getElementById('wall').innerHTML = v.length ? v.map(a =>
+    '<a class="tile' + (a.thumb ? '' : ' ph') + '" href="' + esc(open(a)) + '">' +
+    (a.thumb ? '<img loading="lazy" src="' + esc(a.thumb) + '" alt="" onerror="this.parentNode.classList.add(\'ph\');this.remove()">' : esc(clean(a.name))) +
+    '<div class="cap"><b>' + esc(clean(a.name)) + '</b><span>' + esc(a.subtitle || 'Cena 3D') + '</span></div></a>'
+  ).join('') : '<div class="empty">Nenhuma cena encontrada.</div>';
+};
+(async () => {
+  try {
+    const [apps, kids, jg] = await Promise.all([
+      fetch('/api/apps', { cache: 'no-store' }).then(r => r.json()),
+      fetch('/launcher/infantil.json', { cache: 'no-store' }).then(r => r.json()).catch(() => ({ ids: [] })),
+      fetch('/launcher/jogos.json', { cache: 'no-store' }).then(r => r.json()).catch(() => ({ ids: [] })),
+    ]);
+    const k = new Set([...kids.ids, ...jg.ids]);
+    list = apps.filter(a => a.collection === 'Cenas 3D' && a.status === 'ready' && a.url && !k.has(a.id));
+    const withImg = list.filter(a => a.thumb);
+    const hero = withImg[Math.floor(Math.random() * withImg.length)];
+    document.getElementById('hcount').textContent = list.length + ' cenas para contemplar';
+    if (hero) {
+      document.getElementById('hero').style.setProperty('--h', 'url("' + hero.thumb + '")');
+      document.getElementById('htitle').textContent = clean(hero.name);
+      const c = document.getElementById('hcta'); c.href = open(hero); c.textContent = 'Entrar nesta cena';
+    }
+    draw();
+  } catch (e) { document.getElementById('wall').innerHTML = '<div class="empty">Abra pelo “Abrir Launcher.cmd” para carregar as cenas.</div>'; }
+})();
+document.getElementById('q').addEventListener('input', draw);
+</script>
+</body>
+</html>

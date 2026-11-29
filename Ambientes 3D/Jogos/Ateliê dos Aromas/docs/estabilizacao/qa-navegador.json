@@ -1,0 +1,339 @@
+{
+  "project": "C:\\Users\\aless\\Downloads\\Ambientes 3D\\Jogos\\Ateliê dos Aromas\\.work-stabilizacao\\",
+  "startedAt": "2026-11-29T05:15:24.991Z",
+  "platform": "win32",
+  "checks": [
+    {
+      "name": "recipe-route-focus",
+      "status": "passed",
+      "evidence": {
+        "tab": "Bancada",
+        "tag": "H2",
+        "title": "Balança"
+      }
+    },
+    {
+      "name": "keyboard-continuity",
+      "status": "passed",
+      "evidence": {
+        "amount": 10,
+        "focus": "Adicionar Carvão vegetal (segure para despejar)"
+      }
+    },
+    {
+      "name": "hold-to-dose-cancellation",
+      "status": "passed",
+      "evidence": {
+        "amount": 3,
+        "stoppedOnRelease": true
+      }
+    },
+    {
+      "name": "creative-and-expiration",
+      "status": "passed",
+      "evidence": {
+        "before": 24,
+        "after": 24,
+        "lots": [
+          {
+            "active": null,
+            "amount": {
+              "Lavanda": 1
+            }
+          },
+          {
+            "active": null,
+            "amount": {
+              "Lavanda": 1
+            }
+          }
+        ],
+        "stock": 1
+      }
+    },
+    {
+      "name": "production-natural-cure-and-observation",
+      "status": "passed",
+      "evidence": {
+        "completed": 1,
+        "lot": {
+          "recipe": 0,
+          "q": 100,
+          "shape": "Cone",
+          "day": 1,
+          "mode": "guided",
+          "ingredients": {
+            "Lavanda": 2,
+            "Camomila": 2,
+            "Sálvia branca": 2,
+            "Madeira neutra": 3,
+            "Benjoim": 1
+          },
+          "unit": "g",
+          "inspection": {
+            "dose": 100,
+            "grind": 100,
+            "sieve": 100,
+            "mix": 100,
+            "shape": 100,
+            "cure": 100,
+            "hydration": 100,
+            "ignition": 100,
+            "regularity": 100,
+            "continuity": 100,
+            "integrity": 100,
+            "ash": 0,
+            "aroma": 95,
+            "quality": 100
+          }
+        },
+        "elapsedCureAndObservationMs": 52717
+      }
+    },
+    {
+      "name": "pause-reload-and-clock-jump",
+      "status": "passed",
+      "evidence": {
+        "timePreservedOnReload": true,
+        "deadline": {
+          "before": 299.927099943161,
+          "after": 299.927099943161
+        },
+        "resumed": true
+      }
+    },
+    {
+      "name": "stick-and-ball-production-fixtures",
+      "status": "passed",
+      "evidence": {
+        "completed": [
+          "Vareta",
+          "Bolinha"
+        ],
+        "fixture": "starts at shaping; curing/observation advanced explicitly, not natural duration"
+      }
+    },
+    {
+      "name": "inspection-progress-survives-reload",
+      "status": "passed",
+      "evidence": {
+        "before": 2,
+        "after": {
+          "burning": true,
+          "elapsed": 2
+        },
+        "resumedWithoutRestart": true
+      }
+    },
+    {
+      "name": "gift-composed-bulk-and-school-fixtures",
+      "status": "passed",
+      "evidence": {
+        "results": [
+          {
+            "type": "presente",
+            "money": [
+              158
+            ],
+            "completedOrder": true,
+            "packaging": {
+              "kraft": 6,
+              "box": 1
+            }
+          },
+          {
+            "type": "composto",
+            "money": [
+              100,
+              152
+            ],
+            "completedOrder": true
+          },
+          {
+            "type": "atacado",
+            "money": [
+              100,
+              152
+            ],
+            "completedOrder": true
+          }
+        ],
+        "practices": [
+          {
+            "id": "m07",
+            "recipe": 0,
+            "quality": 100,
+            "day": 1,
+            "at": 1795929394.334
+          },
+          {
+            "id": "m06",
+            "recipe": 0,
+            "quality": 100,
+            "day": 1,
+            "at": 1795929394.333
+          }
+        ],
+        "certificates": {
+          "m06": 100
+        }
+      }
+    },
+    {
+      "name": "audio-shared-master-asmr-and-lifecycle",
+      "status": "passed",
+      "evidence": {
+        "contexts": 1,
+        "masterConnections": 1,
+        "masterGain": 0,
+        "asmrSuppressed": true,
+        "finalState": "suspended"
+      }
+    },
+    {
+      "name": "recovery-malformed-and-invalid-settings",
+      "status": "passed",
+      "evidence": {
+        "originalPreservedBeforeChoice": true,
+        "backupPresent": true,
+        "reloadRecovered": true,
+        "invalidSettingsRecovered": true
+      }
+    },
+    {
+      "name": "fallback-between-save-candidates",
+      "status": "passed",
+      "evidence": {
+        "newerInvalidMirrorIgnored": true,
+        "newerInvalidDatabaseIgnored": true
+      }
+    },
+    {
+      "name": "blocked-storage-warning",
+      "status": "passed",
+      "evidence": {
+        "initialized": true,
+        "warning": "Não foi possível consultar o progresso guardado. Esta sessão fica apenas nesta aba, sem substituir registros existentes."
+      }
+    },
+    {
+      "name": "layout-360x640",
+      "status": "passed",
+      "evidence": {
+        "overflow": false,
+        "panelTop": 375,
+        "panelBottom": 567,
+        "dockTop": 572,
+        "headerBottom": 97
+      }
+    },
+    {
+      "name": "layout-360x800",
+      "status": "passed",
+      "evidence": {
+        "overflow": false,
+        "panelTop": 487,
+        "panelBottom": 727,
+        "dockTop": 732,
+        "headerBottom": 97
+      }
+    },
+    {
+      "name": "layout-390x844",
+      "status": "passed",
+      "evidence": {
+        "overflow": false,
+        "panelTop": 517.8125,
+        "panelBottom": 771,
+        "dockTop": 776,
+        "headerBottom": 97
+      }
+    },
+    {
+      "name": "layout-412x915",
+      "status": "passed",
+      "evidence": {
+        "overflow": false,
+        "panelTop": 567.5,
+        "panelBottom": 842,
+        "dockTop": 847,
+        "headerBottom": 97
+      }
+    },
+    {
+      "name": "layout-844x390",
+      "status": "passed",
+      "evidence": {
+        "overflow": false,
+        "panelTop": 70,
+        "panelBottom": 319,
+        "dockTop": 324,
+        "headerBottom": 62
+      }
+    },
+    {
+      "name": "layout-768x1024",
+      "status": "passed",
+      "evidence": {
+        "overflow": false,
+        "panelTop": 70,
+        "panelBottom": 953,
+        "dockTop": 958,
+        "headerBottom": 62
+      }
+    },
+    {
+      "name": "layout-1366x768",
+      "status": "passed",
+      "evidence": {
+        "overflow": false,
+        "panelTop": 70,
+        "panelBottom": 697,
+        "dockTop": 702,
+        "headerBottom": 62
+      }
+    },
+    {
+      "name": "layout-1920x1080",
+      "status": "passed",
+      "evidence": {
+        "overflow": false,
+        "panelTop": 70,
+        "panelBottom": 1009,
+        "dockTop": 1014,
+        "headerBottom": 62
+      }
+    },
+    {
+      "name": "coarse-input-contrast-large-text-and-menu",
+      "status": "passed",
+      "evidence": {
+        "coarse": true,
+        "fg": "rgb(37, 37, 27)",
+        "bg": "rgb(213, 180, 122)",
+        "handleHeight": 44,
+        "overflow": false
+      }
+    },
+    {
+      "name": "webgl-loss-fallback",
+      "status": "passed",
+      "evidence": {
+        "fallback": true
+      }
+    },
+    {
+      "name": "production-offline-and-scope",
+      "status": "passed",
+      "evidence": {
+        "foreignPreserved": true,
+        "controlled": true,
+        "debug": false,
+        "title": "Ateliê dos Aromas — Oficina botânica"
+      }
+    }
+  ],
+  "errors": [],
+  "browser": "158.0.8127.37",
+  "completedAt": "2026-11-29T05:16:53.876Z"
+}

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "echo skip",
+  "buildCommand": "node Launcher/scripts/prepare-online-build.mjs --install-deps --output-only",
+  "outputDirectory": "Launcher/publicacao",
+  "cleanUrls": false,
+  "rewrites": [
+    { "source": "/jogos", "destination": "/jogos.html" },
+    { "source": "/jogos-classico", "destination": "/jogos-classico.html" },
+    { "source": "/ver", "destination": "/ver.html" },
+    { "source": "/cenas", "destination": "/cenas.html" },
+    { "source": "/infantil", "destination": "/infantil.html" },
+    { "source": "/api/apps", "destination": "/api/apps.json" },
+    { "source": "/launcher/:path*", "destination": "/:path*" },
+    { "source": "/Sistema/shared/:path*", "destination": "/Ambientes%203D/Sistema/shared/:path*" }
+  ],
+  "headers": [
+    { "source": "/(.*)", "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }] }
+  ]
+}

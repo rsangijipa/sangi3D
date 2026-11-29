@@ -1,0 +1,288 @@
+{
+  "baselineHead": "f76f39a7ec4b6fb40f2d90cfa69002aabbaf1a4d",
+  "currentHead": "475360cfd17f42a91b232944d97dfb3be09e7bca",
+  "commonAncestor": "f76f39a7ec4b6fb40f2d90cfa69002aabbaf1a4d",
+  "changes": [
+    {
+      "path": "src/audio/feedback.js",
+      "baselineHash": "5b55ac06908dce85de9df308cb4932c433286747afca46780e819f2122df7a1b",
+      "candidateHash": "37ff13ed120d9ff99eee72b029700a6a39697e869b7f3805c8d570a352cfd7a3",
+      "currentHash": "5b55ac06908dce85de9df308cb4932c433286747afca46780e819f2122df7a1b",
+      "headBlob": "eff44874f1dd1f41890f3ecbf317b904ed26eb6d",
+      "ancestorBlob": "eff44874f1dd1f41890f3ecbf317b904ed26eb6d"
+    },
+    {
+      "path": "src/audio/Sound.ts",
+      "baselineHash": "f0e1d4c82f7375bbeebec17a1fed1922d044629b1cff14e677a3d601514021d4",
+      "candidateHash": "96799e92cb695e1abc0fdcfc1ac719129f0a0133d71bf5a6c8b79c9e1e60453b",
+      "currentHash": "f0e1d4c82f7375bbeebec17a1fed1922d044629b1cff14e677a3d601514021d4",
+      "headBlob": "81ac4156fc445f5c269a88eb9e9a0a174e914538",
+      "ancestorBlob": "81ac4156fc445f5c269a88eb9e9a0a174e914538"
+    },
+    {
+      "path": "src/core/GameClock.ts",
+      "baselineHash": "8ebd52a70e3f49a317397156e1cb3d3814da703da0e0ef6f889bf4eb4430b4b8",
+      "candidateHash": "99d9b1aac00f9cc99fbe57f08932f1777d420542e61d8fd244d8c2813cb2d437",
+      "currentHash": "8ebd52a70e3f49a317397156e1cb3d3814da703da0e0ef6f889bf4eb4430b4b8",
+      "headBlob": "049379951652e7aa85feae7210f8bdb011fe2317",
+      "ancestorBlob": "049379951652e7aa85feae7210f8bdb011fe2317"
+    },
+    {
+      "path": "src/core/Quality.ts",
+      "baselineHash": "b7a7a8f668e0c35ab0f893b4ea851a32f5d99f486f1ad9b6d389f097631b0d4a",
+      "candidateHash": "5ea88e14de1dfac6010c8564f9f8782b3e4d651d9bdbc745def5739eeb381a12",
+      "currentHash": "b7a7a8f668e0c35ab0f893b4ea851a32f5d99f486f1ad9b6d389f097631b0d4a",
+      "headBlob": "52eab485fd7d7195c5c30f1228523e2bc30cf68c",
+      "ancestorBlob": "52eab485fd7d7195c5c30f1228523e2bc30cf68c"
+    },
+    {
+      "path": "src/core/SessionTime.ts",
+      "baselineHash": null,
+      "candidateHash": "b967eacb60e867c63605c2fadede5a361472ccb537545db189e90679834e8da6",
+      "currentHash": null,
+      "headBlob": null,
+      "ancestorBlob": null
+    },
+    {
+      "path": "src/core/state.js",
+      "baselineHash": "3feecb00bddeb9f1aec2e7ea8417ba12c7c7434e92e01bfe0271e86aadea3a8c",
+      "candidateHash": "869c2ebfc2a55eb80b80e50f9b9a0db268f5533f2dcbba891a0d9d35afdac1d8",
+      "currentHash": "3feecb00bddeb9f1aec2e7ea8417ba12c7c7434e92e01bfe0271e86aadea3a8c",
+      "headBlob": "29c2829f1ac7c7dee9fbb0db389000d34ef20226",
+      "ancestorBlob": "29c2829f1ac7c7dee9fbb0db389000d34ef20226"
+    },
+    {
+      "path": "src/education/LessonManager.ts",
+      "baselineHash": "5a047c092932c0fc02d54371ad916639ae69db10448b7db7a0c524953238ed07",
+      "candidateHash": "aa19ad50c5b1f6467488a2d85b4dc4df859dc46bd7285eec34b94d94c9905064",
+      "currentHash": "5a047c092932c0fc02d54371ad916639ae69db10448b7db7a0c524953238ed07",
+      "headBlob": "4ca932490bac54122b5e500ca447182e37b3fad6",
+      "ancestorBlob": "4ca932490bac54122b5e500ca447182e37b3fad6"
+    },
+    {
+      "path": "src/gameplay/Batches.ts",
+      "baselineHash": "4c6150a49c105d706a0e50592a7902386145f70bf37690e3b5952658033a8e1a",
+      "candidateHash": "d0b4b95de07cae871f864726231e2f44f05a5359fcc972401294a45507f6f537",
+      "currentHash": "4c6150a49c105d706a0e50592a7902386145f70bf37690e3b5952658033a8e1a",
+      "headBlob": "332e818263bc230a252faed9dc4887781158139f",
+      "ancestorBlob": "332e818263bc230a252faed9dc4887781158139f"
+    },
+    {
+      "path": "src/gameplay/Greenhouse.ts",
+      "baselineHash": "cb60f0eb17a41e2c626888579dec05fb9caecb3c6905dc6bc4d2efab0050be0c",
+      "candidateHash": "158ee5ff46dfb496a63e9b51b866bb35fec7735866831bdd7e4812f5d27527e3",
+      "currentHash": "cb60f0eb17a41e2c626888579dec05fb9caecb3c6905dc6bc4d2efab0050be0c",
+      "headBlob": "3cbbc93cb7dd0b250404b2137fd7fa35ecbc65ee",
+      "ancestorBlob": "3cbbc93cb7dd0b250404b2137fd7fa35ecbc65ee"
+    },
+    {
+      "path": "src/gameplay/Inventory.ts",
+      "baselineHash": null,
+      "candidateHash": "f46c362526c04122f1f6f195aff34e098619af4af82773db282f93168bcc93ce",
+      "currentHash": null,
+      "headBlob": null,
+      "ancestorBlob": null
+    },
+    {
+      "path": "src/gameplay/LevelManager.ts",
+      "baselineHash": "7b538ba2a72a3eee383643fead8a0e649e1f463b0fea1d8d7eb3e2e209d111cf",
+      "candidateHash": "cfcb3ef88231bfe8717720906cafad4b28db063b1b28b7b6816b0e9a29111a8b",
+      "currentHash": "7b538ba2a72a3eee383643fead8a0e649e1f463b0fea1d8d7eb3e2e209d111cf",
+      "headBlob": "9dc09e967e57753dd1f39ce75c7f5088451edfe2",
+      "ancestorBlob": "9dc09e967e57753dd1f39ce75c7f5088451edfe2"
+    },
+    {
+      "path": "src/gameplay/orders.js",
+      "baselineHash": "d1a40005993f67511d755d2f79f6746d92421d507a199520af8d629643e7e092",
+      "candidateHash": "dfb9db70f5cfb47fee41b76ea50844a2f5a9e78febac7fde90f7ac70a7de83ae",
+      "currentHash": "d1a40005993f67511d755d2f79f6746d92421d507a199520af8d629643e7e092",
+      "headBlob": "8a3cba02899b594c042990184d31c79efd75200c",
+      "ancestorBlob": "8a3cba02899b594c042990184d31c79efd75200c"
+    },
+    {
+      "path": "src/gameplay/production.js",
+      "baselineHash": "5f6405331937b7a7d556b64b6d864b0653a0cadcc4ef73c694e389b3a8942ff4",
+      "candidateHash": "95da71cc02eecf6b5e6122e58efb7c4a1d5f63da0cf64fffc56c99922f99bb56",
+      "currentHash": "5f6405331937b7a7d556b64b6d864b0653a0cadcc4ef73c694e389b3a8942ff4",
+      "headBlob": "5201cbe78b0822a768fa5b6e4a45d479ba4b5b92",
+      "ancestorBlob": "5201cbe78b0822a768fa5b6e4a45d479ba4b5b92"
+    },
+    {
+      "path": "src/main.js",
+      "baselineHash": "bc1ec052ce8af2ba61879112047bb99e59d022ace035091d9920147a980fe232",
+      "candidateHash": "bd5b7ad35131003630bb5261e70906cade49800472932c814bcf3af6379c65a4",
+      "currentHash": "bc1ec052ce8af2ba61879112047bb99e59d022ace035091d9920147a980fe232",
+      "headBlob": "2c2c63814ba87f8b7c30ac5f49216467d091d933",
+      "ancestorBlob": "2c2c63814ba87f8b7c30ac5f49216467d091d933"
+    },
+    {
+      "path": "src/persistence/SaveSchema.ts",
+      "baselineHash": null,
+      "candidateHash": "5b984775fa9b8d1e1e0cb5fd75b14202b3227430e6a05baa2231f6ef8133e3ab",
+      "currentHash": null,
+      "headBlob": null,
+      "ancestorBlob": null
+    },
+    {
+      "path": "src/persistence/SaveStore.ts",
+      "baselineHash": "0970b2682561a8387746b4db8a8bd3c0a45bc567bbc1a8fb51a8ae97fa9e243d",
+      "candidateHash": "b565dadb645851ca6021c5c16d7eec540f5a523d7d5e9cb6cf24639c520e2d45",
+      "currentHash": "0970b2682561a8387746b4db8a8bd3c0a45bc567bbc1a8fb51a8ae97fa9e243d",
+      "headBlob": "fba38946d3e7c968e52c74ae0be60bad3c572dd0",
+      "ancestorBlob": "fba38946d3e7c968e52c74ae0be60bad3c572dd0"
+    },
+    {
+      "path": "src/rendering/canvasRenderer.js",
+      "baselineHash": "b2daac6568b4a290460fb822e5493e12e3e04f85684293c967062d7f44796e07",
+      "candidateHash": "834fbe96a57e5ad5c3ea3c6e8c29d48f950af14af75ab4cd9e0867fe774256df",
+      "currentHash": "b2daac6568b4a290460fb822e5493e12e3e04f85684293c967062d7f44796e07",
+      "headBlob": "bdc9545204a901e157dff1adbcb83a24d2a58e02",
+      "ancestorBlob": "bdc9545204a901e157dff1adbcb83a24d2a58e02"
+    },
+    {
+      "path": "src/styles/main.css",
+      "baselineHash": "9d36a31fa9072949b4424c6408533b9a016fc2b48f8718550ce32eb654071b45",
+      "candidateHash": "5e484d48c086125e35a5b5d4d133310a38b0969a39eed806f50e0a57dee1df10",
+      "currentHash": "9d36a31fa9072949b4424c6408533b9a016fc2b48f8718550ce32eb654071b45",
+      "headBlob": "7737188df9f8fea63cb904ebfeef4329c2220730",
+      "ancestorBlob": "7737188df9f8fea63cb904ebfeef4329c2220730"
+    },
+    {
+      "path": "src/ui/Focus.ts",
+      "baselineHash": null,
+      "candidateHash": "17616d30ab8bf01a464c110474ae7c02d406826dbe04ccc58eff2a29b02bead6",
+      "currentHash": null,
+      "headBlob": null,
+      "ancestorBlob": null
+    },
+    {
+      "path": "src/ui/recipeBook.ts",
+      "baselineHash": "364b14fa8c7d17bc890d1e215f8c48625a270da4a1d084ba9e52093ce6218afa",
+      "candidateHash": "1eedc8a469d5f44617c0916b2a691f7225e26bcb0952e55d5830df8ea6f11a37",
+      "currentHash": "364b14fa8c7d17bc890d1e215f8c48625a270da4a1d084ba9e52093ce6218afa",
+      "headBlob": "241bf2c8dc64617c0bdf65fdfa79fffed806d465",
+      "ancestorBlob": "241bf2c8dc64617c0bdf65fdfa79fffed806d465"
+    },
+    {
+      "path": "src/ui/Recovery.ts",
+      "baselineHash": null,
+      "candidateHash": "361c79bad4ff1617ab6dce3b030663952734eea4b0f81f927074333e06485b80",
+      "currentHash": null,
+      "headBlob": null,
+      "ancestorBlob": null
+    },
+    {
+      "path": "src/ui/render.js",
+      "baselineHash": "44880eb97cef1007eb29d611bd4645f13daf7961c5822e18ccdeefa058859552",
+      "candidateHash": "5f93cfbf1cf5dee06f30313e88f5fbeb808bc2a5990f2f64f5267a5dc939a531",
+      "currentHash": "44880eb97cef1007eb29d611bd4645f13daf7961c5822e18ccdeefa058859552",
+      "headBlob": "e0882be9f84620b50230635d2dec1216a8354039",
+      "ancestorBlob": "e0882be9f84620b50230635d2dec1216a8354039"
+    },
+    {
+      "path": "src/ui/school.ts",
+      "baselineHash": "20ec826e279cb405b1e7b2c4a08e5b94b3a0f2b1eb4df507e63f1cd61ed38e29",
+      "candidateHash": "74407aad019208f12ad0ea0972cb02e4af31479daf01624c4491ef08179bc327",
+      "currentHash": "20ec826e279cb405b1e7b2c4a08e5b94b3a0f2b1eb4df507e63f1cd61ed38e29",
+      "headBlob": "bb867022401fcc39d062bc8243a04e5c721e75d2",
+      "ancestorBlob": "bb867022401fcc39d062bc8243a04e5c721e75d2"
+    },
+    {
+      "path": "src/ui/settings.ts",
+      "baselineHash": "3328a45391e09e8560ba8274aaaf5ba778dd47a8e9107e47f2084c270a46b975",
+      "candidateHash": "66b45babaad998735adbe9c54d8966236bcf35f19412c42582164798ecd252c3",
+      "currentHash": "3328a45391e09e8560ba8274aaaf5ba778dd47a8e9107e47f2084c270a46b975",
+      "headBlob": "c73f07dffd347c01d7faba45c715cf2e699b36de",
+      "ancestorBlob": "c73f07dffd347c01d7faba45c715cf2e699b36de"
+    },
+    {
+      "path": "src/ui/widgets.js",
+      "baselineHash": "dec13cbf969f243e0cbde47e4fd68fdaeb493e9a56b81a1ad0aab71096c53dd1",
+      "candidateHash": "17bb5052c53c1cb0d4863256564868d4bbb497fe3db093f1170b0a5c288339ad",
+      "currentHash": "dec13cbf969f243e0cbde47e4fd68fdaeb493e9a56b81a1ad0aab71096c53dd1",
+      "headBlob": "036418e08424ef8de301b89163916d773fabbab4",
+      "ancestorBlob": "036418e08424ef8de301b89163916d773fabbab4"
+    },
+    {
+      "path": "src/ui/WorkshopPanels.ts",
+      "baselineHash": "b3c53bb1ddd551a473ef638900db8807726fc97fb6774475db05d3689e276154",
+      "candidateHash": "c55f75851ca59baafdc349664c90c34e8c11276251f3ff8d4db1f0983175d2ac",
+      "currentHash": "b3c53bb1ddd551a473ef638900db8807726fc97fb6774475db05d3689e276154",
+      "headBlob": "cee5624a2adc7f987099af20d1fba70d1c9b4228",
+      "ancestorBlob": "cee5624a2adc7f987099af20d1fba70d1c9b4228"
+    },
+    {
+      "path": "data/levels.json",
+      "baselineHash": "edf0fd00bf5397628dca6c4fc2b6bf485c31c5063e2f2b7195a87ef49d2b0a8a",
+      "candidateHash": "4dc78b97cccfac6dc2e48ce23aa0351ba888acd7fca1bf12304018575d9468ed",
+      "currentHash": "edf0fd00bf5397628dca6c4fc2b6bf485c31c5063e2f2b7195a87ef49d2b0a8a",
+      "headBlob": "3ee59612b0a78be6e3fdc4fc660bdcb145c1d48c",
+      "ancestorBlob": "3ee59612b0a78be6e3fdc4fc660bdcb145c1d48c"
+    },
+    {
+      "path": "tests/balance.test.ts",
+      "baselineHash": "d2f899d63a356f3824b01dbf5b8dfc99b6450651014e3c70591e48d8b9642ddd",
+      "candidateHash": "6cc7881861696501ba33c13c60bac650089d92e762f416a7986458ba7002d0cb",
+      "currentHash": "d2f899d63a356f3824b01dbf5b8dfc99b6450651014e3c70591e48d8b9642ddd",
+      "headBlob": "bb276df3eb21aaa42e5a46990d14f18003bd0d66",
+      "ancestorBlob": "bb276df3eb21aaa42e5a46990d14f18003bd0d66"
+    },
+    {
+      "path": "tests/stabilization.test.ts",
+      "baselineHash": null,
+      "candidateHash": "12290687436a9ccac74460bd77370cb20a95c17a115337bf90c6dce16ff53148",
+      "currentHash": null,
+      "headBlob": null,
+      "ancestorBlob": null
+    },
+    {
+      "path": "tools/generate-levels.mjs",
+      "baselineHash": "23500f3eca43fbcda838a411da8539a4d5e6382ea7f72b64f8e257491523e189",
+      "candidateHash": "a3b0aede434a42fd0428209b54e3f3be1793810aaa279a7ec2f708e3e1259ff9",
+      "currentHash": "23500f3eca43fbcda838a411da8539a4d5e6382ea7f72b64f8e257491523e189",
+      "headBlob": "510e672a8f571f2bf7bfa332cae885d9a4c91c0e",
+      "ancestorBlob": "510e672a8f571f2bf7bfa332cae885d9a4c91c0e"
+    },
+    {
+      "path": "tools/profile-workshop.mjs",
+      "baselineHash": null,
+      "candidateHash": "18e02ad90d562138e28203edd8811c2eceecf4bccd649636745b03fb683d487d",
+      "currentHash": null,
+      "headBlob": null,
+      "ancestorBlob": null
+    },
+    {
+      "path": "tools/verify-stabilization.mjs",
+      "baselineHash": null,
+      "candidateHash": "8811b1134b64838e305f98afd113e51ff1d3a6e5eb298eb4110c8dab02e98a97",
+      "currentHash": null,
+      "headBlob": null,
+      "ancestorBlob": null
+    },
+    {
+      "path": "README.md",
+      "baselineHash": "b8012a681d03111e90db595bf252165ff9614067508988237827136657c8f21b",
+      "candidateHash": "e26f6bbc9fe890c0d2ea2d95e1eb8863363d4b6b8fb4ccd8eb8fc333122c8d64",
+      "currentHash": "b8012a681d03111e90db595bf252165ff9614067508988237827136657c8f21b",
+      "headBlob": "8002390329f0b60b511d230af40b3b47928810e0",
+      "ancestorBlob": "8002390329f0b60b511d230af40b3b47928810e0"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "baselineHash": "8470ef4cff930e024a7b026e8c6346931b21a1355c1012506081638c3f50bf87",
+      "candidateHash": "6d50df9fcf94b99dec1eae7b386f63b07c72307946432934816ff170f630dbc2",
+      "currentHash": "8470ef4cff930e024a7b026e8c6346931b21a1355c1012506081638c3f50bf87",
+      "headBlob": "abde7bb920660c79814e241d1bb2877cf5f17533",
+      "ancestorBlob": "abde7bb920660c79814e241d1bb2877cf5f17533"
+    },
+    {
+      "path": "index.html",
+      "baselineHash": "949c5bb6a62d33a0d5497cf337ed9d55579b299394c989c574d61c1fc2e115dd",
+      "candidateHash": "9409c9af4a4f2eefd6ea6f2ed6542b4a5b6c020e5b0d7386c56316427960da29",
+      "currentHash": "949c5bb6a62d33a0d5497cf337ed9d55579b299394c989c574d61c1fc2e115dd",
+      "headBlob": "6b1a21bf7f9c4ec1bb8a34ee63f8c1a72458e7a2",
+      "ancestorBlob": "6b1a21bf7f9c4ec1bb8a34ee63f8c1a72458e7a2"
+    }
+  ],
+  "conflicts": []
+}

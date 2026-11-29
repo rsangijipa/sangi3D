@@ -1,0 +1,47 @@
+{
+  "project": "C:\\Users\\aless\\Downloads\\Ambientes 3D\\Jogos\\Ateliê dos Aromas\\.work-stabilizacao",
+  "startedAt": "2026-11-29T05:02:21.277Z",
+  "completedAt": "2026-11-29T05:04:31.106Z",
+  "browser": "158.0.8127.37",
+  "platform": "win32",
+  "durationMs": 120000,
+  "warmupMs": 5000,
+  "environment": {
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "cores": 16,
+    "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A78B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "profile": "medio",
+    "adaptive": false,
+    "viewport": [
+      1366,
+      768
+    ],
+    "dpr": 1,
+    "scenario": "3 customers, 2 curing lots, 1 burning lot, fixed RNG seed 529"
+  },
+  "samples": 3180,
+  "renderedFrameIntervalMs": {
+    "p50": 41.5,
+    "p95": 41.80000000000291
+  },
+  "cpuSubmissionMs": {
+    "p50": 0.5,
+    "p95": 1.099999999627471
+  },
+  "rafCallbackCpuMs": {
+    "p50": 0.8000000007450581,
+    "p95": 1.5
+  },
+  "webglCallsPerFrame": {
+    "p50": 72,
+    "p95": 72
+  },
+  "submittedTrianglesPerFrame": {
+    "p50": 36596,
+    "p95": 36596
+  },
+  "heapBytes": 26339103,
+  "particles": 67,
+  "errors": [],
+  "limits": "Headless local only; includes WebGL shadow passes; CPU submission excludes procedural generation and is not GPU execution time. rAF callback adds the procedural work, but excludes independent timer callbacks. Not physical mobile certification."
+}

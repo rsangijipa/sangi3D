@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b12">
+<title>Abrindo…</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0b0b12;color:#f2f0ff;font-family:system-ui,'Segoe UI',sans-serif;overflow:hidden}
+.bar{position:fixed;inset:0 0 auto 0;height:46px;display:flex;align-items:center;gap:8px;padding:0 10px;background:#0b0b12f2;border-bottom:1px solid #ffffff1a;z-index:2;transition:transform .25s}
+.bar.hide{transform:translateY(-100%)}
+.bar a,.bar button{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:999px;border:1px solid #ffffff24;background:#ffffff10;color:inherit;font:600 13px inherit;text-decoration:none;cursor:pointer}
+.bar a:hover,.bar button:hover{background:#ffffff22}
+.bar b{flex:1;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;opacity:.9}
+.tab{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:3;border:0;background:#0b0b12cc;color:#fff;border-radius:0 0 12px 12px;padding:2px 18px;font-size:12px;cursor:pointer;display:none}
+.bar.hide ~ .tab{display:block}
+iframe{position:fixed;inset:46px 0 0 0;width:100%;height:calc(100% - 46px);border:0;background:#000;transition:.25s}
+.bar.hide ~ iframe{inset:0;height:100%}
+</style>
+</head>
+<body>
+<div class="bar" id="bar">
+  <a id="back" href="/">← Voltar</a>
+  <a href="/">⌂ Início</a>
+  <b id="t"></b>
+  <button id="fs" type="button" title="Tela cheia">⛶</button>
+  <button id="hide" type="button" title="Esconder barra">▲</button>
+</div>
+<button class="tab" id="show" type="button">▼ barra</button>
+<iframe id="f" allow="fullscreen; autoplay; gamepad; accelerometer; gyroscope; microphone; clipboard-write" allowfullscreen></iframe>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var u = q.get('u') || '', b = q.get('b') || '/', t = q.get('t') || '';
+  // só endereços do próprio launcher (começam com "/" e não com "//")
+  if (u.charAt(0) !== '/' || u.charAt(1) === '/') u = '/';
+  if (b.charAt(0) !== '/' || b.charAt(1) === '/') b = '/';
+  document.getElementById('back').href = b;
+  document.getElementById('t').textContent = t;
+  document.title = t || 'Mundos 3D';
+  document.getElementById('f').src = u;
+  var bar = document.getElementById('bar');
+  document.getElementById('hide').onclick = function () { bar.classList.add('hide'); };
+  document.getElementById('show').onclick = function () { bar.classList.remove('hide'); };
+  document.getElementById('fs').onclick = function () {
+    if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () {});
+  };
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !document.fullscreenElement) bar.classList.remove('hide'); });
+})();
+</script>
+</body>
+</html>

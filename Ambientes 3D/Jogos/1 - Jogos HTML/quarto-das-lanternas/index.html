@@ -1,0 +1,3100 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Quarto das Lanternas — Sangi3D</title>
+  <script src="../../../Sistema/shared/vendor/three-r128.min.js"></script>
+  <style>
+    :root {
+      --bg-deep: #0f1426;
+      --panel-bg: rgba(18, 24, 46, 0.82);
+      --panel-border: rgba(255, 224, 178, 0.22);
+      --text-main: #f6f2eb;
+      --text-soft: #b9c3dc;
+      --accent: #ffd27d;
+      --accent-soft: rgba(255, 210, 125, 0.18);
+      --success: #7ef2a6;
+      --radius: 16px;
+      --shadow: 0 12px 32px rgba(5, 8, 20, 0.45);
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    body.high-contrast {
+      --panel-bg: rgba(8, 10, 18, 0.96);
+      --panel-border: rgba(255, 226, 130, 0.85);
+      --text-main: #ffffff;
+      --text-soft: #e2e8f8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font);
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* HUD Layers */
+    .hud-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px;
+      transition: opacity 0.35s ease;
+    }
+
+    .hud-layer.photo-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+
+    .glass-pill {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 999px;
+      padding: 8px 14px;
+      box-shadow: var(--shadow);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .icon-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(34, 45, 82, 0.92);
+      border-color: rgba(255, 210, 125, 0.55);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    .icon-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .icon-btn:focus-visible, .color-swatch:focus-visible, .primary-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Mode Selector */
+    .mode-bar {
+      display: inline-flex;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(12px);
+      border-radius: 999px;
+      padding: 4px;
+      gap: 4px;
+      box-shadow: var(--shadow);
+    }
+
+    .mode-btn {
+      min-height: 36px;
+      padding: 0 12px;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--text-soft);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--accent);
+      color: #161b2e;
+    }
+
+    /* Bottom Dock */
+    .hud-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .dock-panel {
+      pointer-events: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: 22px;
+      padding: 10px 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 100%;
+    }
+
+    .swatch-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .color-swatch {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      position: relative;
+      padding: 0;
+    }
+
+    .color-swatch:hover {
+      transform: scale(1.1);
+    }
+
+    .color-swatch.active {
+      transform: scale(1.16);
+      border-color: #ffffff;
+      box-shadow: 0 0 16px currentColor;
+    }
+
+    .dock-divider {
+      width: 1px;
+      height: 28px;
+      background: var(--panel-border);
+    }
+
+    .control-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-soft);
+    }
+
+    .control-chip input[type="range"] {
+      width: 78px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Sub-bar for Light Painting */
+    .paint-toolbar {
+      display: none;
+      pointer-events: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(12px);
+      border-radius: 999px;
+      padding: 6px 12px;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      box-shadow: var(--shadow);
+      font-size: 12px;
+    }
+
+    .paint-toolbar.visible {
+      display: inline-flex;
+    }
+
+    .mini-btn {
+      min-height: 34px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--panel-border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .mini-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .mini-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Reticle & Discovery Ring */
+    #discovery-indicator {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 9;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .progress-ring {
+      width: 56px;
+      height: 56px;
+      transform: rotate(-90deg);
+    }
+
+    .progress-ring circle {
+      fill: none;
+      stroke-width: 4;
+    }
+
+    .progress-ring .bg {
+      stroke: rgba(255, 255, 255, 0.18);
+    }
+
+    .progress-ring .fg {
+      stroke: var(--accent);
+      stroke-linecap: round;
+      stroke-dasharray: 150.8;
+      stroke-dashoffset: 150.8;
+      transition: stroke-dashoffset 0.06s linear;
+    }
+
+    #interaction-hint {
+      position: fixed;
+      top: 74px;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 12;
+      background: rgba(18, 24, 46, 0.88);
+      border: 1px solid var(--panel-border);
+      border-radius: 999px;
+      padding: 7px 16px;
+      font-size: 13px;
+      color: var(--text-main);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      text-align: center;
+      max-width: 90vw;
+    }
+
+    #interaction-hint.visible {
+      opacity: 1;
+    }
+
+    /* Sound Caption for Accessibility */
+    #sound-caption {
+      position: fixed;
+      bottom: 96px;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 14;
+      background: rgba(10, 14, 28, 0.9);
+      border: 1px solid rgba(255, 210, 125, 0.45);
+      border-radius: 12px;
+      padding: 6px 14px;
+      font-size: 12.5px;
+      color: var(--accent);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    #sound-caption.visible {
+      opacity: 1;
+    }
+
+    /* Photo Mode Exit Button */
+    #photo-controls {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: none;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    #photo-controls.visible {
+      display: flex;
+    }
+
+    /* Tutorial Banner */
+    #tutorial-card {
+      position: fixed;
+      top: 76px;
+      right: 16px;
+      width: min(320px, calc(100vw - 32px));
+      background: var(--panel-bg);
+      border: 1px solid rgba(255, 210, 125, 0.45);
+      backdrop-filter: blur(14px);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      z-index: 20;
+      box-shadow: var(--shadow);
+      display: none;
+      pointer-events: auto;
+    }
+
+    #tutorial-card.visible {
+      display: block;
+    }
+
+    #tutorial-card h4 {
+      margin: 0 0 6px 0;
+      font-size: 14px;
+      color: var(--accent);
+    }
+
+    #tutorial-card p {
+      margin: 0 0 12px 0;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--text-main);
+    }
+
+    .tutorial-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Overlays & Modals */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: radial-gradient(circle at 50% 42%, rgba(28, 36, 68, 0.72), rgba(10, 14, 28, 0.92));
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      transition: opacity 0.35s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+      display: none;
+    }
+
+    .modal-card {
+      width: min(500px, 100%);
+      max-height: 88vh;
+      overflow-y: auto;
+      background: rgba(19, 25, 48, 0.94);
+      border: 1px solid rgba(255, 216, 155, 0.28);
+      border-radius: 24px;
+      padding: 26px 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .brand-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 5px 11px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+      font-weight: 700;
+    }
+
+    .modal-card h1 {
+      margin: 0 0 10px 0;
+      font-size: 26px;
+      line-height: 1.2;
+      color: #fff8ec;
+    }
+
+    .modal-card h2 {
+      margin: 0 0 14px 0;
+      font-size: 20px;
+      color: #fff8ec;
+    }
+
+    .modal-card p {
+      margin: 0 0 16px 0;
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--text-soft);
+    }
+
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .primary-btn {
+      min-height: 46px;
+      padding: 0 20px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, #ffd27d, #ffb35c);
+      color: #191d32;
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.2s ease;
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.06);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.98);
+    }
+
+    .secondary-btn {
+      min-height: 44px;
+      padding: 0 18px;
+      border-radius: 14px;
+      border: 1px solid var(--panel-border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .secondary-btn:hover {
+      background: rgba(255, 255, 255, 0.13);
+    }
+
+    /* Settings Grid */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 13.5px;
+    }
+
+    .setting-row:last-child {
+      border-bottom: none;
+    }
+
+    .setting-label small {
+      display: block;
+      font-size: 11.5px;
+      color: var(--text-soft);
+      margin-top: 2px;
+    }
+
+    .setting-row select, .setting-row input[type="range"] {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-main);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 13px;
+    }
+
+    .setting-row select option {
+      background: #171e38;
+      color: #ffffff;
+    }
+
+    /* Toy Album Grid */
+    .toy-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 12px 0 18px 0;
+    }
+
+    .toy-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .toy-card.found {
+      background: rgba(126, 242, 166, 0.11);
+      border-color: rgba(126, 242, 166, 0.4);
+    }
+
+    .toy-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      background: rgba(255, 255, 255, 0.08);
+      flex-shrink: 0;
+    }
+
+    .toy-meta strong {
+      display: block;
+      font-size: 13px;
+    }
+
+    .toy-meta span {
+      font-size: 11.5px;
+      color: var(--text-soft);
+    }
+
+    /* Toast */
+    #toast-box {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      z-index: 60;
+      background: rgba(25, 34, 66, 0.96);
+      border: 1px solid var(--accent);
+      color: #fff9ee;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    #toast-box.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Telemetry Badge */
+    #perf-badge {
+      font-size: 11px;
+      color: var(--text-soft);
+      padding: 5px 10px;
+    }
+
+    @media (max-width: 680px) {
+      .hud-layer { padding: 10px; }
+      .mode-btn { padding: 0 9px; font-size: 11.5px; }
+      .dock-panel { padding: 8px 10px; gap: 8px; }
+      .color-swatch { width: 32px; height: 32px; }
+      .dock-divider { display: none; }
+      .toy-grid { grid-template-columns: 1fr; }
+      .hide-sm { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container" aria-label="Quarto 3D interativo com lanternas coloridas"></div>
+
+  <!-- Discovery Progress Ring -->
+  <div id="discovery-indicator" aria-hidden="true">
+    <svg class="progress-ring" viewBox="0 0 56 56">
+      <circle class="bg" cx="28" cy="28" r="24"></circle>
+      <circle class="fg" id="discovery-ring-fg" cx="28" cy="28" r="24"></circle>
+    </svg>
+  </div>
+
+  <!-- Contextual Hint & Sound Caption -->
+  <div id="interaction-hint" role="status" aria-live="polite"></div>
+  <div id="sound-caption" role="status" aria-live="polite"></div>
+  <div id="toast-box" role="alert"></div>
+
+  <!-- Main HUD -->
+  <div class="hud-layer" id="hud-layer">
+    <div class="hud-top">
+      <div class="hud-group">
+        <button class="glass-pill" id="btn-album" type="button" title="Ver brinquedos descobertos" style="cursor:pointer;">
+          <span>🧸</span>
+          <span id="toy-counter">0 / 10 descobertos</span>
+        </button>
+        <div class="mode-bar" role="tablist" aria-label="Modos de experiência">
+          <button class="mode-btn active" data-mode="explore" role="tab" aria-selected="true" type="button">Explorar</button>
+          <button class="mode-btn" data-mode="paint" role="tab" aria-selected="false" type="button">Desenhar Luz</button>
+          <button class="mode-btn" data-mode="contemplative" role="tab" aria-selected="false" type="button">Contemplativo</button>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <span class="glass-pill hide-sm" id="perf-badge" title="Desempenho em tempo real">60 FPS</span>
+        <button class="icon-btn" id="btn-lamp" type="button" title="Alternar abajur de lua">🌙 <span class="hide-sm">Abajur</span></button>
+        <button class="icon-btn" id="btn-camera-mode" type="button" title="Alternar entre apontar lanterna e girar olhar">🔦 <span class="hide-sm" id="camera-mode-label">Lanterna</span></button>
+        <button class="icon-btn" id="btn-photo" type="button" title="Modo fotográfico (H)">📷</button>
+        <button class="icon-btn" id="btn-mute" type="button" title="Silenciar ou ativar áudio">🔊</button>
+        <button class="icon-btn" id="btn-settings" type="button" title="Configurações">⚙️</button>
+        <button class="icon-btn" id="btn-pause" type="button" title="Menu e pausa (P)">☰</button>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <!-- Light Painting Sub-toolbar -->
+      <div class="paint-toolbar" id="paint-toolbar">
+        <button class="mini-btn active" id="btn-fade-mode" type="button">✨ Desbotar Suave</button>
+        <button class="mini-btn" id="btn-perm-mode" type="button">📌 Permanente</button>
+        <button class="mini-btn" id="btn-star-stamp" type="button">⭐ Estrelinhas</button>
+        <label class="control-chip">
+          Traço
+          <input type="range" id="stroke-size" min="1" max="3" step="0.5" value="1.5" />
+        </label>
+        <button class="mini-btn" id="btn-undo-paint" type="button">↩️ Desfazer</button>
+        <button class="mini-btn" id="btn-clear-paint" type="button">🧹 Limpar</button>
+      </div>
+
+      <!-- Main Flashlight Dock -->
+      <div class="dock-panel">
+        <div class="swatch-group" id="color-swatches" role="group" aria-label="Cores da lanterna">
+          <button class="color-swatch active" data-color="amber" style="background:#ffd27d;color:#ffd27d;" title="Âmbar Sol (1)" aria-label="Lanterna Âmbar Sol" type="button"></button>
+          <button class="color-swatch" data-color="moon" style="background:#74c7ff;color:#74c7ff;" title="Azul Luar (2)" aria-label="Lanterna Azul Luar" type="button"></button>
+          <button class="color-swatch" data-color="rose" style="background:#ff8ec7;color:#ff8ec7;" title="Rosa Algodão (3)" aria-label="Lanterna Rosa Algodão" type="button"></button>
+          <button class="color-swatch" data-color="firefly" style="background:#7ef2a6;color:#7ef2a6;" title="Verde Vaga-lume (4)" aria-label="Lanterna Verde Vaga-lume" type="button"></button>
+          <button class="color-swatch" data-color="lavender" style="background:#c299ff;color:#c299ff;" title="Lavanda Sonho (5)" aria-label="Lanterna Lavanda Sonho" type="button"></button>
+          <button class="color-swatch" data-color="rainbow" style="background:conic-gradient(#ffd27d,#ff8ec7,#c299ff,#74c7ff,#7ef2a6,#ffd27d);color:#ffd27d;" title="Arco-Íris Suave (6)" aria-label="Lanterna Arco-Íris Suave" type="button"></button>
+        </div>
+
+        <div class="dock-divider"></div>
+
+        <label class="control-chip" title="Abertura do feixe de luz">
+          Foco
+          <input type="range" id="beam-angle" min="0.16" max="0.52" step="0.02" value="0.30" />
+        </label>
+
+        <label class="control-chip" title="Brilho da lanterna">
+          Luz
+          <input type="range" id="beam-intensity" min="1.2" max="4.2" step="0.1" value="2.8" />
+        </label>
+
+        <button class="mini-btn" id="btn-rotate-view-left" type="button" title="Olhar para a esquerda (Q)">◀</button>
+        <button class="mini-btn" id="btn-rotate-view-right" type="button" title="Olhar para a direita (E)">▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Photo Mode Floating Controls -->
+  <div id="photo-controls">
+    <button class="primary-btn" id="btn-take-photo" type="button">📸 Salvar Cartão-Postal</button>
+    <button class="secondary-btn" id="btn-exit-photo" type="button">Voltar ao Quarto</button>
+  </div>
+
+  <!-- Optional Interactive Tutorial -->
+  <div id="tutorial-card" role="dialog" aria-label="Guia rápido">
+    <h4 id="tut-title">Passo 1 de 4 — Ilumine os cantos</h4>
+    <p id="tut-body">Mova o mouse ou deslize o dedo para passear com o feixe da lanterna pelo quarto. Mantenha a luz sobre brinquedos escondidos para despertá-los.</p>
+    <div class="tutorial-actions">
+      <button class="mini-btn" id="btn-tut-skip" type="button">Fechar guia</button>
+      <button class="mini-btn active" id="btn-tut-next" type="button">Próximo →</button>
+    </div>
+  </div>
+
+  <!-- Start Menu Overlay -->
+  <div class="overlay" id="start-overlay" role="dialog" aria-modal="true" aria-labelledby="start-title">
+    <div class="modal-card">
+      <div class="brand-tag">✨ Sangi3D • Experiência Sensorial</div>
+      <h1 id="start-title">Quarto das Lanternas</h1>
+      <p>
+        Um quarto aconchegante ao entardecer, feito para explorar sem pressa e sem sustos.
+        Passeie com lanternas coloridas, gire pequenos espelhos e prismas para refletir a luz,
+        descubra 10 brinquedos escondidos e desenhe com luz no ar.
+      </p>
+      <div class="btn-stack">
+        <button class="primary-btn" id="btn-start-play" type="button">Entrar no Quarto</button>
+        <button class="secondary-btn" id="btn-start-tutorial" type="button">Entrar com Tutorial Guiado</button>
+        <button class="secondary-btn" id="btn-start-contemplative" type="button">Modo Contemplativo (Relaxar)</button>
+      </div>
+      <p style="font-size:12px; margin-top:14px; margin-bottom:0; color:#98a5c7;">
+        Controles: Mouse/Toque move a lanterna • Clique em espelhos para girar • Teclas 1–6 trocam cores • Q/E giram o olhar • Espaço desenha com luz.
+      </p>
+    </div>
+  </div>
+
+  <!-- Pause Menu Overlay -->
+  <div class="overlay hidden" id="pause-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <div class="modal-card">
+      <h2 id="pause-title">Pausa — Quarto das Lanternas</h2>
+      <p>Seu progresso é salvo automaticamente neste navegador. Você também pode exportar um arquivo de salvamento ou reiniciar a exploração.</p>
+      <div class="btn-stack">
+        <button class="primary-btn" id="btn-resume" type="button">Continuar Explorando</button>
+        <button class="secondary-btn" id="btn-open-album-from-pause" type="button">Ver Álbum de Brinquedos</button>
+        <button class="secondary-btn" id="btn-open-tutorial-from-pause" type="button">Reabrir Tutorial Interativo</button>
+        <div class="btn-row">
+          <button class="secondary-btn" id="btn-save-now" type="button" style="flex:1;">💾 Salvar Agora</button>
+          <button class="secondary-btn" id="btn-export-json" type="button" style="flex:1;">📤 Exportar JSON</button>
+        </div>
+        <button class="secondary-btn" id="btn-reset-room" type="button" style="border-color:rgba(255,142,199,0.45);color:#ffb3d9;">🔄 Reiniciar Quarto</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="overlay hidden" id="settings-overlay" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-card">
+      <h2 id="settings-title">Configurações e Acessibilidade</h2>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          Qualidade Gráfica
+          <small>Ajusta sombras, partículas e resolução (DPR)</small>
+        </div>
+        <select id="opt-quality">
+          <option value="low">Leve (Mobile)</option>
+          <option value="medium" selected>Equilibrada</option>
+          <option value="high">Alta (Realismo)</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          Claridade Base do Quarto
+          <small>Mantenha o quarto tão claro quanto for confortável</small>
+        </div>
+        <input type="range" id="opt-ambient" min="0.5" max="1.8" step="0.1" value="1.0" />
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          Volume Geral
+          <small>Controla todo o áudio espacial</small>
+        </div>
+        <input type="range" id="opt-vol-master" min="0" max="1" step="0.05" value="0.7" />
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          Volume da Ambiência
+          <small>Brisa suave e harmonia noturna</small>
+        </div>
+        <input type="range" id="opt-vol-ambient" min="0" max="1" step="0.05" value="0.45" />
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          Volume dos Efeitos
+          <small>Brinquedos, espelhos e pintura com luz</small>
+        </div>
+        <input type="range" id="opt-vol-sfx" min="0" max="1" step="0.05" value="0.8" />
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          Movimento Reduzido / Sensorial Suave
+          <small>Reduz oscilações, brilho pulsante e partículas</small>
+        </div>
+        <input type="checkbox" id="opt-reduced-motion" />
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          Alto Contraste na Interface
+          <small>Bordas e textos mais nítidos nos painéis</small>
+        </div>
+        <input type="checkbox" id="opt-high-contrast" />
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          Legendas Visuais de Áudio
+          <small>Exibe descrições discretas dos sons tocados</small>
+        </div>
+        <input type="checkbox" id="opt-captions" />
+      </div>
+
+      <div style="margin-top:18px; display:flex; justify-content:flex-end;">
+        <button class="primary-btn" id="btn-close-settings" type="button">Salvar e Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toy Album Modal -->
+  <div class="overlay hidden" id="album-overlay" role="dialog" aria-modal="true" aria-labelledby="album-title">
+    <div class="modal-card">
+      <h2 id="album-title">Álbum de Brinquedos Escondidos</h2>
+      <p id="album-subtitle">Ilumine cantos, prateleiras e use os espelhos refletivos para encontrar todos os 10 amigos do quarto.</p>
+      <div class="toy-grid" id="toy-album-grid"></div>
+      <div style="display:flex; justify-content:flex-end;">
+        <button class="primary-btn" id="btn-close-album" type="button">Voltar ao Quarto</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    /* =========================================================================
+       1. GDD_CONFIG & ESTADO GLOBAL (Game Design Architect)
+       ========================================================================= */
+    const STORAGE_KEY = 'sangi3d_quarto_lanternas_v1';
+
+    const FLASHLIGHT_COLORS = {
+      amber:    { name: 'Âmbar Sol',      hex: 0xffd27d, css: '#ffd27d' },
+      moon:     { name: 'Azul Luar',      hex: 0x74c7ff, css: '#74c7ff' },
+      rose:     { name: 'Rosa Algodão',   hex: 0xff8ec7, css: '#ff8ec7' },
+      firefly:  { name: 'Verde Vaga-lume',hex: 0x7ef2a6, css: '#7ef2a6' },
+      lavender: { name: 'Lavanda Sonho',  hex: 0xc299ff, css: '#c299ff' },
+      rainbow:  { name: 'Arco-Íris Suave',hex: 0xffd27d, css: '#ffd27d', cycle: true }
+    };
+
+    const TOY_MANIFEST = [
+      { id: 'bear',    name: 'Ursinho Mel',      icon: '🧸', material: 'plush',   hint: 'Espiando embaixo da cama',        pos: [-2.15, 0.22, -1.65] },
+      { id: 'train',   name: 'Trenzinho Azul',   icon: '🚂', material: 'wood',    hint: 'No nicho baixo da estante',       pos: [2.72, 0.36, -1.75] },
+      { id: 'rocket',  name: 'Foguete Estelar',  icon: '🚀', material: 'metal',   hint: 'Na prateleira alta da parede',    pos: [-0.35, 2.34, -3.10] },
+      { id: 'duck',    name: 'Patinho Sol',      icon: '🐥', material: 'plastic', hint: 'Escondido atrás do vaso',         pos: [-3.18, 0.24, 0.65] },
+      { id: 'robot',   name: 'Robô Bipe',        icon: '🤖', material: 'metal',   hint: 'Descansando dentro da cabana',    pos: [2.35, 0.28, 1.35] },
+      { id: 'boat',    name: 'Barquinho Brisa',  icon: '⛵', material: 'wood',    hint: 'Ao lado do baú de madeira',       pos: [0.65, 0.22, -2.55] },
+      { id: 'cat',     name: 'Gatinho Origami',  icon: '🐱', material: 'ceramic', hint: 'No cantinho da janela',           pos: [-3.30, 1.12, -0.80] },
+      { id: 'top',     name: 'Pião Arco-Íris',   icon: '🌀', material: 'wood',    hint: 'Perto do pufe macio',             pos: [-0.95, 0.16, 1.72] },
+      { id: 'dino',    name: 'Dino Verde',       icon: '🦕', material: 'plush',   hint: 'Sob a mesa de cabeceira',         pos: [-0.48, 0.22, -2.62] },
+      { id: 'star',    name: 'Estrela Cantante', icon: '⭐', material: 'plush',   hint: 'Aninhada nos travesseiros',       pos: [-2.60, 0.96, -2.52] }
+    ];
+
+    const TUTORIAL_STEPS = [
+      { title: 'Passo 1 de 4 — Ilumine os cantos', body: 'Mova o mouse ou deslize o dedo na tela para direcionar a lanterna. Mantenha o feixe sobre um brinquedo escondido até o anel se completar.' },
+      { title: 'Passo 2 de 4 — Troque a cor e o foco', body: 'Escolha entre 6 cores suaves na barra inferior (ou teclas 1–6) e ajuste a abertura do foco. Use as setas ◀ ▶ (ou Q/E) para olhar o quarto inteiro.' },
+      { title: 'Passo 3 de 4 — Superfícies refletoras', body: 'Aponte a lanterna para os espelhos, o globo espelhado no teto ou o prisma na estante. Clique ou toque nos espelhos para girar o ângulo do reflexo!' },
+      { title: 'Passo 4 de 4 — Desenhe com luz', body: 'Ative o modo "Desenhar Luz" no topo e segure o botão do mouse (ou arraste no touch) para criar traços luminosos 3D no quarto.' }
+    ];
+
+    const state = {
+      started: false,
+      paused: false,
+      photoMode: false,
+      mode: 'explore', // explore | paint | contemplative
+      controlMode: 'flashlight', // flashlight | look
+      colorKey: 'amber',
+      beamAngle: 0.30,
+      beamIntensity: 2.8,
+      lampOn: true,
+      paintPersist: false,
+      paintStarMode: false,
+      strokeSize: 1.5,
+      discovered: {},
+      mirrorAngles: [0.35, -0.55],
+      cameraYaw: 0.0,
+      cameraPitch: -0.06,
+      targetYaw: 0.0,
+      targetPitch: -0.06,
+      tutorialActive: false,
+      tutorialStep: 0,
+      settings: {
+        quality: 'medium',
+        ambientScale: 1.0,
+        volMaster: 0.7,
+        volAmbient: 0.45,
+        volSfx: 0.8,
+        muted: false,
+        reducedMotion: false,
+        highContrast: false,
+        captions: false
+      }
+    };
+
+    /* =========================================================================
+       2. PERSISTÊNCIA SEGURA (Game Integration Architect)
+       ========================================================================= */
+    function saveProgress(silent) {
+      try {
+        const payload = {
+          version: 1,
+          discovered: state.discovered,
+          colorKey: state.colorKey,
+          lampOn: state.lampOn,
+          mirrorAngles: state.mirrorAngles,
+          settings: state.settings
+        };
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        if (!silent) showToast('Progresso salvo com segurança.');
+      } catch (e) {
+        if (!silent) showToast('Salvamento local indisponível neste navegador.');
+      }
+    }
+
+    function loadProgress() {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (data && typeof data === 'object') {
+          if (data.discovered && typeof data.discovered === 'object') state.discovered = data.discovered;
+          if (data.colorKey && FLASHLIGHT_COLORS[data.colorKey]) state.colorKey = data.colorKey;
+          if (typeof data.lampOn === 'boolean') state.lampOn = data.lampOn;
+          if (Array.isArray(data.mirrorAngles) && data.mirrorAngles.length >= 2) {
+            state.mirrorAngles = [Number(data.mirrorAngles[0]) || 0.35, Number(data.mirrorAngles[1]) || -0.55];
+          }
+          if (data.settings && typeof data.settings === 'object') {
+            Object.assign(state.settings, data.settings);
+          }
+        }
+      } catch (e) {
+        // Fallback silencioso em modo sandbox
+      }
+    }
+
+    /* =========================================================================
+       3. ÁUDIO ESPACIAL PROCEDURAL (Sound Designer — Web Audio API)
+       ========================================================================= */
+    const SpatialAudio = {
+      ctx: null,
+      masterGain: null,
+      ambientGain: null,
+      sfxGain: null,
+      reverbNode: null,
+      initialized: false,
+      lastPaintSound: 0,
+
+      init() {
+        if (this.initialized) {
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+          return;
+        }
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          this.ctx = new AudioCtx();
+
+          this.masterGain = this.ctx.createGain();
+          this.ambientGain = this.ctx.createGain();
+          this.sfxGain = this.ctx.createGain();
+
+          // Reverberação aproximada de quarto acolhedor (delay curto + lowpass)
+          const delay = this.ctx.createDelay(0.5);
+          delay.delayTime.value = 0.16;
+          const feedback = this.ctx.createGain();
+          feedback.gain.value = 0.24;
+          const damp = this.ctx.createBiquadFilter();
+          damp.type = 'lowpass';
+          damp.frequency.value = 1800;
+
+          delay.connect(damp);
+          damp.connect(feedback);
+          feedback.connect(delay);
+          damp.connect(this.masterGain);
+          this.reverbNode = delay;
+
+          this.ambientGain.connect(this.masterGain);
+          this.sfxGain.connect(this.masterGain);
+          this.sfxGain.connect(this.reverbNode);
+          this.masterGain.connect(this.ctx.destination);
+
+          this.applyVolumes();
+          this.startCozyAmbience();
+          this.initialized = true;
+        } catch (e) {
+          // Áudio indisponível
+        }
+      },
+
+      applyVolumes() {
+        if (!this.ctx || !this.masterGain) return;
+        const now = this.ctx.currentTime;
+        const m = state.settings.muted ? 0 : state.settings.volMaster;
+        this.masterGain.gain.setTargetAtTime(m, now, 0.06);
+        this.ambientGain.gain.setTargetAtTime(state.settings.volAmbient * 0.22, now, 0.08);
+        this.sfxGain.gain.setTargetAtTime(state.settings.volSfx * 0.55, now, 0.06);
+      },
+
+      startCozyAmbience() {
+        if (!this.ctx) return;
+        // Pad harmônico muito suave em Dó maior 9 (sem tensão)
+        const freqs = [130.81, 196.0, 246.94, 293.66];
+        freqs.forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          const filter = this.ctx.createBiquadFilter();
+          osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+          osc.frequency.value = f;
+          filter.type = 'lowpass';
+          filter.frequency.value = 420;
+          g.gain.value = 0.055 / (idx + 1);
+          osc.connect(filter);
+          filter.connect(g);
+          g.connect(this.ambientGain);
+          osc.start();
+        });
+      },
+
+      playTone(freq, duration, type, volume, panValue) {
+        if (!this.initialized || !this.ctx || state.settings.muted) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(Math.max(0.001, volume || 0.25), now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc.connect(gain);
+        if (this.ctx.createStereoPanner) {
+          const panner = this.ctx.createStereoPanner();
+          panner.pan.value = Math.max(-0.85, Math.min(0.85, panValue || 0));
+          gain.connect(panner);
+          panner.connect(this.sfxGain);
+        } else {
+          gain.connect(this.sfxGain);
+        }
+        osc.start(now);
+        osc.stop(now + duration + 0.05);
+      },
+
+      playMaterialSound(material, panX) {
+        const pan = Math.max(-0.8, Math.min(0.8, (panX || 0) / 3.5));
+        if (material === 'wood') {
+          this.playTone(392, 0.28, 'triangle', 0.26, pan);
+          setTimeout(() => this.playTone(523.25, 0.34, 'triangle', 0.22, pan), 85);
+          showCaption('🎵 Som de xilofone de madeira');
+        } else if (material === 'plush') {
+          this.playTone(523.25, 0.45, 'sine', 0.22, pan);
+          setTimeout(() => this.playTone(659.25, 0.55, 'sine', 0.2, pan), 110);
+          showCaption('🎵 Acorde macio de pelúcia');
+        } else if (material === 'metal') {
+          this.playTone(784, 0.4, 'sine', 0.18, pan);
+          setTimeout(() => this.playTone(1046.5, 0.48, 'sine', 0.15, pan), 90);
+          showCaption('🎵 Sino cristalino suave');
+        } else if (material === 'ceramic') {
+          this.playTone(659.25, 0.36, 'sine', 0.2, pan);
+          setTimeout(() => this.playTone(987.77, 0.44, 'triangle', 0.16, pan), 95);
+          showCaption('🎵 Toque delicado de porcelana');
+        } else {
+          this.playTone(440, 0.26, 'sine', 0.22, pan);
+          setTimeout(() => this.playTone(587.33, 0.32, 'sine', 0.2, pan), 80);
+          showCaption('🎵 Som alegre de brinquedo');
+        }
+      },
+
+      playDiscoveryChime(material, panX) {
+        this.playMaterialSound(material, panX);
+        const pan = Math.max(-0.8, Math.min(0.8, (panX || 0) / 3.5));
+        setTimeout(() => this.playTone(783.99, 0.55, 'sine', 0.18, pan), 180);
+        setTimeout(() => this.playTone(1046.5, 0.72, 'sine', 0.16, pan), 280);
+      },
+
+      playMirrorShimmer(panX) {
+        const pan = Math.max(-0.8, Math.min(0.8, (panX || 0) / 3.5));
+        this.playTone(880, 0.35, 'sine', 0.14, pan);
+        setTimeout(() => this.playTone(1318.5, 0.42, 'sine', 0.12, pan), 65);
+        showCaption('✨ Reflexo cristalino no espelho');
+      },
+
+      playUiClick(pitch) {
+        this.playTone(pitch || 520, 0.09, 'sine', 0.11, 0);
+      },
+
+      playPaintSparkle(speed, panX) {
+        const now = performance.now();
+        if (now - this.lastPaintSound < 110) return;
+        this.lastPaintSound = now;
+        const pentatonic = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+        const idx = Math.floor(Math.min(pentatonic.length - 1, (speed * 18) % pentatonic.length));
+        this.playTone(pentatonic[idx], 0.22, 'sine', 0.08, panX || 0);
+      }
+    };
+
+    /* =========================================================================
+       4. ESTÚDIO DE MATERIAIS & TEXTURAS PROCEDURAIS PBR (Material Studio)
+       ========================================================================= */
+    const ProceduralTextures = {
+      wood(baseHex, grainHex) {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = baseHex;
+        ctx.fillRect(0, 0, 512, 512);
+        // Tábuas
+        for (let i = 0; i < 8; i++) {
+          const y = i * 64;
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.04)';
+          ctx.fillRect(0, y, 512, 64);
+          ctx.strokeStyle = 'rgba(25, 16, 10, 0.28)';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
+        }
+        // Veios
+        ctx.strokeStyle = grainHex;
+        for (let i = 0; i < 160; i++) {
+          ctx.lineWidth = 1 + Math.random() * 1.6;
+          ctx.globalAlpha = 0.08 + Math.random() * 0.12;
+          const y = Math.random() * 512;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.bezierCurveTo(170, y + (Math.random() - 0.5) * 14, 340, y + (Math.random() - 0.5) * 14, 512, y);
+          ctx.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(3, 3);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      },
+
+      wallpaper() {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 512;
+        const ctx = c.getContext('2d');
+        const grad = ctx.createLinearGradient(0, 0, 0, 512);
+        grad.addColorStop(0, '#2a3352');
+        grad.addColorStop(1, '#394163');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 512);
+        // Listras muito suaves
+        ctx.fillStyle = 'rgba(255, 240, 215, 0.025)';
+        for (let x = 0; x < 512; x += 32) {
+          ctx.fillRect(x, 0, 14, 512);
+        }
+        // Micro-estrelinhas decorativas
+        ctx.fillStyle = 'rgba(255, 228, 175, 0.14)';
+        for (let i = 0; i < 42; i++) {
+          const sx = (i * 97) % 512;
+          const sy = (i * 137) % 512;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 1.5 + (i % 2), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(4, 2);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      },
+
+      rug() {
+        const c = document.createElement('canvas');
+        c.width = 512; c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#48527a';
+        ctx.fillRect(0, 0, 512, 512);
+        const rings = [
+          { r: 245, col: '#5c668f' },
+          { r: 215, col: '#d8b48a' },
+          { r: 195, col: '#4a557c' },
+          { r: 145, col: '#846f8e' },
+          { r: 95,  col: '#e3c89f' },
+          { r: 58,  col: '#5b6790' }
+        ];
+        rings.forEach(ring => {
+          ctx.beginPath();
+          ctx.arc(256, 256, ring.r, 0, Math.PI * 2);
+          ctx.fillStyle = ring.col;
+          ctx.fill();
+        });
+        // Textura de trama
+        ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+        ctx.lineWidth = 2;
+        for (let r = 14; r < 250; r += 8) {
+          ctx.beginPath();
+          ctx.arc(256, 256, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      },
+
+      softGlowSprite() {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+        g.addColorStop(0, 'rgba(255,255,255,1)');
+        g.addColorStop(0.28, 'rgba(255,255,255,0.65)');
+        g.addColorStop(0.65, 'rgba(255,255,255,0.14)');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 128, 128);
+        return new THREE.CanvasTexture(c);
+      }
+    };
+
+    /* =========================================================================
+       5. MOTOR 3D PRINCIPAL (Three.js Engineer + Environment Artist)
+       ========================================================================= */
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x10162b);
+    scene.fog = new THREE.FogExp2(0x141b33, 0.055);
+
+    const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 45);
+    camera.position.set(0, 1.52, 2.75);
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      powerPreference: 'high-performance',
+      preserveDrawingBuffer: true
+    });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const glowTexture = ProceduralTextures.softGlowSprite();
+    const woodFloorTex = ProceduralTextures.wood('#7d5a42', '#4c3220');
+    const furnitureWoodTex = ProceduralTextures.wood('#a67c58', '#704d31');
+    const wallTex = ProceduralTextures.wallpaper();
+    const rugTex = ProceduralTextures.rug();
+
+    // --- Iluminação Base Aconchegante (Sem sustos, nunca breu) ---
+    const hemiLight = new THREE.HemisphereLight(0x6d84c4, 0x3b2f3d, 0.42);
+    scene.add(hemiLight);
+
+    const ambientLight = new THREE.AmbientLight(0x3a4670, 0.34);
+    scene.add(ambientLight);
+
+    // Luar suave entrando pela janela esquerda
+    const moonLight = new THREE.DirectionalLight(0x88b4ff, 0.32);
+    moonLight.position.set(-5.5, 3.6, -1.2);
+    scene.add(moonLight);
+
+    // Abajur de Lua na mesa de cabeceira
+    const lampLight = new THREE.PointLight(0xffbd6b, 0.95, 6.5, 1.7);
+    lampLight.position.set(-0.52, 1.18, -2.58);
+    scene.add(lampLight);
+
+    // --- Construção da Arquitetura do Quarto 3D Real ---
+    const roomGroup = new THREE.Group();
+    scene.add(roomGroup);
+    const paintSurfaces = []; // Superfícies válidas para raycast da lanterna e pintura
+    const interactables = []; // Espelhos, abajur, prisma, globo
+
+    const roomW = 7.4, roomH = 3.6, roomD = 7.0;
+
+    // Piso
+    const floorMat = new THREE.MeshStandardMaterial({
+      map: woodFloorTex,
+      roughness: 0.68,
+      metalness: 0.04
+    });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomD), floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    roomGroup.add(floor);
+    paintSurfaces.push(floor);
+
+    // Teto
+    const ceilingMat = new THREE.MeshStandardMaterial({ color: 0x262e4b, roughness: 0.9 });
+    const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomD), ceilingMat);
+    ceiling.rotation.x = Math.PI / 2;
+    ceiling.position.y = roomH;
+    roomGroup.add(ceiling);
+    paintSurfaces.push(ceiling);
+
+    // Paredes
+    const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.86, metalness: 0.02 });
+    const backWall = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomH), wallMat);
+    backWall.position.set(0, roomH / 2, -roomD / 2);
+    backWall.receiveShadow = true;
+    roomGroup.add(backWall);
+    paintSurfaces.push(backWall);
+
+    const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(roomD, roomH), wallMat);
+    rightWall.rotation.y = -Math.PI / 2;
+    rightWall.position.set(roomW / 2, roomH / 2, 0);
+    rightWall.receiveShadow = true;
+    roomGroup.add(rightWall);
+    paintSurfaces.push(rightWall);
+
+    const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(roomD, roomH), wallMat);
+    leftWall.rotation.y = Math.PI / 2;
+    leftWall.position.set(-roomW / 2, roomH / 2, 0);
+    leftWall.receiveShadow = true;
+    roomGroup.add(leftWall);
+    paintSurfaces.push(leftWall);
+
+    const frontWall = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomH), wallMat);
+    frontWall.rotation.y = Math.PI;
+    frontWall.position.set(0, roomH / 2, roomD / 2);
+    roomGroup.add(frontWall);
+
+    // Rodapés de madeira
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0xd8c8b4, roughness: 0.65 });
+    const backTrim = new THREE.Mesh(new THREE.BoxGeometry(roomW, 0.14, 0.05), trimMat);
+    backTrim.position.set(0, 0.07, -roomD / 2 + 0.025);
+    roomGroup.add(backTrim);
+    const leftTrim = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.14, roomD), trimMat);
+    leftTrim.position.set(-roomW / 2 + 0.025, 0.07, 0);
+    roomGroup.add(leftTrim);
+    const rightTrim = leftTrim.clone();
+    rightTrim.position.x = roomW / 2 - 0.025;
+    roomGroup.add(rightTrim);
+
+    // Tapete redondo central
+    const rug = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.75, 1.78, 0.03, 40),
+      new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.94 })
+    );
+    rug.position.set(0.1, 0.015, 0.15);
+    rug.receiveShadow = true;
+    roomGroup.add(rug);
+    paintSurfaces.push(rug);
+
+    // --- Janela com Céu Estrelado e Cortinas Suaves ---
+    const windowGroup = new THREE.Group();
+    windowGroup.position.set(-roomW / 2 + 0.04, 1.95, -0.75);
+    windowGroup.rotation.y = Math.PI / 2;
+    roomGroup.add(windowGroup);
+
+    const nightSkyPane = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.75, 1.5),
+      new THREE.MeshBasicMaterial({ color: 0x15224a })
+    );
+    windowGroup.add(nightSkyPane);
+
+    // Lua crescente na janela
+    const moonDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(0.17, 24),
+      new THREE.MeshBasicMaterial({ color: 0xfff0c2 })
+    );
+    moonDisc.position.set(0.38, 0.36, 0.01);
+    windowGroup.add(moonDisc);
+    const moonCut = new THREE.Mesh(
+      new THREE.CircleGeometry(0.14, 24),
+      new THREE.MeshBasicMaterial({ color: 0x15224a })
+    );
+    moonCut.position.set(0.45, 0.40, 0.015);
+    windowGroup.add(moonCut);
+
+    // Estrelas externas (InstancedMesh)
+    const starGeo = new THREE.CircleGeometry(0.016, 6);
+    const starMat = new THREE.MeshBasicMaterial({ color: 0xfff5d6 });
+    const windowStars = new THREE.InstancedMesh(starGeo, starMat, 28);
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < 28; i++) {
+      dummy.position.set((Math.random() - 0.5) * 1.55, (Math.random() - 0.5) * 1.3, 0.012);
+      const sc = 0.6 + Math.random() * 1.2;
+      dummy.scale.set(sc, sc, 1);
+      dummy.updateMatrix();
+      windowStars.setMatrixAt(i, dummy.matrix);
+    }
+    windowGroup.add(windowStars);
+
+    // Moldura da janela
+    const frameMat = new THREE.MeshStandardMaterial({ map: furnitureWoodTex, roughness: 0.55 });
+    const frameParts = [
+      [1.92, 0.1, 0.1, 0, 0.8, 0.03],
+      [1.92, 0.12, 0.16, 0, -0.8, 0.05],
+      [0.1, 1.7, 0.1, -0.91, 0, 0.03],
+      [0.1, 1.7, 0.1, 0.91, 0, 0.03],
+      [0.05, 1.55, 0.05, 0, 0, 0.03],
+      [1.75, 0.05, 0.05, 0, 0, 0.03]
+    ];
+    frameParts.forEach(p => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(p[0], p[1], p[2]), frameMat);
+      m.position.set(p[3], p[4], p[5]);
+      windowGroup.add(m);
+    });
+
+    // Cortinas translúcidas com física suave de brisa
+    const curtainMat = new THREE.MeshStandardMaterial({
+      color: 0xd9dff5,
+      roughness: 0.9,
+      transparent: true,
+      opacity: 0.84,
+      side: THREE.DoubleSide
+    });
+    const curtainGeo = new THREE.PlaneGeometry(0.56, 2.05, 8, 12);
+    const leftCurtain = new THREE.Mesh(curtainGeo.clone(), curtainMat);
+    leftCurtain.position.set(-0.92, -0.1, 0.14);
+    windowGroup.add(leftCurtain);
+
+    const rightCurtain = new THREE.Mesh(curtainGeo.clone(), curtainMat);
+    rightCurtain.position.set(0.92, -0.1, 0.14);
+    windowGroup.add(rightCurtain);
+
+    // --- Mobiliário 3D Real ---
+    const woodMat = new THREE.MeshStandardMaterial({ map: furnitureWoodTex, roughness: 0.58, metalness: 0.04 });
+
+    // 1. Cama Aconchegante (canto esquerdo traseiro)
+    const bedGroup = new THREE.Group();
+    bedGroup.position.set(-2.35, 0, -2.15);
+    roomGroup.add(bedGroup);
+
+    const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.22, 2.35), woodMat);
+    bedFrame.position.y = 0.44;
+    bedFrame.castShadow = true; bedFrame.receiveShadow = true;
+    bedGroup.add(bedFrame);
+
+    // Pés da cama (deixam espaço embaixo para o Ursinho!)
+    [[-0.78, -1.08], [0.78, -1.08], [-0.78, 1.08], [0.78, 1.08]].forEach(([px, pz]) => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.36, 12), woodMat);
+      leg.position.set(px, 0.18, pz);
+      bedGroup.add(leg);
+    });
+
+    const headboard = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.92, 0.12), woodMat);
+    headboard.position.set(0, 0.88, -1.16);
+    headboard.castShadow = true;
+    bedGroup.add(headboard);
+
+    const mattress = new THREE.Mesh(
+      new THREE.BoxGeometry(1.64, 0.24, 2.22),
+      new THREE.MeshStandardMaterial({ color: 0xebe6dd, roughness: 0.88 })
+    );
+    mattress.position.y = 0.64;
+    mattress.receiveShadow = true;
+    bedGroup.add(mattress);
+
+    const quilt = new THREE.Mesh(
+      new THREE.BoxGeometry(1.68, 0.26, 1.56),
+      new THREE.MeshStandardMaterial({ color: 0x5c75a8, roughness: 0.92 })
+    );
+    quilt.position.set(0, 0.66, 0.34);
+    quilt.receiveShadow = true;
+    bedGroup.add(quilt);
+    paintSurfaces.push(quilt);
+
+    // Travesseiros fofos
+    const pillowMat = new THREE.MeshStandardMaterial({ color: 0xf4dfca, roughness: 0.9 });
+    [-0.42, 0.42].forEach(px => {
+      const pil = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.18, 0.44), pillowMat);
+      pil.position.set(px, 0.82, -0.78);
+      pil.rotation.x = 0.14;
+      bedGroup.add(pil);
+    });
+
+    // 2. Mesa de Cabeceira + Abajur de Lua Clicável
+    const nightStand = new THREE.Group();
+    nightStand.position.set(-0.52, 0, -2.62);
+    roomGroup.add(nightStand);
+
+    const nsTop = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.08, 0.64), woodMat);
+    nsTop.position.y = 0.72;
+    nsTop.castShadow = true; nsTop.receiveShadow = true;
+    nightStand.add(nsTop);
+
+    [[-0.32, -0.25], [0.32, -0.25], [-0.32, 0.25], [0.32, 0.25]].forEach(([lx, lz]) => {
+      const l = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, 0.7, 10), woodMat);
+      l.position.set(lx, 0.35, lz);
+      nightStand.add(l);
+    });
+
+    const lampBase = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.11, 0.14, 0.12, 16),
+      new THREE.MeshStandardMaterial({ color: 0xd9a86c, roughness: 0.4, metalness: 0.3 })
+    );
+    lampBase.position.y = 0.82;
+    nightStand.add(lampBase);
+
+    const lampBulbMat = new THREE.MeshStandardMaterial({
+      color: 0xffe4ad,
+      emissive: 0xffb85c,
+      emissiveIntensity: 1.35,
+      roughness: 0.35
+    });
+    const lampGlobe = new THREE.Mesh(new THREE.SphereGeometry(0.18, 22, 18), lampBulbMat);
+    lampGlobe.position.y = 1.04;
+    lampGlobe.userData = { type: 'lamp', label: 'Abajur de Lua — clique para suavizar a penumbra' };
+    nightStand.add(lampGlobe);
+    interactables.push(lampGlobe);
+
+    // 3. Estante Baixa de Madeira com Livros (InstancedMesh)
+    const shelfGroup = new THREE.Group();
+    shelfGroup.position.set(2.82, 0, -1.75);
+    shelfGroup.rotation.y = -Math.PI / 2;
+    roomGroup.add(shelfGroup);
+
+    const shelfW = 1.85, shelfH = 1.25, shelfD = 0.46;
+    const shelfBack = new THREE.Mesh(new THREE.BoxGeometry(shelfW, shelfH, 0.04), woodMat);
+    shelfBack.position.set(0, shelfH / 2, -shelfD / 2);
+    shelfGroup.add(shelfBack);
+
+    [0.08, 0.62, 1.22].forEach(sy => {
+      const plank = new THREE.Mesh(new THREE.BoxGeometry(shelfW, 0.05, shelfD), woodMat);
+      plank.position.set(0, sy, 0);
+      plank.castShadow = true; plank.receiveShadow = true;
+      shelfGroup.add(plank);
+    });
+    [-shelfW / 2 + 0.03, shelfW / 2 - 0.03].forEach(sx => {
+      const side = new THREE.Mesh(new THREE.BoxGeometry(0.06, shelfH, shelfD), woodMat);
+      side.position.set(sx, shelfH / 2, 0);
+      shelfGroup.add(side);
+    });
+
+    // Livros coloridos via InstancedMesh
+    const bookGeo = new THREE.BoxGeometry(0.065, 0.32, 0.24);
+    const bookMat = new THREE.MeshStandardMaterial({ roughness: 0.75 });
+    const bookInst = new THREE.InstancedMesh(bookGeo, bookMat, 12);
+    const bookPalette = [0xe88b8b, 0x7cb8e8, 0xf2ca7e, 0x86d6a2, 0xb595e8, 0xf2a77e];
+    for (let i = 0; i < 12; i++) {
+      dummy.position.set(-0.75 + i * 0.075, 0.80, 0.02);
+      dummy.rotation.set(0, 0, (i === 11 ? 0.16 : 0));
+      dummy.scale.set(1, 0.85 + (i % 3) * 0.12, 1);
+      dummy.updateMatrix();
+      bookInst.setMatrixAt(i, dummy.matrix);
+      bookInst.setColorAt(i, new THREE.Color(bookPalette[i % bookPalette.length]));
+    }
+    bookInst.instanceMatrix.needsUpdate = true;
+    if (bookInst.instanceColor) bookInst.instanceColor.needsUpdate = true;
+    shelfGroup.add(bookInst);
+
+    // 4. Prateleira Alta na Parede Traseira
+    const wallShelf = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.06, 0.34), woodMat);
+    wallShelf.position.set(-0.35, 2.15, -3.30);
+    wallShelf.castShadow = true;
+    roomGroup.add(wallShelf);
+
+    // 5. Baú de Brinquedos
+    const chestGroup = new THREE.Group();
+    chestGroup.position.set(1.15, 0, -2.75);
+    roomGroup.add(chestGroup);
+    const chestBody = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.48, 0.56), woodMat);
+    chestBody.position.y = 0.24;
+    chestBody.castShadow = true; chestBody.receiveShadow = true;
+    chestGroup.add(chestBody);
+    const chestLid = new THREE.Mesh(new THREE.BoxGeometry(0.99, 0.08, 0.58), woodMat);
+    chestLid.position.set(0, 0.54, -0.08);
+    chestLid.rotation.x = -0.34;
+    chestGroup.add(chestLid);
+
+    // 6. Cabana Infantil (Teepee) no Canto Direito Frontal
+    const teepeeGroup = new THREE.Group();
+    teepeeGroup.position.set(2.45, 0, 1.35);
+    teepeeGroup.rotation.y = -2.3;
+    roomGroup.add(teepeeGroup);
+
+    const teepeeMat = new THREE.MeshStandardMaterial({
+      color: 0xf0e1cc,
+      roughness: 0.92,
+      side: THREE.DoubleSide
+    });
+    const teepeeCone = new THREE.Mesh(
+      new THREE.ConeGeometry(1.18, 2.15, 6, 1, true, 0.55, Math.PI * 1.65),
+      teepeeMat
+    );
+    teepeeCone.position.y = 1.08;
+    teepeeCone.castShadow = true;
+    teepeeGroup.add(teepeeCone);
+    paintSurfaces.push(teepeeCone);
+
+    // Varas de madeira da cabana
+    for (let i = 0; i < 5; i++) {
+      const ang = (i / 5) * Math.PI * 2;
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 2.45, 8), woodMat);
+      pole.position.set(Math.cos(ang) * 0.52, 1.18, Math.sin(ang) * 0.52);
+      pole.rotation.z = Math.cos(ang) * 0.44;
+      pole.rotation.x = -Math.sin(ang) * 0.44;
+      teepeeGroup.add(pole);
+    }
+
+    // 7. Pufe Macio
+    const pouf = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.46, 0.48, 0.34, 24),
+      new THREE.MeshStandardMaterial({ color: 0xc28a99, roughness: 0.93 })
+    );
+    pouf.position.set(-1.15, 0.17, 1.25);
+    pouf.castShadow = true; pouf.receiveShadow = true;
+    roomGroup.add(pouf);
+    paintSurfaces.push(pouf);
+
+    // 8. Planta Procedural em Vaso Cerâmico (Vegetação Procedural 3D)
+    const plantGroup = new THREE.Group();
+    plantGroup.position.set(-3.05, 0, 0.32);
+    roomGroup.add(plantGroup);
+
+    const pot = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.24, 0.18, 0.36, 18),
+      new THREE.MeshStandardMaterial({ color: 0xc87d62, roughness: 0.72 })
+    );
+    pot.position.y = 0.18;
+    pot.castShadow = true;
+    plantGroup.add(pot);
+
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0x4f8a65, roughness: 0.65, side: THREE.DoubleSide });
+    const plantLeaves = [];
+    for (let i = 0; i < 9; i++) {
+      const ang = (i / 9) * Math.PI * 2;
+      const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), leafMat);
+      leaf.scale.set(0.55, 1.85, 0.16);
+      leaf.position.set(Math.cos(ang) * 0.16, 0.52 + (i % 3) * 0.11, Math.sin(ang) * 0.16);
+      leaf.rotation.z = -Math.cos(ang) * 0.45;
+      leaf.rotation.x = Math.sin(ang) * 0.45;
+      leaf.userData.baseRotZ = leaf.rotation.z;
+      leaf.userData.phase = i * 0.7;
+      plantGroup.add(leaf);
+      plantLeaves.push(leaf);
+    }
+
+    /* =========================================================================
+       6. SUPERFÍCIES REFLETORAS & ÓPTICA INTERATIVA (Physics Developer)
+       ========================================================================= */
+    const reflectiveSurfaces = [];
+
+    const mirrorGlassMat = new THREE.MeshStandardMaterial({
+      color: 0xdff4ff,
+      metalness: 0.96,
+      roughness: 0.06,
+      emissive: 0x16243d,
+      emissiveIntensity: 0.35
+    });
+    const brassMat = new THREE.MeshStandardMaterial({
+      color: 0xe3be7c,
+      metalness: 0.78,
+      roughness: 0.26
+    });
+
+    // Espelho 1: Espelho Redondo Girável sobre a Estante
+    const tableMirrorPivot = new THREE.Group();
+    tableMirrorPivot.position.set(2.76, 1.54, -1.55);
+    tableMirrorPivot.rotation.y = state.mirrorAngles[0];
+    roomGroup.add(tableMirrorPivot);
+
+    const tmStand = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.06, 18), brassMat);
+    tmStand.position.y = -0.26;
+    tableMirrorPivot.add(tmStand);
+    const tmStem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.24, 10), brassMat);
+    tmStem.position.y = -0.14;
+    tableMirrorPivot.add(tmStem);
+    const tmRim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.028, 12, 28), brassMat);
+    tableMirrorPivot.add(tmRim);
+    const tmGlass = new THREE.Mesh(new THREE.CircleGeometry(0.23, 28), mirrorGlassMat.clone());
+    tmGlass.rotation.y = -Math.PI / 2;
+    tmGlass.userData = {
+      type: 'mirror',
+      mirrorIndex: 0,
+      pivot: tableMirrorPivot,
+      label: 'Espelho da Estante — clique para girar e redirecionar o feixe'
+    };
+    tableMirrorPivot.add(tmGlass);
+    interactables.push(tmGlass);
+    reflectiveSurfaces.push(tmGlass);
+
+    // Espelho 2: Espelho Estrela na Parede Traseira
+    const wallMirrorPivot = new THREE.Group();
+    wallMirrorPivot.position.set(1.35, 1.85, -3.38);
+    wallMirrorPivot.rotation.y = state.mirrorAngles[1];
+    roomGroup.add(wallMirrorPivot);
+
+    const wmRim = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.032, 12, 6), brassMat);
+    wallMirrorPivot.add(wmRim);
+    const wmGlass = new THREE.Mesh(new THREE.CircleGeometry(0.31, 6), mirrorGlassMat.clone());
+    wmGlass.userData = {
+      type: 'mirror',
+      mirrorIndex: 1,
+      pivot: wallMirrorPivot,
+      label: 'Espelho Hexagonal — clique para girar o reflexo'
+    };
+    wallMirrorPivot.add(wmGlass);
+    interactables.push(wmGlass);
+    reflectiveSurfaces.push(wmGlass);
+
+    // Superfície 3: Mini Globo Espelhado Pendurado no Teto (Pêndulo + Pontinhos Dançantes)
+    const discoPivot = new THREE.Group();
+    discoPivot.position.set(0.25, roomH, -0.65);
+    roomGroup.add(discoPivot);
+
+    const discoCord = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.008, 0.008, 0.78, 6),
+      new THREE.MeshStandardMaterial({ color: 0xc9b99c })
+    );
+    discoCord.position.y = -0.39;
+    discoPivot.add(discoCord);
+
+    const discoBall = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.19, 2),
+      new THREE.MeshStandardMaterial({
+        color: 0xeef7ff,
+        metalness: 0.95,
+        roughness: 0.12,
+        flatShading: true
+      })
+    );
+    discoBall.position.y = -0.82;
+    discoBall.userData = { type: 'disco', label: 'Globo Espelhado — ilumine para projetar estrelinhas no quarto!' };
+    discoPivot.add(discoBall);
+    interactables.push(discoBall);
+    reflectiveSurfaces.push(discoBall);
+
+    // Estrelinhas projetadas pelo Globo Espelhado (InstancedMesh)
+    const DISCO_DOT_COUNT = 36;
+    const discoDotGeo = new THREE.PlaneGeometry(0.16, 0.16);
+    const discoDotMat = new THREE.MeshBasicMaterial({
+      map: glowTexture,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const discoDots = new THREE.InstancedMesh(discoDotGeo, discoDotMat, DISCO_DOT_COUNT);
+    const discoDotAngles = [];
+    for (let i = 0; i < DISCO_DOT_COUNT; i++) {
+      discoDotAngles.push({
+        theta: (i / DISCO_DOT_COUNT) * Math.PI * 2 + (i % 3) * 0.4,
+        phi: 0.25 + (i % 6) * 0.22
+      });
+    }
+    scene.add(discoDots);
+    let discoEnergy = 0;
+
+    // Superfície 4: Prisma de Cristal sobre a Estante
+    const prismMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.14, 0.14, 0.34, 3),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xe8f8ff,
+        roughness: 0.05,
+        metalness: 0.1,
+        transparent: true,
+        opacity: 0.72,
+        clearcoat: 1.0
+      })
+    );
+    prismMesh.position.set(2.74, 1.42, -2.25);
+    prismMesh.rotation.y = 0.5;
+    prismMesh.userData = { type: 'prism', label: 'Prisma de Cristal — ilumine para ver um arco-íris suave!' };
+    roomGroup.add(prismMesh);
+    interactables.push(prismMesh);
+    reflectiveSurfaces.push(prismMesh);
+
+    // Sprites de Arco-Íris do Prisma
+    const prismRainbowGroup = new THREE.Group();
+    scene.add(prismRainbowGroup);
+    const prismSpots = [0xff8ec7, 0xffd27d, 0x7ef2a6, 0x74c7ff].map((col, idx) => {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTexture,
+        color: col,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      }));
+      sp.scale.set(0.75, 0.75, 1);
+      sp.position.set(0.6 + idx * 0.35, 1.35 + idx * 0.16, -3.44);
+      prismRainbowGroup.add(sp);
+      return sp;
+    });
+    let prismEnergy = 0;
+
+    /* =========================================================================
+       7. BRINQUEDOS ESCONDIDOS (Procedural Geometry Specialist + Gameplay)
+       ========================================================================= */
+    const toyObjects = [];
+
+    function buildToyMesh(spec) {
+      const g = new THREE.Group();
+      g.position.set(spec.pos[0], spec.pos[1], spec.pos[2]);
+
+      if (spec.id === 'bear') {
+        const m = new THREE.MeshStandardMaterial({ color: 0xb98052, roughness: 0.92 });
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 12), m);
+        body.scale.set(1, 1.15, 0.9);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), m);
+        head.position.y = 0.2;
+        const earL = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), m);
+        earL.position.set(-0.08, 0.29, 0);
+        const earR = earL.clone(); earR.position.x = 0.08;
+        g.add(body, head, earL, earR);
+      } else if (spec.id === 'train') {
+        const blue = new THREE.MeshStandardMaterial({ color: 0x5ca6e6, roughness: 0.55 });
+        const red = new THREE.MeshStandardMaterial({ color: 0xe87474, roughness: 0.55 });
+        const base = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.16), blue);
+        const cab = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.15), red);
+        cab.position.set(-0.08, 0.12, 0);
+        const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.025, 0.1, 10), red);
+        stack.position.set(0.09, 0.11, 0);
+        g.add(base, cab, stack);
+      } else if (spec.id === 'rocket') {
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.26, 14), new THREE.MeshStandardMaterial({ color: 0xf0eef5, roughness: 0.35, metalness: 0.25 }));
+        const nose = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.12, 14), new THREE.MeshStandardMaterial({ color: 0xff7b89, roughness: 0.4 }));
+        nose.position.y = 0.19;
+        g.add(body, nose);
+      } else if (spec.id === 'duck') {
+        const yel = new THREE.MeshStandardMaterial({ color: 0xffd95e, roughness: 0.4 });
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 12), yel);
+        body.scale.set(1.2, 0.85, 0.95);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 10), yel);
+        head.position.set(0.08, 0.12, 0);
+        const beak = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.07, 8), new THREE.MeshStandardMaterial({ color: 0xff8d4d, roughness: 0.4 }));
+        beak.rotation.z = -Math.PI / 2;
+        beak.position.set(0.16, 0.11, 0);
+        g.add(body, head, beak);
+      } else if (spec.id === 'robot') {
+        const met = new THREE.MeshStandardMaterial({ color: 0x8cc7d6, roughness: 0.35, metalness: 0.55 });
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.14), met);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.12), met);
+        head.position.y = 0.19;
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffe48f });
+        const eL = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), eyeMat);
+        eL.position.set(-0.035, 0.20, 0.062);
+        const eR = eL.clone(); eR.position.x = 0.035;
+        g.add(torso, head, eL, eR);
+      } else if (spec.id === 'boat') {
+        const hull = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.11, 0.1, 6), new THREE.MeshStandardMaterial({ color: 0xd99b66, roughness: 0.6 }));
+        const sail = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.26, 3), new THREE.MeshStandardMaterial({ color: 0xfff3e0, roughness: 0.85 }));
+        sail.position.y = 0.18;
+        g.add(hull, sail);
+      } else if (spec.id === 'cat') {
+        const cer = new THREE.MeshStandardMaterial({ color: 0xf4ecf7, roughness: 0.25, metalness: 0.08 });
+        const body = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.24, 6), cer);
+        const head = new THREE.Mesh(new THREE.DodecahedronGeometry(0.085, 0), cer);
+        head.position.y = 0.16;
+        g.add(body, head);
+      } else if (spec.id === 'top') {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.18, 16), new THREE.MeshStandardMaterial({ color: 0xff8ec7, roughness: 0.42 }));
+        cone.rotation.x = Math.PI;
+        const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.12, 10), new THREE.MeshStandardMaterial({ color: 0xffd27d, roughness: 0.4 }));
+        tip.position.y = 0.11;
+        g.add(cone, tip);
+      } else if (spec.id === 'dino') {
+        const grn = new THREE.MeshStandardMaterial({ color: 0x76c78d, roughness: 0.88 });
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), grn);
+        body.scale.set(1.25, 0.9, 0.85);
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.055, 0.18, 10), grn);
+        neck.position.set(0.09, 0.14, 0);
+        neck.rotation.z = -0.3;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), grn);
+        head.position.set(0.14, 0.23, 0);
+        g.add(body, neck, head);
+      } else {
+        const starMesh = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.14, 0),
+          new THREE.MeshStandardMaterial({ color: 0xffe27a, roughness: 0.7, emissive: 0x4a3b10, emissiveIntensity: 0.25 })
+        );
+        g.add(starMesh);
+      }
+
+      // Aura suave quando descoberto
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTexture,
+        color: 0xffdf99,
+        transparent: true,
+        opacity: 0.0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      }));
+      halo.scale.set(0.62, 0.62, 1);
+      halo.position.y = 0.12;
+      g.add(halo);
+
+      // Colisor invisível generoso para facilitar iluminação e toque
+      const hitSphere = new THREE.Mesh(
+        new THREE.SphereGeometry(0.28, 10, 8),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hitSphere.position.y = 0.1;
+      hitSphere.userData = { type: 'toy', toyId: spec.id };
+      g.add(hitSphere);
+
+      roomGroup.add(g);
+      return {
+        spec,
+        group: g,
+        halo,
+        hitSphere,
+        baseY: spec.pos[1],
+        litProgress: state.discovered[spec.id] ? 1 : 0,
+        bounceVel: 0,
+        bounceY: 0,
+        spinVel: 0
+      };
+    }
+
+    TOY_MANIFEST.forEach(spec => {
+      toyObjects.push(buildToyMesh(spec));
+    });
+
+    /* =========================================================================
+       8. SISTEMA DE LANTERNA VOLUMÉTRICA + FEIXE REFLETIDO (Technical Artist)
+       ========================================================================= */
+    const flashlightOrigin = new THREE.Vector3(0.28, 1.24, 2.38);
+
+    // SpotLight principal da lanterna
+    const spotLight = new THREE.SpotLight(0xffd27d, state.beamIntensity, 14, state.beamAngle, 0.65, 1.35);
+    spotLight.position.copy(flashlightOrigin);
+    spotLight.castShadow = true;
+    spotLight.shadow.mapSize.set(1024, 1024);
+    spotLight.shadow.bias = -0.0005;
+    scene.add(spotLight);
+
+    const spotTarget = new THREE.Object3D();
+    spotTarget.position.set(0, 1.1, -2.5);
+    scene.add(spotTarget);
+    spotLight.target = spotTarget;
+
+    // Cone volumétrico suave da lanterna
+    const beamConeGeo = new THREE.ConeGeometry(1, 1, 24, 1, true);
+    beamConeGeo.translate(0, -0.5, 0);
+    beamConeGeo.rotateX(-Math.PI / 2);
+    const beamConeMat = new THREE.MeshBasicMaterial({
+      color: 0xffd27d,
+      transparent: true,
+      opacity: 0.13,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const beamCone = new THREE.Mesh(beamConeGeo, beamConeMat);
+    scene.add(beamCone);
+
+    // Ponto luminoso de contato do feixe
+    const contactGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTexture,
+      color: 0xffd27d,
+      transparent: true,
+      opacity: 0.62,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    }));
+    contactGlow.scale.set(0.65, 0.65, 1);
+    scene.add(contactGlow);
+
+    // Feixe Refletido Secundário (quando acerta um espelho)
+    const reflectedCone = new THREE.Mesh(
+      beamConeGeo.clone(),
+      new THREE.MeshBasicMaterial({
+        color: 0xffd27d,
+        transparent: true,
+        opacity: 0.16,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      })
+    );
+    reflectedCone.visible = false;
+    scene.add(reflectedCone);
+
+    const reflectedLight = new THREE.PointLight(0xffd27d, 0, 5.5, 1.6);
+    scene.add(reflectedLight);
+
+    const reflectedSpot = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTexture,
+      color: 0xffd27d,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    }));
+    reflectedSpot.scale.set(0.85, 0.85, 1);
+    scene.add(reflectedSpot);
+
+    /* =========================================================================
+       9. VFX POOLING & POEIRA MÁGICA (VFX Studio + Mobile Optimizer)
+       ========================================================================= */
+    // Poeira flutuante suave (InstancedMesh)
+    const DUST_COUNT = 70;
+    const dustGeo = new THREE.PlaneGeometry(0.055, 0.055);
+    const dustMat = new THREE.MeshBasicMaterial({
+      map: glowTexture,
+      color: 0xffe9c4,
+      transparent: true,
+      opacity: 0.35,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const dustMesh = new THREE.InstancedMesh(dustGeo, dustMat, DUST_COUNT);
+    const dustData = [];
+    for (let i = 0; i < DUST_COUNT; i++) {
+      dustData.push({
+        x: (Math.random() - 0.5) * 6.4,
+        y: 0.3 + Math.random() * 2.9,
+        z: (Math.random() - 0.5) * 5.8,
+        speed: 0.15 + Math.random() * 0.25,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+    scene.add(dustMesh);
+
+    // Object Pool de Partículas de Descoberta/Faíscas (zero alocação em runtime)
+    const SPARK_POOL_SIZE = 90;
+    const sparkPool = [];
+    for (let i = 0; i < SPARK_POOL_SIZE; i++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTexture,
+        color: 0xffd27d,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      }));
+      sp.visible = false;
+      scene.add(sp);
+      sparkPool.push({
+        sprite: sp,
+        active: false,
+        life: 0,
+        maxLife: 1,
+        vel: new THREE.Vector3()
+      });
+    }
+
+    function spawnSparks(pos, colorHex, count) {
+      const limit = state.settings.reducedMotion ? Math.min(4, count) : count;
+      let spawned = 0;
+      for (let i = 0; i < SPARK_POOL_SIZE && spawned < limit; i++) {
+        const p = sparkPool[i];
+        if (!p.active) {
+          p.active = true;
+          p.life = 0;
+          p.maxLife = 0.7 + Math.random() * 0.7;
+          p.sprite.position.copy(pos);
+          p.sprite.material.color.setHex(colorHex);
+          p.sprite.material.opacity = 0.9;
+          const sc = 0.1 + Math.random() * 0.14;
+          p.sprite.scale.set(sc, sc, 1);
+          p.sprite.visible = true;
+          p.vel.set(
+            (Math.random() - 0.5) * 0.9,
+            0.4 + Math.random() * 0.8,
+            (Math.random() - 0.5) * 0.9
+          );
+          spawned++;
+        }
+      }
+    }
+
+    /* =========================================================================
+       10. DESENHO COM LUZ 3D (Light Painting System)
+       ========================================================================= */
+    const paintStrokes = [];
+    let activeStroke = null;
+    let isDrawingLight = false;
+    const MAX_PAINT_STROKES = 45;
+
+    function startLightStroke(point, colorHex) {
+      if (paintStrokes.length >= MAX_PAINT_STROKES) {
+        const oldest = paintStrokes.shift();
+        disposeStroke(oldest);
+      }
+      const group = new THREE.Group();
+      scene.add(group);
+      activeStroke = {
+        group,
+        points: [point.clone()],
+        colorHex,
+        persistent: state.paintPersist,
+        age: 0,
+        size: state.strokeSize * 0.085,
+        starMode: state.paintStarMode,
+        sprites: []
+      };
+      addStrokeBead(activeStroke, point);
+      paintStrokes.push(activeStroke);
+    }
+
+    function addStrokeBead(stroke, point) {
+      const mat = new THREE.SpriteMaterial({
+        map: glowTexture,
+        color: stroke.colorHex,
+        transparent: true,
+        opacity: stroke.starMode ? 0.95 : 0.78,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const sp = new THREE.Sprite(mat);
+      sp.position.copy(point);
+      const s = stroke.size * (stroke.starMode ? (1.1 + Math.random() * 0.8) : 1.0);
+      sp.scale.set(s, s, 1);
+      stroke.group.add(sp);
+      stroke.sprites.push(sp);
+    }
+
+    function extendLightStroke(point, colorHex) {
+      if (!activeStroke) {
+        startLightStroke(point, colorHex);
+        return;
+      }
+      const last = activeStroke.points[activeStroke.points.length - 1];
+      const dist = last.distanceTo(point);
+      const minStep = activeStroke.starMode ? 0.16 : 0.055;
+      if (dist < minStep) return;
+
+      // Interpolação suave para traço contínuo sem falhas
+      const steps = activeStroke.starMode ? 1 : Math.min(6, Math.ceil(dist / 0.06));
+      for (let i = 1; i <= steps; i++) {
+        const interp = last.clone().lerp(point, i / steps);
+        if (activeStroke.starMode) {
+          interp.x += (Math.random() - 0.5) * 0.06;
+          interp.y += (Math.random() - 0.5) * 0.06;
+        }
+        activeStroke.points.push(interp);
+        addStrokeBead(activeStroke, interp);
+      }
+      SpatialAudio.playPaintSparkle(dist, point.x / 3.5);
+    }
+
+    function disposeStroke(stroke) {
+      if (!stroke) return;
+      stroke.sprites.forEach(sp => {
+        if (sp.material) sp.material.dispose();
+      });
+      scene.remove(stroke.group);
+    }
+
+    function undoLastStroke() {
+      const last = paintStrokes.pop();
+      if (last) {
+        disposeStroke(last);
+        SpatialAudio.playUiClick(410);
+      }
+    }
+
+    function clearAllStrokes() {
+      while (paintStrokes.length > 0) {
+        disposeStroke(paintStrokes.pop());
+      }
+      activeStroke = null;
+      SpatialAudio.playUiClick(360);
+      showToast('Desenhos de luz limpos.');
+    }
+
+    /* =========================================================================
+       11. CONTROLES MOUSE, TOUCH E TECLADO (UI/UX + Accessibility)
+       ========================================================================= */
+    const pointerNdc = new THREE.Vector2(0, -0.05);
+    const raycaster = new THREE.Raycaster();
+    let pointerDown = false;
+    let dragStart = { x: 0, y: 0, yaw: 0, pitch: 0 };
+    let hasMovedSinceDown = false;
+    const keysDown = {};
+
+    function updatePointerFromEvent(e) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (!state.started || state.paused) return;
+      SpatialAudio.init();
+      pointerDown = true;
+      hasMovedSinceDown = false;
+      updatePointerFromEvent(e);
+      dragStart = { x: e.clientX, y: e.clientY, yaw: state.targetYaw, pitch: state.targetPitch };
+
+      if (state.mode === 'paint' && state.controlMode === 'flashlight') {
+        isDrawingLight = true;
+        activeStroke = null;
+      }
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!state.started || state.paused) return;
+      updatePointerFromEvent(e);
+
+      if (pointerDown) {
+        const dx = e.clientX - dragStart.x;
+        const dy = e.clientY - dragStart.y;
+        if (Math.hypot(dx, dy) > 8) hasMovedSinceDown = true;
+
+        if (state.controlMode === 'look' || e.buttons === 2) {
+          state.targetYaw = Math.max(-1.05, Math.min(1.05, dragStart.yaw + dx * 0.0042));
+          state.targetPitch = Math.max(-0.38, Math.min(0.32, dragStart.pitch + dy * 0.0032));
+        }
+      }
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (!state.started || state.paused) return;
+      if (pointerDown && !hasMovedSinceDown && !state.photoMode) {
+        handleSceneTap(e);
+      }
+      pointerDown = false;
+      isDrawingLight = false;
+      activeStroke = null;
+    });
+
+    renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    function handleSceneTap(e) {
+      updatePointerFromEvent(e);
+      raycaster.setFromCamera(pointerNdc, camera);
+
+      // Verificar clique em espelhos, abajur, prisma, globo
+      const hitInter = raycaster.intersectObjects(interactables, false);
+      if (hitInter.length > 0) {
+        const obj = hitInter[0].object;
+        const ud = obj.userData;
+        if (ud.type === 'mirror') {
+          state.mirrorAngles[ud.mirrorIndex] += 0.42;
+          if (state.mirrorAngles[ud.mirrorIndex] > 1.2) state.mirrorAngles[ud.mirrorIndex] = -1.0;
+          SpatialAudio.playMirrorShimmer(obj.getWorldPosition(new THREE.Vector3()).x);
+          showToast('Espelho girado — observe o novo reflexo!');
+          saveProgress(true);
+          return;
+        }
+        if (ud.type === 'lamp') {
+          toggleLamp();
+          return;
+        }
+        if (ud.type === 'disco') {
+          discoEnergy = Math.min(1, discoEnergy + 0.65);
+          SpatialAudio.playMirrorShimmer(0);
+          showToast('Globo espelhado girando suavemente!');
+          return;
+        }
+        if (ud.type === 'prism') {
+          prismEnergy = Math.min(1, prismEnergy + 0.85);
+          SpatialAudio.playMirrorShimmer(2.2);
+          showToast('Prisma refratando cores no quarto!');
+          return;
+        }
+      }
+
+      // Verificar toque em brinquedo já descoberto para animar
+      const toyHits = raycaster.intersectObjects(toyObjects.map(t => t.hitSphere), false);
+      if (toyHits.length > 0) {
+        const toy = toyObjects.find(t => t.spec.id === toyHits[0].object.userData.toyId);
+        if (toy && state.discovered[toy.spec.id]) {
+          toy.bounceVel = 2.6;
+          toy.spinVel = 5.5;
+          spawnSparks(toy.group.position, getActiveBeamColorHex(), 12);
+          SpatialAudio.playMaterialSound(toy.spec.material, toy.group.position.x);
+          showToast(`${toy.spec.icon} ${toy.spec.name} deu um pulinho feliz!`);
+        }
+      }
+    }
+
+    // Teclado
+    window.addEventListener('keydown', (e) => {
+      keysDown[e.code] = true;
+      if (!state.started) return;
+
+      if (e.code === 'KeyP' || e.code === 'Escape') {
+        if (state.photoMode) {
+          setPhotoMode(false);
+        } else if (!document.getElementById('settings-overlay').classList.contains('hidden')) {
+          toggleModal('settings-overlay', false);
+        } else if (!document.getElementById('album-overlay').classList.contains('hidden')) {
+          toggleModal('album-overlay', false);
+        } else {
+          setPaused(!state.paused);
+        }
+      } else if (!state.paused) {
+        const colorMap = { Digit1: 'amber', Digit2: 'moon', Digit3: 'rose', Digit4: 'firefly', Digit5: 'lavender', Digit6: 'rainbow' };
+        if (colorMap[e.code]) setFlashlightColor(colorMap[e.code]);
+        if (e.code === 'KeyH') setPhotoMode(!state.photoMode);
+        if (e.code === 'KeyL') toggleLamp();
+        if (e.code === 'Space' && state.mode === 'paint') {
+          e.preventDefault();
+          isDrawingLight = true;
+        }
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      keysDown[e.code] = false;
+      if (e.code === 'Space') {
+        isDrawingLight = false;
+        activeStroke = null;
+      }
+    });
+
+    /* =========================================================================
+       12. QUALIDADE ADAPTATIVA & GERENCIAMENTO DE MEMÓRIA (Mobile Optimizer)
+       ========================================================================= */
+    function applyQualityProfile(profile) {
+      state.settings.quality = profile;
+      const dprCap = profile === 'low' ? 1.0 : (profile === 'medium' ? 1.5 : 2.0);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
+      renderer.shadowMap.enabled = profile !== 'low';
+      spotLight.castShadow = profile !== 'low';
+      dustMesh.visible = !state.settings.reducedMotion && profile !== 'low';
+    }
+
+    renderer.domElement.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      showToast('Contexto gráfico pausado. Recuperando automaticamente...');
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    /* =========================================================================
+       13. UI & INTERAÇÕES DE INTERFACE (UI/UX Designer)
+       ========================================================================= */
+    const hudLayer = document.getElementById('hud-layer');
+    const hintEl = document.getElementById('interaction-hint');
+    const captionEl = document.getElementById('sound-caption');
+    const toastEl = document.getElementById('toast-box');
+    const discIndicator = document.getElementById('discovery-indicator');
+    const discRingFg = document.getElementById('discovery-ring-fg');
+    let toastTimer = null;
+    let captionTimer = null;
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('visible'), 2600);
+    }
+
+    function showCaption(text) {
+      if (!state.settings.captions) return;
+      captionEl.textContent = text;
+      captionEl.classList.add('visible');
+      clearTimeout(captionTimer);
+      captionTimer = setTimeout(() => captionEl.classList.remove('visible'), 2100);
+    }
+
+    function toggleModal(id, show) {
+      const el = document.getElementById(id);
+      if (show) {
+        el.classList.remove('hidden');
+      } else {
+        el.classList.add('hidden');
+      }
+    }
+
+    function setPaused(val) {
+      state.paused = val;
+      toggleModal('pause-overlay', val);
+    }
+
+    function setPhotoMode(val) {
+      state.photoMode = val;
+      hudLayer.classList.toggle('photo-hidden', val);
+      document.getElementById('photo-controls').classList.toggle('visible', val);
+      if (val) showToast('Modo Fotográfico — ajuste a luz e clique em Salvar Cartão-Postal.');
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        const active = btn.dataset.mode === mode;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', String(active));
+      });
+      document.getElementById('paint-toolbar').classList.toggle('visible', mode === 'paint');
+      if (mode === 'paint') {
+        setControlMode('flashlight');
+        showToast('Modo Desenhar Luz: segure e arraste para pintar no ar!');
+      } else if (mode === 'contemplative') {
+        showToast('Modo Contemplativo: relaxe enquanto a luz passeia pelo quarto.');
+      }
+      SpatialAudio.playUiClick(580);
+    }
+
+    function setControlMode(mode) {
+      state.controlMode = mode;
+      const btn = document.getElementById('btn-camera-mode');
+      const label = document.getElementById('camera-mode-label');
+      if (mode === 'look') {
+        btn.classList.add('active');
+        label.textContent = 'Olhar';
+        showToast('Arraste a tela para olhar ao redor do quarto.');
+      } else {
+        btn.classList.remove('active');
+        label.textContent = 'Lanterna';
+      }
+    }
+
+    function setFlashlightColor(key) {
+      if (!FLASHLIGHT_COLORS[key]) return;
+      state.colorKey = key;
+      document.querySelectorAll('.color-swatch').forEach(sw => {
+        sw.classList.toggle('active', sw.dataset.color === key);
+      });
+      SpatialAudio.playUiClick(620);
+      saveProgress(true);
+    }
+
+    function toggleLamp() {
+      state.lampOn = !state.lampOn;
+      document.getElementById('btn-lamp').classList.toggle('active', state.lampOn);
+      SpatialAudio.playUiClick(state.lampOn ? 540 : 420);
+      showToast(state.lampOn ? 'Abajur de lua aceso.' : 'Abajur reduzido para penumbra suave.');
+      saveProgress(true);
+    }
+
+    function updateToyCounterUI() {
+      const count = Object.keys(state.discovered).filter(k => state.discovered[k]).length;
+      document.getElementById('toy-counter').textContent = `${count} / ${TOY_MANIFEST.length} descobertos`;
+    }
+
+    function renderToyAlbum() {
+      const grid = document.getElementById('toy-album-grid');
+      grid.innerHTML = '';
+      TOY_MANIFEST.forEach(t => {
+        const found = Boolean(state.discovered[t.id]);
+        const card = document.createElement('div');
+        card.className = 'toy-card' + (found ? ' found' : '');
+        card.innerHTML = `
+          <div class="toy-badge">${found ? t.icon : '❔'}</div>
+          <div class="toy-meta">
+            <strong>${found ? t.name : 'Brinquedo Escondido'}</strong>
+            <span>${found ? 'Descoberto! ' + t.hint : 'Dica: ' + t.hint}</span>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function updateTutorialUI() {
+      const card = document.getElementById('tutorial-card');
+      if (!state.tutorialActive) {
+        card.classList.remove('visible');
+        return;
+      }
+      const step = TUTORIAL_STEPS[state.tutorialStep];
+      document.getElementById('tut-title').textContent = step.title;
+      document.getElementById('tut-body').textContent = step.body;
+      document.getElementById('btn-tut-next').textContent = state.tutorialStep < TUTORIAL_STEPS.length - 1 ? 'Próximo →' : 'Concluir ✓';
+      card.classList.add('visible');
+    }
+
+    function syncSettingsUI() {
+      document.getElementById('opt-quality').value = state.settings.quality;
+      document.getElementById('opt-ambient').value = state.settings.ambientScale;
+      document.getElementById('opt-vol-master').value = state.settings.volMaster;
+      document.getElementById('opt-vol-ambient').value = state.settings.volAmbient;
+      document.getElementById('opt-vol-sfx').value = state.settings.volSfx;
+      document.getElementById('opt-reduced-motion').checked = state.settings.reducedMotion;
+      document.getElementById('opt-high-contrast').checked = state.settings.highContrast;
+      document.getElementById('opt-captions').checked = state.settings.captions;
+      document.body.classList.toggle('high-contrast', state.settings.highContrast);
+      document.getElementById('btn-mute').textContent = state.settings.muted ? '🔇' : '🔊';
+      document.getElementById('btn-lamp').classList.toggle('active', state.lampOn);
+      applyQualityProfile(state.settings.quality);
+      SpatialAudio.applyVolumes();
+    }
+
+    // Bindings dos Botões
+    function enterRoom(withTutorial, startMode) {
+      SpatialAudio.init();
+      state.started = true;
+      toggleModal('start-overlay', false);
+      if (startMode) setMode(startMode);
+      state.tutorialActive = Boolean(withTutorial);
+      state.tutorialStep = 0;
+      updateTutorialUI();
+      SpatialAudio.playUiClick(660);
+    }
+
+    document.getElementById('btn-start-play').addEventListener('click', () => enterRoom(false, 'explore'));
+    document.getElementById('btn-start-tutorial').addEventListener('click', () => enterRoom(true, 'explore'));
+    document.getElementById('btn-start-contemplative').addEventListener('click', () => enterRoom(false, 'contemplative'));
+
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => setMode(btn.dataset.mode));
+    });
+
+    document.querySelectorAll('.color-swatch').forEach(sw => {
+      sw.addEventListener('click', () => setFlashlightColor(sw.dataset.color));
+    });
+
+    document.getElementById('beam-angle').addEventListener('input', (e) => {
+      state.beamAngle = parseFloat(e.target.value);
+      spotLight.angle = state.beamAngle;
+    });
+
+    document.getElementById('beam-intensity').addEventListener('input', (e) => {
+      state.beamIntensity = parseFloat(e.target.value);
+    });
+
+    document.getElementById('btn-lamp').addEventListener('click', toggleLamp);
+    document.getElementById('btn-camera-mode').addEventListener('click', () => {
+      setControlMode(state.controlMode === 'flashlight' ? 'look' : 'flashlight');
+    });
+
+    document.getElementById('btn-rotate-view-left').addEventListener('click', () => {
+      state.targetYaw = Math.min(1.05, state.targetYaw + 0.35);
+      SpatialAudio.playUiClick(480);
+    });
+    document.getElementById('btn-rotate-view-right').addEventListener('click', () => {
+      state.targetYaw = Math.max(-1.05, state.targetYaw - 0.35);
+      SpatialAudio.playUiClick(480);
+    });
+
+    document.getElementById('btn-photo').addEventListener('click', () => setPhotoMode(true));
+    document.getElementById('btn-exit-photo').addEventListener('click', () => setPhotoMode(false));
+    document.getElementById('btn-take-photo').addEventListener('click', () => {
+      try {
+        renderer.render(scene, camera);
+        const link = document.createElement('a');
+        link.download = 'quarto-das-lanternas.png';
+        link.href = renderer.domElement.toDataURL('image/png');
+        link.click();
+        SpatialAudio.playUiClick(740);
+        showToast('Cartão-postal salvo em PNG!');
+      } catch (err) {
+        showToast('Não foi possível exportar a imagem neste ambiente.');
+      }
+    });
+
+    document.getElementById('btn-mute').addEventListener('click', () => {
+      SpatialAudio.init();
+      state.settings.muted = !state.settings.muted;
+      syncSettingsUI();
+      saveProgress(true);
+    });
+
+    document.getElementById('btn-settings').addEventListener('click', () => toggleModal('settings-overlay', true));
+    document.getElementById('btn-close-settings').addEventListener('click', () => {
+      toggleModal('settings-overlay', false);
+      saveProgress(true);
+    });
+
+    document.getElementById('opt-quality').addEventListener('change', (e) => {
+      applyQualityProfile(e.target.value);
+    });
+    document.getElementById('opt-ambient').addEventListener('input', (e) => {
+      state.settings.ambientScale = parseFloat(e.target.value);
+    });
+    document.getElementById('opt-vol-master').addEventListener('input', (e) => {
+      state.settings.volMaster = parseFloat(e.target.value);
+      SpatialAudio.applyVolumes();
+    });
+    document.getElementById('opt-vol-ambient').addEventListener('input', (e) => {
+      state.settings.volAmbient = parseFloat(e.target.value);
+      SpatialAudio.applyVolumes();
+    });
+    document.getElementById('opt-vol-sfx').addEventListener('input', (e) => {
+      state.settings.volSfx = parseFloat(e.target.value);
+      SpatialAudio.applyVolumes();
+    });
+    document.getElementById('opt-reduced-motion').addEventListener('change', (e) => {
+      state.settings.reducedMotion = e.target.checked;
+      applyQualityProfile(state.settings.quality);
+    });
+    document.getElementById('opt-high-contrast').addEventListener('change', (e) => {
+      state.settings.highContrast = e.target.checked;
+      document.body.classList.toggle('high-contrast', e.target.checked);
+    });
+    document.getElementById('opt-captions').addEventListener('change', (e) => {
+      state.settings.captions = e.target.checked;
+    });
+
+    document.getElementById('btn-album').addEventListener('click', () => {
+      renderToyAlbum();
+      toggleModal('album-overlay', true);
+    });
+    document.getElementById('btn-close-album').addEventListener('click', () => toggleModal('album-overlay', false));
+
+    document.getElementById('btn-pause').addEventListener('click', () => setPaused(true));
+    document.getElementById('btn-resume').addEventListener('click', () => setPaused(false));
+    document.getElementById('btn-open-album-from-pause').addEventListener('click', () => {
+      setPaused(false);
+      renderToyAlbum();
+      toggleModal('album-overlay', true);
+    });
+    document.getElementById('btn-open-tutorial-from-pause').addEventListener('click', () => {
+      setPaused(false);
+      state.tutorialActive = true;
+      state.tutorialStep = 0;
+      updateTutorialUI();
+    });
+    document.getElementById('btn-save-now').addEventListener('click', () => saveProgress(false));
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      try {
+        const blob = new Blob([JSON.stringify({
+          app: 'Quarto das Lanternas — Sangi3D',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          discovered: state.discovered,
+          mirrorAngles: state.mirrorAngles,
+          settings: state.settings
+        }, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'quarto-das-lanternas-save.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Arquivo JSON exportado!');
+      } catch (e) {
+        showToast('Exportação indisponível neste ambiente.');
+      }
+    });
+    document.getElementById('btn-reset-room').addEventListener('click', () => {
+      state.discovered = {};
+      state.mirrorAngles = [0.35, -0.55];
+      toyObjects.forEach(t => { t.litProgress = 0; t.halo.material.opacity = 0; });
+      clearAllStrokes();
+      updateToyCounterUI();
+      saveProgress(true);
+      setPaused(false);
+      showToast('Quarto reiniciado! Todos os 10 brinquedos voltaram a se esconder.');
+    });
+
+    // Light Painting Toolbar Bindings
+    document.getElementById('btn-fade-mode').addEventListener('click', () => {
+      state.paintPersist = false;
+      document.getElementById('btn-fade-mode').classList.add('active');
+      document.getElementById('btn-perm-mode').classList.remove('active');
+    });
+    document.getElementById('btn-perm-mode').addEventListener('click', () => {
+      state.paintPersist = true;
+      document.getElementById('btn-perm-mode').classList.add('active');
+      document.getElementById('btn-fade-mode').classList.remove('active');
+    });
+    document.getElementById('btn-star-stamp').addEventListener('click', () => {
+      state.paintStarMode = !state.paintStarMode;
+      document.getElementById('btn-star-stamp').classList.toggle('active', state.paintStarMode);
+    });
+    document.getElementById('stroke-size').addEventListener('input', (e) => {
+      state.strokeSize = parseFloat(e.target.value);
+    });
+    document.getElementById('btn-undo-paint').addEventListener('click', undoLastStroke);
+    document.getElementById('btn-clear-paint').addEventListener('click', clearAllStrokes);
+
+    // Tutorial Bindings
+    document.getElementById('btn-tut-skip').addEventListener('click', () => {
+      state.tutorialActive = false;
+      updateTutorialUI();
+    });
+    document.getElementById('btn-tut-next').addEventListener('click', () => {
+      if (state.tutorialStep < TUTORIAL_STEPS.length - 1) {
+        state.tutorialStep++;
+        updateTutorialUI();
+      } else {
+        state.tutorialActive = false;
+        updateTutorialUI();
+        showToast('Tudo pronto! Divirta-se explorando o quarto.');
+      }
+    });
+
+    /* =========================================================================
+       14. LOOP PRINCIPAL DE SIMULAÇÃO & RENDERIZAÇÃO (60 FPS)
+       ========================================================================= */
+    const clock = new THREE.Clock();
+    const tmpColor = new THREE.Color();
+    const tmpVecA = new THREE.Vector3();
+    const tmpVecB = new THREE.Vector3();
+    const tmpNormal = new THREE.Vector3();
+    const reflectDir = new THREE.Vector3();
+    const reflectRay = new THREE.Raycaster();
+    let elapsedTotal = 0;
+    let fpsFrames = 0;
+    let fpsAccum = 0;
+    const perfBadge = document.getElementById('perf-badge');
+
+    function getActiveBeamColorHex() {
+      const cfg = FLASHLIGHT_COLORS[state.colorKey];
+      if (cfg.cycle) {
+        const hue = (elapsedTotal * 0.08) % 1;
+        tmpColor.setHSL(hue, 0.72, 0.72);
+        return tmpColor.getHex();
+      }
+      return cfg.hex;
+    }
+
+    function updateBeamCone(cone, start, end, angle) {
+      const dist = Math.max(0.2, start.distanceTo(end));
+      cone.position.copy(start);
+      cone.lookAt(end);
+      const radius = Math.tan(angle) * dist * 0.75;
+      cone.scale.set(radius, radius, dist);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, clock.getDelta());
+
+      // Telemetria FPS
+      fpsFrames++;
+      fpsAccum += dt;
+      if (fpsAccum >= 0.75) {
+        const fps = Math.round(fpsFrames / fpsAccum);
+        perfBadge.textContent = `${fps} FPS`;
+        fpsFrames = 0;
+        fpsAccum = 0;
+      }
+
+      if (state.paused) {
+        renderer.render(scene, camera);
+        return;
+      }
+
+      elapsedTotal += dt;
+
+      // 1. Controles de teclado contínuos
+      if (state.started) {
+        const moveStep = dt * 1.15;
+        if (keysDown['KeyQ']) state.targetYaw = Math.min(1.05, state.targetYaw + moveStep);
+        if (keysDown['KeyE']) state.targetYaw = Math.max(-1.05, state.targetYaw - moveStep);
+        if (keysDown['ArrowLeft'] || keysDown['KeyA']) pointerNdc.x = Math.max(-0.95, pointerNdc.x - moveStep);
+        if (keysDown['ArrowRight'] || keysDown['KeyD']) pointerNdc.x = Math.min(0.95, pointerNdc.x + moveStep);
+        if (keysDown['ArrowUp'] || keysDown['KeyW']) pointerNdc.y = Math.min(0.95, pointerNdc.y + moveStep);
+        if (keysDown['ArrowDown'] || keysDown['KeyS']) pointerNdc.y = Math.max(-0.95, pointerNdc.y - moveStep);
+      }
+
+      // 2. Modo Contemplativo: varredura gentil automática
+      if (state.mode === 'contemplative' && state.started) {
+        const slow = state.settings.reducedMotion ? 0.16 : 0.35;
+        pointerNdc.x = Math.sin(elapsedTotal * slow) * 0.65;
+        pointerNdc.y = Math.cos(elapsedTotal * slow * 0.7) * 0.32 - 0.05;
+        state.targetYaw = Math.sin(elapsedTotal * 0.15) * 0.35;
+        discoEnergy = Math.max(discoEnergy, 0.55);
+      }
+
+      // 3. Câmera suave
+      state.cameraYaw += (state.targetYaw - state.cameraYaw) * Math.min(1, dt * 6);
+      state.cameraPitch += (state.targetPitch - state.cameraPitch) * Math.min(1, dt * 6);
+      camera.rotation.order = 'YXZ';
+      camera.rotation.y = state.cameraYaw;
+      camera.rotation.x = state.cameraPitch;
+
+      // Posição da lanterna acompanha a câmera confortavelmente
+      flashlightOrigin.set(0.28, -0.26, -0.35).applyEuler(camera.rotation).add(camera.position);
+      spotLight.position.copy(flashlightOrigin);
+
+      // 4. Iluminação ambiente & Abajur
+      const ambScale = state.settings.ambientScale;
+      hemiLight.intensity = 0.42 * ambScale;
+      ambientLight.intensity = 0.34 * ambScale;
+      const lampTargetInt = state.lampOn ? (0.95 + Math.sin(elapsedTotal * 1.8) * 0.05) : 0.08;
+      lampLight.intensity += (lampTargetInt - lampLight.intensity) * Math.min(1, dt * 6);
+      lampBulbMat.emissiveIntensity = state.lampOn ? 1.35 : 0.15;
+
+      // 5. Cor ativa da lanterna
+      const activeHex = getActiveBeamColorHex();
+      spotLight.color.setHex(activeHex);
+      spotLight.intensity = state.beamIntensity;
+      beamConeMat.color.setHex(activeHex);
+      contactGlow.material.color.setHex(activeHex);
+
+      // 6. Raycast da Lanterna + Reflexão Óptica em Espelhos/Globo/Prisma
+      raycaster.setFromCamera(pointerNdc, camera);
+      const targetsAll = [...reflectiveSurfaces, ...paintSurfaces];
+      const hits = raycaster.intersectObjects(targetsAll, false);
+
+      let beamEnd = tmpVecA.copy(raycaster.ray.origin).addScaledVector(raycaster.ray.direction, 6.2);
+      let hitSurface = null;
+      let hitObj = null;
+
+      if (hits.length > 0) {
+        beamEnd.copy(hits[0].point);
+        hitSurface = hits[0];
+        hitObj = hits[0].object;
+      }
+
+      spotTarget.position.lerp(beamEnd, Math.min(1, dt * 18));
+      updateBeamCone(beamCone, flashlightOrigin, spotTarget.position, state.beamAngle);
+      contactGlow.position.copy(spotTarget.position).addScaledVector(raycaster.ray.direction, -0.06);
+
+      // Atualizar espelhos suavemente
+      tableMirrorPivot.rotation.y += (state.mirrorAngles[0] - tableMirrorPivot.rotation.y) * Math.min(1, dt * 8);
+      wallMirrorPivot.rotation.y += (state.mirrorAngles[1] - wallMirrorPivot.rotation.y) * Math.min(1, dt * 8);
+
+      // Checar reflexão óptica
+      let secondaryImpact = null;
+      reflectedCone.visible = false;
+      reflectedLight.intensity = 0;
+      reflectedSpot.material.opacity = 0;
+
+      if (hitObj && hitObj.userData && hitObj.userData.type === 'mirror' && hitSurface.face) {
+        // Calcular normal mundial real do espelho
+        tmpNormal.copy(hitSurface.face.normal).transformDirection(hitObj.matrixWorld).normalize();
+        const incDir = tmpVecB.copy(hitSurface.point).sub(flashlightOrigin).normalize();
+        // Lei da reflexão: r = d - 2*(d·n)*n
+        reflectDir.copy(incDir).reflect(tmpNormal).normalize();
+
+        reflectRay.set(hitSurface.point.clone().addScaledVector(reflectDir, 0.05), reflectDir);
+        const bounceHits = reflectRay.intersectObjects(paintSurfaces, false);
+        const bounceEnd = bounceHits.length > 0
+          ? bounceHits[0].point
+          : hitSurface.point.clone().addScaledVector(reflectDir, 4.5);
+
+        reflectedCone.visible = true;
+        reflectedCone.material.color.setHex(activeHex);
+        updateBeamCone(reflectedCone, hitSurface.point, bounceEnd, state.beamAngle * 0.72);
+
+        reflectedLight.color.setHex(activeHex);
+        reflectedLight.intensity = state.beamIntensity * 0.85;
+        reflectedLight.position.copy(bounceEnd).addScaledVector(reflectDir, -0.18);
+
+        reflectedSpot.material.color.setHex(activeHex);
+        reflectedSpot.material.opacity = 0.72;
+        reflectedSpot.position.copy(reflectedLight.position);
+        secondaryImpact = bounceEnd;
+      }
+
+      // Globo espelhado & Prisma quando atingidos
+      if (hitObj && hitObj.userData && hitObj.userData.type === 'disco') {
+        discoEnergy = Math.min(1, discoEnergy + dt * 1.6);
+      } else if (state.mode !== 'contemplative') {
+        discoEnergy = Math.max(0, discoEnergy - dt * 0.25);
+      }
+
+      if (hitObj && hitObj.userData && hitObj.userData.type === 'prism') {
+        prismEnergy = Math.min(1, prismEnergy + dt * 2.0);
+      } else {
+        prismEnergy = Math.max(0, prismEnergy - dt * 0.45);
+      }
+
+      // Animar globo espelhado e pontinhos de luz
+      discoPivot.rotation.z = state.settings.reducedMotion ? 0 : Math.sin(elapsedTotal * 0.9) * 0.035;
+      discoBall.rotation.y += dt * (0.25 + discoEnergy * 0.85);
+      discoDotMat.opacity = discoEnergy * (state.settings.reducedMotion ? 0.35 : 0.72);
+      discoDotMat.color.setHex(activeHex);
+      if (discoEnergy > 0.02) {
+        const spin = elapsedTotal * (state.settings.reducedMotion ? 0.15 : 0.45);
+        for (let i = 0; i < DISCO_DOT_COUNT; i++) {
+          const a = discoDotAngles[i];
+          const ang = a.theta + spin;
+          const rad = 3.1;
+          dummy.position.set(
+            Math.cos(ang) * rad,
+            0.5 + Math.sin(a.phi * 2 + spin * 0.5) * 1.4 + 1.1,
+            Math.sin(ang) * rad - 0.3
+          );
+          dummy.lookAt(camera.position);
+          const sc = 0.7 + Math.sin(elapsedTotal * 2 + i) * 0.25;
+          dummy.scale.set(sc, sc, 1);
+          dummy.updateMatrix();
+          discoDots.setMatrixAt(i, dummy.matrix);
+        }
+        discoDots.instanceMatrix.needsUpdate = true;
+      }
+
+      // Animar arco-íris do prisma
+      prismSpots.forEach((sp, i) => {
+        sp.material.opacity = prismEnergy * 0.65;
+        sp.position.y = 1.32 + i * 0.18 + Math.sin(elapsedTotal * 1.2 + i) * 0.03;
+      });
+
+      // 7. Dica contextual de hover em objetos interativos
+      if (hitObj && hitObj.userData && hitObj.userData.label && !state.photoMode) {
+        hintEl.textContent = hitObj.userData.label;
+        hintEl.classList.add('visible');
+      } else {
+        hintEl.classList.remove('visible');
+      }
+
+      // 8. Desenho com Luz 3D
+      if (isDrawingLight && state.mode === 'paint' && state.started) {
+        const paintPoint = spotTarget.position.clone().lerp(flashlightOrigin, 0.14);
+        extendLightStroke(paintPoint, activeHex);
+      }
+
+      // Atualizar desbotamento dos traços de luz
+      for (let i = paintStrokes.length - 1; i >= 0; i--) {
+        const st = paintStrokes[i];
+        if (!st.persistent) {
+          st.age += dt;
+          if (st.age > 6.5) {
+            const fade = Math.max(0, 1 - (st.age - 6.5) / 2.2);
+            st.sprites.forEach(sp => { sp.material.opacity = fade * 0.78; });
+            if (fade <= 0.01) {
+              disposeStroke(st);
+              paintStrokes.splice(i, 1);
+            }
+          }
+        }
+      }
+
+      // 9. Descoberta de Brinquedos (feixe direto OU feixe refletido!)
+      let focusingToy = null;
+      const beamDir = tmpVecB.copy(spotTarget.position).sub(flashlightOrigin).normalize();
+
+      for (let i = 0; i < toyObjects.length; i++) {
+        const toy = toyObjects[i];
+        const toyWorld = toy.group.position;
+        const toToy = toyWorld.clone().sub(flashlightOrigin);
+        const toyDist = toToy.length();
+        const angToToy = Math.acos(Math.max(-1, Math.min(1, toToy.normalize().dot(beamDir))));
+
+        const hitByMain = angToToy < state.beamAngle * 0.78 && toyDist < 7.8;
+        const hitByReflect = secondaryImpact && secondaryImpact.distanceTo(toyWorld) < 1.15;
+
+        if ((hitByMain || hitByReflect) && state.started && state.mode !== 'contemplative') {
+          if (!state.discovered[toy.spec.id]) {
+            toy.litProgress = Math.min(1, toy.litProgress + dt * 1.35);
+            focusingToy = toy;
+            if (toy.litProgress >= 1) {
+              state.discovered[toy.spec.id] = true;
+              toy.bounceVel = 3.2;
+              toy.spinVel = 7.0;
+              spawnSparks(toyWorld, activeHex, 18);
+              SpatialAudio.playDiscoveryChime(toy.spec.material, toyWorld.x);
+              updateToyCounterUI();
+              saveProgress(true);
+              const totalFound = Object.keys(state.discovered).filter(k => state.discovered[k]).length;
+              showToast(`✨ Você encontrou ${toy.spec.icon} ${toy.spec.name}! (${totalFound}/${TOY_MANIFEST.length})`);
+            }
+          }
+        } else if (!state.discovered[toy.spec.id]) {
+          toy.litProgress = Math.max(0, toy.litProgress - dt * 0.65);
+        }
+
+        // Física de mola/elasticidade do brinquedo
+        if (toy.bounceY > 0 || toy.bounceVel !== 0) {
+          toy.bounceVel -= 11.5 * dt;
+          toy.bounceY += toy.bounceVel * dt;
+          if (toy.bounceY < 0) {
+            toy.bounceY = 0;
+            toy.bounceVel = Math.abs(toy.bounceVel) > 0.45 ? -toy.bounceVel * 0.36 : 0;
+          }
+        }
+        toy.group.position.y = toy.baseY + toy.bounceY;
+
+        if (toy.spinVel > 0.05) {
+          toy.group.rotation.y += toy.spinVel * dt;
+          toy.spinVel *= Math.pow(0.08, dt);
+        } else if (state.discovered[toy.spec.id] && !state.settings.reducedMotion) {
+          toy.group.rotation.y = Math.sin(elapsedTotal * 1.2 + i) * 0.16;
+        }
+
+        // Brilho suave de brinquedo já descoberto
+        const targetHalo = state.discovered[toy.spec.id] ? (0.38 + Math.sin(elapsedTotal * 2 + i) * 0.08) : (toy.litProgress * 0.3);
+        toy.halo.material.opacity += (targetHalo - toy.halo.material.opacity) * Math.min(1, dt * 6);
+      }
+
+      // Indicador visual de descoberta
+      if (focusingToy && focusingToy.litProgress > 0.08 && focusingToy.litProgress < 1) {
+        discIndicator.style.display = 'flex';
+        discRingFg.style.strokeDashoffset = String(150.8 * (1 - focusingToy.litProgress));
+      } else {
+        discIndicator.style.display = 'none';
+      }
+
+      // 10. Animações ambientais (cortinas, folhas, poeira mágica e sparks)
+      if (!state.settings.reducedMotion) {
+        leftCurtain.rotation.y = Math.sin(elapsedTotal * 0.9) * 0.06;
+        rightCurtain.rotation.y = -Math.sin(elapsedTotal * 0.85 + 1.1) * 0.06;
+
+        plantLeaves.forEach(lf => {
+          lf.rotation.z = lf.userData.baseRotZ + Math.sin(elapsedTotal * 1.1 + lf.userData.phase) * 0.04;
+        });
+
+        if (dustMesh.visible) {
+          for (let i = 0; i < DUST_COUNT; i++) {
+            const d = dustData[i];
+            dummy.position.set(
+              d.x + Math.sin(elapsedTotal * d.speed + d.phase) * 0.15,
+              d.y + Math.cos(elapsedTotal * d.speed * 0.8 + d.phase) * 0.1,
+              d.z
+            );
+            dummy.lookAt(camera.position);
+            dummy.scale.set(1, 1, 1);
+            dummy.updateMatrix();
+            dustMesh.setMatrixAt(i, dummy.matrix);
+          }
+          dustMesh.instanceMatrix.needsUpdate = true;
+        }
+      }
+
+      // Atualizar pool de partículas
+      for (let i = 0; i < SPARK_POOL_SIZE; i++) {
+        const p = sparkPool[i];
+        if (!p.active) continue;
+        p.life += dt;
+        if (p.life >= p.maxLife) {
+          p.active = false;
+          p.sprite.visible = false;
+        } else {
+          p.sprite.position.addScaledVector(p.vel, dt);
+          p.vel.y -= 0.45 * dt;
+          p.sprite.material.opacity = (1 - p.life / p.maxLife) * 0.9;
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    /* =========================================================================
+       15. INICIALIZAÇÃO
+       ========================================================================= */
+    loadProgress();
+    syncSettingsUI();
+    setFlashlightColor(state.colorKey);
+    updateToyCounterUI();
+    window.addEventListener('load', () => {
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+    animate();
+  })();
+  </script>
+</body>
+</html>

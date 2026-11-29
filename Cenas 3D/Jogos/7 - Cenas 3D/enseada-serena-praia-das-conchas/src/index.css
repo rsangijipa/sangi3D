@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Fraunces', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  }
+
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100dvh;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family: var(--font-sans);
+    touch-action: none;
+    overscroll-behavior: none;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Custom subtle scrollbars for panels & mobile horizontal dock */
+.beach-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(120, 108, 92, 0.35) transparent;
+}
+
+.beach-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.beach-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.beach-scroll::-webkit-scrollbar-thumb {
+  background: rgba(120, 108, 92, 0.35);
+  border-radius: 999px;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Safe area helpers */
+.safe-top {
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+}
+
+.safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+/* Focus ring for WCAG accessibility */
+button:focus-visible,
+input:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2.5px solid #0d7c85;
+  outline-offset: 2px;
+}
+
+/* Custom range slider for sensory accessibility settings */
+input[type="range"].beach-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(31, 41, 51, 0.14);
+}
+
+input[type="range"].beach-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #0d7c85;
+  border: 2.5px solid #fdfaf4;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
+  cursor: pointer;
+}
+
+input[type="range"].beach-slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #0d7c85;
+  border: 2.5px solid #fdfaf4;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
+  cursor: pointer;
+}

@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Praia de rio</title>
+<meta name="description" content="Selfie numa praia de areia à beira de um rio de águas calmas, com mata ciliar sob céu enevoado.">
+<!--
+  MODELO BASE do plugin image-to-threejs (Three.js r170 fixado).
+  Testado: carrega, desenha, reset de câmera, perfis, contemplação, resize, pausa em aba oculta.
+  Cena: praia de rio com casal em selfie (reconstruída a partir de foto de referência).
+-->
+<style>
+  :root { --bg:#0e1116; --fg:#eef2f5; --muted:#9aa7b2; --accent:#68d9c1; --panel:rgba(14,17,22,.72); }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; height:100dvh; background:var(--bg); color:var(--fg);
+    font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overflow:hidden; }
+  #app { position:fixed; inset:0; }
+  canvas { display:block; width:100%; height:100%; touch-action:none; outline:none; }
+  .hud { position:fixed; left:max(12px,env(safe-area-inset-left)); bottom:max(12px,env(safe-area-inset-bottom));
+    display:flex; gap:8px; flex-wrap:wrap; align-items:center; z-index:5; transition:opacity .3s; }
+  .hud button, .hud select { min-height:44px; min-width:44px; padding:0 14px; border-radius:12px; border:1px solid rgba(255,255,255,.14);
+    background:var(--panel); color:var(--fg); font:inherit; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); cursor:pointer; }
+  .hud button:focus-visible, .hud select:focus-visible, #back:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .hud button[aria-pressed="true"] { border-color:var(--accent); color:var(--accent); }
+  #help { position:fixed; right:max(12px,env(safe-area-inset-right)); top:max(12px,env(safe-area-inset-top)); max-width:min(340px,calc(100vw - 24px));
+    background:var(--panel); border:1px solid rgba(255,255,255,.12); border-radius:14px; padding:12px 14px; z-index:6; backdrop-filter:blur(8px); }
+  #help[hidden] { display:none; }
+  #help h2 { margin:0 0 6px; font-size:15px; } #help p, #help li { color:var(--muted); margin:4px 0; }
+  #status { position:fixed; left:50%; top:max(12px,env(safe-area-inset-top)); transform:translateX(-50%); padding:6px 12px; border-radius:10px;
+    background:var(--panel); color:var(--muted); font-size:12px; z-index:5; pointer-events:none; }
+  #back { position:fixed; right:12px; bottom:12px; z-index:7; opacity:.0; min-height:44px; padding:0 14px; border-radius:12px; border:1px solid rgba(255,255,255,.2);
+    background:var(--panel); color:var(--fg); transition:opacity .3s; }
+  body.contemplate .hud, body.contemplate #status, body.contemplate #help { opacity:0; pointer-events:none; }
+  body.contemplate #back { opacity:.55; } body.contemplate #back:hover, body.contemplate #back:focus { opacity:1; }
+  body:not(.contemplate) #back { display:none; }
+  body.capture .hud, body.capture #status, body.capture #help, body.capture #back { display:none !important; }
+  #fatal { position:fixed; inset:0; display:none; place-items:center; padding:24px; text-align:center; background:var(--bg); z-index:10; }
+  #fatal.show { display:grid; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  @media (max-width:520px){ .hud{ right:max(12px,env(safe-area-inset-right)); } .hud .opt{ display:none; } }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "../../../Sistema/shared/vendor/three.module.js",
+  "three/addons/": "../../../Sistema/shared/vendor/addons/"
+} }
+</script>
+</head>
+<body>
+<div id="app" role="img" aria-label="Praia de areia clara à beira de um rio calmo; casal em selfie no primeiro plano, mata ciliar densa à direita e ao fundo, uma pessoa com balde ao longe, céu cinza enevoado."></div>
+<div id="status" aria-live="polite">Carregando…</div>
+
+<aside id="help" hidden aria-labelledby="help-t">
+  <h2 id="help-t">Como explorar</h2>
+  <ul>
+    <li>Arrastar: girar · Dois dedos / botão direito: mover · Pinça / roda: zoom</li>
+    <li>Teclado: setas giram, +/− zoom, R restaura a vista, C contempla, H ajuda</li>
+  </ul>
+  <p>Reconstrução a partir de uma única foto: distâncias e a mata além do horizonte são inferidas. As pessoas são estilizadas, sem retrato facial.</p>
+</aside>
+
+<nav class="hud" aria-label="Controles da cena">
+  <button id="btnReset" title="Restaurar vista da foto (R)">⟲ Vista</button>
+  <button id="btnCont" title="Modo contemplação (C)">◎ Contemplar</button>
+  <button id="btnMotion" aria-pressed="false" title="Pausar animações">❚❚ Animação</button>
+  <label class="sr" for="selQ">Qualidade</label>
+  <select id="selQ" title="Qualidade gráfica">
+    <option value="auto">Auto</option><option value="low">Baixo</option><option value="medium">Médio</option>
+    <option value="high">Alto</option><option value="ultra">Ultra</option>
+  </select>
+  <button id="btnFull" class="opt" title="Tela cheia">⛶</button>
+  <button id="btnShot" class="opt" title="Salvar imagem">📷</button>
+  <button id="btnHelp" aria-expanded="false" aria-controls="help" title="Ajuda (H)">?</button>
+</nav>
+<button id="back" title="Mostrar controles (C ou Esc)">Mostrar controles</button>
+<div id="fatal" role="alert"><div><h2>Não foi possível iniciar o 3D</h2><p id="fatalMsg"></p></div></div>
+
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const fatal = (m) => { $('fatalMsg').textContent = m; $('fatal').classList.add('show'); };
+
+let THREE, OrbitControls, RoomEnvironment, Reflector;
+try {
+  THREE = await import('three');
+  ({ OrbitControls } = await import('three/addons/controls/OrbitControls.js'));
+  ({ RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js'));
+  ({ Reflector } = await import('three/addons/objects/Reflector.js'));
+} catch (e) {
+  fatal('Falha ao carregar o Three.js. Verifique a conexão com a internet (esta versão usa CDN) ou abra por um servidor local (python -m http.server 8000).');
+  throw e;
+}
+
+// ───────────────────────── Renderer / cena / câmera ─────────────────────────
+const app = $('app');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
+} catch (e) { fatal('WebGL indisponível neste navegador/dispositivo.'); throw e; }
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+app.appendChild(renderer.domElement);
+renderer.domElement.tabIndex = 0;
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+const room = new RoomEnvironment();
+const envRT = pmrem.fromScene(room, 0.04);
+room.dispose();
+scene.environment = envRT.texture;
+scene.environmentIntensity = 0.55;
+scene.background = new THREE.Color('#b9bbb4');  // céu cinza leitoso (fumaça/umidade)
+scene.fog = new THREE.FogExp2('#b4b6ae', 0.012);  // névoa seca que lava o fundo
+
+// Câmera de referência: congelada como preset, ajustada por comparação com a foto.
+const REF = {
+  fov: 68,
+  position: new THREE.Vector3(0.05, 1.42, 0.55),
+  target: new THREE.Vector3(-1.2, 2.6, -30),
+  aspect: 0.75,          // aspecto da foto original (509×679, retrato)
+  maxFov: 90,
+};
+const camera = new THREE.PerspectiveCamera(REF.fov, innerWidth / innerHeight, 0.05, 500);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 0.3;
+controls.maxDistance = 60;
+controls.maxPolarAngle = Math.PI * 0.55; // permite olhar levemente para baixo, sem atravessar a água
+controls.minPolarAngle = Math.PI * 0.15;
+controls.keys = { LEFT: 'ArrowLeft', UP: 'ArrowUp', RIGHT: 'ArrowRight', BOTTOM: 'ArrowDown' };
+controls.listenToKeyEvents(window);
+
+// Mantém o enquadramento da foto em qualquer proporção de tela: se a tela for mais estreita
+// que a foto, aumenta o FOV vertical para preservar a largura horizontal do quadro original.
+function fitFov() {
+  const a = camera.aspect;
+  if (a >= REF.aspect) return REF.fov;
+  const hHalf = Math.atan(Math.tan(THREE.MathUtils.degToRad(REF.fov) / 2) * REF.aspect);
+  return Math.min(REF.maxFov, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(hHalf) / a)));
+}
+function resetView() {
+  camera.position.copy(REF.position);
+  controls.target.copy(REF.target);
+  camera.up.set(0, 1, 0);
+  camera.fov = fitFov();
+  camera.zoom = 1;
+  camera.updateProjectionMatrix();
+  controls.update();
+}
+
+// ───────────────────────── Luz ─────────────────────────
+// Luz principal alta, vinda do fundo-esquerdo do cânion (realces na parede direita, parede esquerda na sombra).
+const hemi = new THREE.HemisphereLight('#e3e4de', '#b49a7a', 1.4);   // céu nublado + rebote da areia
+scene.add(hemi);
+const sun = new THREE.DirectionalLight('#fff1dc', 1.6);                    // sol velado: sombras fracas e difusas
+sun.position.set(-20, 30, 10); sun.target.position.set(0, 0, -10);
+sun.castShadow = true; sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.02; sun.shadow.radius = 6;
+const sc = sun.shadow.camera; sc.left = -25; sc.right = 25; sc.top = 30; sc.bottom = -30; sc.near = 1; sc.far = 90;
+scene.add(sun, sun.target);
+
+// ───────────────────────── Utilidades de textura procedural ─────────────────────────
+function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+/** Ruído de valor multi-oitava em CanvasTexture. type: 'color' (sRGB) ou 'data' (linear). */
+function noiseTexture({ size = 512, seed = 1, octaves = 5, base = '#888', vary = 0.25, type = 'color', repeat = 1 } = {}) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'); const img = g.createImageData(size, size); const r = rng(seed);
+  // Ruído de valor periódico (tileável): índices com wrap para RepeatWrapping sem emendas.
+  const grids = []; for (let o = 0; o < octaves; o++) { const n = 4 << o; const a = new Float32Array(n * n); for (let i = 0; i < a.length; i++) a[i] = r(); grids.push([n, a]); }
+  const bc = new THREE.Color(base);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    let v = 0, amp = 0.5, tot = 0;
+    for (const [n, a] of grids) {
+      const fx = x / size * n, fy = y / size * n, ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy;
+      const x0 = ix % n, x1 = (ix + 1) % n, y0 = (iy % n) * n, y1 = ((iy + 1) % n) * n;
+      const sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
+      const top = a[y0 + x0] + (a[y0 + x1] - a[y0 + x0]) * sx, bot = a[y1 + x0] + (a[y1 + x1] - a[y1 + x0]) * sx;
+      v += (top + (bot - top) * sy) * amp; tot += amp; amp *= 0.5;
+    }
+    v = v / tot; const k = (y * size + x) * 4; const m = 1 + (v - 0.5) * 2 * vary;
+    if (type === 'color') { img.data[k] = Math.min(255, bc.r * 255 * m); img.data[k + 1] = Math.min(255, bc.g * 255 * m); img.data[k + 2] = Math.min(255, bc.b * 255 * m); }
+    else { const u = Math.min(255, Math.max(0, v * 255)); img.data[k] = img.data[k + 1] = img.data[k + 2] = u; }
+    img.data[k + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = type === 'color' ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat);
+  t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  return t;
+}
+
+// ───────────────────────── Reconstrução: cânion de rocha porosa com rio cristalino ─────────────────────────
+
+// ───────────────────────── Reconstrução: praia de rio com mata ciliar (selfie) ─────────────────────────
+// Unidades: 1 = 1 m. Câmera de selfie a ~1,55 m olhando rio acima (−Z). Areia em y = 0, água em y = −0,04.
+const world = new THREE.Group(); world.name = 'world'; scene.add(world);
+const animated = [];
+
+function smooth(a, b, x) { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+// Borda da água: x da margem em função de z (rio à esquerda, abrindo ao fundo).
+function shoreX(z) { return -3 + z * 0.22 + Math.sin(z * 0.05) * 1.2; }
+
+// ── Praia de areia (relevo suave, marcas de pisadas por ruído) ──
+{
+  const g = new THREE.PlaneGeometry(220, 220, 180, 180); g.rotateX(-Math.PI / 2);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i);
+    const d = x - shoreX(z);
+    let y = 0.05 * Math.sin(x * 0.9 + z * 0.4) * Math.cos(z * 0.7) + 0.02 * Math.sin(x * 4.1 + z * 3.3);
+    y += smooth(-6, 0, d) * 0.15 - (1 - smooth(-3, 0.5, d)) * 0.6; // desce para a água
+    y += smooth(6, 30, x) * 0.6;                                    // sobe para a mata da direita
+    p.setY(i, y);
+  }
+  g.computeVertexNormals();
+  const sand = new THREE.MeshStandardMaterial({ map: noiseTexture({ seed: 3, base: '#d8b996', vary: 0.18, repeat: 40, size: 256 }), roughness: 1 });
+  const m = new THREE.Mesh(g, sand); m.position.z = -100; m.receiveShadow = true; m.name = 'P0_areia';
+  // a malha foi deslocada em z: recalcula a margem no espaço do mundo
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i) - 100, d = x - shoreX(z);
+    let y = 0.05 * Math.sin(x * 0.9 + z * 0.4) * Math.cos(z * 0.7) + 0.02 * Math.sin(x * 4.1 + z * 3.3);
+    y += smooth(-6, 0, d) * 0.15 - (1 - smooth(-3, 0.5, d)) * 0.6 + smooth(6, 30, x) * 0.6;
+    p.setY(i, y);
+  }
+  g.computeVertexNormals();
+  world.add(m);
+}
+
+// ── Rio: espelho fosco que reflete o céu enevoado e as árvores ──
+const water = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: '#8f9488', roughness: 0.12, metalness: 0.35, envMapIntensity: 1.2 }));
+water.rotation.x = -Math.PI / 2; water.position.set(-200 + 0, -0.04, -150); water.name = 'P0_rio';
+world.add(water);
+
+// ── Mata ciliar: copas instanciadas (blobs) + troncos ──
+const leafMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, map: noiseTexture({ seed: 11, base: '#ffffff', vary: 0.45, size: 128, repeat: 2 }) });
+const crownGeo = new THREE.IcosahedronGeometry(1, 2);
+{ const p = crownGeo.attributes.position; for (let i = 0; i < p.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(p, i); v.multiplyScalar(0.8 + 0.35 * Math.sin(v.x * 5) * Math.cos(v.y * 4 + v.z * 3)); p.setXYZ(i, v.x, v.y, v.z); } crownGeo.computeVertexNormals(); }
+const CROWN_TOTAL = 1400;
+const crowns = new THREE.InstancedMesh(crownGeo, leafMat, CROWN_TOTAL); crowns.name = 'P1_copas'; crowns.castShadow = true;
+const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.12, 0.2, 1, 6), new THREE.MeshStandardMaterial({ color: '#5d5448', roughness: 1 }), 220);
+{
+  const r = rng(77), M = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), v = new THREE.Vector3(), c = new THREE.Color();
+  const greens = ['#3f6a2c', '#4d7d33', '#5e8a3a', '#2f5426', '#6f9447', '#55772f'];
+  let n = 0, nt = 0;
+  const tree = (x, z, h, w) => {
+    if (nt < trunks.count && h > 6) { M.compose(v.set(x, h * 0.35, z), q.identity(), s.set(1, h * 0.7, 1)); trunks.setMatrixAt(nt++, M); }
+    const blobs = 3 + Math.floor(r() * 4);
+    for (let b = 0; b < blobs && n < CROWN_TOTAL; b++) {
+      const sc = w * (0.5 + r() * 0.6);
+      v.set(x + (r() - 0.5) * w * 1.4, h * (0.55 + r() * 0.5), z + (r() - 0.5) * w);
+      M.compose(v, q.setFromEuler(new THREE.Euler(r(), r() * 6, r())), s.set(sc, sc * (0.7 + r() * 0.4), sc));
+      crowns.setMatrixAt(n, M); crowns.setColorAt(n, c.set(greens[Math.floor(r() * greens.length)]).multiplyScalar(0.85 + r() * 0.3)); n++;
+    }
+  };
+  // Margem oposta (fundo, atrás do rio): faixa contínua no horizonte, com árvores emergentes.
+  for (let i = 0; i < 160; i++) { const x = -110 + i * 0.9 + r() * 2, z = -78 - r() * 14 + Math.sin(i * 0.2) * 4; tree(x, z, 4 + r() * 6 + (r() < 0.1 ? 10 : 0), 2 + r() * 2.5); }
+  // Ilha/arbustos baixos na água à esquerda
+  for (let i = 0; i < 20; i++) tree(-26 + r() * 10, -45 - r() * 8, 1.5 + r() * 1.5, 1.2 + r() * 1.2);
+  // Margem direita: barranco alto e denso que avança até perto da câmera.
+  for (let i = 0; i < 170; i++) {
+    const z = -14 - i * 0.45 - r() * 2, edge = 8 + Math.max(0, -z - 20) * 0.1;
+    const x = edge + r() * 18;
+    tree(x, z, 6 + r() * 9, 2.5 + r() * 2.5);
+  }
+  crowns.count = n; trunks.count = nt;
+  crowns.instanceMatrix.needsUpdate = true; crowns.instanceColor.needsUpdate = true;
+}
+world.add(crowns, trunks);
+
+// ── Galho seco caído na beira da mata (à direita) ──
+{
+  const mat = new THREE.MeshStandardMaterial({ color: '#8d8274', roughness: 1 });
+  const add = (a, b, r0) => { const d = new THREE.Vector3().subVectors(b, a); const m = new THREE.Mesh(new THREE.CylinderGeometry(r0 * 0.6, r0, d.length(), 6), mat);
+    m.position.copy(a).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); m.castShadow = true; world.add(m); };
+  const o = new THREE.Vector3(8, 0.2, -24);
+  add(o, new THREE.Vector3(3.5, 0.1, -25), 0.18);
+  add(o, new THREE.Vector3(6, 1.6, -23), 0.08);
+  add(new THREE.Vector3(5.2, 0.15, -24.6), new THREE.Vector3(4.6, 1.1, -24), 0.05);
+  add(o, new THREE.Vector3(9.5, 2.4, -25), 0.07);
+}
+
+// ── Figura ao fundo carregando balde (escala humana, ~22 m) ──
+{
+  const P = new THREE.Group(); P.position.set(5.6, 0, -22); P.rotation.y = -0.6; P.name = 'P1_pessoa_fundo';
+  const skin = new THREE.MeshStandardMaterial({ color: '#b98466', roughness: 0.8 });
+  const part = (geo, mat, x, y, z, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.z = rz; m.castShadow = true; P.add(m); return m; };
+  part(new THREE.CapsuleGeometry(0.17, 0.42, 4, 8), new THREE.MeshStandardMaterial({ color: '#9a9a96' }), 0, 1.25, 0);
+  part(new THREE.CapsuleGeometry(0.15, 0.25, 4, 8), new THREE.MeshStandardMaterial({ color: '#2d2c2b' }), 0, 0.85, 0);
+  part(new THREE.CapsuleGeometry(0.06, 0.55, 4, 6), skin, -0.08, 0.35, 0.05, 0.2);
+  part(new THREE.CapsuleGeometry(0.06, 0.55, 4, 6), skin, 0.1, 0.35, -0.05, -0.25);
+  part(new THREE.SphereGeometry(0.11, 12, 10), skin, 0, 1.68, 0);
+  part(new THREE.CylinderGeometry(0.14, 0.15, 0.04, 14), new THREE.MeshStandardMaterial({ color: '#d9d4c4' }), 0, 1.8, 0); // boné
+  part(new THREE.CapsuleGeometry(0.045, 0.5, 4, 6), skin, 0.26, 1.2, 0, 0.15);
+  part(new THREE.CapsuleGeometry(0.045, 0.5, 4, 6), skin, -0.24, 1.25, 0, -0.5);
+  part(new THREE.CylinderGeometry(0.13, 0.11, 0.3, 14), new THREE.MeshStandardMaterial({ color: '#f2f2ee', roughness: 0.5 }), -0.42, 0.95, 0.05); // balde
+  world.add(P);
+}
+
+// ── Casal da selfie em primeiro plano (estilizado: sem retrato facial) ──
+function shirtTexture(kind) {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); const r = rng(kind === 'palm' ? 5 : 9);
+  if (kind === 'palm') {
+    g.fillStyle = '#eef0e6'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 26; i++) { // folhas de palmeira
+      g.save(); g.translate(r() * 256, r() * 256); g.rotate(r() * 6.28); g.strokeStyle = ['#4f8a3c', '#2f6a32', '#79a85a'][i % 3]; g.lineWidth = 2;
+      for (let k = -10; k <= 10; k++) { g.beginPath(); g.moveTo(0, k * 3); g.lineTo(26 - Math.abs(k), k * 3 + 6); g.moveTo(0, k * 3); g.lineTo(-26 + Math.abs(k), k * 3 + 6); g.stroke(); }
+      g.restore();
+    }
+  } else {
+    g.fillStyle = '#cfcdcb'; g.fillRect(0, 0, 256, 256);
+    g.strokeStyle = '#5c5a58'; g.lineWidth = 3;
+    for (let i = 0; i < 60; i++) { g.beginPath(); const x = r() * 256, y = r() * 256; g.arc(x, y, 6 + r() * 18, r() * 3, r() * 3 + 3); g.stroke(); } // estampa ornamental
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+const couple = new THREE.Group(); couple.name = 'P0_casal';
+{
+  const skinM = new THREE.MeshStandardMaterial({ color: '#e6b39a', roughness: 0.65 });
+  const skinF = new THREE.MeshStandardMaterial({ color: '#efc4ae', roughness: 0.6 });
+  const beard = new THREE.MeshStandardMaterial({ color: '#a8552c', roughness: 0.95 });
+  const hairM = new THREE.MeshStandardMaterial({ color: '#7a4a2c', roughness: 0.9 });
+  const hairF = new THREE.MeshStandardMaterial({ color: '#2a1d18', roughness: 0.7 });
+  const nails = new THREE.MeshStandardMaterial({ color: '#141414', roughness: 0.3 });
+  const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.scale.set(sx, sy, sz); m.castShadow = m.receiveShadow = true; couple.add(m); return m; };
+  const sph = new THREE.SphereGeometry(1, 32, 24);
+
+  // Ele (esquerda, mais perto da câmera)
+  add(new THREE.CapsuleGeometry(0.24, 0.35, 6, 16), new THREE.MeshStandardMaterial({ map: shirtTexture('palm'), roughness: 0.9 }), -0.2, 1.08, -0.62, 0, 0, 0.05, 1.25, 1, 0.75);
+  add(new THREE.CylinderGeometry(0.06, 0.07, 0.14, 12), skinM, -0.19, 1.42, -0.63);
+  add(sph, skinM, -0.19, 1.6, -0.6, 0, 0, 0, 0.115, 0.15, 0.13);          // cabeça
+  add(sph, beard, -0.19, 1.52, -0.55, 0, 0, 0, 0.11, 0.09, 0.09);          // barba ruiva
+  add(sph, hairM, -0.19, 1.71, -0.62, -0.2, 0, 0, 0.12, 0.07, 0.13);       // cabelo curto com topete
+  // olhos e sorriso (traços simples)
+  const eye = new THREE.MeshStandardMaterial({ color: '#3a2a20', roughness: 0.4 });
+  add(sph, eye, -0.235, 1.625, -0.48, 0, 0, 0, 0.012, 0.008, 0.006); add(sph, eye, -0.15, 1.625, -0.48, 0, 0, 0, 0.012, 0.008, 0.006);
+  add(sph, eye, 0.165, 1.48, -0.595, 0, 0, 0, 0.011, 0.008, 0.006); add(sph, eye, 0.24, 1.49, -0.595, 0, 0, 0, 0.011, 0.008, 0.006);
+  add(new THREE.TorusGeometry(0.03, 0.006, 6, 16, Math.PI), new THREE.MeshStandardMaterial({ color: '#b5605a' }), 0.205, 1.43, -0.595, Math.PI, 0, 0.12);
+  add(sph, skinM, -0.305, 1.6, -0.62, 0, 0, 0, 0.02, 0.035, 0.025);        // orelha
+  add(new THREE.TorusGeometry(0.018, 0.006, 8, 16), new THREE.MeshStandardMaterial({ color: '#d7c9cf', metalness: 0.6, roughness: 0.3 }), -0.31, 1.565, -0.61, 0, 1.4, 0); // alargador
+
+  // Ela (direita, um pouco mais baixa)
+  add(new THREE.CapsuleGeometry(0.2, 0.32, 6, 16), new THREE.MeshStandardMaterial({ map: shirtTexture('mandala'), roughness: 0.9 }), 0.2, 1.0, -0.72, 0, 0, -0.04, 1, 1, 0.75);
+  add(new THREE.CylinderGeometry(0.05, 0.055, 0.12, 12), skinF, 0.2, 1.3, -0.73);
+  add(sph, skinF, 0.2, 1.46, -0.7, 0, 0, 0.12, 0.1, 0.13, 0.11);
+  add(sph, hairF, 0.2, 1.5, -0.74, 0, 0, 0.12, 0.125, 0.15, 0.12);          // cabelo longo atrás
+  add(new THREE.BoxGeometry(0.21, 0.05, 0.05), hairF, 0.21, 1.545, -0.6, 0, 0, 0.12); // franja
+  add(new THREE.CapsuleGeometry(0.1, 0.45, 6, 12), hairF, 0.06, 1.2, -0.72, 0, 0, 0.1, 1, 1, 0.5); // mechas sobre o ombro
+  add(new THREE.CapsuleGeometry(0.09, 0.45, 6, 12), hairF, 0.34, 1.22, -0.74, 0, 0, -0.1, 1, 1, 0.5);
+  // braço dela sobre o ombro dele + mão com unhas pretas
+  add(new THREE.CapsuleGeometry(0.045, 0.42, 6, 10), skinF, -0.12, 1.36, -0.66, 0, 0, Math.PI / 2 - 0.15);
+  add(sph, skinF, -0.36, 1.33, -0.6, 0, 0, 0, 0.05, 0.045, 0.04);
+  for (let i = 0; i < 4; i++) add(sph, nails, -0.4 + i * 0.018, 1.3, -0.57, 0, 0, 0, 0.009, 0.012, 0.006);
+  // mão em "V" à direita
+  add(new THREE.CapsuleGeometry(0.04, 0.3, 6, 10), skinF, 0.44, 1.12, -0.6, 0.3, 0, -0.5);
+  add(sph, skinF, 0.52, 1.3, -0.56, 0, 0, 0, 0.045, 0.05, 0.035);
+  add(new THREE.CapsuleGeometry(0.012, 0.08, 4, 8), skinF, 0.5, 1.39, -0.56, 0, 0, 0.25);
+  add(new THREE.CapsuleGeometry(0.012, 0.08, 4, 8), skinF, 0.55, 1.39, -0.56, 0, 0, -0.35);
+}
+world.add(couple);
+animated.push((t) => { couple.position.y = Math.sin(t * 1.2) * 0.004; }); // respiração sutil
+
+// ── Névoa de fumaça/umidade em camadas (céu cinza leitoso) ──
+function applyDensity(d) { crowns.count = Math.max(200, Math.floor(crowns.userData.total * (0.5 + 0.5 * d))); }
+crowns.userData.total = crowns.count;
+
+// ───────────────────────── Qualidade: Baixo/Médio/Alto/Ultra + Auto ─────────────────────────
+const PROFILES = {
+  low:    { dpr: 1,    shadow: 512,  shadows: true,  density: 0.4 },
+  medium: { dpr: 1.25, shadow: 1024, shadows: true,  density: 0.7 },
+  high:   { dpr: 1.5,  shadow: 2048, shadows: true,  density: 1.0 },
+  ultra:  { dpr: 2,    shadow: 4096, shadows: true,  density: 1.0 },
+};
+const ORDER = ['low', 'medium', 'high', 'ultra'];
+let mode = 'auto', current = 'high', lastFps = 0;
+try {
+  const saved = localStorage.getItem('i2t-quality');
+  if (ORDER.includes(saved)) mode = saved;
+} catch {}
+$('selQ').value = mode;
+function applyProfile(name) {
+  current = name; const p = PROFILES[name];
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, p.dpr));
+  renderer.shadowMap.enabled = p.shadows;
+  if (sun.shadow.mapSize.x !== p.shadow) { sun.shadow.mapSize.set(p.shadow, p.shadow); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+  applyDensity(p.density);
+  resize();
+  setStatus();
+}
+const isMobile = matchMedia('(pointer:coarse)').matches;
+applyProfile(mode === 'auto' ? (isMobile ? 'medium' : 'high') : mode);
+
+// Auto: janela estável, ignora aquecimento, histerese (3 s para baixar, 12 s para subir).
+const auto = { warm: 2, acc: 0, frames: 0, low: 0, high: 0, cooldown: 0 };
+function autoTune(dt) {
+  if (mode !== 'auto' || document.hidden || dt <= 0 || dt > 0.5) return;
+  if (auto.warm > 0) { auto.warm -= dt; return; }
+  auto.acc += dt; auto.frames++;
+  if (auto.acc < 1) return;
+  const fps = auto.frames / auto.acc; auto.acc = 0; auto.frames = 0;
+  const goal = isMobile ? 30 : 55;
+  if (auto.cooldown > 0) { auto.cooldown--; return; }
+  auto.low = fps < goal * 0.85 ? auto.low + 1 : 0;
+  auto.high = fps > goal * 1.15 ? auto.high + 1 : 0;
+  const i = ORDER.indexOf(current);
+  if (auto.low >= 3 && i > 0) { applyProfile(ORDER[i - 1]); auto.low = 0; auto.cooldown = 4; }
+  else if (auto.high >= 12 && i < ORDER.length - 1) { applyProfile(ORDER[i + 1]); auto.high = 0; auto.cooldown = 6; }
+  lastFps = fps; setStatus();
+}
+function setStatus() {
+  const label = { low: 'Baixo', medium: 'Médio', high: 'Alto', ultra: 'Ultra' }[current];
+  $('status').textContent = `Qualidade: ${mode === 'auto' ? 'Auto → ' : ''}${label}${lastFps ? ` · ${lastFps.toFixed(0)} FPS` : ''}`;
+}
+
+// ───────────────────────── Resize / ciclo de vida ─────────────────────────
+function resize() {
+  const w = app.clientWidth || innerWidth, h = app.clientHeight || innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.fov = fitFov();
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(app);
+
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let motionOn = !reduceMotion.matches;
+let lastFrame = 0;
+let elapsed = 0, running = true;
+function frame(now) {
+  const dt = lastFrame ? (now - lastFrame) / 1000 : 0;
+  lastFrame = now;
+  if (motionOn) { elapsed += Math.min(dt, 1 / 15); for (const f of animated) f(elapsed, dt); }
+  controls.update();
+  renderer.render(scene, camera);
+  autoTune(dt);
+}
+function start() { if (!running) { running = true; lastFrame = 0; renderer.setAnimationLoop(frame); } }
+function stop() { running = false; renderer.setAnimationLoop(null); }
+document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); stop(); $('status').textContent = 'Contexto gráfico perdido — tentando restaurar…'; });
+renderer.domElement.addEventListener('webglcontextrestored', () => { applyProfile(current); start(); });
+
+// ───────────────────────── UI ─────────────────────────
+const toggleCont = (on) => { document.body.classList.toggle('contemplate', on ?? !document.body.classList.contains('contemplate'));
+  if (document.body.classList.contains('contemplate')) $('back').focus(); else $('btnCont').focus(); };
+const toggleHelp = () => { const h = $('help'); h.hidden = !h.hidden; $('btnHelp').setAttribute('aria-expanded', String(!h.hidden)); };
+$('btnReset').onclick = resetView;
+$('btnCont').onclick = () => toggleCont(true);
+$('back').onclick = () => toggleCont(false);
+$('btnHelp').onclick = toggleHelp;
+const syncMotion = () => { $('btnMotion').setAttribute('aria-pressed', String(!motionOn)); $('btnMotion').textContent = motionOn ? '❚❚ Animação' : '▶ Animação'; };
+$('btnMotion').onclick = () => { motionOn = !motionOn; syncMotion(); };
+syncMotion();
+$('selQ').onchange = (e) => { mode = e.target.value; try { localStorage.setItem('i2t-quality', mode); } catch {}
+  auto.warm = 2; auto.low = auto.high = 0; applyProfile(mode === 'auto' ? current : mode); };
+$('btnFull').onclick = async () => { try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(); }
+  catch { $('status').textContent = 'Tela cheia não suportada aqui.'; } };
+if (!document.documentElement.requestFullscreen) $('btnFull').hidden = true;
+$('btnShot').onclick = () => { renderer.render(scene, camera);
+  renderer.domElement.toBlob((b) => { if (!b) { $('status').textContent = 'Captura indisponível.'; return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'cena-3d.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }); };
+addEventListener('keydown', (e) => {
+  if (e.target.closest?.('select')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'r') resetView();
+  else if (k === 'c' || (k === 'escape' && document.body.classList.contains('contemplate'))) toggleCont();
+  else if (k === 'h') toggleHelp();
+  else if (k === '+' || k === '=') { if (camera.position.distanceTo(controls.target) > controls.minDistance * 1.1) camera.position.lerp(controls.target, 0.1); }
+  else if (k === '-') { camera.position.sub(controls.target).multiplyScalar(1.1).add(controls.target); }
+});
+
+// Liberação total (usada em iframe/SPA): window.__scene3d.dispose()
+function dispose() {
+  stop(); controls.dispose();
+  scene.traverse((o) => { o.geometry?.dispose(); const m = o.material; (Array.isArray(m) ? m : m ? [m] : []).forEach((mm) => {
+    for (const v of Object.values(mm)) if (v && v.isTexture) v.dispose(); mm.dispose(); }); });
+  envRT.dispose(); pmrem.dispose(); renderer.dispose(); renderer.domElement.remove();
+}
+window.__scene3d = { THREE, scene, camera, controls, renderer, resetView, applyProfile, dispose, REF };
+
+if (new URLSearchParams(location.search).has('capture')) document.body.classList.add('capture');
+resetView(); resize();
+running = false; start();
+requestAnimationFrame(() => { setStatus(); window.__scene3dReady = true; });
+</script>
+</body>
+</html>

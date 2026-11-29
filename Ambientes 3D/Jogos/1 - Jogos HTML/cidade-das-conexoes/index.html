@@ -1,0 +1,3125 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cidade das Conexões — Edição Infantil</title>
+  <script src="../../../Sistema/shared/vendor/three-r128.min.js"></script>
+  <link rel="stylesheet" href="./kids-enhance.css">
+  <style>
+    :root {
+      --bg-glass: rgba(249, 246, 240, 0.88);
+      --bg-glass-strong: rgba(252, 250, 245, 0.95);
+      --bg-dark-glass: rgba(28, 36, 44, 0.86);
+      --ink: #1f2a33;
+      --ink-muted: #52616e;
+      --accent: #3d7a6e;
+      --accent-hover: #2f6157;
+      --accent-warm: #c96f53;
+      --accent-gold: #d99b38;
+      --border: rgba(31, 42, 51, 0.12);
+      --shadow: 0 10px 28px rgba(24, 34, 43, 0.14);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font);
+      color: var(--ink);
+      background: #cfe3ee;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Accessible Focus */
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2.5px solid var(--accent-warm);
+      outline-offset: 2px;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 20;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+    .top-bar > * { pointer-events: auto; }
+
+    .brand-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 14px;
+      box-shadow: var(--shadow);
+    }
+    .brand-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-warm));
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.15;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--ink-muted);
+      line-height: 1.15;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 5px;
+      box-shadow: var(--shadow);
+      flex-wrap: wrap;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 34px;
+      padding: 0 10px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
+    }
+    .icon-btn:hover { background: rgba(31, 42, 51, 0.07); }
+    .icon-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .icon-btn.warm.active {
+      background: var(--accent-warm);
+      color: #fff;
+    }
+    .icon-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Mode Selector Pill */
+    .mode-select {
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+
+    /* Guided Prompt Banner */
+    .prompt-banner {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: min(560px, calc(100vw - 32px));
+      background: var(--bg-glass-strong);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent-warm);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      box-shadow: var(--shadow);
+      z-index: 18;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .prompt-banner.visible { display: flex; }
+    .prompt-banner-text { flex: 1; color: var(--ink); }
+    .prompt-banner-label {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent-warm);
+      margin-bottom: 2px;
+    }
+
+    /* Bottom Toolbar */
+    .bottom-bar {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: calc(100vw - 24px);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--bg-glass-strong);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 6px;
+      box-shadow: var(--shadow);
+      z-index: 20;
+      overflow-x: auto;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+    .bottom-divider {
+      width: 1px;
+      height: 24px;
+      background: var(--border);
+      margin: 0 3px;
+      flex-shrink: 0;
+    }
+    .tool-btn {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-width: 58px;
+      padding: 6px 9px;
+      border: 1px solid transparent;
+      border-radius: 11px;
+      background: transparent;
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+    }
+    .tool-btn:hover { background: rgba(31, 42, 51, 0.07); }
+    .tool-btn.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(61, 122, 110, 0.32);
+    }
+    .tool-btn .tool-ico { font-size: 16px; line-height: 1; }
+    .tool-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
+    /* Build Palette Sub-bar */
+    .build-palette {
+      position: fixed;
+      bottom: 78px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: calc(100vw - 24px);
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-glass-strong);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 7px 10px;
+      box-shadow: var(--shadow);
+      z-index: 19;
+      overflow-x: auto;
+    }
+    .build-palette.visible { display: flex; }
+    .build-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .build-item:hover { border-color: var(--accent); }
+    .build-item.active {
+      background: var(--accent-warm);
+      color: #fff;
+      border-color: var(--accent-warm);
+    }
+
+    /* Collapsible Side Panel */
+    .side-panel {
+      position: fixed;
+      top: 66px;
+      right: 12px;
+      bottom: 84px;
+      width: 310px;
+      max-width: calc(100vw - 24px);
+      background: var(--bg-glass-strong);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      z-index: 19;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
+    .side-panel.collapsed {
+      transform: translateX(calc(100% + 24px));
+      opacity: 0;
+      pointer-events: none;
+    }
+    .panel-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.5);
+      padding: 4px;
+      gap: 4px;
+    }
+    .panel-tab {
+      flex: 1;
+      padding: 7px 6px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .panel-tab.active {
+      background: #fff;
+      color: var(--accent);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .panel-section {
+      background: rgba(255, 255, 255, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .panel-section h3 {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+    }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .stat-card {
+      background: rgba(245, 242, 236, 0.9);
+      border-radius: 8px;
+      padding: 7px 8px;
+    }
+    .stat-val {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1.1;
+    }
+    .stat-lbl {
+      font-size: 10.5px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .row-between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+    .btn-group {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .chip-btn {
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .chip-btn.danger {
+      color: #b43b3b;
+      border-color: rgba(180, 59, 59, 0.25);
+    }
+    .chip-btn.danger:hover { background: rgba(180, 59, 59, 0.08); }
+
+    .color-swatches {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 0 0 1px rgba(0,0,0,0.2);
+      cursor: pointer;
+    }
+    .swatch.active { box-shadow: 0 0 0 2.5px var(--ink); }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+    input[type="text"], textarea {
+      width: 100%;
+      font-family: var(--font);
+      font-size: 12.5px;
+      padding: 7px 9px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      user-select: text;
+    }
+
+    /* Nudge Pad for Accessible Non-Drag Movement */
+    .nudge-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 32px);
+      gap: 4px;
+      justify-content: center;
+    }
+    .nudge-btn {
+      width: 32px;
+      height: 30px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .nudge-btn:hover { background: rgba(61, 122, 110, 0.12); }
+
+    /* Audio Caption & Toast */
+    .caption-pill {
+      position: fixed;
+      left: 14px;
+      bottom: 84px;
+      max-width: 290px;
+      background: var(--bg-dark-glass);
+      color: #f4f7f8;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 12px;
+      line-height: 1.35;
+      z-index: 18;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .caption-pill.visible { opacity: 1; }
+
+    /* Contemplation Mode Exit Pill */
+    .contemplation-exit {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 30;
+      display: none;
+      background: var(--bg-glass-strong);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      box-shadow: var(--shadow);
+      cursor: pointer;
+    }
+    body.contemplation .top-bar,
+    body.contemplation .bottom-bar,
+    body.contemplation .build-palette,
+    body.contemplation .side-panel,
+    body.contemplation .prompt-banner {
+      opacity: 0;
+      pointer-events: none;
+    }
+    body.contemplation .contemplation-exit { display: inline-flex; align-items: center; gap: 6px; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 28, 36, 0.48);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+    }
+    .modal-backdrop.visible { display: flex; }
+    .modal-card {
+      background: #fcfaf5;
+      border-radius: 16px;
+      max-width: 460px;
+      width: 100%;
+      padding: 18px 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+    .modal-card h2 { font-size: 17px; font-weight: 700; }
+    .modal-card p, .modal-card li { font-size: 13px; line-height: 1.5; color: var(--ink-muted); }
+    .modal-card ul { padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+
+    .kbd {
+      display: inline-block;
+      padding: 1px 5px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #e9e4da;
+      border-radius: 4px;
+      color: var(--ink);
+    }
+
+    @media (max-width: 720px) {
+      .brand-sub { display: none; }
+      .icon-btn span.lbl-hide { display: none; }
+      .side-panel { width: calc(100vw - 24px); top: 62px; bottom: 80px; }
+      .tool-btn { min-width: 50px; padding: 5px 6px; font-size: 10.5px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container" role="application" aria-label="Cenário tridimensional interativo Cidade das Conexões"></div>
+
+  <!-- Top Bar -->
+  <header class="top-bar" aria-label="Barra superior de controles">
+    <div class="brand-pill">
+      <div class="brand-dot" aria-hidden="true"></div>
+      <div>
+        <div class="brand-title">Cidade das Conexões</div>
+        <div class="brand-sub">Organização espacial e vínculos</div>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <select id="experience-mode" class="mode-select" aria-label="Modalidade de experiência">
+        <option value="livre">Exploração Livre</option>
+        <option value="orientada">Exploração Orientada</option>
+        <option value="mediacao">Mediação Profissional</option>
+      </select>
+      <button id="btn-connections" class="icon-btn" title="Mostrar ou ocultar conexões e espaços reservados" aria-pressed="false">
+        <span>🔗</span><span class="lbl-hide">Conexões</span>
+      </button>
+      <button id="btn-audio" class="icon-btn" title="Ativar ou silenciar paisagem sonora" aria-pressed="false">
+        <span id="audio-ico">🔇</span><span class="lbl-hide">Som</span>
+      </button>
+      <button id="btn-contemplation" class="icon-btn" title="Modo contemplação (tecla C)">
+        <span>👁</span><span class="lbl-hide">Contemplar</span>
+      </button>
+      <button id="btn-panel" class="icon-btn active" title="Abrir ou recolher painel lateral" aria-expanded="true">
+        <span>⚙</span><span class="lbl-hide">Painel</span>
+      </button>
+      <button id="btn-help" class="icon-btn" title="Ajuda e atalhos de teclado">
+        <span>?</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Guided / Mediation Prompt Banner -->
+  <div id="prompt-banner" class="prompt-banner" role="status" aria-live="polite">
+    <div class="prompt-banner-text">
+      <span id="prompt-banner-label" class="prompt-banner-label">Convite à exploração</span>
+      <span id="prompt-banner-msg">Que lugares desta cidade você gostaria de aproximar com uma nova ponte ou caminho?</span>
+    </div>
+    <button id="btn-next-prompt" class="chip-btn" title="Ver outra proposta aberta">Outra ideia</button>
+    <button id="btn-close-prompt" class="chip-btn" title="Ocultar convite">✕</button>
+  </div>
+
+  <!-- Build Catalog Sub-bar -->
+  <div id="build-palette" class="build-palette" role="toolbar" aria-label="Catálogo de construção">
+    <button class="build-item active" data-type="house_dutch">🏠 Casa Holandesa</button>
+    <button class="build-item" data-type="house_pink">🏘 Sobrado Colorido</button>
+    <button class="build-item" data-type="landmark_dome">🏛 Edifício Cúpula</button>
+    <button class="build-item" data-type="park_tile">🌳 Praça / Jardim</button>
+    <button class="build-item" data-type="road_tile">🛣 Trecho de Rua</button>
+    <button class="build-item" data-type="bridge_stone">🌉 Ponte sobre Canal</button>
+    <button class="build-item" data-type="private_wall">🌿 Espaço Reservado</button>
+    <button class="build-item" data-type="lamp_post">💡 Poste Urbano</button>
+  </div>
+
+  <!-- Bottom Main Toolbar -->
+  <nav class="bottom-bar" aria-label="Ferramentas principais de edição">
+    <button class="tool-btn active" id="tool-select" data-tool="select" title="Selecionar e arrastar elementos (1)">
+      <span class="tool-ico">👆</span><span>Selecionar</span>
+    </button>
+    <button class="tool-btn" id="tool-build" data-tool="build" title="Construir novos elementos na cidade (2)">
+      <span class="tool-ico">🏗</span><span>Construir</span>
+    </button>
+    <button class="tool-btn" id="tool-rotate" title="Rotacionar elemento selecionado em 90° (R)">
+      <span class="tool-ico">↻</span><span>Girar</span>
+    </button>
+    <button class="tool-btn" id="tool-delete" data-tool="delete" title="Remover elemento (3 ou Delete)">
+      <span class="tool-ico">🗑</span><span>Remover</span>
+    </button>
+    <div class="bottom-divider" aria-hidden="true"></div>
+    <button class="tool-btn" id="btn-undo" title="Desfazer (Ctrl+Z)" disabled>
+      <span class="tool-ico">↶</span><span>Desfazer</span>
+    </button>
+    <button class="tool-btn" id="btn-redo" title="Refazer (Ctrl+Y)" disabled>
+      <span class="tool-ico">↷</span><span>Refazer</span>
+    </button>
+    <div class="bottom-divider" aria-hidden="true"></div>
+    <button class="tool-btn" id="btn-home-cam" title="Retornar ao enquadramento original da imagem (H)">
+      <span class="tool-ico">📷</span><span>Inicial</span>
+    </button>
+    <button class="tool-btn" id="btn-reset-city" title="Restaurar cidade inicial">
+      <span class="tool-ico">↺</span><span>Restaurar</span>
+    </button>
+  </nav>
+
+  <!-- Collapsible Side Panel -->
+  <aside id="side-panel" class="side-panel" aria-label="Painel de propriedades e configurações">
+    <div class="panel-tabs" role="tablist">
+      <button class="panel-tab active" data-tab="inspector" role="tab" aria-selected="true">Elemento</button>
+      <button class="panel-tab" data-tab="world" role="tab" aria-selected="false">Ambiente</button>
+      <button class="panel-tab" data-tab="project" role="tab" aria-selected="false">Projeto</button>
+    </div>
+
+    <div class="panel-body">
+      <!-- TAB 1: INSPECTOR & CONNECTIVITY -->
+      <div id="tab-inspector" class="tab-pane" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="panel-section">
+          <h3>Rede da Cidade (Tempo Real)</h3>
+          <div class="stat-grid">
+            <div class="stat-card">
+              <div class="stat-val" id="stat-connected">0</div>
+              <div class="stat-lbl">Locais conectados</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-val" id="stat-private">0</div>
+              <div class="stat-lbl">Espaços reservados</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-val" id="stat-bridges">0</div>
+              <div class="stat-lbl">Pontes ativas</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-val" id="stat-routes">0</div>
+              <div class="stat-lbl">Trechos de via</div>
+            </div>
+          </div>
+          <p id="connectivity-note" style="font-size:11.5px; color:var(--ink-muted); line-height:1.4;">
+            Construa pontes sobre canais ou crie cercas vivas para alterar os caminhos disponíveis.
+          </p>
+        </div>
+
+        <div class="panel-section" id="selection-card">
+          <h3>Elemento Selecionado</h3>
+          <div id="no-selection-msg" style="font-size:12px; color:var(--ink-muted); line-height:1.45;">
+            Clique ou toque em qualquer edifício, ponte, praça ou muro da cidade para personalizar, rotacionar ou mover.
+          </div>
+          <div id="selection-controls" style="display:none; flex-direction:column; gap:9px;">
+            <div>
+              <label for="sel-name" style="font-size:11px; font-weight:600; color:var(--ink-muted);">Nome do lugar</label>
+              <input type="text" id="sel-name" placeholder="Ex.: Casa do Jardim" />
+            </div>
+            <div class="row-between">
+              <span style="font-size:12px; font-weight:600;">Tipo de espaço</span>
+              <div class="btn-group">
+                <button id="btn-space-open" class="chip-btn active">Aberto</button>
+                <button id="btn-space-private" class="chip-btn">Reservado</button>
+              </div>
+            </div>
+            <div id="color-picker-wrap">
+              <span style="font-size:11px; font-weight:600; color:var(--ink-muted); display:block; margin-bottom:5px;">Cor da fachada</span>
+              <div class="color-swatches" id="facade-swatches"></div>
+            </div>
+            <div>
+              <span style="font-size:11px; font-weight:600; color:var(--ink-muted); display:block; margin-bottom:5px;">Mover sem arrastar (acessível)</span>
+              <div class="nudge-grid">
+                <div></div>
+                <button class="nudge-btn" data-dx="0" data-dz="-1" title="Mover para cima">↑</button>
+                <div></div>
+                <button class="nudge-btn" data-dx="-1" data-dz="0" title="Mover para esquerda">←</button>
+                <button class="nudge-btn" id="btn-focus-sel" title="Aproximar câmera neste elemento">◎</button>
+                <button class="nudge-btn" data-dx="1" data-dz="0" title="Mover para direita">→</button>
+                <div></div>
+                <button class="nudge-btn" data-dx="0" data-dz="1" title="Mover para baixo">↓</button>
+                <div></div>
+              </div>
+            </div>
+            <div class="btn-group">
+              <button id="btn-sel-rotate" class="chip-btn">↻ Girar 90°</button>
+              <button id="btn-sel-remove" class="chip-btn danger">🗑 Remover</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: WORLD, LIGHTING, CAMERA & ACCESSIBILITY -->
+      <div id="tab-world" class="tab-pane" style="display:none; flex-direction:column; gap:10px;">
+        <div class="panel-section">
+          <h3>Iluminação e Atmosfera</h3>
+          <div class="btn-group">
+            <button class="chip-btn active" data-time="day">☀ Dia (Imagem)</button>
+            <button class="chip-btn" data-time="sunset">🌇 Entardecer</button>
+            <button class="chip-btn" data-time="night">🌙 Noite</button>
+          </div>
+          <label class="row-between" style="margin-top:4px;">
+            <span>Luzes urbanas</span>
+            <span id="lamp-val" style="font-weight:700;">35%</span>
+          </label>
+          <input type="range" id="slider-lamps" min="0" max="100" value="35" aria-label="Intensidade da iluminação urbana" />
+        </div>
+
+        <div class="panel-section">
+          <h3>Pontos de Observação</h3>
+          <div class="btn-group">
+            <button class="chip-btn" data-poi="initial">📷 Enquadramento Original</button>
+            <button class="chip-btn" data-poi="park">🌳 Praça Central</button>
+            <button class="chip-btn" data-poi="canal">🌉 Ponte do Canal</button>
+            <button class="chip-btn" data-poi="crossroad">🚲 Cruzamento</button>
+            <button class="chip-btn" data-poi="domes">🏛 Cúpulas Azuis</button>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h3>Áudio e Legendas</h3>
+          <label class="row-between">
+            <span>Volume ambiente</span>
+            <span id="vol-amb-val">40%</span>
+          </label>
+          <input type="range" id="slider-vol-amb" min="0" max="100" value="40" />
+          <label class="row-between">
+            <span>Volume efeitos</span>
+            <span id="vol-sfx-val">55%</span>
+          </label>
+          <input type="range" id="slider-vol-sfx" min="0" max="100" value="55" />
+          <label class="row-between">
+            <span>Legendas descritivas</span>
+            <input type="checkbox" id="chk-captions" checked />
+          </label>
+        </div>
+
+        <div class="panel-section">
+          <h3>Desempenho e Acessibilidade</h3>
+          <div class="row-between">
+            <span>Qualidade gráfica</span>
+            <select id="quality-profile" class="mode-select" style="padding:4px 8px;">
+              <option value="auto" selected>Automático</option>
+              <option value="high">Alto</option>
+              <option value="medium">Médio</option>
+              <option value="low">Baixo</option>
+            </select>
+          </div>
+          <label class="row-between">
+            <span>Reduzir movimentos</span>
+            <input type="checkbox" id="chk-reduce-motion" />
+          </label>
+          <label class="row-between">
+            <span>Pausar circulação</span>
+            <input type="checkbox" id="chk-pause" />
+          </label>
+        </div>
+      </div>
+
+      <!-- TAB 3: PROJECT, SAVE/LOAD & MEDIATION -->
+      <div id="tab-project" class="tab-pane" style="display:none; flex-direction:column; gap:10px;">
+        <div class="panel-section">
+          <h3>Salvar e Recuperar Cidade</h3>
+          <p style="font-size:11.5px; color:var(--ink-muted); line-height:1.4;">
+            Os dados permanecem apenas no seu navegador (armazenamento local) ou em arquivo JSON exportado.
+          </p>
+          <div class="btn-group">
+            <button id="btn-save-local" class="chip-btn active">💾 Salvar local</button>
+            <button id="btn-load-local" class="chip-btn">📂 Carregar local</button>
+            <button id="btn-export-json" class="chip-btn">⬇ Exportar JSON</button>
+            <button id="btn-import-json" class="chip-btn">⬆ Importar JSON</button>
+            <button id="btn-clear-local" class="chip-btn danger">Limpar dados salvos</button>
+          </div>
+          <input type="file" id="file-import-json" accept="application/json" style="display:none;" />
+        </div>
+
+        <div class="panel-section" id="mediation-box">
+          <h3>Mediação Profissional</h3>
+          <p style="font-size:11.5px; color:var(--ink-muted); line-height:1.4;">
+            Defina um convite aberto personalizado e faça anotações descritivas da sessão (sem pontuações ou diagnósticos).
+          </p>
+          <input type="text" id="custom-prompt-input" placeholder="Escreva um convite aberto para a tela..." />
+          <button id="btn-apply-prompt" class="chip-btn">Exibir convite na tela</button>
+          <textarea id="mediation-notes" rows="4" placeholder="Registro descritivo contextualizado (ex.: construiu ponte ligando a praça ao canal, criou jardim reservado...)"></textarea>
+          <div class="btn-group">
+            <button id="btn-export-notes" class="chip-btn">📄 Exportar registro (.txt)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Audio / Action Caption Pill -->
+  <div id="caption-pill" class="caption-pill" role="status" aria-live="polite"></div>
+
+  <!-- Contemplation Exit -->
+  <button id="btn-exit-contemplation" class="contemplation-exit">✕ Sair do modo contemplação</button>
+
+  <!-- Help Modal -->
+  <div id="help-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="modal-card">
+      <h2 id="help-title">Como explorar a Cidade das Conexões</h2>
+      <p>
+        Esta cidade em miniatura foi reconstruída a partir da referência visual com canais, pontes, praça central e edifícios editáveis.
+      </p>
+      <ul>
+        <li><strong>Câmera:</strong> arraste com o mouse (ou 1 dedo) para girar, role (ou pinça) para aproximar, clique direito (ou 2 dedos) para deslocar.</li>
+        <li><strong>Selecionar e Mover:</strong> clique em qualquer construção editável para arrastar no terreno ou use as setas no painel lateral.</li>
+        <li><strong>Construir e Conectar:</strong> escolha casas, praças, ruas, pontes sobre canais ou cercas de espaço reservado. Construir ou remover pontes altera realmente os caminhos de ciclistas, veículos e pedestres.</li>
+        <li><strong>Atalhos:</strong> <span class="kbd">1</span> Selecionar, <span class="kbd">2</span> Construir, <span class="kbd">3</span> Remover, <span class="kbd">R</span> Girar 90°, <span class="kbd">H</span> Câmera inicial, <span class="kbd">C</span> Contemplação, <span class="kbd">Ctrl+Z</span> Desfazer.</li>
+      </ul>
+      <div class="modal-actions">
+        <button id="btn-close-help" class="chip-btn active">Entendi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Reset Modal -->
+  <div id="reset-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="reset-title">
+    <div class="modal-card">
+      <h2 id="reset-title">Restaurar a cidade inicial?</h2>
+      <p>
+        Todas as modificações feitas na cena atual serão revertidas para o cenário original da imagem de referência. Você pode usar <strong>Desfazer</strong> depois, se preferir.
+      </p>
+      <div class="modal-actions">
+        <button id="btn-cancel-reset" class="chip-btn">Cancelar</button>
+        <button id="btn-confirm-reset" class="chip-btn danger">Restaurar cidade</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    /* =========================================================================
+       1. CONSTANTS, GRID & COLOR PALETTE (Faithful to Reference Image)
+       ========================================================================= */
+    const GRID_SIZE = 18;           // -9 .. +8 (18x18 cells)
+    const CELL = 2.0;               // 2 units per cell -> 36x36 world
+    const HALF_GRID = GRID_SIZE / 2;
+
+    const FACADE_PALETTE = [
+      { name: 'Terracota', hex: '#c97b63' },
+      { name: 'Verde-Oliva', hex: '#5a6e58' },
+      { name: 'Rosa Holandês', hex: '#d87a98' },
+      { name: 'Creme Quente', hex: '#e2d2b8' },
+      { name: 'Ocre Suave', hex: '#cfa66b' },
+      { name: 'Cinza Ardósia', hex: '#63717d' },
+      { name: 'Areia Clara', hex: '#d7c3a5' },
+      { name: 'Azul Sereno', hex: '#5f849c' }
+    ];
+
+    const GUIDED_PROMPTS = [
+      'Que lugares desta cidade você gostaria de aproximar com uma nova ponte ou caminho?',
+      'Como seria criar um espaço reservado e tranquilo no meio do movimento urbano?',
+      'O que muda na sua percepção da cidade quando você alterna entre dia, entardecer e noite?',
+      'Se você pudesse escolher uma casa para morar aqui, onde ela ficaria e o que haveria por perto?',
+      'Existe outra maneira de organizar as ruas e praças para que mais lugares se encontrem?',
+      'O que chamou sua atenção primeiro ao observar a cidade de cima?'
+    ];
+
+    // Cell types in base terrain
+    // 'ground' | 'road' | 'canal' | 'park' | 'sand'
+    function cellKey(gx, gz) { return gx + ',' + gz; }
+    function gridToWorld(gx, gz) {
+      return {
+        x: (gx - HALF_GRID + 0.5) * CELL,
+        z: (gz - HALF_GRID + 0.5) * CELL
+      };
+    }
+    function worldToGrid(x, z) {
+      return {
+        gx: Math.floor(x / CELL + HALF_GRID),
+        gz: Math.floor(z / CELL + HALF_GRID)
+      };
+    }
+    function inBounds(gx, gz) {
+      return gx >= 0 && gx < GRID_SIZE && gz >= 0 && gz < GRID_SIZE;
+    }
+
+    /* =========================================================================
+       2. PROCEDURAL PBR TEXTURE FACTORY (Zero external image files)
+       ========================================================================= */
+    class TextureFactory {
+      constructor() {
+        this.cache = new Map();
+      }
+      _make(key, w, h, drawFn) {
+        if (this.cache.has(key)) return this.cache.get(key);
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        drawFn(ctx, w, h);
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.anisotropy = 4;
+        this.cache.set(key, tex);
+        return tex;
+      }
+
+      brick(baseHex) {
+        return this._make('brick_' + baseHex, 128, 128, (ctx, w, h) => {
+          ctx.fillStyle = baseHex;
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = 'rgba(255,255,255,0.12)';
+          for (let y = 0; y < h; y += 16) {
+            ctx.fillRect(0, y, w, 1.5);
+            const offset = (y / 16) % 2 === 0 ? 0 : 16;
+            for (let x = offset; x < w; x += 32) {
+              ctx.fillRect(x, y, 1.5, 16);
+              if ((x + y) % 48 === 0) {
+                ctx.fillStyle = 'rgba(0,0,0,0.06)';
+                ctx.fillRect(x + 2, y + 2, 28, 12);
+                ctx.fillStyle = 'rgba(255,255,255,0.12)';
+              }
+            }
+          }
+        });
+      }
+
+      windows(emissive = false) {
+        return this._make('win_' + (emissive ? 'em' : 'col'), 128, 128, (ctx, w, h) => {
+          ctx.fillStyle = emissive ? '#000000' : '#f2ece2';
+          ctx.fillRect(0, 0, w, h);
+          const cols = 4, rows = 4;
+          const pw = w / cols, ph = h / rows;
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              const x = c * pw + 5, y = r * ph + 5, ww = pw - 10, wh = ph - 10;
+              if (emissive) {
+                const lit = ((r * 7 + c * 3) % 5) !== 0;
+                ctx.fillStyle = lit ? '#ffdf9e' : '#1a1a1a';
+                ctx.fillRect(x, y, ww, wh);
+              } else {
+                ctx.fillStyle = '#5c7c94';
+                ctx.fillRect(x, y, ww, wh);
+                ctx.fillStyle = 'rgba(255,255,255,0.32)';
+                ctx.fillRect(x + 1, y + 1, ww * 0.45, wh * 0.45);
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(x, y, ww, wh);
+                ctx.beginPath();
+                ctx.moveTo(x + ww / 2, y); ctx.lineTo(x + ww / 2, y + wh);
+                ctx.moveTo(x, y + wh / 2); ctx.lineTo(x + ww, y + wh / 2);
+                ctx.stroke();
+              }
+            }
+          }
+        });
+      }
+
+      awning() {
+        return this._make('awning', 128, 64, (ctx, w, h) => {
+          for (let i = 0; i < 8; i++) {
+            ctx.fillStyle = i % 2 === 0 ? '#c93c38' : '#f7f4ee';
+            ctx.fillRect(i * (w / 8), 0, w / 8, h);
+          }
+        });
+      }
+
+      tulipMedallion() {
+        return this._make('tulip', 128, 128, (ctx, w, h) => {
+          ctx.fillStyle = '#ece3d3';
+          ctx.fillRect(0, 0, w, h);
+          ctx.beginPath();
+          ctx.arc(64, 64, 50, 0, Math.PI * 2);
+          ctx.fillStyle = '#f5eedc';
+          ctx.fill();
+          ctx.lineWidth = 6;
+          ctx.strokeStyle = '#c89b52';
+          ctx.stroke();
+          // Green leaves
+          ctx.fillStyle = '#568d52';
+          ctx.beginPath();
+          ctx.ellipse(46, 84, 14, 7, -0.5, 0, Math.PI * 2);
+          ctx.ellipse(82, 84, 14, 7, 0.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillRect(61, 66, 6, 30);
+          // Red tulip bloom
+          ctx.fillStyle = '#d6453a';
+          ctx.beginPath();
+          ctx.moveTo(44, 52);
+          ctx.quadraticCurveTo(44, 78, 64, 78);
+          ctx.quadraticCurveTo(84, 78, 84, 52);
+          ctx.lineTo(74, 34);
+          ctx.lineTo(64, 46);
+          ctx.lineTo(54, 34);
+          ctx.closePath();
+          ctx.fill();
+        });
+      }
+
+      roadAsphalt(dir = 'z', crosswalk = false) {
+        return this._make('road_' + dir + '_' + crosswalk, 128, 128, (ctx, w, h) => {
+          ctx.fillStyle = '#58616a';
+          ctx.fillRect(0, 0, w, h);
+          // Subtle asphalt grain
+          ctx.fillStyle = 'rgba(255,255,255,0.035)';
+          for (let i = 0; i < 120; i++) {
+            ctx.fillRect((i * 37) % w, (i * 53) % h, 2, 2);
+          }
+          if (crosswalk) {
+            ctx.fillStyle = '#eef2f5';
+            for (let i = 10; i < 118; i += 16) {
+              ctx.fillRect(i, 6, 8, 22);
+              ctx.fillRect(i, 100, 8, 22);
+              ctx.fillRect(6, i, 22, 8);
+              ctx.fillRect(100, i, 22, 8);
+            }
+          } else {
+            ctx.fillStyle = '#e7edf2';
+            if (dir === 'z') {
+              ctx.fillRect(6, 0, 3, h);
+              ctx.fillRect(w - 9, 0, 3, h);
+              for (let y = 10; y < h; y += 28) ctx.fillRect(w / 2 - 2, y, 4, 14);
+            } else {
+              ctx.fillRect(0, 6, w, 3);
+              ctx.fillRect(0, h - 9, w, 3);
+              for (let x = 10; x < w; x += 28) ctx.fillRect(x, h / 2 - 2, 14, 4);
+            }
+          }
+        });
+      }
+
+      cobbleQuay() {
+        return this._make('cobble_quay', 128, 128, (ctx, w, h) => {
+          ctx.fillStyle = '#e8dcc8';
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#d38a6b';
+          for (let y = 0; y < h; y += 32) {
+            for (let x = 0; x < w; x += 32) {
+              if (((x + y) / 32) % 2 === 0) {
+                ctx.fillRect(x + 4, y + 4, 24, 24);
+              }
+            }
+          }
+          ctx.strokeStyle = 'rgba(130,105,85,0.22)';
+          ctx.lineWidth = 2;
+          for (let i = 0; i <= w; i += 16) {
+            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke();
+          }
+        });
+      }
+
+      grassMeadow() {
+        return this._make('grass', 256, 256, (ctx, w, h) => {
+          ctx.fillStyle = '#9ec46a';
+          ctx.fillRect(0, 0, w, h);
+          for (let i = 0; i < 240; i++) {
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(128, 168, 72, 0.22)' : 'rgba(210, 232, 150, 0.16)';
+            ctx.beginPath();
+            ctx.arc((i * 47) % w, (i * 83) % h, 5 + (i % 9), 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+      }
+
+      waterRipple() {
+        return this._make('water', 128, 128, (ctx, w, h) => {
+          ctx.fillStyle = '#539689';
+          ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = 'rgba(225, 250, 244, 0.28)';
+          ctx.lineWidth = 2;
+          for (let y = 12; y < h; y += 22) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.bezierCurveTo(32, y - 4, 96, y + 4, w, y);
+            ctx.stroke();
+          }
+        });
+      }
+    }
+
+    /* =========================================================================
+       3. WEB AUDIO ENGINE (Synthesized Soundscape + Accessibility Captions)
+       ========================================================================= */
+    class AudioEngine {
+      constructor(onCaption) {
+        this.ctx = null;
+        this.enabled = false;
+        this.ambVol = 0.4;
+        this.sfxVol = 0.55;
+        this.captionsEnabled = true;
+        this.onCaption = onCaption;
+        this.ambGain = null;
+      }
+
+      toggle() {
+        if (!this.enabled) {
+          this._init();
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+          this.enabled = true;
+          if (this.ambGain) this.ambGain.gain.setTargetAtTime(this.ambVol * 0.08, this.ctx.currentTime, 0.4);
+          this.caption('Paisagem sonora ativada: brisa suave e água nos canais.');
+        } else {
+          this.enabled = false;
+          if (this.ambGain && this.ctx) this.ambGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.25);
+          this.caption('Áudio silenciado.');
+        }
+        return this.enabled;
+      }
+
+      _init() {
+        if (this.ctx) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+        // Gentle canal water / breeze (filtered noise)
+        const bufferSize = this.ctx.sampleRate * 2;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        let lastOut = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          data[i] = (lastOut + (0.02 * white)) / 1.02;
+          lastOut = data[i];
+          data[i] *= 2.8;
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        noise.loop = true;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 380;
+        this.ambGain = this.ctx.createGain();
+        this.ambGain.gain.value = 0;
+        noise.connect(filter);
+        filter.connect(this.ambGain);
+        this.ambGain.connect(this.ctx.destination);
+        noise.start();
+      }
+
+      setAmbVol(v) {
+        this.ambVol = v;
+        if (this.enabled && this.ambGain && this.ctx) {
+          this.ambGain.gain.setTargetAtTime(this.ambVol * 0.08, this.ctx.currentTime, 0.2);
+        }
+      }
+      setSfxVol(v) { this.sfxVol = v; }
+
+      playTone(freq, dur, type = 'sine', desc = '') {
+        if (desc) this.caption(desc);
+        if (!this.enabled || !this.ctx || this.sfxVol <= 0.01) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.12, now + dur);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(this.sfxVol * 0.14, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      }
+
+      playPlace(isBridge) {
+        if (isBridge) {
+          this.playTone(440, 0.22, 'triangle', 'Ponte posicionada: nova travessia sobre o canal.');
+          setTimeout(() => this.playTone(587, 0.24, 'sine', ''), 90);
+        } else {
+          this.playTone(320, 0.16, 'triangle', 'Elemento posicionado na cidade.');
+        }
+      }
+
+      playSelect() { this.playTone(520, 0.09, 'sine', ''); }
+      playRemove() { this.playTone(210, 0.16, 'sine', 'Elemento removido da cidade.'); }
+      playRotate() { this.playTone(390, 0.11, 'triangle', 'Elemento rotacionado em 90 graus.'); }
+      playAtmosphere(label) { this.playTone(350, 0.28, 'sine', 'Iluminação alterada para ' + label + '.'); }
+
+      caption(text) {
+        if (this.captionsEnabled && text && this.onCaption) this.onCaption(text);
+      }
+    }
+
+    /* =========================================================================
+       4. DAMPED ORBITAL & POI CAMERA RIG (Mouse, Touch, Keyboard, Collision)
+       ========================================================================= */
+    class CameraRig {
+      constructor(camera, domElement) {
+        this.camera = camera;
+        this.dom = domElement;
+
+        // Exact initial framing matching image_03595b.jpg
+        this.pois = {
+          initial:   { target: new THREE.Vector3(0.2, 0.8, 0.8),  theta: -Math.PI * 0.75, phi: 0.94, radius: 31.5 },
+          park:      { target: new THREE.Vector3(0.0, 0.6, 0.0),  theta: -Math.PI * 0.72, phi: 0.85, radius: 15.5 },
+          canal:     { target: new THREE.Vector3(-9.5, 0.5, 4.5), theta: -Math.PI * 0.68, phi: 0.98, radius: 14.0 },
+          crossroad: { target: new THREE.Vector3(-5.0, 0.4, 7.5), theta: -Math.PI * 0.78, phi: 0.92, radius: 14.5 },
+          domes:     { target: new THREE.Vector3(5.0, 2.2, 11.5), theta: -Math.PI * 0.76, phi: 1.02, radius: 16.5 }
+        };
+
+        this.target = this.pois.initial.target.clone();
+        this.desiredTarget = this.pois.initial.target.clone();
+        this.theta = this.pois.initial.theta;
+        this.desiredTheta = this.pois.initial.theta;
+        this.phi = this.pois.initial.phi;
+        this.desiredPhi = this.pois.initial.phi;
+        this.radius = this.pois.initial.radius;
+        this.desiredRadius = this.pois.initial.radius;
+
+        this.minRadius = 9;
+        this.maxRadius = 46;
+        this.minPhi = 0.36;
+        this.maxPhi = 1.32;
+        this.enabled = true;
+
+        this._applyImmediate();
+      }
+
+      goToPOI(name) {
+        const p = this.pois[name] || this.pois.initial;
+        this.desiredTarget.copy(p.target);
+        this.desiredTheta = p.theta;
+        this.desiredPhi = p.phi;
+        this.desiredRadius = p.radius;
+      }
+
+      focusPoint(vec3, dist = 13) {
+        this.desiredTarget.set(vec3.x, Math.max(0.5, vec3.y * 0.5), vec3.z);
+        this.desiredRadius = dist;
+      }
+
+      orbit(dx, dy) {
+        this.desiredTheta -= dx * 0.0065;
+        this.desiredPhi = Math.max(this.minPhi, Math.min(this.maxPhi, this.desiredPhi - dy * 0.0055));
+      }
+
+      pan(dx, dy) {
+        const scale = this.radius * 0.0014;
+        const forward = new THREE.Vector3();
+        this.camera.getWorldDirection(forward);
+        forward.y = 0; forward.normalize();
+        const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+        this.desiredTarget.addScaledVector(right, -dx * scale);
+        this.desiredTarget.addScaledVector(forward, dy * scale);
+        this.desiredTarget.x = Math.max(-14, Math.min(14, this.desiredTarget.x));
+        this.desiredTarget.z = Math.max(-14, Math.min(14, this.desiredTarget.z));
+      }
+
+      zoom(delta) {
+        this.desiredRadius = Math.max(this.minRadius, Math.min(this.maxRadius, this.desiredRadius * (1 + delta * 0.0012)));
+      }
+
+      _applyImmediate() {
+        const sinPhi = Math.sin(this.phi);
+        const x = this.target.x + this.radius * sinPhi * Math.sin(this.theta);
+        const y = Math.max(2.2, this.target.y + this.radius * Math.cos(this.phi));
+        const z = this.target.z + this.radius * sinPhi * Math.cos(this.theta);
+        this.camera.position.set(x, y, z);
+        this.camera.lookAt(this.target);
+      }
+
+      update(dt, reducedMotion) {
+        const damp = reducedMotion ? 1.0 : Math.min(1, dt * 8.5);
+        this.target.lerp(this.desiredTarget, damp);
+        this.theta += (this.desiredTheta - this.theta) * damp;
+        this.phi += (this.desiredPhi - this.phi) * damp;
+        this.radius += (this.desiredRadius - this.radius) * damp;
+        this._applyImmediate();
+      }
+    }
+
+    /* =========================================================================
+       5. PROCEDURAL 3D ARCHITECTURAL OBJECT FACTORY (Faithful Dutch/European Miniatures)
+       ========================================================================= */
+    class CityObjectFactory {
+      constructor(texFactory) {
+        this.tex = texFactory;
+        this.windowMat = new THREE.MeshStandardMaterial({
+          map: this.tex.windows(false),
+          emissive: new THREE.Color('#ffcf75'),
+          emissiveMap: this.tex.windows(true),
+          emissiveIntensity: 0.08,
+          roughness: 0.35,
+          metalness: 0.1
+        });
+        this.lampBulbMat = new THREE.MeshStandardMaterial({
+          color: '#fff6d8',
+          emissive: new THREE.Color('#ffbe55'),
+          emissiveIntensity: 0.4,
+          roughness: 0.2
+        });
+        this.awningMat = new THREE.MeshStandardMaterial({
+          map: this.tex.awning(),
+          roughness: 0.85
+        });
+        this.tulipMat = new THREE.MeshStandardMaterial({
+          map: this.tex.tulipMedallion(),
+          roughness: 0.6
+        });
+        this.stoneMat = new THREE.MeshStandardMaterial({ color: '#e6dccb', roughness: 0.86 });
+        this.roofSlateMat = new THREE.MeshStandardMaterial({ color: '#395264', roughness: 0.62, metalness: 0.12 });
+        this.woodMat = new THREE.MeshStandardMaterial({ color: '#8d6242', roughness: 0.82 });
+        this.ironMat = new THREE.MeshStandardMaterial({ color: '#27313a', roughness: 0.45, metalness: 0.65 });
+        this.glassMat = new THREE.MeshStandardMaterial({
+          color: '#9ad0e6',
+          roughness: 0.12,
+          metalness: 0.15,
+          transparent: true,
+          opacity: 0.72
+        });
+      }
+
+      setLampGlow(intensity) {
+        this.windowMat.emissiveIntensity = intensity * 1.1;
+        this.lampBulbMat.emissiveIntensity = 0.25 + intensity * 2.2;
+      }
+
+      makeTree(kind = 'cypress', scale = 1) {
+        const g = new THREE.Group();
+        const trunk = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.08 * scale, 0.11 * scale, 0.45 * scale, 7),
+          this.woodMat
+        );
+        trunk.position.y = 0.22 * scale;
+        trunk.castShadow = true;
+        g.add(trunk);
+
+        if (kind === 'cypress') {
+          const foliage = new THREE.Mesh(
+            new THREE.ConeGeometry(0.28 * scale, 1.35 * scale, 8),
+            new THREE.MeshStandardMaterial({ color: '#4d7640', roughness: 0.88 })
+          );
+          foliage.position.y = 0.98 * scale;
+          foliage.castShadow = true;
+          g.add(foliage);
+        } else {
+          const foliage = new THREE.Mesh(
+            new THREE.DodecahedronGeometry(0.46 * scale, 1),
+            new THREE.MeshStandardMaterial({ color: '#6f9642', roughness: 0.85 })
+          );
+          foliage.position.y = 0.78 * scale;
+          foliage.scale.set(1, 1.15, 1);
+          foliage.castShadow = true;
+          g.add(foliage);
+        }
+        return g;
+      }
+
+      makeLampPost() {
+        const g = new THREE.Group();
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 1.35, 6), this.ironMat);
+        pole.position.y = 0.68;
+        pole.castShadow = true;
+        g.add(pole);
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.14, 6), this.ironMat);
+        cap.position.y = 1.46;
+        g.add(cap);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), this.lampBulbMat);
+        bulb.position.y = 1.34;
+        g.add(bulb);
+        return g;
+      }
+
+      // Main editable 3D element builder
+      createElement(spec) {
+        const group = new THREE.Group();
+        const color = spec.color || '#c97b63';
+        const brickMat = new THREE.MeshStandardMaterial({
+          map: this.tex.brick(color),
+          roughness: 0.82
+        });
+
+        if (spec.type === 'landmark_dome') {
+          // Grand Dutch Terracotta & Blue-Domed Landmark with Tulip Medallion (image bottom-right & upper-left)
+          const h = spec.height || 3.8;
+          const body = new THREE.Mesh(new THREE.BoxGeometry(1.85, h, 1.85), brickMat);
+          body.position.y = h / 2;
+          body.castShadow = true; body.receiveShadow = true;
+          body.userData.colorable = true;
+          group.add(body);
+
+          // Cream cornice bands
+          [h * 0.32, h * 0.66, h - 0.08].forEach(y => {
+            const band = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.12, 1.94), this.stoneMat);
+            band.position.y = y;
+            group.add(band);
+          });
+
+          // Window panels on 4 sides
+          const winGeo = new THREE.PlaneGeometry(1.5, h * 0.72);
+          [[0, h * 0.48, 0.935, 0], [0, h * 0.48, -0.935, Math.PI], [0.935, h * 0.48, 0, Math.PI / 2], [-0.935, h * 0.48, 0, -Math.PI / 2]].forEach(p => {
+            const m = new THREE.Mesh(winGeo, this.windowMat);
+            m.position.set(p[0], p[1], p[2]);
+            m.rotation.y = p[3];
+            group.add(m);
+          });
+
+          // Stepped gable + Tulip Medallion on front
+          const gable = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.72, 0.22), this.stoneMat);
+          gable.position.set(0, h + 0.32, 0.78);
+          gable.castShadow = true;
+          group.add(gable);
+          const medallion = new THREE.Mesh(new THREE.CircleGeometry(0.32, 18), this.tulipMat);
+          medallion.position.set(0, h + 0.34, 0.9);
+          group.add(medallion);
+
+          // Ribbed Dark Blue Dome / Cupola + Spire
+          const domeBase = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.22, 1.25), this.stoneMat);
+          domeBase.position.set(0, h + 0.1, -0.15);
+          group.add(domeBase);
+          const dome = new THREE.Mesh(new THREE.SphereGeometry(0.68, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), this.roofSlateMat);
+          dome.position.set(0, h + 0.18, -0.15);
+          dome.scale.set(1, 1.35, 1);
+          dome.castShadow = true;
+          group.add(dome);
+          const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.08, 0.55, 6), this.stoneMat);
+          spire.position.set(0, h + 1.25, -0.15);
+          group.add(spire);
+          // Glass skylight
+          const sky = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.28, 0.6), this.glassMat);
+          sky.position.set(0, h + 0.14, 0.42);
+          group.add(sky);
+          // Rooftop garden corner tree
+          const rt = this.makeTree('round', 0.55);
+          rt.position.set(-0.55, h, 0.45);
+          group.add(rt);
+
+        } else if (spec.type === 'house_olive' || spec.type === 'house_pink' || spec.type === 'house_dutch') {
+          const h = spec.height || (spec.type === 'house_olive' ? 3.2 : spec.type === 'house_pink' ? 2.9 : 2.5);
+          const w = spec.width || 1.72;
+          const d = spec.depth || 1.72;
+          const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), brickMat);
+          body.position.y = h / 2;
+          body.castShadow = true; body.receiveShadow = true;
+          body.userData.colorable = true;
+          group.add(body);
+
+          // Cornice & trim
+          const cornice = new THREE.Mesh(new THREE.BoxGeometry(w + 0.1, 0.14, d + 0.1), this.stoneMat);
+          cornice.position.y = h - 0.05;
+          group.add(cornice);
+
+          // Windows
+          const winFront = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.8, h * 0.72), this.windowMat);
+          winFront.position.set(0, h * 0.52, d / 2 + 0.015);
+          group.add(winFront);
+          const winBack = winFront.clone();
+          winBack.position.z = -d / 2 - 0.015;
+          winBack.rotation.y = Math.PI;
+          group.add(winBack);
+          const winSide = new THREE.Mesh(new THREE.PlaneGeometry(d * 0.78, h * 0.72), this.windowMat);
+          winSide.position.set(w / 2 + 0.015, h * 0.52, 0);
+          winSide.rotation.y = Math.PI / 2;
+          group.add(winSide);
+          const winSideL = winSide.clone();
+          winSideL.position.x = -w / 2 - 0.015;
+          winSideL.rotation.y = -Math.PI / 2;
+          group.add(winSideL);
+
+          // Red-and-white striped awnings for olive & pink storefronts (faithful to image!)
+          if (spec.awning || spec.type === 'house_olive' || spec.type === 'house_pink') {
+            const awn = new THREE.Mesh(new THREE.BoxGeometry(w * 0.82, 0.12, 0.42), this.awningMat);
+            awn.position.set(0, 0.68, d / 2 + 0.18);
+            awn.rotation.x = 0.35;
+            awn.castShadow = true;
+            group.add(awn);
+          }
+
+          // Roof variation
+          if (spec.type === 'house_pink') {
+            // Dutch stepped gable roof
+            const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.1, w * 0.66, 0.9, 4), this.roofSlateMat);
+            roof.position.y = h + 0.42;
+            roof.rotation.y = Math.PI / 4;
+            roof.castShadow = true;
+            group.add(roof);
+            const frontGable = new THREE.Mesh(new THREE.BoxGeometry(w * 0.72, 0.65, 0.16), this.stoneMat);
+            frontGable.position.set(0, h + 0.28, d / 2 - 0.05);
+            group.add(frontGable);
+          } else {
+            // Flat parapet + rooftop cypresses (signature motif in reference image!)
+            const parapet = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, 0.18, d + 0.06), this.stoneMat);
+            parapet.position.y = h + 0.08;
+            group.add(parapet);
+            if (spec.rooftopTrees !== false) {
+              const t1 = this.makeTree('cypress', 0.48);
+              t1.position.set(-w * 0.24, h + 0.08, -d * 0.18);
+              const t2 = this.makeTree('cypress', 0.42);
+              t2.position.set(w * 0.22, h + 0.08, -d * 0.2);
+              group.add(t1, t2);
+            }
+          }
+
+        } else if (spec.type === 'park_tile') {
+          const base = new THREE.Mesh(
+            new THREE.BoxGeometry(1.94, 0.18, 1.94),
+            new THREE.MeshStandardMaterial({ color: '#9ec46a', roughness: 0.9 })
+          );
+          base.position.y = 0.09;
+          base.receiveShadow = true;
+          base.userData.colorable = true;
+          group.add(base);
+          const t1 = this.makeTree('round', 0.95);
+          t1.position.set(-0.35, 0.18, -0.25);
+          const t2 = this.makeTree('cypress', 0.85);
+          t2.position.set(0.42, 0.18, 0.3);
+          const bench = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.16, 0.22), this.woodMat);
+          bench.position.set(0.1, 0.26, -0.45);
+          group.add(t1, t2, bench);
+
+        } else if (spec.type === 'road_tile') {
+          const road = new THREE.Mesh(
+            new THREE.BoxGeometry(1.98, 0.12, 1.98),
+            new THREE.MeshStandardMaterial({ map: this.tex.roadAsphalt('z', false), roughness: 0.92 })
+          );
+          road.position.y = 0.06;
+          road.receiveShadow = true;
+          group.add(road);
+
+        } else if (spec.type === 'bridge_stone') {
+          // Arched European stone bridge with steps & balustrades (exact motif from reference canals)
+          const deck = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.22, 1.48), this.stoneMat);
+          deck.position.y = 0.38;
+          deck.castShadow = true; deck.receiveShadow = true;
+          group.add(deck);
+          // Steps on both ends
+          [-0.92, 0.92].forEach(sx => {
+            const step = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 1.44), this.stoneMat);
+            step.position.set(sx, 0.2, 0);
+            group.add(step);
+          });
+          // Balustrades
+          [-0.66, 0.66].forEach(rz => {
+            const rail = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.28, 0.12), this.stoneMat);
+            rail.position.set(0, 0.62, rz);
+            rail.castShadow = true;
+            group.add(rail);
+            [-0.85, 0, 0.85].forEach(px => {
+              const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.38, 0.16), this.stoneMat);
+              post.position.set(px, 0.66, rz);
+              group.add(post);
+            });
+          });
+          // Bridge lamps
+          const l1 = this.makeLampPost(); l1.scale.setScalar(0.65); l1.position.set(0, 0.72, -0.66);
+          const l2 = this.makeLampPost(); l2.scale.setScalar(0.65); l2.position.set(0, 0.72, 0.66);
+          group.add(l1, l2);
+
+        } else if (spec.type === 'private_wall') {
+          // Symbolic Private / Sheltered Space: sculpted hedge & stone garden wall with arched wooden gate
+          const hedgeMat = new THREE.MeshStandardMaterial({ color: '#4b7847', roughness: 0.9 });
+          const base = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.14, 1.88), new THREE.MeshStandardMaterial({ color: '#e6dcc8', roughness: 0.9 }));
+          base.position.y = 0.07;
+          base.receiveShadow = true;
+          group.add(base);
+          // U-shaped cozy hedge enclosure
+          const back = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.72, 0.28), hedgeMat);
+          back.position.set(0, 0.45, -0.74); back.castShadow = true;
+          const left = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.72, 1.5), hedgeMat);
+          left.position.set(-0.74, 0.45, 0); left.castShadow = true;
+          const right = left.clone(); right.position.x = 0.74;
+          const bench = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.22, 0.28), this.woodMat);
+          bench.position.set(0, 0.25, -0.2);
+          const tree = this.makeTree('round', 0.68);
+          tree.position.set(0.35, 0.14, 0.25);
+          group.add(back, left, right, bench, tree);
+
+        } else if (spec.type === 'lamp_post') {
+          const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.12, 8), this.stoneMat);
+          pad.position.y = 0.06;
+          group.add(pad);
+          const lamp = this.makeLampPost();
+          lamp.position.y = 0.1;
+          group.add(lamp);
+        }
+
+        // Subtle privacy aura ring (visible when space is marked 'reservado')
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(0.95, 1.12, 24),
+          new THREE.MeshBasicMaterial({ color: '#d99b38', side: THREE.DoubleSide, transparent: true, opacity: 0.78 })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.16;
+        ring.visible = spec.privacy === 'reservado';
+        ring.name = 'privacyRing';
+        group.add(ring);
+
+        return group;
+      }
+    }
+
+    /* =========================================================================
+       6. CONNECTIVITY ENGINE (Real Graph BFS that drives Traffic & Visual Arcs)
+       ========================================================================= */
+    class ConnectivityEngine {
+      constructor() {
+        this.traversable = new Set();
+        this.bridgeCount = 0;
+        this.routeCount = 0;
+        this.connectedPlaces = 0;
+        this.privatePlaces = 0;
+        this.links = [];
+      }
+
+      recompute(baseGrid, items) {
+        this.traversable.clear();
+        this.bridgeCount = 0;
+        this.routeCount = 0;
+        this.privatePlaces = 0;
+        this.links = [];
+
+        const itemMap = new Map();
+        items.forEach(it => itemMap.set(cellKey(it.gx, it.gz), it));
+
+        // 1. Determine traversable cells (roads, park paths, bridges over canals; blocked by canals without bridges or private walls)
+        for (let gx = 0; gx < GRID_SIZE; gx++) {
+          for (let gz = 0; gz < GRID_SIZE; gz++) {
+            const k = cellKey(gx, gz);
+            const base = baseGrid.get(k) || 'ground';
+            const it = itemMap.get(k);
+
+            if (it && it.privacy === 'reservado') {
+              this.privatePlaces++;
+            }
+
+            if (it && it.type === 'private_wall') {
+              continue; // Explicitly blocks passage
+            }
+            if (it && it.type === 'bridge_stone') {
+              this.traversable.add(k);
+              this.bridgeCount++;
+              continue;
+            }
+            if (it && it.type === 'road_tile') {
+              this.traversable.add(k);
+              this.routeCount++;
+              continue;
+            }
+            if (base === 'road') {
+              this.traversable.add(k);
+              this.routeCount++;
+            } else if (base === 'park') {
+              this.traversable.add(k);
+            }
+          }
+        }
+
+        // 2. BFS from Central Park (cell 9, 9) to find all reachable traversable cells
+        const seed = cellKey(9, 9);
+        const visited = new Set();
+        const queue = [[9, 9]];
+        if (this.traversable.has(seed)) visited.add(seed);
+
+        const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+        while (queue.length > 0) {
+          const [cx, cz] = queue.shift();
+          for (const [dx, dz] of dirs) {
+            const nx = cx + dx, nz = cz + dz;
+            if (!inBounds(nx, nz)) continue;
+            const nk = cellKey(nx, nz);
+            if (!visited.has(nk) && this.traversable.has(nk)) {
+              visited.add(nk);
+              queue.push([nx, nz]);
+            }
+          }
+        }
+
+        // 3. Check which buildings/places touch the connected network
+        let connected = 0;
+        const connectedList = [];
+        items.forEach(it => {
+          if (it.type === 'road_tile' || it.type === 'bridge_stone' || it.type === 'lamp_post') return;
+          if (it.privacy === 'reservado') {
+            it.isConnected = false;
+            return;
+          }
+          let touches = false;
+          for (const [dx, dz] of dirs) {
+            if (visited.has(cellKey(it.gx + dx, it.gz + dz))) {
+              touches = true;
+              break;
+            }
+          }
+          it.isConnected = touches;
+          if (touches) {
+            connected++;
+            connectedList.push(it);
+          }
+        });
+        this.connectedPlaces = connected;
+
+        // 4. Build visual connection pairs (nearest connected neighbors for clean 3D arcs)
+        for (let i = 0; i < connectedList.length; i++) {
+          const a = connectedList[i];
+          let best = null, bestD = 999;
+          for (let j = i + 1; j < connectedList.length; j++) {
+            const b = connectedList[j];
+            const d = Math.hypot(a.gx - b.gx, a.gz - b.gz);
+            if (d > 1.2 && d < 6.5 && d < bestD) {
+              bestD = d; best = b;
+            }
+          }
+          if (best) this.links.push([a, best]);
+        }
+        return { visited };
+      }
+    }
+
+    /* =========================================================================
+       7. LIVE TRAFFIC, CYCLISTS & PEDESTRIAN SIMULATOR (Reacts to Grid Changes!)
+       ========================================================================= */
+    class TrafficSimulator {
+      constructor(scene) {
+        this.group = new THREE.Group();
+        scene.add(this.group);
+        this.agents = [];
+        this._spawnInitialAgents();
+      }
+
+      _makeVehicle(kind) {
+        const g = new THREE.Group();
+        if (kind === 'bus') {
+          const body = new THREE.Mesh(
+            new THREE.BoxGeometry(0.55, 0.45, 1.25),
+            new THREE.MeshStandardMaterial({ color: '#3b9b3a', roughness: 0.55 })
+          );
+          body.position.y = 0.28; body.castShadow = true;
+          const roof = new THREE.Mesh(
+            new THREE.BoxGeometry(0.52, 0.08, 1.18),
+            new THREE.MeshStandardMaterial({ color: '#dce6dc', roughness: 0.7 })
+          );
+          roof.position.y = 0.52;
+          g.add(body, roof);
+        } else if (kind === 'taxi') {
+          const body = new THREE.Mesh(
+            new THREE.BoxGeometry(0.46, 0.28, 0.82),
+            new THREE.MeshStandardMaterial({ color: '#f0c430', roughness: 0.45 })
+          );
+          body.position.y = 0.2; body.castShadow = true;
+          const cab = new THREE.Mesh(
+            new THREE.BoxGeometry(0.4, 0.2, 0.42),
+            new THREE.MeshStandardMaterial({ color: '#2b3842', roughness: 0.3 })
+          );
+          cab.position.set(0, 0.38, -0.04);
+          g.add(body, cab);
+        } else if (kind === 'car') {
+          const cols = ['#c94d4d', '#d97fa4', '#86b89e', '#6f7c87'];
+          const col = cols[Math.floor(Math.random() * cols.length)];
+          const body = new THREE.Mesh(
+            new THREE.BoxGeometry(0.44, 0.26, 0.76),
+            new THREE.MeshStandardMaterial({ color: col, roughness: 0.48 })
+          );
+          body.position.y = 0.19; body.castShadow = true;
+          g.add(body);
+        } else {
+          // Cyclist (iconic peloton from reference image!)
+          const frame = new THREE.Mesh(
+            new THREE.BoxGeometry(0.08, 0.2, 0.38),
+            new THREE.MeshStandardMaterial({ color: '#333d47', roughness: 0.6 })
+          );
+          frame.position.y = 0.14;
+          const rider = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.07, 0.09, 0.24, 6),
+            new THREE.MeshStandardMaterial({ color: ['#e0684b', '#3a78b5', '#e5b842', '#4c9c6b'][Math.floor(Math.random() * 4)], roughness: 0.8 })
+          );
+          rider.position.y = 0.32;
+          g.add(frame, rider);
+        }
+        return g;
+      }
+
+      _spawnInitialAgents() {
+        // Vehicles on Main Boulevard (gx=5) and Cross Avenue (gz=12)
+        const specs = [
+          { kind: 'bus', gx: 10, gz: 12, speed: 1.4, lane: 0.28 },
+          { kind: 'bus', gx: 13, gz: 12, speed: 1.35, lane: -0.28 },
+          { kind: 'bus', gx: 5, gz: 3, speed: 1.3, lane: 0.3 },
+          { kind: 'taxi', gx: 5, gz: 10, speed: 1.85, lane: -0.28 },
+          { kind: 'taxi', gx: 12, gz: 12, speed: 1.9, lane: 0.28 },
+          { kind: 'car', gx: 5, gz: 7, speed: 1.65, lane: 0.28 },
+          { kind: 'car', gx: 8, gz: 12, speed: 1.75, lane: -0.28 },
+          { kind: 'car', gx: 5, gz: 14, speed: 1.6, lane: -0.28 }
+        ];
+        // Add peloton of cyclists on boulevard & park paths
+        for (let i = 0; i < 10; i++) {
+          specs.push({
+            kind: 'cyclist',
+            gx: 5,
+            gz: 4 + (i % 9),
+            speed: 1.15 + (i % 3) * 0.18,
+            lane: (i % 2 === 0 ? 0.55 : -0.55)
+          });
+        }
+
+        specs.forEach(s => {
+          const mesh = this._makeVehicle(s.kind);
+          const pos = gridToWorld(s.gx, s.gz);
+          mesh.position.set(pos.x, 0.12, pos.z);
+          this.group.add(mesh);
+          this.agents.push({
+            mesh,
+            kind: s.kind,
+            gx: s.gx, gz: s.gz,
+            targetGx: s.gx, targetGz: s.gz,
+            prevGx: s.gx, prevGz: s.gz,
+            progress: 1,
+            speed: s.speed,
+            lane: s.lane
+          });
+        });
+      }
+
+      update(dt, traversableSet, paused, reducedMotion) {
+        if (paused || reducedMotion) return;
+        const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+        for (const a of this.agents) {
+          a.progress += dt * a.speed * 0.65;
+          if (a.progress >= 1) {
+            a.gx = a.targetGx;
+            a.gz = a.targetGz;
+            a.progress = 0;
+            // Pick next valid neighbor on the LIVE traversable network
+            const candidates = [];
+            for (const [dx, dz] of dirs) {
+              const nx = a.gx + dx, nz = a.gz + dz;
+              if (!inBounds(nx, nz)) continue;
+              if (traversableSet.has(cellKey(nx, nz))) {
+                candidates.push([nx, nz]);
+              }
+            }
+            if (candidates.length > 0) {
+              // Prefer continuing forward (avoid immediate U-turn if possible)
+              const forward = candidates.filter(([nx, nz]) => !(nx === a.prevGx && nz === a.prevGz));
+              const pool = forward.length > 0 ? forward : candidates;
+              const pick = pool[Math.floor(Math.random() * pool.length)];
+              a.prevGx = a.gx; a.prevGz = a.gz;
+              a.targetGx = pick[0]; a.targetGz = pick[1];
+            }
+          }
+          const p0 = gridToWorld(a.gx, a.gz);
+          const p1 = gridToWorld(a.targetGx, a.targetGz);
+          const x = p0.x + (p1.x - p0.x) * a.progress;
+          const z = p0.z + (p1.z - p0.z) * a.progress;
+          const dx = p1.x - p0.x, dz = p1.z - p0.z;
+          const len = Math.hypot(dx, dz);
+          let ox = 0, oz = 0;
+          if (len > 0.01) {
+            ox = (-dz / len) * a.lane * 0.45;
+            oz = (dx / len) * a.lane * 0.45;
+            a.mesh.rotation.y = Math.atan2(dx, dz);
+          }
+          a.mesh.position.set(x + ox, 0.12, z + oz);
+        }
+      }
+    }
+
+    /* =========================================================================
+       8. MAIN APPLICATION CONTROLLER
+       ========================================================================= */
+    class CidadeDasConexoesApp {
+      constructor() {
+        this.container = document.getElementById('canvas-container');
+        this.texFactory = new TextureFactory();
+        this.objFactory = new CityObjectFactory(this.texFactory);
+        this.connectivity = new ConnectivityEngine();
+        this.audio = new AudioEngine(msg => this.showCaption(msg));
+
+        this.baseGrid = new Map();
+        this.items = [];
+        this.itemMeshes = new Map();
+        this.nextId = 1;
+
+        this.tool = 'select';
+        this.buildType = 'house_dutch';
+        this.selectedId = null;
+        this.showConnections = false;
+        this.timeOfDay = 'day';
+        this.lampIntensity = 0.35;
+        this.reducedMotion = false;
+        this.paused = false;
+        this.promptIndex = 0;
+
+        this.history = [];
+        this.historyIndex = -1;
+
+        this.raycaster = new THREE.Raycaster();
+        this.pointer = new THREE.Vector2();
+        this.groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
+        // Adaptive performance monitoring (real frame timing)
+        this.qualityMode = 'auto';
+        this.frameTimes = [];
+
+        this._initScene();
+        this._buildBaseWorld();
+        this._buildInitialCity();
+        this.traffic = new TrafficSimulator(this.scene);
+        this._initGhostAndOverlay();
+        this._bindInputs();
+        this._bindUI();
+        this._pushHistory();
+        this._refreshAll();
+
+        this.lastTime = performance.now();
+        this._animate = this._animate.bind(this);
+        requestAnimationFrame(this._animate);
+      }
+
+      _initScene() {
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color('#c8dfec');
+        this.scene.fog = new THREE.Fog('#c8dfec', 42, 85);
+
+        const w = this.container.clientWidth || window.innerWidth;
+        const h = this.container.clientHeight || window.innerHeight;
+        this.camera = new THREE.PerspectiveCamera(36, w / h, 0.5, 160);
+
+        this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        this.renderer.setSize(w, h);
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 1.06;
+        this.renderer.outputEncoding = THREE.sRGBEncoding;
+        this.container.appendChild(this.renderer.domElement);
+
+        this.cameraRig = new CameraRig(this.camera, this.renderer.domElement);
+
+        // Lighting (Faithful warm daylight from upper-left + soft sky bounce)
+        this.hemiLight = new THREE.HemisphereLight('#f2f8ff', '#a89f8c', 0.72);
+        this.scene.add(this.hemiLight);
+
+        this.sunLight = new THREE.DirectionalLight('#fff6e5', 1.18);
+        this.sunLight.position.set(-22, 32, 16);
+        this.sunLight.castShadow = true;
+        this.sunLight.shadow.mapSize.set(2048, 2048);
+        this.sunLight.shadow.camera.near = 5;
+        this.sunLight.shadow.camera.far = 80;
+        const d = 24;
+        this.sunLight.shadow.camera.left = -d;
+        this.sunLight.shadow.camera.right = d;
+        this.sunLight.shadow.camera.top = d;
+        this.sunLight.shadow.camera.bottom = -d;
+        this.sunLight.shadow.bias = -0.0005;
+        this.scene.add(this.sunLight);
+
+        this.fillLight = new THREE.DirectionalLight('#b5d4f0', 0.32);
+        this.fillLight.position.set(18, 12, -16);
+        this.scene.add(this.fillLight);
+
+        // Dynamic urban night glow light
+        this.urbanGlow = new THREE.PointLight('#ffbe66', 0, 34);
+        this.urbanGlow.position.set(0, 7, 2);
+        this.scene.add(this.urbanGlow);
+
+        this.itemsGroup = new THREE.Group();
+        this.scene.add(this.itemsGroup);
+
+        this.connectionOverlayGroup = new THREE.Group();
+        this.scene.add(this.connectionOverlayGroup);
+
+        window.addEventListener('resize', () => {
+          const nw = this.container.clientWidth || window.innerWidth;
+          const nh = this.container.clientHeight || window.innerHeight;
+          this.camera.aspect = nw / nh;
+          this.camera.updateProjectionMatrix();
+          this.renderer.setSize(nw, nh);
+        });
+      }
+
+      /* -----------------------------------------------------------------------
+         BASE TERRAIN RECONSTRUCTION (Exact spatial match to image_03595b.jpg)
+         ----------------------------------------------------------------------- */
+      _buildBaseWorld() {
+        const baseGroup = new THREE.Group();
+        this.scene.add(baseGroup);
+
+        // Sub-base plinth (diorama foundation)
+        const plinth = new THREE.Mesh(
+          new THREE.BoxGeometry(GRID_SIZE * CELL + 1.2, 1.2, GRID_SIZE * CELL + 1.2),
+          new THREE.MeshStandardMaterial({ color: '#d8ceb9', roughness: 0.92 })
+        );
+        plinth.position.y = -0.68;
+        plinth.receiveShadow = true;
+        baseGroup.add(plinth);
+
+        const quayMat = new THREE.MeshStandardMaterial({ map: this.texFactory.cobbleQuay(), roughness: 0.88 });
+        const grassMat = new THREE.MeshStandardMaterial({ map: this.texFactory.grassMeadow(), roughness: 0.92 });
+        const roadZMat = new THREE.MeshStandardMaterial({ map: this.texFactory.roadAsphalt('z', false), roughness: 0.9 });
+        const roadXMat = new THREE.MeshStandardMaterial({ map: this.texFactory.roadAsphalt('x', false), roughness: 0.9 });
+        const crossMat = new THREE.MeshStandardMaterial({ map: this.texFactory.roadAsphalt('z', true), roughness: 0.9 });
+        const sandMat = new THREE.MeshStandardMaterial({ color: '#e6d3ad', roughness: 0.92 });
+        this.waterTex = this.texFactory.waterRipple();
+        const waterMat = new THREE.MeshStandardMaterial({
+          map: this.waterTex,
+          color: '#5ca394',
+          roughness: 0.18,
+          metalness: 0.12
+        });
+
+        // Define base grid layout matching image_03595b.jpg:
+        // - Foreground Canal: gx = 2, gz = 6..16
+        // - Main Boulevard: gx = 5, gz = 0..17
+        // - Cross Avenue: gz = 12, gx = 3..17 (4-way crosswalk at gx=5, gz=12)
+        // - Central Park: gx = 7..11, gz = 7..11
+        // - Upper Canal (behind park): gz = 5, gx = 6..11
+        // - Far Top-Right Shoreline hint: gx >= 16, gz <= 2
+        for (let gx = 0; gx < GRID_SIZE; gx++) {
+          for (let gz = 0; gz < GRID_SIZE; gz++) {
+            let cellType = 'ground';
+            if (gx === 2 && gz >= 6 && gz <= 16) cellType = 'canal';
+            else if (gz === 5 && gx >= 6 && gx <= 11) cellType = 'canal';
+            else if (gx === 5) cellType = 'road';
+            else if (gz === 12 && gx >= 3) cellType = 'road';
+            else if (gx >= 7 && gx <= 11 && gz >= 7 && gz <= 11) cellType = 'park';
+            else if (gx >= 16 && gz <= 2) cellType = 'sand';
+
+            this.baseGrid.set(cellKey(gx, gz), cellType);
+            const pos = gridToWorld(gx, gz);
+
+            if (cellType === 'canal') {
+              const water = new THREE.Mesh(new THREE.BoxGeometry(CELL, 0.16, CELL), waterMat);
+              water.position.set(pos.x, -0.16, pos.z);
+              water.receiveShadow = true;
+              baseGroup.add(water);
+            } else if (cellType === 'road') {
+              const isCross = (gx === 5 && gz === 12);
+              const mat = isCross ? crossMat : (gx === 5 ? roadZMat : roadXMat);
+              const tile = new THREE.Mesh(new THREE.BoxGeometry(CELL, 0.12, CELL), mat);
+              tile.position.set(pos.x, 0.0, pos.z);
+              tile.receiveShadow = true;
+              baseGroup.add(tile);
+            } else if (cellType === 'park') {
+              const tile = new THREE.Mesh(new THREE.BoxGeometry(CELL, 0.16, CELL), grassMat);
+              tile.position.set(pos.x, 0.04, pos.z);
+              tile.receiveShadow = true;
+              baseGroup.add(tile);
+            } else if (cellType === 'sand') {
+              const tile = new THREE.Mesh(new THREE.BoxGeometry(CELL, 0.12, CELL), sandMat);
+              tile.position.set(pos.x, 0.0, pos.z);
+              tile.receiveShadow = true;
+              baseGroup.add(tile);
+            } else {
+              const tile = new THREE.Mesh(new THREE.BoxGeometry(CELL, 0.16, CELL), quayMat);
+              tile.position.set(pos.x, 0.04, pos.z);
+              tile.receiveShadow = true;
+              baseGroup.add(tile);
+            }
+          }
+        }
+
+        // Detailed Central Park features (Faithful to image_03595b.jpg!)
+        this._buildCentralParkDetails(baseGroup);
+
+        // Canal stone balustrades & Victorian lamps along Foreground & Upper canals
+        this._buildCanalEmbankments(baseGroup);
+
+        // Green boulevard median trees along Main Boulevard (between gx=5 and gx=6)
+        const vergeMat = new THREE.MeshStandardMaterial({ color: '#7ea852', roughness: 0.9 });
+        const verge = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 20), vergeMat);
+        verge.position.set(gridToWorld(6, 9).x - 0.9, 0.08, gridToWorld(6, 9).z);
+        baseGroup.add(verge);
+        [7, 9, 11].forEach(gz => {
+          const p = gridToWorld(6, gz);
+          const tr = this.objFactory.makeTree('round', 0.82);
+          tr.position.set(p.x - 0.88, 0.12, p.z);
+          baseGroup.add(tr);
+        });
+      }
+
+      _buildCentralParkDetails(parent) {
+        const parkCenter = gridToWorld(9, 9);
+        const parkGroup = new THREE.Group();
+        parkGroup.position.set(parkCenter.x, 0.12, parkCenter.z);
+        parent.add(parkGroup);
+
+        // 1. Two iconic grassy mounds (hills)
+        const moundMat = new THREE.MeshStandardMaterial({ color: '#7fa84d', roughness: 0.9 });
+        const m1 = new THREE.Mesh(new THREE.ConeGeometry(1.55, 1.15, 7), moundMat);
+        m1.position.set(-1.15, 0.52, -0.7);
+        m1.scale.set(1.25, 0.85, 1.0);
+        m1.castShadow = true; m1.receiveShadow = true;
+        const m2 = new THREE.Mesh(new THREE.ConeGeometry(1.1, 0.9, 7), moundMat);
+        m2.position.set(0.65, 0.42, -2.3);
+        m2.castShadow = true; m2.receiveShadow = true;
+        parkGroup.add(m1, m2);
+
+        // 2. Central winding pond + Wooden Arched Footbridge
+        const pondMat = new THREE.MeshStandardMaterial({ color: '#58949c', roughness: 0.15, metalness: 0.1 });
+        const pond = new THREE.Mesh(new THREE.CylinderGeometry(1.65, 1.65, 0.08, 16), pondMat);
+        pond.scale.set(1.25, 1, 0.78);
+        pond.position.set(1.45, 0.02, 0.15);
+        parkGroup.add(pond);
+
+        const woodBridge = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.16, 0.65), this.objFactory.woodMat);
+        woodBridge.position.set(1.55, 0.18, 0.2);
+        woodBridge.rotation.y = -0.35;
+        woodBridge.castShadow = true;
+        parkGroup.add(woodBridge);
+
+        // 3. Miniature Rustic Windmill & Red-Roofed Hut (exact focal detail in image center!)
+        const hutBody = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.52, 0.56), this.objFactory.woodMat);
+        hutBody.position.set(-0.2, 0.28, 0.35);
+        hutBody.castShadow = true;
+        const hutRoof = new THREE.Mesh(
+          new THREE.ConeGeometry(0.56, 0.46, 4),
+          new THREE.MeshStandardMaterial({ color: '#b9533e', roughness: 0.82 })
+        );
+        hutRoof.position.set(-0.2, 0.74, 0.35);
+        hutRoof.rotation.y = Math.PI / 4;
+        hutRoof.castShadow = true;
+        parkGroup.add(hutBody, hutRoof);
+
+        const millTower = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 1.35, 6), this.objFactory.woodMat);
+        millTower.position.set(0.25, 0.68, -0.35);
+        millTower.castShadow = true;
+        parkGroup.add(millTower);
+
+        this.windmillBlades = new THREE.Group();
+        this.windmillBlades.position.set(0.25, 1.22, -0.18);
+        const bladeMat = new THREE.MeshStandardMaterial({ color: '#e6dcc8', roughness: 0.8 });
+        for (let i = 0; i < 4; i++) {
+          const b = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.62, 0.03), bladeMat);
+          b.position.y = 0.3;
+          const pivot = new THREE.Group();
+          pivot.rotation.z = (i * Math.PI) / 2;
+          pivot.add(b);
+          this.windmillBlades.add(pivot);
+        }
+        parkGroup.add(this.windmillBlades);
+
+        // 4. Curving cream sand footpaths inside the park
+        const pathMat = new THREE.MeshStandardMaterial({ color: '#e8dcc8', roughness: 0.94 });
+        [
+          { x: -2.2, z: 1.5, w: 3.6, d: 0.48, rot: 0.35 },
+          { x: 0.2, z: 2.3, w: 4.2, d: 0.48, rot: -0.22 },
+          { x: -0.6, z: -1.6, w: 3.8, d: 0.45, rot: -0.45 },
+          { x: 2.6, z: 1.8, w: 3.0, d: 0.45, rot: 0.55 }
+        ].forEach(p => {
+          const seg = new THREE.Mesh(new THREE.BoxGeometry(p.w, 0.05, p.d), pathMat);
+          seg.position.set(p.x, 0.03, p.z);
+          seg.rotation.y = p.rot;
+          seg.receiveShadow = true;
+          parkGroup.add(seg);
+        });
+
+        // 5. Park cypresses & rounded shrubs
+        const treeSpots = [
+          [-3.4, -2.5, 'cypress', 0.85], [-2.8, 0.4, 'round', 0.8], [-3.2, 2.8, 'round', 0.95],
+          [-1.5, 3.2, 'cypress', 0.78], [1.2, 3.4, 'cypress', 0.82], [3.5, 2.4, 'round', 0.88],
+          [3.6, -0.6, 'cypress', 0.85], [2.4, -3.1, 'cypress', 0.78], [-0.4, -3.5, 'cypress', 0.82]
+        ];
+        treeSpots.forEach(([tx, tz, kind, sc]) => {
+          const tr = this.objFactory.makeTree(kind, sc);
+          tr.position.set(tx, 0.02, tz);
+          parkGroup.add(tr);
+        });
+      }
+
+      _buildCanalEmbankments(parent) {
+        const railMat = this.objFactory.stoneMat;
+        // Foreground canal balustrades (gx=2, gz=6..16)
+        for (let gz = 6; gz <= 16; gz++) {
+          if (gz === 11) continue; // Space for initial arched bridge
+          const p = gridToWorld(2, gz);
+          [-1.02, 1.02].forEach(ox => {
+            const rail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.34, CELL - 0.1), railMat);
+            rail.position.set(p.x + ox, 0.28, p.z);
+            rail.castShadow = true;
+            parent.add(rail);
+          });
+          if (gz % 2 === 0) {
+            const l = this.objFactory.makeLampPost();
+            l.scale.setScalar(0.75);
+            l.position.set(p.x + 1.08, 0.12, p.z);
+            parent.add(l);
+          }
+        }
+        // Upper canal balustrades (gz=5, gx=6..11)
+        for (let gx = 6; gx <= 11; gx++) {
+          if (gx === 8) continue; // Space for upper arched bridge
+          const p = gridToWorld(gx, 5);
+          [-1.02, 1.02].forEach(oz => {
+            const rail = new THREE.Mesh(new THREE.BoxGeometry(CELL - 0.1, 0.34, 0.14), railMat);
+            rail.position.set(p.x, 0.28, p.z + oz);
+            rail.castShadow = true;
+            parent.add(rail);
+          });
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         INITIAL CITY POPULATION (Faithful placement of iconic buildings & bridges)
+         ----------------------------------------------------------------------- */
+      _getDefaultCitySpec() {
+        return [
+          // Iconic Canal Bridges (real traversable connections!)
+          { type: 'bridge_stone', gx: 2, gz: 11, rot: 0, name: 'Ponte do Canal Principal', color: '#e6dccb', privacy: 'aberto' },
+          { type: 'bridge_stone', gx: 8, gz: 5,  rot: 1, name: 'Ponte da Praça', color: '#e6dccb', privacy: 'aberto' },
+
+          // Bottom-Right Landmark Terracotta & Blue-Domed Buildings (with Tulip Medallions)
+          { type: 'landmark_dome', gx: 9,  gz: 14, rot: 2, name: 'Casa das Tulipas Sul', color: '#c97b63', height: 4.1, privacy: 'aberto' },
+          { type: 'landmark_dome', gx: 11, gz: 15, rot: 2, name: 'Torre das Cúpulas', color: '#c97b63', height: 4.3, privacy: 'aberto' },
+          { type: 'house_dutch',   gx: 13, gz: 14, rot: 2, name: 'Sobrado da Avenida', color: '#d7c3a5', height: 2.9, privacy: 'aberto' },
+
+          // Center-Right Block facing Central Park (Olive-Green Building + Pink Gabled Townhouse!)
+          { type: 'house_olive', gx: 13, gz: 10, rot: 3, name: 'Edifício Verde-Oliva', color: '#5a6e58', height: 3.4, awning: true, privacy: 'aberto' },
+          { type: 'house_pink',  gx: 13, gz: 8,  rot: 3, name: 'Sobrado Rosa da Praça', color: '#d87a98', height: 3.0, awning: true, privacy: 'aberto' },
+          { type: 'house_dutch', gx: 14, gz: 9,  rot: 3, name: 'Atelier do Pátio', color: '#e2d2b8', height: 2.7, privacy: 'aberto' },
+          { type: 'house_dutch', gx: 14, gz: 11, rot: 3, name: 'Galeria do Mercado', color: '#63717d', height: 3.1, privacy: 'aberto' },
+
+          // Upper-Left Block behind Upper Canal (Landmark Dome + Warm Townhouses)
+          { type: 'landmark_dome', gx: 6,  gz: 3, rot: 0, name: 'Palacete do Canal Norte', color: '#c97b63', height: 3.9, privacy: 'aberto' },
+          { type: 'house_dutch',   gx: 8,  gz: 3, rot: 0, name: 'Residência Terraço Verde', color: '#cfa66b', height: 2.8, privacy: 'aberto' },
+          { type: 'house_dutch',   gx: 10, gz: 3, rot: 0, name: 'Casa dos Ciprestes', color: '#8f7d6e', height: 3.0, privacy: 'aberto' },
+
+          // Background European Blocks (Top-Left, Top-Center, Top-Right)
+          { type: 'house_dutch',   gx: 3,  gz: 3, rot: 1, name: 'Casario Oeste', color: '#d7c3a5', height: 3.1, privacy: 'aberto' },
+          { type: 'landmark_dome', gx: 2,  gz: 1, rot: 0, name: 'Observatório Antigo', color: '#c97b63', height: 3.6, privacy: 'aberto' },
+          { type: 'house_dutch',   gx: 7,  gz: 1, rot: 0, name: 'Casa do Horizonte', color: '#e2d2b8', height: 2.6, privacy: 'aberto' },
+          { type: 'house_pink',    gx: 11, gz: 1, rot: 0, name: 'Sobrado do Mirante', color: '#c97b63', height: 2.9, privacy: 'aberto' },
+          { type: 'house_dutch',   gx: 13, gz: 4, rot: 3, name: 'Casa do Cais', color: '#cfa66b', height: 2.5, privacy: 'aberto' },
+          { type: 'house_dutch',   gx: 15, gz: 5, rot: 3, name: 'Sobrado da Brisa', color: '#e2d2b8', height: 2.8, privacy: 'aberto' },
+          { type: 'house_dutch',   gx: 15, gz: 7, rot: 3, name: 'Casa da Orla', color: '#5f849c', height: 2.7, privacy: 'aberto' },
+
+          // One gentle sheltered/private garden nook in the quiet west corner
+          { type: 'private_wall',  gx: 0,  gz: 13, rot: 1, name: 'Recanto Reservado', color: '#4b7847', privacy: 'reservado' }
+        ];
+      }
+
+      _buildInitialCity() {
+        this._clearCityMeshes();
+        this.items = [];
+        this.nextId = 1;
+        for (const s of this._getDefaultCitySpec()) {
+          this._addItemInternal(s);
+        }
+      }
+
+      _clearCityMeshes() {
+        this.itemMeshes.forEach(mesh => this.itemsGroup.remove(mesh));
+        this.itemMeshes.clear();
+      }
+
+      _addItemInternal(spec) {
+        const item = {
+          id: spec.id || ('el_' + (this.nextId++)),
+          type: spec.type,
+          gx: spec.gx,
+          gz: spec.gz,
+          rot: spec.rot || 0,
+          name: spec.name || this._defaultName(spec.type),
+          color: spec.color || '#c97b63',
+          height: spec.height || null,
+          awning: !!spec.awning,
+          privacy: spec.privacy || (spec.type === 'private_wall' ? 'reservado' : 'aberto'),
+          isConnected: false
+        };
+        this.items.push(item);
+        const mesh = this.objFactory.createElement(item);
+        const pos = gridToWorld(item.gx, item.gz);
+        mesh.position.set(pos.x, 0.1, pos.z);
+        mesh.rotation.y = item.rot * (Math.PI / 2);
+        mesh.userData.itemId = item.id;
+        this.itemsGroup.add(mesh);
+        this.itemMeshes.set(item.id, mesh);
+        return item;
+      }
+
+      _defaultName(type) {
+        const map = {
+          house_dutch: 'Casa Holandesa',
+          house_pink: 'Sobrado Colorido',
+          house_olive: 'Edifício Verde-Oliva',
+          landmark_dome: 'Edifício Cúpula Azul',
+          park_tile: 'Praça de Encontro',
+          road_tile: 'Trecho de Rua',
+          bridge_stone: 'Ponte em Arco',
+          private_wall: 'Espaço Reservado',
+          lamp_post: 'Poste de Luz'
+        };
+        return map[type] || 'Elemento Urbano';
+      }
+
+      _initGhostAndOverlay() {
+        // Hover placement ghost
+        this.ghostMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(CELL * 0.92, 0.35, CELL * 0.92),
+          new THREE.MeshBasicMaterial({ color: '#3d7a6e', transparent: true, opacity: 0.42 })
+        );
+        this.ghostMesh.visible = false;
+        this.scene.add(this.ghostMesh);
+
+        // Selection ring
+        this.selectionRing = new THREE.Mesh(
+          new THREE.RingGeometry(1.12, 1.32, 28),
+          new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.DoubleSide })
+        );
+        this.selectionRing.rotation.x = -Math.PI / 2;
+        this.selectionRing.position.y = 0.22;
+        this.selectionRing.visible = false;
+        this.scene.add(this.selectionRing);
+      }
+
+      /* -----------------------------------------------------------------------
+         HISTORY (UNDO / REDO) & PERSISTENCE
+         ----------------------------------------------------------------------- */
+      _serialize() {
+        return JSON.stringify(this.items.map(it => ({
+          id: it.id, type: it.type, gx: it.gx, gz: it.gz, rot: it.rot,
+          name: it.name, color: it.color, height: it.height, awning: it.awning, privacy: it.privacy
+        })));
+      }
+
+      _restoreFromSnapshot(jsonStr) {
+        const list = JSON.parse(jsonStr);
+        this._clearCityMeshes();
+        this.items = [];
+        list.forEach(s => this._addItemInternal(s));
+        if (this.selectedId && !this.items.find(i => i.id === this.selectedId)) {
+          this.selectedId = null;
+        }
+        this._refreshAll();
+      }
+
+      _pushHistory() {
+        const snap = this._serialize();
+        if (this.history[this.historyIndex] === snap) return;
+        this.history = this.history.slice(0, this.historyIndex + 1);
+        this.history.push(snap);
+        if (this.history.length > 40) this.history.shift();
+        this.historyIndex = this.history.length - 1;
+        this._updateUndoButtons();
+      }
+
+      undo() {
+        if (this.historyIndex <= 0) return;
+        this.historyIndex--;
+        this._restoreFromSnapshot(this.history[this.historyIndex]);
+        this._updateUndoButtons();
+        this.audio.caption('Ação desfeita.');
+      }
+
+      redo() {
+        if (this.historyIndex >= this.history.length - 1) return;
+        this.historyIndex++;
+        this._restoreFromSnapshot(this.history[this.historyIndex]);
+        this._updateUndoButtons();
+        this.audio.caption('Ação refeita.');
+      }
+
+      _updateUndoButtons() {
+        document.getElementById('btn-undo').disabled = this.historyIndex <= 0;
+        document.getElementById('btn-redo').disabled = this.historyIndex >= this.history.length - 1;
+      }
+
+      /* -----------------------------------------------------------------------
+         CONNECTIVITY REFRESH & 3D ARC OVERLAY
+         ----------------------------------------------------------------------- */
+      _refreshAll() {
+        this.connectivity.recompute(this.baseGrid, this.items);
+        document.getElementById('stat-connected').textContent = this.connectivity.connectedPlaces;
+        document.getElementById('stat-private').textContent = this.connectivity.privatePlaces;
+        document.getElementById('stat-bridges').textContent = this.connectivity.bridgeCount;
+        document.getElementById('stat-routes').textContent = this.connectivity.routeCount;
+
+        // Rebuild 3D connection arcs
+        while (this.connectionOverlayGroup.children.length > 0) {
+          this.connectionOverlayGroup.remove(this.connectionOverlayGroup.children[0]);
+        }
+        if (this.showConnections) {
+          const arcMat = new THREE.LineBasicMaterial({ color: '#39b59a', transparent: true, opacity: 0.85 });
+          for (const [a, b] of this.connectivity.links) {
+            const p0 = gridToWorld(a.gx, a.gz);
+            const p1 = gridToWorld(b.gx, b.gz);
+            const mid = new THREE.Vector3((p0.x + p1.x) / 2, 3.2, (p0.z + p1.z) / 2);
+            const curve = new THREE.QuadraticBezierCurve3(
+              new THREE.Vector3(p0.x, 1.4, p0.z),
+              mid,
+              new THREE.Vector3(p1.x, 1.4, p1.z)
+            );
+            const geo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(18));
+            this.connectionOverlayGroup.add(new THREE.Line(geo, arcMat));
+          }
+        }
+
+        // Update selection ring & inspector
+        const sel = this.items.find(i => i.id === this.selectedId);
+        if (sel) {
+          const p = gridToWorld(sel.gx, sel.gz);
+          this.selectionRing.position.set(p.x, 0.22, p.z);
+          this.selectionRing.visible = true;
+          this._renderInspector(sel);
+        } else {
+          this.selectionRing.visible = false;
+          this._renderInspector(null);
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         PLACEMENT, MOVE, ROTATE, DELETE
+         ----------------------------------------------------------------------- */
+      _canPlaceAt(type, gx, gz, ignoreId = null) {
+        if (!inBounds(gx, gz)) return false;
+        const base = this.baseGrid.get(cellKey(gx, gz));
+        const occupant = this.items.find(i => i.gx === gx && i.gz === gz && i.id !== ignoreId);
+        if (occupant) return false;
+        if (type === 'bridge_stone') return base === 'canal';
+        if (base === 'canal') return false;
+        return true;
+      }
+
+      placeNewAt(gx, gz) {
+        if (!this._canPlaceAt(this.buildType, gx, gz)) {
+          this.audio.caption(this.buildType === 'bridge_stone'
+            ? 'Pontes devem ser posicionadas sobre um canal livre.'
+            : 'Este espaço já está ocupado ou é um canal.');
+          return;
+        }
+        const defaultColor = this.buildType === 'house_pink' ? '#d87a98' : '#c97b63';
+        const item = this._addItemInternal({
+          type: this.buildType,
+          gx, gz,
+          rot: 0,
+          color: defaultColor
+        });
+        this.selectedId = item.id;
+        this.audio.playPlace(this.buildType === 'bridge_stone');
+        this._pushHistory();
+        this._refreshAll();
+      }
+
+      moveSelectedTo(gx, gz) {
+        const sel = this.items.find(i => i.id === this.selectedId);
+        if (!sel) return false;
+        if (!this._canPlaceAt(sel.type, gx, gz, sel.id)) return false;
+        sel.gx = gx; sel.gz = gz;
+        const mesh = this.itemMeshes.get(sel.id);
+        const p = gridToWorld(gx, gz);
+        mesh.position.set(p.x, 0.1, p.z);
+        this._refreshAll();
+        return true;
+      }
+
+      rotateSelected() {
+        const sel = this.items.find(i => i.id === this.selectedId);
+        if (!sel) return;
+        sel.rot = (sel.rot + 1) % 4;
+        const mesh = this.itemMeshes.get(sel.id);
+        mesh.rotation.y = sel.rot * (Math.PI / 2);
+        this.audio.playRotate();
+        this._pushHistory();
+        this._refreshAll();
+      }
+
+      removeItem(id) {
+        const idx = this.items.findIndex(i => i.id === id);
+        if (idx === -1) return;
+        const mesh = this.itemMeshes.get(id);
+        if (mesh) this.itemsGroup.remove(mesh);
+        this.itemMeshes.delete(id);
+        this.items.splice(idx, 1);
+        if (this.selectedId === id) this.selectedId = null;
+        this.audio.playRemove();
+        this._pushHistory();
+        this._refreshAll();
+      }
+
+      setTimeOfDay(mode) {
+        this.timeOfDay = mode;
+        if (mode === 'day') {
+          this.scene.background.set('#c8dfec');
+          this.scene.fog.color.set('#c8dfec');
+          this.sunLight.color.set('#fff6e5');
+          this.sunLight.intensity = 1.18;
+          this.sunLight.position.set(-22, 32, 16);
+          this.hemiLight.color.set('#f2f8ff');
+          this.hemiLight.groundColor.set('#a89f8c');
+          this.hemiLight.intensity = 0.72;
+          this.urbanGlow.intensity = 0;
+          this.setLampSlider(35);
+          this.audio.playAtmosphere('Dia ensolarado');
+        } else if (mode === 'sunset') {
+          this.scene.background.set('#e5b494');
+          this.scene.fog.color.set('#e5b494');
+          this.sunLight.color.set('#ff9d5c');
+          this.sunLight.intensity = 1.05;
+          this.sunLight.position.set(-30, 14, 18);
+          this.hemiLight.color.set('#ffd2b3');
+          this.hemiLight.groundColor.set('#6e5552');
+          this.hemiLight.intensity = 0.55;
+          this.urbanGlow.intensity = 0.45;
+          this.setLampSlider(65);
+          this.audio.playAtmosphere('Entardecer dourado');
+        } else {
+          this.scene.background.set('#1b2a3d');
+          this.scene.fog.color.set('#1b2a3d');
+          this.sunLight.color.set('#7fa2d6');
+          this.sunLight.intensity = 0.34;
+          this.sunLight.position.set(16, 26, -14);
+          this.hemiLight.color.set('#385378');
+          this.hemiLight.groundColor.set('#1c222b');
+          this.hemiLight.intensity = 0.38;
+          this.urbanGlow.intensity = 1.15;
+          this.setLampSlider(95);
+          this.audio.playAtmosphere('Noite iluminada');
+        }
+      }
+
+      setLampSlider(val) {
+        this.lampIntensity = val / 100;
+        document.getElementById('slider-lamps').value = val;
+        document.getElementById('lamp-val').textContent = val + '%';
+        this.objFactory.setLampGlow(this.lampIntensity);
+        if (this.timeOfDay === 'night') {
+          this.urbanGlow.intensity = this.lampIntensity * 1.3;
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         INPUT HANDLING (Raycasting, Drag-to-Move, Orbit, Pan, Pinch, Keyboard)
+         ----------------------------------------------------------------------- */
+      _updatePointer(clientX, clientY) {
+        const rect = this.renderer.domElement.getBoundingClientRect();
+        this.pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+        this.pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      }
+
+      _raycastItem() {
+        this.raycaster.setFromCamera(this.pointer, this.camera);
+        const hits = this.raycaster.intersectObjects(this.itemsGroup.children, true);
+        if (hits.length === 0) return null;
+        let obj = hits[0].object;
+        while (obj && !obj.userData.itemId) obj = obj.parent;
+        return obj ? obj.userData.itemId : null;
+      }
+
+      _raycastGroundCell() {
+        this.raycaster.setFromCamera(this.pointer, this.camera);
+        const pt = new THREE.Vector3();
+        if (this.raycaster.ray.intersectPlane(this.groundPlane, pt)) {
+          return worldToGrid(pt.x, pt.z);
+        }
+        return null;
+      }
+
+      _bindInputs() {
+        const dom = this.renderer.domElement;
+        let isDown = false, isRight = false, draggingItem = false;
+        let downX = 0, downY = 0, lastX = 0, lastY = 0, moved = false;
+        let touchDist = 0;
+
+        dom.addEventListener('contextmenu', e => e.preventDefault());
+
+        dom.addEventListener('pointerdown', e => {
+          if (e.pointerType === 'touch' && !e.isPrimary) return;
+          isDown = true;
+          isRight = (e.button === 2 || e.shiftKey);
+          downX = lastX = e.clientX;
+          downY = lastY = e.clientY;
+          moved = false;
+          draggingItem = false;
+
+          this._updatePointer(e.clientX, e.clientY);
+          if (!isRight && this.tool === 'select') {
+            const hitId = this._raycastItem();
+            if (hitId && hitId === this.selectedId) {
+              draggingItem = true;
+            }
+          }
+        });
+
+        dom.addEventListener('pointermove', e => {
+          this._updatePointer(e.clientX, e.clientY);
+
+          // Ghost preview in build mode
+          if (this.tool === 'build' && !isDown) {
+            const cell = this._raycastGroundCell();
+            if (cell && inBounds(cell.gx, cell.gz)) {
+              const p = gridToWorld(cell.gx, cell.gz);
+              this.ghostMesh.position.set(p.x, 0.25, p.z);
+              const valid = this._canPlaceAt(this.buildType, cell.gx, cell.gz);
+              this.ghostMesh.material.color.set(valid ? '#3d7a6e' : '#c9453e');
+              this.ghostMesh.visible = true;
+            } else {
+              this.ghostMesh.visible = false;
+            }
+          } else {
+            this.ghostMesh.visible = false;
+          }
+
+          if (!isDown) return;
+          const dx = e.clientX - lastX;
+          const dy = e.clientY - lastY;
+          if (Math.hypot(e.clientX - downX, e.clientY - downY) > 5) moved = true;
+          lastX = e.clientX; lastY = e.clientY;
+
+          if (draggingItem) {
+            const cell = this._raycastGroundCell();
+            if (cell) this.moveSelectedTo(cell.gx, cell.gz);
+          } else if (isRight) {
+            this.cameraRig.pan(dx, dy);
+          } else {
+            this.cameraRig.orbit(dx, dy);
+          }
+        });
+
+        const endPointer = e => {
+          if (!isDown) return;
+          if (draggingItem && moved) {
+            this._pushHistory();
+            this.audio.caption('Elemento reposicionado.');
+          }
+          if (!moved && !isRight) {
+            this._updatePointer(e.clientX, e.clientY);
+            if (this.tool === 'select') {
+              const hitId = this._raycastItem();
+              this.selectedId = hitId;
+              if (hitId) this.audio.playSelect();
+              this._refreshAll();
+            } else if (this.tool === 'build') {
+              const cell = this._raycastGroundCell();
+              if (cell) this.placeNewAt(cell.gx, cell.gz);
+            } else if (this.tool === 'delete') {
+              const hitId = this._raycastItem();
+              if (hitId) this.removeItem(hitId);
+            }
+          }
+          isDown = false;
+          draggingItem = false;
+        };
+
+        dom.addEventListener('pointerup', endPointer);
+        dom.addEventListener('pointercancel', endPointer);
+
+        dom.addEventListener('wheel', e => {
+          e.preventDefault();
+          this.cameraRig.zoom(e.deltaY);
+        }, { passive: false });
+
+        // Two-finger pinch zoom for touch devices
+        dom.addEventListener('touchstart', e => {
+          if (e.touches.length === 2) {
+            isDown = false;
+            touchDist = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+          }
+        }, { passive: true });
+
+        dom.addEventListener('touchmove', e => {
+          if (e.touches.length === 2) {
+            const d = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+            this.cameraRig.zoom((touchDist - d) * 3.2);
+            touchDist = d;
+          }
+        }, { passive: true });
+
+        // Keyboard Accessibility & Shortcuts
+        window.addEventListener('keydown', e => {
+          if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+          const k = e.key.toLowerCase();
+          if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); this.undo(); return; }
+          if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); this.redo(); return; }
+          if (k === '1') this._setTool('select');
+          else if (k === '2') this._setTool('build');
+          else if (k === '3') this._setTool('delete');
+          else if (k === 'r') this.rotateSelected();
+          else if (k === 'h') { this.cameraRig.goToPOI('initial'); this.audio.caption('Câmera retornada ao enquadramento inicial.'); }
+          else if (k === 'c') document.body.classList.toggle('contemplation');
+          else if (k === 'escape') document.body.classList.remove('contemplation');
+          else if (k === 'delete' || k === 'backspace') { if (this.selectedId) this.removeItem(this.selectedId); }
+          else if (k === 'q') this.cameraRig.orbit(-45, 0);
+          else if (k === 'e') this.cameraRig.orbit(45, 0);
+          else if (k === '+' || k === '=') this.cameraRig.zoom(-180);
+          else if (k === '-') this.cameraRig.zoom(180);
+          else if (['arrowup','arrowdown','arrowleft','arrowright'].includes(k)) {
+            const sel = this.items.find(i => i.id === this.selectedId);
+            if (sel) {
+              const dx = k === 'arrowright' ? 1 : k === 'arrowleft' ? -1 : 0;
+              const dz = k === 'arrowdown' ? 1 : k === 'arrowup' ? -1 : 0;
+              if (this.moveSelectedTo(sel.gx + dx, sel.gz + dz)) this._pushHistory();
+            } else {
+              const dx = k === 'arrowright' ? -45 : k === 'arrowleft' ? 45 : 0;
+              const dy = k === 'arrowdown' ? -45 : k === 'arrowup' ? 45 : 0;
+              this.cameraRig.pan(dx, dy);
+            }
+          }
+        });
+      }
+
+      /* -----------------------------------------------------------------------
+         UI BINDINGS
+         ----------------------------------------------------------------------- */
+      _setTool(tool) {
+        this.tool = tool;
+        document.querySelectorAll('.bottom-bar .tool-btn[data-tool]').forEach(b => {
+          b.classList.toggle('active', b.dataset.tool === tool);
+        });
+        document.getElementById('build-palette').classList.toggle('visible', tool === 'build');
+        if (tool !== 'build') this.ghostMesh.visible = false;
+      }
+
+      _renderInspector(sel) {
+        const empty = document.getElementById('no-selection-msg');
+        const ctrl = document.getElementById('selection-controls');
+        if (!sel) {
+          empty.style.display = 'block';
+          ctrl.style.display = 'none';
+          return;
+        }
+        empty.style.display = 'none';
+        ctrl.style.display = 'flex';
+        document.getElementById('sel-name').value = sel.name;
+        document.getElementById('btn-space-open').classList.toggle('active', sel.privacy !== 'reservado');
+        document.getElementById('btn-space-private').classList.toggle('active', sel.privacy === 'reservado');
+
+        const swWrap = document.getElementById('facade-swatches');
+        swWrap.innerHTML = '';
+        FACADE_PALETTE.forEach(c => {
+          const btn = document.createElement('button');
+          btn.className = 'swatch' + (sel.color === c.hex ? ' active' : '');
+          btn.style.background = c.hex;
+          btn.title = c.name;
+          btn.setAttribute('aria-label', 'Cor ' + c.name);
+          btn.addEventListener('click', () => {
+            sel.color = c.hex;
+            const mesh = this.itemMeshes.get(sel.id);
+            mesh.traverse(ch => {
+              if (ch.isMesh && ch.userData.colorable) {
+                ch.material = new THREE.MeshStandardMaterial({
+                  map: this.texFactory.brick(c.hex),
+                  roughness: 0.82
+                });
+              }
+            });
+            this._pushHistory();
+            this._refreshAll();
+          });
+          swWrap.appendChild(btn);
+        });
+      }
+
+      showCaption(text) {
+        const pill = document.getElementById('caption-pill');
+        pill.textContent = text;
+        pill.classList.add('visible');
+        clearTimeout(this._capTimer);
+        this._capTimer = setTimeout(() => pill.classList.remove('visible'), 3600);
+      }
+
+      _bindUI() {
+        // Bottom toolbar
+        document.querySelectorAll('.bottom-bar .tool-btn[data-tool]').forEach(btn => {
+          btn.addEventListener('click', () => this._setTool(btn.dataset.tool));
+        });
+        document.getElementById('tool-rotate').addEventListener('click', () => this.rotateSelected());
+        document.getElementById('btn-undo').addEventListener('click', () => this.undo());
+        document.getElementById('btn-redo').addEventListener('click', () => this.redo());
+        document.getElementById('btn-home-cam').addEventListener('click', () => {
+          this.cameraRig.goToPOI('initial');
+          this.audio.caption('Retornando ao enquadramento original da imagem.');
+        });
+
+        // Build palette
+        document.querySelectorAll('.build-item').forEach(btn => {
+          btn.addEventListener('click', () => {
+            this.buildType = btn.dataset.type;
+            document.querySelectorAll('.build-item').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+          });
+        });
+
+        // Top bar controls
+        document.getElementById('btn-connections').addEventListener('click', e => {
+          this.showConnections = !this.showConnections;
+          e.currentTarget.classList.toggle('active', this.showConnections);
+          e.currentTarget.setAttribute('aria-pressed', String(this.showConnections));
+          this._refreshAll();
+          this.audio.caption(this.showConnections ? 'Visualização de conexões ativada.' : 'Visualização de conexões ocultada.');
+        });
+
+        document.getElementById('btn-audio').addEventListener('click', e => {
+          const on = this.audio.toggle();
+          e.currentTarget.classList.toggle('active', on);
+          e.currentTarget.setAttribute('aria-pressed', String(on));
+          document.getElementById('audio-ico').textContent = on ? '🔊' : '🔇';
+        });
+
+        document.getElementById('btn-contemplation').addEventListener('click', () => {
+          document.body.classList.add('contemplation');
+        });
+        document.getElementById('btn-exit-contemplation').addEventListener('click', () => {
+          document.body.classList.remove('contemplation');
+        });
+
+        document.getElementById('btn-panel').addEventListener('click', e => {
+          const panel = document.getElementById('side-panel');
+          const collapsed = panel.classList.toggle('collapsed');
+          e.currentTarget.classList.toggle('active', !collapsed);
+          e.currentTarget.setAttribute('aria-expanded', String(!collapsed));
+        });
+
+        // Experience modes (Livre / Orientada / Mediação)
+        const modeSel = document.getElementById('experience-mode');
+        const banner = document.getElementById('prompt-banner');
+        const bannerLbl = document.getElementById('prompt-banner-label');
+        const bannerMsg = document.getElementById('prompt-banner-msg');
+        modeSel.addEventListener('change', () => {
+          const v = modeSel.value;
+          if (v === 'livre') {
+            banner.classList.remove('visible');
+          } else if (v === 'orientada') {
+            bannerLbl.textContent = 'Exploração Orientada';
+            bannerMsg.textContent = GUIDED_PROMPTS[this.promptIndex];
+            banner.classList.add('visible');
+          } else {
+            bannerLbl.textContent = 'Mediação Profissional';
+            const custom = document.getElementById('custom-prompt-input').value.trim();
+            bannerMsg.textContent = custom || GUIDED_PROMPTS[this.promptIndex];
+            banner.classList.add('visible');
+            // Switch panel to project/mediation tab
+            this._switchTab('project');
+            document.getElementById('side-panel').classList.remove('collapsed');
+          }
+        });
+
+        document.getElementById('btn-next-prompt').addEventListener('click', () => {
+          this.promptIndex = (this.promptIndex + 1) % GUIDED_PROMPTS.length;
+          bannerMsg.textContent = GUIDED_PROMPTS[this.promptIndex];
+        });
+        document.getElementById('btn-close-prompt').addEventListener('click', () => {
+          banner.classList.remove('visible');
+        });
+
+        // Side panel tabs
+        document.querySelectorAll('.panel-tab').forEach(tab => {
+          tab.addEventListener('click', () => this._switchTab(tab.dataset.tab));
+        });
+
+        // Inspector controls
+        document.getElementById('sel-name').addEventListener('input', e => {
+          const sel = this.items.find(i => i.id === this.selectedId);
+          if (sel) sel.name = e.target.value;
+        });
+        document.getElementById('btn-space-open').addEventListener('click', () => this._setSelectedPrivacy('aberto'));
+        document.getElementById('btn-space-private').addEventListener('click', () => this._setSelectedPrivacy('reservado'));
+        document.getElementById('btn-sel-rotate').addEventListener('click', () => this.rotateSelected());
+        document.getElementById('btn-sel-remove').addEventListener('click', () => { if (this.selectedId) this.removeItem(this.selectedId); });
+        document.getElementById('btn-focus-sel').addEventListener('click', () => {
+          const sel = this.items.find(i => i.id === this.selectedId);
+          if (sel) {
+            const p = gridToWorld(sel.gx, sel.gz);
+            this.cameraRig.focusPoint(new THREE.Vector3(p.x, 1.2, p.z), 12);
+          }
+        });
+        document.querySelectorAll('.nudge-btn[data-dx]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const sel = this.items.find(i => i.id === this.selectedId);
+            if (!sel) return;
+            const dx = parseInt(btn.dataset.dx, 10), dz = parseInt(btn.dataset.dz, 10);
+            if (this.moveSelectedTo(sel.gx + dx, sel.gz + dz)) this._pushHistory();
+          });
+        });
+
+        // World tab: lighting, POI, audio, quality, accessibility
+        document.querySelectorAll('[data-time]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('[data-time]').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            this.setTimeOfDay(btn.dataset.time);
+          });
+        });
+        document.getElementById('slider-lamps').addEventListener('input', e => this.setLampSlider(Number(e.target.value)));
+
+        document.querySelectorAll('[data-poi]').forEach(btn => {
+          btn.addEventListener('click', () => this.cameraRig.goToPOI(btn.dataset.poi));
+        });
+
+        document.getElementById('slider-vol-amb').addEventListener('input', e => {
+          document.getElementById('vol-amb-val').textContent = e.target.value + '%';
+          this.audio.setAmbVol(Number(e.target.value) / 100);
+        });
+        document.getElementById('slider-vol-sfx').addEventListener('input', e => {
+          document.getElementById('vol-sfx-val').textContent = e.target.value + '%';
+          this.audio.setSfxVol(Number(e.target.value) / 100);
+        });
+        document.getElementById('chk-captions').addEventListener('change', e => {
+          this.audio.captionsEnabled = e.target.checked;
+        });
+
+        document.getElementById('quality-profile').addEventListener('change', e => {
+          this.qualityMode = e.target.value;
+          this._applyQuality(this.qualityMode === 'auto' ? 'high' : this.qualityMode);
+        });
+        document.getElementById('chk-reduce-motion').addEventListener('change', e => {
+          this.reducedMotion = e.target.checked;
+        });
+        document.getElementById('chk-pause').addEventListener('change', e => {
+          this.paused = e.target.checked;
+        });
+
+        // Project tab: Save / Load / Export / Import / Mediation
+        document.getElementById('btn-save-local').addEventListener('click', () => {
+          try {
+            localStorage.setItem('cidade_conexoes_v1', this._serialize());
+            this.audio.caption('Cidade salva no navegador.');
+          } catch (err) {
+            this.audio.caption('Não foi possível acessar o armazenamento local.');
+          }
+        });
+        document.getElementById('btn-load-local').addEventListener('click', () => {
+          try {
+            const raw = localStorage.getItem('cidade_conexoes_v1');
+            if (!raw) { this.audio.caption('Nenhuma cidade salva localmente ainda.'); return; }
+            this._restoreFromSnapshot(raw);
+            this._pushHistory();
+            this.audio.caption('Cidade salva recuperada.');
+          } catch (err) {
+            this.audio.caption('Erro ao carregar projeto salvo.');
+          }
+        });
+        document.getElementById('btn-clear-local').addEventListener('click', () => {
+          try {
+            localStorage.removeItem('cidade_conexoes_v1');
+            this.audio.caption('Dados salvos localmente removidos.');
+          } catch (err) {}
+        });
+        document.getElementById('btn-export-json').addEventListener('click', () => {
+          const blob = new Blob([this._serialize()], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url; a.download = 'cidade_das_conexoes.json'; a.click();
+          URL.revokeObjectURL(url);
+          this.audio.caption('Projeto exportado em JSON.');
+        });
+        document.getElementById('btn-import-json').addEventListener('click', () => {
+          document.getElementById('file-import-json').click();
+        });
+        document.getElementById('file-import-json').addEventListener('change', e => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              this._restoreFromSnapshot(reader.result);
+              this._pushHistory();
+              this.audio.caption('Projeto importado com sucesso.');
+            } catch (err) {
+              this.audio.caption('Arquivo JSON inválido.');
+            }
+          };
+          reader.readAsText(file);
+        });
+
+        document.getElementById('btn-apply-prompt').addEventListener('click', () => {
+          const txt = document.getElementById('custom-prompt-input').value.trim();
+          if (!txt) return;
+          bannerLbl.textContent = 'Mediação Profissional';
+          bannerMsg.textContent = txt;
+          banner.classList.add('visible');
+        });
+        document.getElementById('btn-export-notes').addEventListener('click', () => {
+          const notes = document.getElementById('mediation-notes').value || '(Sem anotações registradas)';
+          const text = 'Registro Descritivo — Cidade das Conexões\n\n' + notes +
+            '\n\nResumo espacial atual:\n- Locais conectados: ' + this.connectivity.connectedPlaces +
+            '\n- Espaços reservados: ' + this.connectivity.privatePlaces +
+            '\n- Pontes ativas: ' + this.connectivity.bridgeCount;
+          const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url; a.download = 'registro_cidade_conexoes.txt'; a.click();
+          URL.revokeObjectURL(url);
+        });
+
+        // Modals
+        document.getElementById('btn-help').addEventListener('click', () => {
+          document.getElementById('help-modal').classList.add('visible');
+        });
+        document.getElementById('btn-close-help').addEventListener('click', () => {
+          document.getElementById('help-modal').classList.remove('visible');
+        });
+        document.getElementById('btn-reset-city').addEventListener('click', () => {
+          document.getElementById('reset-modal').classList.add('visible');
+        });
+        document.getElementById('btn-cancel-reset').addEventListener('click', () => {
+          document.getElementById('reset-modal').classList.remove('visible');
+        });
+        document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+          document.getElementById('reset-modal').classList.remove('visible');
+          this._buildInitialCity();
+          this.selectedId = null;
+          this.cameraRig.goToPOI('initial');
+          this._pushHistory();
+          this._refreshAll();
+          this.audio.caption('Cidade restaurada ao cenário original.');
+        });
+      }
+
+      _setSelectedPrivacy(state) {
+        const sel = this.items.find(i => i.id === this.selectedId);
+        if (!sel) return;
+        sel.privacy = state;
+        const mesh = this.itemMeshes.get(sel.id);
+        const ring = mesh.getObjectByName('privacyRing');
+        if (ring) ring.visible = (state === 'reservado');
+        this._pushHistory();
+        this._refreshAll();
+        this.audio.caption(state === 'reservado'
+          ? 'Local definido como espaço reservado.'
+          : 'Local aberto às conexões da cidade.');
+      }
+
+      _switchTab(tabName) {
+        document.querySelectorAll('.panel-tab').forEach(t => {
+          const active = t.dataset.tab === tabName;
+          t.classList.toggle('active', active);
+          t.setAttribute('aria-selected', String(active));
+        });
+        document.querySelectorAll('.tab-pane').forEach(p => {
+          p.style.display = p.id === 'tab-' + tabName ? 'flex' : 'none';
+        });
+      }
+
+      _applyQuality(level) {
+        if (level === 'low') {
+          this.renderer.setPixelRatio(1);
+          this.renderer.shadowMap.enabled = false;
+        } else if (level === 'medium') {
+          this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+          this.renderer.shadowMap.enabled = true;
+        } else {
+          this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          this.renderer.shadowMap.enabled = true;
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+         ANIMATION LOOP (Pauses cleanly when page hidden)
+         ----------------------------------------------------------------------- */
+      _animate(now) {
+        requestAnimationFrame(this._animate);
+        if (document.hidden) { this.lastTime = now; return; }
+        const dt = Math.min(0.05, (now - this.lastTime) / 1000);
+        this.lastTime = now;
+
+        // Real adaptive performance sampling
+        if (this.qualityMode === 'auto' && dt > 0) {
+          this.frameTimes.push(dt);
+          if (this.frameTimes.length === 90) {
+            const avg = this.frameTimes.reduce((a, b) => a + b, 0) / 90;
+            if (avg > 0.042) this._applyQuality('low');
+            else if (avg > 0.028) this._applyQuality('medium');
+            this.frameTimes = [];
+          }
+        }
+
+        // Subtle environmental life (water shimmer, miniature windmill rotation, traffic)
+        if (!this.reducedMotion && !this.paused) {
+          if (this.waterTex) {
+            this.waterTex.offset.y += dt * 0.06;
+            this.waterTex.offset.x += dt * 0.02;
+          }
+          if (this.windmillBlades) {
+            this.windmillBlades.rotation.z -= dt * 0.9;
+          }
+        }
+
+        this.traffic.update(dt, this.connectivity.traversable, this.paused, this.reducedMotion);
+        this.cameraRig.update(dt, this.reducedMotion);
+        this.renderer.render(this.scene, this.camera);
+      }
+    }
+
+    window.addEventListener('load', () => {
+      try {
+        window._cidadeApp = new CidadeDasConexoesApp();
+      } catch (err) {
+        console.error('Erro ao inicializar Cidade das Conexões:', err);
+      }
+    });
+  })();
+  </script>
+  <script src="./kids-enhance.js"></script>
+</body>
+</html>

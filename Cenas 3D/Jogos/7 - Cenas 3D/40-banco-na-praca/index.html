@@ -1,0 +1,2527 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Banco na Praça — Reconstrução 3D (Three.js)</title>
+  <style>
+    :root {
+      --bg: #0c0d0c;
+      --panel-bg: rgba(16, 18, 16, 0.78);
+      --panel-border: rgba(255, 245, 232, 0.14);
+      --text: #f3efe8;
+      --text-muted: #b9b2a7;
+      --accent: #c97246;
+      --accent-soft: rgba(201, 114, 70, 0.22);
+      --ok: #78b97c;
+      --warn: #e0a852;
+      --radius: 14px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.4;
+    }
+
+    #viewport {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #242923 0%, #090a09 100%);
+    }
+
+    #scene-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #scene-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Subtle optical vignette matching the shaded tree-arch photograph */
+    #optical-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(
+        ellipse 66% 62% at 50% 54%,
+        rgba(0, 0, 0, 0) 48%,
+        rgba(8, 10, 7, 0.28) 78%,
+        rgba(4, 5, 4, 0.62) 100%
+      );
+      transition: opacity 0.35s ease;
+    }
+
+    /* Optional 3:4 reference frame guide */
+    #frame-guide {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+    }
+
+    #frame-guide.active {
+      display: flex;
+    }
+
+    #frame-guide .guide-box {
+      height: min(92dvh, 92vh);
+      aspect-ratio: 3 / 4;
+      max-width: 94vw;
+      border: 1.5px dashed rgba(243, 239, 232, 0.55);
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.42);
+      border-radius: 6px;
+      position: relative;
+    }
+
+    #frame-guide .guide-label {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(14, 15, 14, 0.78);
+      color: var(--text);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--panel-border);
+      white-space: nowrap;
+    }
+
+    /* HUD */
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      transition: opacity 0.3s ease;
+    }
+
+    body.contemplation #hud {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #restore-hud-btn {
+      position: fixed;
+      top: calc(14px + var(--safe-top));
+      right: calc(14px + var(--safe-right));
+      z-index: 20;
+      display: none;
+      pointer-events: auto;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: var(--shadow);
+    }
+
+    body.contemplation #restore-hud-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .top-bar {
+      position: absolute;
+      top: calc(14px + var(--safe-top));
+      left: calc(14px + var(--safe-left));
+      right: calc(14px + var(--safe-right));
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .title-card {
+      pointer-events: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: var(--shadow);
+      max-width: min(320px, 62vw);
+    }
+
+    .title-card h1 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    .title-card p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .top-actions {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: var(--text);
+      border-radius: 11px;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 12px;
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: var(--shadow);
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+    }
+
+    .btn:hover {
+      background: rgba(34, 37, 33, 0.9);
+      border-color: rgba(255, 245, 232, 0.28);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn:focus-visible,
+    select:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #fff6ee;
+    }
+
+    /* Bottom camera bar */
+    .bottom-bar {
+      position: absolute;
+      bottom: calc(14px + var(--safe-bottom));
+      left: calc(14px + var(--safe-left));
+      right: calc(14px + var(--safe-right));
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .camera-pills {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius);
+      padding: 6px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: var(--shadow);
+    }
+
+    .camera-pills .btn {
+      min-height: 38px;
+      padding: 0 11px;
+      font-size: 12px;
+      box-shadow: none;
+      background: transparent;
+      border-color: transparent;
+    }
+
+    .camera-pills .btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .status-pill {
+      pointer-events: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: var(--shadow);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok);
+    }
+
+    /* Side Drawer */
+    #drawer {
+      position: fixed;
+      top: calc(70px + var(--safe-top));
+      right: calc(14px + var(--safe-right));
+      bottom: calc(74px + var(--safe-bottom));
+      width: min(320px, calc(100vw - 28px));
+      background: rgba(14, 16, 14, 0.9);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: var(--shadow);
+      padding: 14px;
+      overflow-y: auto;
+      pointer-events: auto;
+      z-index: 15;
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    #drawer.open {
+      display: flex;
+    }
+
+    .drawer-section {
+      border-bottom: 1px solid rgba(255, 245, 232, 0.09);
+      padding-bottom: 12px;
+    }
+
+    .drawer-section:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .drawer-section h2 {
+      margin: 0 0 8px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+
+    .control-row:last-child {
+      margin-bottom: 0;
+    }
+
+    select {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 13px;
+      min-height: 36px;
+    }
+
+    select option {
+      background: #171917;
+      color: var(--text);
+    }
+
+    input[type="range"] {
+      width: 130px;
+      accent-color: var(--accent);
+    }
+
+    .kbd-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .kbd-list li {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    kbd {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 5px;
+      padding: 1px 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--text);
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      font-size: 11.5px;
+    }
+
+    .metric-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 6px 8px;
+    }
+
+    .metric-box span {
+      display: block;
+      color: var(--text-muted);
+      font-size: 10.5px;
+    }
+
+    .metric-box strong {
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    /* Loading & Error Overlays */
+    #status-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 45%, #1c211b 0%, #0a0b0a 100%);
+      padding: 20px;
+      transition: opacity 0.4s ease;
+    }
+
+    #status-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .overlay-card {
+      max-width: 440px;
+      width: 100%;
+      background: rgba(18, 20, 18, 0.92);
+      border: 1px solid var(--panel-border);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+
+    .overlay-card h2 {
+      margin: 0 0 8px;
+      font-size: 18px;
+    }
+
+    .overlay-card p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    .spinner {
+      width: 34px;
+      height: 34px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.14);
+      border-top-color: var(--accent);
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    #toast {
+      position: fixed;
+      bottom: calc(74px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      background: rgba(16, 18, 16, 0.92);
+      color: var(--text);
+      border: 1px solid var(--panel-border);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 12.5px;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 25;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 680px) {
+      .title-card p {
+        display: none;
+      }
+      .status-pill {
+        display: none;
+      }
+      .btn-label {
+        display: none;
+      }
+      .camera-pills .btn-label {
+        display: inline;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .spinner {
+        animation: none;
+      }
+      * {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "../../../Sistema/shared/vendor/three.module.js",
+        "three/addons/": "../../../Sistema/shared/vendor/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main id="viewport" aria-label="Cena 3D interativa de um banco de madeira sob árvores em uma praça">
+    <canvas id="scene-canvas" tabindex="0" aria-label="Canvas 3D interativo. Arraste para orbitar, role para aproximar, pressione R para restaurar a câmera."></canvas>
+    <div id="optical-vignette" aria-hidden="true"></div>
+    <div id="frame-guide" aria-hidden="true">
+      <div class="guide-box">
+        <div class="guide-label">Enquadramento de Referência 3:4</div>
+      </div>
+    </div>
+  </main>
+
+  <button id="restore-hud-btn" type="button" aria-label="Restaurar interface">
+    <span>Mostrar interface</span>
+  </button>
+
+  <div id="hud">
+    <header class="top-bar">
+      <div class="title-card">
+        <h1>Banco na Praça</h1>
+        <p>Reconstrução 3D procedural em Three.js</p>
+      </div>
+
+      <div class="top-actions" role="toolbar" aria-label="Controles principais">
+        <button id="btn-reset" class="btn" type="button" title="Restaurar câmera de referência (R)" aria-label="Restaurar câmera de referência">
+          <span aria-hidden="true">↺</span><span class="btn-label">Referência</span>
+        </button>
+        <button id="btn-audio" class="btn" type="button" title="Ativar/desativar som ambiente da praça (M)" aria-label="Ativar som ambiente" aria-pressed="false">
+          <span aria-hidden="true">🔇</span><span class="btn-label">Áudio</span>
+        </button>
+        <button id="btn-contemplate" class="btn" type="button" title="Modo contemplação — ocultar interface (H)" aria-label="Modo contemplação">
+          <span aria-hidden="true">◉</span><span class="btn-label">Contemplar</span>
+        </button>
+        <button id="btn-drawer" class="btn" type="button" title="Abrir painel de ajustes e instruções" aria-label="Abrir ajustes" aria-expanded="false" aria-controls="drawer">
+          <span aria-hidden="true">☰</span><span class="btn-label">Ajustes</span>
+        </button>
+      </div>
+    </header>
+
+    <aside id="drawer" aria-label="Ajustes da cena e instruções">
+      <section class="drawer-section">
+        <h2>Qualidade Gráfica</h2>
+        <div class="control-row">
+          <label for="quality-select">Perfil</label>
+          <select id="quality-select">
+            <option value="auto" selected>Auto (Adaptativo)</option>
+            <option value="low">Baixo</option>
+            <option value="medium">Médio</option>
+            <option value="high">Alto</option>
+            <option value="ultra">Ultra</option>
+          </select>
+        </div>
+        <div class="control-row">
+          <label for="toggle-motion">Brisa e movimento</label>
+          <button id="toggle-motion" class="btn" style="min-height:36px;padding:0 12px;" type="button" aria-pressed="true">Ativo</button>
+        </div>
+        <div class="control-row">
+          <label for="toggle-guide">Moldura 3:4</label>
+          <button id="toggle-guide" class="btn" style="min-height:36px;padding:0 12px;" type="button" aria-pressed="false">Oculta</button>
+        </div>
+        <div class="control-row">
+          <label for="audio-volume">Volume ambiente</label>
+          <input id="audio-volume" type="range" min="0" max="1" step="0.05" value="0.35" aria-label="Volume do áudio ambiente" />
+        </div>
+      </section>
+
+      <section class="drawer-section">
+        <h2>Ações</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="btn-screenshot" class="btn" style="flex:1;min-height:40px;" type="button">Capturar PNG</button>
+          <button id="btn-fullscreen" class="btn" style="flex:1;min-height:40px;" type="button">Tela cheia</button>
+        </div>
+      </section>
+
+      <section class="drawer-section">
+        <h2>Controles e Atalhos</h2>
+        <ul class="kbd-list">
+          <li><span>Orbitar / Zoom / Mover</span><span>Arrastar / Roda / Dir.</span></li>
+          <li><span>Toque (mobile)</span><span>1 dedo / Pinça / 2 dedos</span></li>
+          <li><span>Câmera de referência</span><kbd>R</kbd></li>
+          <li><span>Vistas (Ref / Lateral / Detalhe)</span><span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></span></li>
+          <li><span>Pausar brisa</span><kbd>Espaço</kbd></li>
+          <li><span>Ocultar interface</span><kbd>H</kbd></li>
+          <li><span>Áudio ambiente</span><kbd>M</kbd></li>
+        </ul>
+      </section>
+
+      <section class="drawer-section">
+        <h2>Telemetria WebGL</h2>
+        <div class="metrics-grid">
+          <div class="metric-box"><span>FPS</span><strong id="m-fps">--</strong></div>
+          <div class="metric-box"><span>Perfil ativo</span><strong id="m-tier">--</strong></div>
+          <div class="metric-box"><span>Draw calls</span><strong id="m-calls">--</strong></div>
+          <div class="metric-box"><span>Triângulos</span><strong id="m-tris">--</strong></div>
+        </div>
+      </section>
+    </aside>
+
+    <footer class="bottom-bar">
+      <nav class="camera-pills" aria-label="Presets de câmera">
+        <button id="cam-ref" class="btn active" type="button"><span class="btn-label">1 · Referência</span></button>
+        <button id="cam-side" class="btn" type="button"><span class="btn-label">2 · Lateral 3D</span></button>
+        <button id="cam-macro" class="btn" type="button"><span class="btn-label">3 · Madeira</span></button>
+      </nav>
+      <div class="status-pill" aria-live="polite">
+        <span class="status-dot" id="status-dot"></span>
+        <span id="status-text">Arraste para explorar em 3D</span>
+      </div>
+    </footer>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <div id="status-overlay" role="alert">
+    <div class="overlay-card" id="overlay-content">
+      <div class="spinner" aria-hidden="true"></div>
+      <h2>Construindo cena 3D...</h2>
+      <p>Gerando geometria procedural, texturas PBR de madeira e folhagem em Three.js.</p>
+    </div>
+  </div>
+
+  <script type="module">
+    const overlay = document.getElementById('status-overlay');
+    const overlayContent = document.getElementById('overlay-content');
+
+    function showFatalError(title, message) {
+      overlay.classList.remove('hidden');
+      overlayContent.innerHTML = `
+        <h2>${title}</h2>
+        <p style="margin-top:8px;">${message}</p>
+      `;
+    }
+
+    // Dynamic import with graceful failure when offline/CDN blocked
+    let THREE, OrbitControls;
+    try {
+      [THREE, { OrbitControls }] = await Promise.all([
+        import('three'),
+        import('three/addons/controls/OrbitControls.js')
+      ]);
+    } catch (err) {
+      showFatalError(
+        'Não foi possível carregar o Three.js',
+        'Esta versão em arquivo único utiliza Three.js v0.170.0 via CDN (jsDelivr) e requer conexão com a internet e servidor HTTP (ou navegador com suporte a importmap).'
+      );
+      throw err;
+    }
+
+    // -------------------------------------------------------------------------
+    // 1. Seeded PRNG & Noise Utilities (reproducible procedural detail)
+    // -------------------------------------------------------------------------
+    class SeededRNG {
+      constructor(seed = 20261129) {
+        this.state = seed >>> 0;
+      }
+      next() {
+        let t = (this.state += 0x6D2B79F5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      }
+      range(min, max) {
+        return min + (max - min) * this.next();
+      }
+      int(min, max) {
+        return Math.floor(this.range(min, max + 1));
+      }
+    }
+
+    function valueNoise2D(x, y, seed = 1337) {
+      const xi = Math.floor(x);
+      const yi = Math.floor(y);
+      const xf = x - xi;
+      const yf = y - yi;
+      const u = xf * xf * (3 - 2 * xf);
+      const v = yf * yf * (3 - 2 * yf);
+      const hash = (ix, iy) => {
+        let h = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041);
+        h = (h ^ (h >>> 13)) * 1274126177;
+        return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+      };
+      const a = hash(xi, yi);
+      const b = hash(xi + 1, yi);
+      const c = hash(xi, yi + 1);
+      const d = hash(xi + 1, yi + 1);
+      return (a + (b - a) * u) + ((c - a) + (a - b - c + d) * u) * v;
+    }
+
+    function fbm2D(x, y, octaves = 4, seed = 1337) {
+      let val = 0;
+      let amp = 0.5;
+      let freq = 1;
+      for (let i = 0; i < octaves; i++) {
+        val += amp * valueNoise2D(x * freq, y * freq, seed + i * 97);
+        freq *= 2.02;
+        amp *= 0.5;
+      }
+      return val;
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. Procedural PBR TextureGenerator
+    // -------------------------------------------------------------------------
+    class TextureGenerator {
+      constructor(maxAnisotropy = 4) {
+        this.maxAnisotropy = Math.min(maxAnisotropy, 8);
+        this.textures = [];
+      }
+
+      register(tex, isColor = true) {
+        tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+        tex.anisotropy = this.maxAnisotropy;
+        tex.needsUpdate = true;
+        this.textures.push(tex);
+        return tex;
+      }
+
+      createWoodTextures(variantSeed = 11, tintShift = 0) {
+        const w = 512;
+        const h = 256;
+        const cColor = document.createElement('canvas');
+        const cRough = document.createElement('canvas');
+        const cBump = document.createElement('canvas');
+        cColor.width = cRough.width = cBump.width = w;
+        cColor.height = cRough.height = cBump.height = h;
+
+        const ctxC = cColor.getContext('2d');
+        const ctxR = cRough.getContext('2d');
+        const ctxB = cBump.getContext('2d');
+
+        const imgC = ctxC.createImageData(w, h);
+        const imgR = ctxR.createImageData(w, h);
+        const imgB = ctxB.createImageData(w, h);
+
+        // Warm tropical hardwood (ipê / jatobá / mogno avermelhado)
+        const baseR = 114 + tintShift * 26;
+        const baseG = 48 + tintShift * 14;
+        const baseB = 26 + tintShift * 8;
+
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const nx = x / w;
+            const ny = y / h;
+            const warp = fbm2D(nx * 3.5, ny * 6.0, 4, variantSeed) * 1.4;
+            const rings = Math.sin((ny * 18.0 + warp * 4.5) * Math.PI);
+            const grain = 0.5 + 0.5 * rings;
+            const fineFiber = valueNoise2D(nx * 140, ny * 26, variantSeed + 31);
+            const pore = valueNoise2D(nx * 220, ny * 90, variantSeed + 71) > 0.86 ? -0.14 : 0;
+            const macroTone = fbm2D(nx * 2.2, ny * 1.6, 3, variantSeed + 109) - 0.5;
+
+            const shade = 0.72 + grain * 0.28 + (fineFiber - 0.5) * 0.12 + macroTone * 0.22 + pore;
+
+            const idx = (y * w + x) * 4;
+            imgC.data[idx] = Math.max(18, Math.min(245, baseR * shade));
+            imgC.data[idx + 1] = Math.max(10, Math.min(220, baseG * shade * (0.94 + grain * 0.1)));
+            imgC.data[idx + 2] = Math.max(6, Math.min(200, baseB * shade * 0.92));
+            imgC.data[idx + 3] = 255;
+
+            // Varnished satin roughness: smoother on ridges, slightly rougher in pores
+            const roughVal = Math.max(45, Math.min(185, (0.36 + (1 - grain) * 0.16 - pore * 1.4) * 255));
+            imgR.data[idx] = imgR.data[idx + 1] = imgR.data[idx + 2] = roughVal;
+            imgR.data[idx + 3] = 255;
+
+            const bumpVal = Math.max(0, Math.min(255, (0.5 + (grain - 0.5) * 0.45 + (fineFiber - 0.5) * 0.25 + pore * 1.8) * 255));
+            imgB.data[idx] = imgB.data[idx + 1] = imgB.data[idx + 2] = bumpVal;
+            imgB.data[idx + 3] = 255;
+          }
+        }
+
+        ctxC.putImageData(imgC, 0, 0);
+        ctxR.putImageData(imgR, 0, 0);
+        ctxB.putImageData(imgB, 0, 0);
+
+        const map = this.register(new THREE.CanvasTexture(cColor), true);
+        const roughnessMap = this.register(new THREE.CanvasTexture(cRough), false);
+        const bumpMap = this.register(new THREE.CanvasTexture(cBump), false);
+        [map, roughnessMap, bumpMap].forEach((t) => {
+          t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        });
+        return { map, roughnessMap, bumpMap };
+      }
+
+      createBarkTextures() {
+        const size = 512;
+        const cColor = document.createElement('canvas');
+        const cBump = document.createElement('canvas');
+        cColor.width = cBump.width = size;
+        cColor.height = cBump.height = size;
+        const ctxC = cColor.getContext('2d');
+        const ctxB = cBump.getContext('2d');
+        const imgC = ctxC.createImageData(size, size);
+        const imgB = ctxB.createImageData(size, size);
+
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            const nx = x / size;
+            const ny = y / size;
+            const ridge = fbm2D(nx * 14, ny * 3.5, 4, 401);
+            const crack = Math.abs(fbm2D(nx * 24, ny * 7, 3, 509) - 0.5);
+            const furrow = Math.min(1, crack * 3.2);
+            const moss = fbm2D(nx * 6, ny * 6, 3, 613);
+            const hVal = ridge * 0.65 + furrow * 0.35;
+
+            const idx = (y * size + x) * 4;
+            let r = 34 + hVal * 32;
+            let g = 29 + hVal * 28;
+            let b = 24 + hVal * 22;
+            if (moss > 0.67) {
+              const m = (moss - 0.67) * 2.2;
+              r = r * (1 - m * 0.25) + 28 * m * 0.25;
+              g = g * (1 - m * 0.3) + 46 * m * 0.3;
+              b = b * (1 - m * 0.25) + 22 * m * 0.25;
+            }
+            imgC.data[idx] = Math.min(255, r);
+            imgC.data[idx + 1] = Math.min(255, g);
+            imgC.data[idx + 2] = Math.min(255, b);
+            imgC.data[idx + 3] = 255;
+
+            const bv = Math.max(0, Math.min(255, hVal * 255));
+            imgB.data[idx] = imgB.data[idx + 1] = imgB.data[idx + 2] = bv;
+            imgB.data[idx + 3] = 255;
+          }
+        }
+        ctxC.putImageData(imgC, 0, 0);
+        ctxB.putImageData(imgB, 0, 0);
+
+        const map = this.register(new THREE.CanvasTexture(cColor), true);
+        const bumpMap = this.register(new THREE.CanvasTexture(cBump), false);
+        [map, bumpMap].forEach((t) => {
+          t.wrapS = t.wrapT = THREE.RepeatWrapping;
+          t.repeat.set(2, 5);
+        });
+        return { map, bumpMap };
+      }
+
+      createDirtTextures() {
+        const size = 512;
+        const cColor = document.createElement('canvas');
+        const cBump = document.createElement('canvas');
+        cColor.width = cBump.width = size;
+        cColor.height = cBump.height = size;
+        const ctxC = cColor.getContext('2d');
+        const ctxB = cBump.getContext('2d');
+        const imgC = ctxC.createImageData(size, size);
+        const imgB = ctxB.createImageData(size, size);
+
+        // Reddish-brown compacted Brazilian soil (terra batida)
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            const nx = x / size;
+            const ny = y / size;
+            const nMacro = fbm2D(nx * 5, ny * 5, 4, 811);
+            const nGran = fbm2D(nx * 36, ny * 36, 3, 919);
+            const pebble = valueNoise2D(nx * 85, ny * 85, 1021) > 0.91 ? 0.24 : 0;
+            const shade = 0.65 + nMacro * 0.42 + (nGran - 0.5) * 0.24 + pebble;
+
+            const idx = (y * size + x) * 4;
+            imgC.data[idx] = Math.max(20, Math.min(255, 86 * shade));
+            imgC.data[idx + 1] = Math.max(14, Math.min(255, 55 * shade));
+            imgC.data[idx + 2] = Math.max(10, Math.min(255, 36 * shade));
+            imgC.data[idx + 3] = 255;
+
+            const bv = Math.max(0, Math.min(255, (nGran * 0.7 + pebble * 1.4) * 255));
+            imgB.data[idx] = imgB.data[idx + 1] = imgB.data[idx + 2] = bv;
+            imgB.data[idx + 3] = 255;
+          }
+        }
+        ctxC.putImageData(imgC, 0, 0);
+        ctxB.putImageData(imgB, 0, 0);
+
+        const map = this.register(new THREE.CanvasTexture(cColor), true);
+        const bumpMap = this.register(new THREE.CanvasTexture(cBump), false);
+        [map, bumpMap].forEach((t) => {
+          t.wrapS = t.wrapT = THREE.RepeatWrapping;
+          t.repeat.set(5, 5);
+        });
+        return { map, bumpMap };
+      }
+
+      createConcreteTextures(baseRGB = [122, 114, 102], repeat = [3, 2]) {
+        const size = 512;
+        const cColor = document.createElement('canvas');
+        const cBump = document.createElement('canvas');
+        cColor.width = cBump.width = size;
+        cColor.height = cBump.height = size;
+        const ctxC = cColor.getContext('2d');
+        const ctxB = cBump.getContext('2d');
+        const imgC = ctxC.createImageData(size, size);
+        const imgB = ctxB.createImageData(size, size);
+
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            const nx = x / size;
+            const ny = y / size;
+            const stain = fbm2D(nx * 4, ny * 4, 4, 1201);
+            const grit = fbm2D(nx * 44, ny * 44, 3, 1303);
+            const shade = 0.76 + stain * 0.34 + (grit - 0.5) * 0.16;
+
+            const idx = (y * size + x) * 4;
+            imgC.data[idx] = Math.min(255, baseRGB[0] * shade);
+            imgC.data[idx + 1] = Math.min(255, baseRGB[1] * shade);
+            imgC.data[idx + 2] = Math.min(255, baseRGB[2] * shade);
+            imgC.data[idx + 3] = 255;
+
+            const bv = Math.max(0, Math.min(255, (0.4 + grit * 0.5) * 255));
+            imgB.data[idx] = imgB.data[idx + 1] = imgB.data[idx + 2] = bv;
+            imgB.data[idx + 3] = 255;
+          }
+        }
+        ctxC.putImageData(imgC, 0, 0);
+        ctxB.putImageData(imgB, 0, 0);
+
+        const map = this.register(new THREE.CanvasTexture(cColor), true);
+        const bumpMap = this.register(new THREE.CanvasTexture(cBump), false);
+        [map, bumpMap].forEach((t) => {
+          t.wrapS = t.wrapT = THREE.RepeatWrapping;
+          t.repeat.set(repeat[0], repeat[1]);
+        });
+        return { map, bumpMap };
+      }
+
+      createFoliageClusterTexture(isBackground = false) {
+        const size = 256;
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const rng = new SeededRNG(isBackground ? 7711 : 3319);
+
+        ctx.clearRect(0, 0, size, size);
+
+        // Delicate twigs radiating from center
+        ctx.strokeStyle = isBackground ? 'rgba(34, 46, 26, 0.7)' : 'rgba(26, 22, 17, 0.85)';
+        ctx.lineWidth = 2.4;
+        for (let b = 0; b < 5; b++) {
+          const ang = (b / 5) * Math.PI * 2 + rng.range(-0.3, 0.3);
+          ctx.beginPath();
+          ctx.moveTo(size * 0.5, size * 0.5);
+          ctx.quadraticCurveTo(
+            size * 0.5 + Math.cos(ang + 0.25) * 44,
+            size * 0.5 + Math.sin(ang + 0.25) * 44,
+            size * 0.5 + Math.cos(ang) * 92,
+            size * 0.5 + Math.sin(ang) * 92
+          );
+          ctx.stroke();
+        }
+
+        // Fine tropical leaves (small compound leaflets like oiti/sibipiruna)
+        const leafCount = isBackground ? 95 : 135;
+        for (let i = 0; i < leafCount; i++) {
+          const r = Math.pow(rng.next(), 0.62) * (size * 0.43);
+          const theta = rng.range(0, Math.PI * 2);
+          const cx = size * 0.5 + Math.cos(theta) * r;
+          const cy = size * 0.5 + Math.sin(theta) * r;
+          const lw = rng.range(isBackground ? 14 : 9, isBackground ? 26 : 19);
+          const lh = lw * rng.range(0.42, 0.58);
+          const rot = theta + rng.range(-0.7, 0.7);
+
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(rot);
+
+          const shade = rng.range(0.75, 1.25);
+          const gR = Math.round((isBackground ? 44 : 26) * shade);
+          const gG = Math.round((isBackground ? 74 : 44) * shade);
+          const gB = Math.round((isBackground ? 30 : 20) * shade);
+          ctx.fillStyle = `rgb(${gR}, ${gG}, ${gB})`;
+
+          ctx.beginPath();
+          ctx.ellipse(0, 0, lw * 0.5, lh * 0.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Subtle midrib highlight
+          ctx.strokeStyle = `rgba(${Math.min(255, gR + 28)}, ${Math.min(255, gG + 36)}, ${Math.min(255, gB + 14)}, 0.45)`;
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(-lw * 0.4, 0);
+          ctx.lineTo(lw * 0.4, 0);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        const tex = this.register(new THREE.CanvasTexture(canvas), true);
+        tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+        return tex;
+      }
+
+      createBokehRingTexture() {
+        const size = 128;
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const c = size / 2;
+
+        // Characteristic soft soap-bubble ring bokeh seen in background canopy
+        const grad = ctx.createRadialGradient(c, c, 0, c, c, c);
+        grad.addColorStop(0.0, 'rgba(235, 244, 255, 0.08)');
+        grad.addColorStop(0.55, 'rgba(225, 238, 255, 0.16)');
+        grad.addColorStop(0.78, 'rgba(245, 250, 255, 0.52)');
+        grad.addColorStop(0.88, 'rgba(218, 224, 255, 0.35)');
+        grad.addColorStop(1.0, 'rgba(218, 224, 255, 0.0)');
+
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, size, size);
+
+        return this.register(new THREE.CanvasTexture(canvas), true);
+      }
+
+      dispose() {
+        for (const t of this.textures) t.dispose();
+        this.textures.length = 0;
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. GeometryFactory & MaterialFactory (Bench, Trees, Ground, Street, Sky)
+    // -------------------------------------------------------------------------
+    function createRoundedPlankGeometry(length, height, depth, radius = 0.0045) {
+      const shape = new THREE.Shape();
+      const hw = height / 2;
+      const hd = depth / 2;
+      const r = Math.min(radius, hw * 0.45, hd * 0.45);
+
+      shape.moveTo(-hd + r, -hw);
+      shape.lineTo(hd - r, -hw);
+      shape.quadraticCurveTo(hd, -hw, hd, -hw + r);
+      shape.lineTo(hd, hw - r);
+      shape.quadraticCurveTo(hd, hw, hd - r, hw);
+      shape.lineTo(-hd + r, hw);
+      shape.quadraticCurveTo(-hd, hw, -hd, hw - r);
+      shape.lineTo(-hd, -hw + r);
+      shape.quadraticCurveTo(-hd, -hw, -hd + r, -hw);
+
+      const geom = new THREE.ExtrudeGeometry(shape, {
+        depth: length,
+        bevelEnabled: true,
+        bevelThickness: 0.0025,
+        bevelSize: 0.002,
+        bevelSegments: 2,
+        curveSegments: 4
+      });
+      // Center along length and align length along X axis
+      geom.translate(0, 0, -length / 2);
+      geom.rotateY(Math.PI / 2);
+      geom.computeVertexNormals();
+      return geom;
+    }
+
+    function createTaperedBranchGeometry(points, radiusStart, radiusEnd, tubularSegments = 20, radialSegments = 10, seed = 1) {
+      const curve = new THREE.CatmullRomCurve3(points);
+      const geom = new THREE.TubeGeometry(curve, tubularSegments, 1, radialSegments, false);
+      const pos = geom.attributes.position;
+      const center = new THREE.Vector3();
+      const vertex = new THREE.Vector3();
+
+      for (let i = 0; i <= tubularSegments; i++) {
+        const t = i / tubularSegments;
+        curve.getPointAt(t, center);
+        // Root flare at very bottom
+        const flare = t < 0.14 ? Math.pow((0.14 - t) / 0.14, 2) * radiusStart * 0.48 : 0;
+        const baseR = THREE.MathUtils.lerp(radiusStart, radiusEnd, Math.pow(t, 0.85)) + flare;
+
+        for (let j = 0; j <= radialSegments; j++) {
+          const idx = i * (radialSegments + 1) + j;
+          vertex.fromBufferAttribute(pos, idx);
+          const dir = vertex.clone().sub(center);
+          const ang = (j / radialSegments) * Math.PI * 2;
+          const gnarl = 1 + (Math.sin(ang * 3 + t * 9 + seed) * 0.07 + Math.cos(ang * 5 - t * 6 + seed * 2) * 0.05);
+          vertex.copy(center).addScaledVector(dir, baseR * gnarl);
+          pos.setXYZ(idx, vertex.x, vertex.y, vertex.z);
+        }
+      }
+      geom.computeVertexNormals();
+      return geom;
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. Web Audio Procedural Ambient Soundscape (User-gesture gated)
+    // -------------------------------------------------------------------------
+    class AmbientAudioSystem {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.enabled = false;
+        this.volume = 0.35;
+        this.birdTimer = null;
+      }
+
+      init() {
+        if (this.ctx) return true;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return false;
+        this.ctx = new AudioCtx();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = 0.0001;
+        this.masterGain.connect(this.ctx.destination);
+
+        // Filtered pink-ish breeze through leaves
+        const bufferSize = this.ctx.sampleRate * 3;
+        const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.997 * b0 + white * 0.029;
+          b1 = 0.985 * b1 + white * 0.032;
+          b2 = 0.950 * b2 + white * 0.048;
+          data[i] = (b0 + b1 + b2 + white * 0.015) * 0.45;
+        }
+
+        const windSrc = this.ctx.createBufferSource();
+        windSrc.buffer = noiseBuffer;
+        windSrc.loop = true;
+
+        const windFilter = this.ctx.createBiquadFilter();
+        windFilter.type = 'bandpass';
+        windFilter.frequency.value = 420;
+        windFilter.Q.value = 0.7;
+
+        // Subtle LFO modulating breeze swell
+        const lfo = this.ctx.createOscillator();
+        const lfoGain = this.ctx.createGain();
+        lfo.frequency.value = 0.11;
+        lfoGain.gain.value = 180;
+        lfo.connect(lfoGain);
+        lfoGain.connect(windFilter.frequency);
+        lfo.start();
+
+        const windGain = this.ctx.createGain();
+        windGain.gain.value = 0.38;
+
+        windSrc.connect(windFilter);
+        windFilter.connect(windGain);
+        windGain.connect(this.masterGain);
+        windSrc.start();
+
+        // Distant soft urban plaza bed
+        const rumbleFilter = this.ctx.createBiquadFilter();
+        rumbleFilter.type = 'lowpass';
+        rumbleFilter.frequency.value = 140;
+        const rumbleGain = this.ctx.createGain();
+        rumbleGain.gain.value = 0.16;
+        windSrc.connect(rumbleFilter);
+        rumbleFilter.connect(rumbleGain);
+        rumbleGain.connect(this.masterGain);
+
+        this.scheduleBirdChirp();
+        return true;
+      }
+
+      scheduleBirdChirp() {
+        clearTimeout(this.birdTimer);
+        const delay = 3500 + Math.random() * 6500;
+        this.birdTimer = setTimeout(() => {
+          if (this.enabled && this.ctx && this.ctx.state === 'running') {
+            this.playSoftChirp();
+          }
+          this.scheduleBirdChirp();
+        }, delay);
+      }
+
+      playSoftChirp() {
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        const baseFreq = 2600 + Math.random() * 1400;
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.24, now + 0.07);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.92, now + 0.16);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.035, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.2);
+      }
+
+      async setEnabled(on) {
+        if (on && !this.ctx) {
+          if (!this.init()) return false;
+        }
+        if (!this.ctx) return false;
+        this.enabled = on;
+        if (on && this.ctx.state === 'suspended') {
+          await this.ctx.resume();
+        }
+        const now = this.ctx.currentTime;
+        this.masterGain.gain.cancelScheduledValues(now);
+        this.masterGain.gain.setTargetAtTime(on ? this.volume : 0.0001, now, 0.18);
+        return this.enabled;
+      }
+
+      setVolume(v) {
+        this.volume = v;
+        if (this.enabled && this.ctx && this.masterGain) {
+          this.masterGain.gain.setTargetAtTime(v, this.ctx.currentTime, 0.12);
+        }
+      }
+
+      suspend() {
+        if (this.ctx && this.ctx.state === 'running') {
+          this.ctx.suspend();
+        }
+      }
+
+      resume() {
+        if (this.enabled && this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      dispose() {
+        clearTimeout(this.birdTimer);
+        if (this.ctx) {
+          this.ctx.close();
+          this.ctx = null;
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. Main Scene Application Controller
+    // -------------------------------------------------------------------------
+    class PlazaBenchApp {
+      constructor() {
+        this.canvas = document.getElementById('scene-canvas');
+        this.disposed = false;
+        this.isHidden = false;
+        this.motionEnabled = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        this.clock = new THREE.Clock();
+        this.elapsed = 0;
+
+        this.qualityProfiles = {
+          low:    { label: 'Baixo',  dpr: 1.0,  shadowSize: 512,  foliageRatio: 0.45, grassRatio: 0.4,  bokehVisible: false },
+          medium: { label: 'Médio',  dpr: 1.25, shadowSize: 1024, foliageRatio: 0.72, grassRatio: 0.7,  bokehVisible: true },
+          high:   { label: 'Alto',   dpr: 1.5,  shadowSize: 2048, foliageRatio: 0.92, grassRatio: 0.9,  bokehVisible: true },
+          ultra:  { label: 'Ultra',  dpr: 2.0,  shadowSize: 2048, foliageRatio: 1.0,  grassRatio: 1.0,  bokehVisible: true }
+        };
+        this.qualityMode = 'auto';
+        this.activeTier = this.detectInitialTier();
+        this.fpsSamples = [];
+        this.lastPerfAdjust = performance.now();
+        this.lastTelemetryUpdate = 0;
+
+        this.cameraPresets = {
+          ref: {
+            pos: new THREE.Vector3(0.0, 0.96, 3.85),
+            target: new THREE.Vector3(0.0, 0.74, -0.35),
+            fov: 46
+          },
+          side: {
+            pos: new THREE.Vector3(2.85, 1.38, 2.55),
+            target: new THREE.Vector3(-0.1, 0.62, -0.15),
+            fov: 45
+          },
+          macro: {
+            pos: new THREE.Vector3(0.68, 0.94, 1.32),
+            target: new THREE.Vector3(-0.08, 0.56, -0.05),
+            fov: 38
+          }
+        };
+        this.camAnim = null;
+
+        this.instancedFoliage = [];
+        this.instancedGrass = null;
+        this.bokehGroup = null;
+        this.fallingLeaves = null;
+        this.disposables = { geometries: [], materials: [] };
+
+        this.audio = new AmbientAudioSystem();
+
+        this.initRenderer();
+        this.initSceneAndCamera();
+        this.texGen = new TextureGenerator(this.renderer.capabilities.getMaxAnisotropy());
+        this.buildEnvironmentAndLighting();
+        this.buildGroundAndStreet();
+        this.buildHeroBench();
+        this.buildFramingTrees();
+        this.buildBackgroundLandscape();
+        this.buildOrganicDetails();
+        this.applyQualityTier(this.activeTier, true);
+        this.bindUI();
+        this.bindEvents();
+
+        overlay.classList.add('hidden');
+        this.animate();
+      }
+
+      detectInitialTier() {
+        const isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+        const cores = navigator.hardwareConcurrency || 4;
+        if (isMobile) return cores >= 6 ? 'medium' : 'low';
+        return cores >= 8 ? 'high' : 'medium';
+      }
+
+      trackGeo(g) { this.disposables.geometries.push(g); return g; }
+      trackMat(m) { this.disposables.materials.push(m); return m; }
+
+      initRenderer() {
+        const glTest = document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl');
+        if (!glTest) {
+          showFatalError('WebGL indisponível', 'Seu navegador ou dispositivo não oferece suporte ativo a WebGL para renderizar esta cena 3D.');
+          throw new Error('WebGL unavailable');
+        }
+
+        this.renderer = new THREE.WebGLRenderer({
+          canvas: this.canvas,
+          antialias: true,
+          powerPreference: 'high-performance',
+          preserveDrawingBuffer: true
+        });
+        this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 1.08;
+        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        this.renderer.setSize(window.innerWidth, window.innerHeight, false);
+      }
+
+      initSceneAndCamera() {
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color('#c9e0f2');
+        this.scene.fog = new THREE.FogExp2('#c6d7de', 0.014);
+
+        const p = this.cameraPresets.ref;
+        this.camera = new THREE.PerspectiveCamera(p.fov, window.innerWidth / window.innerHeight, 0.08, 120);
+        this.camera.position.copy(p.pos);
+
+        this.controls = new OrbitControls(this.camera, this.canvas);
+        this.controls.target.copy(p.target);
+        this.controls.enableDamping = true;
+        this.controls.dampingFactor = 0.06;
+        this.controls.maxPolarAngle = Math.PI * 0.495;
+        this.controls.minPolarAngle = 0.18;
+        this.controls.minDistance = 0.85;
+        this.controls.maxDistance = 12.5;
+        this.controls.panSpeed = 0.65;
+        this.controls.rotateSpeed = 0.72;
+        this.controls.update();
+      }
+
+      buildEnvironmentAndLighting() {
+        // Custom procedural outdoor environment map via PMREM (bright sky above, dark canopy sides, warm sunlit street behind)
+        const pmrem = new THREE.PMREMGenerator(this.renderer);
+        const envScene = new THREE.Scene();
+
+        const skyGeo = new THREE.SphereGeometry(20, 24, 16);
+        const skyMat = new THREE.ShaderMaterial({
+          side: THREE.BackSide,
+          uniforms: {
+            topColor: { value: new THREE.Color('#b8daf6') },
+            midColor: { value: new THREE.Color('#eef7ff') },
+            groundColor: { value: new THREE.Color('#2c1d13') }
+          },
+          vertexShader: `
+            varying vec3 vPos;
+            void main() {
+              vPos = normalize(position);
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: `
+            uniform vec3 topColor;
+            uniform vec3 midColor;
+            uniform vec3 groundColor;
+            varying vec3 vPos;
+            void main() {
+              float y = vPos.y;
+              vec3 col = y > 0.0
+                ? mix(midColor, topColor, pow(y, 0.6))
+                : mix(midColor * 0.55, groundColor, pow(-y, 0.45));
+              gl_FragColor = vec4(col, 1.0);
+            }
+          `
+        });
+        envScene.add(new THREE.Mesh(skyGeo, skyMat));
+
+        // Dark canopy overhang in env map so varnished wood gets realistic sky-window reflection
+        const canopyDarkMat = new THREE.MeshBasicMaterial({ color: '#0d150b', side: THREE.DoubleSide });
+        const canopyArc = new THREE.Mesh(new THREE.CylinderGeometry(12, 12, 10, 16, 1, true, -Math.PI * 0.35, Math.PI * 0.7), canopyDarkMat);
+        canopyArc.position.set(0, 3, 2);
+        envScene.add(canopyArc);
+
+        // Bright sunlit street band behind bench (-Z)
+        const streetGlow = new THREE.Mesh(
+          new THREE.PlaneGeometry(24, 5),
+          new THREE.MeshBasicMaterial({ color: '#f5e4c8' })
+        );
+        streetGlow.position.set(0, -1.2, -14);
+        envScene.add(streetGlow);
+
+        const envRT = pmrem.fromScene(envScene, 0.04);
+        this.scene.environment = envRT.texture;
+        this.envRT = envRT;
+        skyGeo.dispose();
+        skyMat.dispose();
+        canopyDarkMat.dispose();
+        pmrem.dispose();
+
+        // Visible sky dome
+        const domeGeo = this.trackGeo(new THREE.SphereGeometry(68, 32, 20));
+        const domeMat = this.trackMat(new THREE.ShaderMaterial({
+          side: THREE.BackSide,
+          depthWrite: false,
+          uniforms: {
+            zenith: { value: new THREE.Color('#9bc7ed') },
+            horizon: { value: new THREE.Color('#eff7fc') },
+            lower: { value: new THREE.Color('#8ea5b4') }
+          },
+          vertexShader: `
+            varying vec3 vDir;
+            void main() {
+              vDir = normalize(position);
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: `
+            uniform vec3 zenith;
+            uniform vec3 horizon;
+            uniform vec3 lower;
+            varying vec3 vDir;
+            void main() {
+              float y = vDir.y;
+              vec3 c = y >= 0.0
+                ? mix(horizon, zenith, pow(clamp(y, 0.0, 1.0), 0.55))
+                : mix(horizon, lower, clamp(-y * 3.0, 0.0, 1.0));
+              gl_FragColor = vec4(c, 1.0);
+            }
+          `
+        }));
+        this.scene.add(new THREE.Mesh(domeGeo, domeMat));
+
+        // Primary Afternoon Sun (casts deep canopy shadow over bench & soil, illuminates street behind)
+        this.sunLight = new THREE.DirectionalLight('#fff4de', 3.4);
+        this.sunLight.position.set(-4.5, 11.5, -5.8);
+        this.sunLight.castShadow = true;
+        this.sunLight.shadow.camera.near = 1;
+        this.sunLight.shadow.camera.far = 34;
+        this.sunLight.shadow.camera.left = -7.5;
+        this.sunLight.shadow.camera.right = 7.5;
+        this.sunLight.shadow.camera.top = 7.5;
+        this.sunLight.shadow.camera.bottom = -7.5;
+        this.sunLight.shadow.bias = -0.0005;
+        this.sunLight.shadow.normalBias = 0.025;
+        this.scene.add(this.sunLight);
+
+        // Sky-to-earth hemisphere fill (gives crisp sky sheen on bench slats in shade)
+        this.hemiLight = new THREE.HemisphereLight('#d7ecff', '#3a2417', 0.95);
+        this.scene.add(this.hemiLight);
+
+        // Warm street bounce light coming from behind the bench (-Z)
+        this.bounceLight = new THREE.DirectionalLight('#ffdfba', 0.72);
+        this.bounceLight.position.set(0.4, 2.2, -8.5);
+        this.scene.add(this.bounceLight);
+
+        // Subtle cool-sky overhead soft fill on bench slats (simulating sky opening above front edge)
+        this.skyFill = new THREE.SpotLight('#d8ecff', 1.4, 9.5, Math.PI * 0.34, 0.85, 1.4);
+        this.skyFill.position.set(0.0, 4.2, 1.4);
+        this.skyFill.target.position.set(0, 0.5, 0);
+        this.scene.add(this.skyFill);
+        this.scene.add(this.skyFill.target);
+      }
+
+      buildGroundAndStreet() {
+        const dirtTex = this.texGen.createDirtTextures();
+        const concTex = this.texGen.createConcreteTextures([102, 92, 80], [3, 2]);
+        const asphaltTex = this.texGen.createConcreteTextures([168, 158, 144], [6, 3]);
+        const curbTex = this.texGen.createConcreteTextures([198, 194, 184], [8, 1]);
+
+        // 1. Dirt plaza area (under bench & framing trees) with subtle organic micro-relief
+        const dirtGeo = this.trackGeo(new THREE.PlaneGeometry(18, 8.2, 48, 28));
+        dirtGeo.rotateX(-Math.PI / 2);
+        const dPos = dirtGeo.attributes.position;
+        for (let i = 0; i < dPos.count; i++) {
+          const x = dPos.getX(i);
+          const z = dPos.getZ(i);
+          let y = (fbm2D(x * 0.45 + 10, z * 0.45 + 10, 3, 223) - 0.5) * 0.07;
+          // Gentle mound around tree roots
+          const distL = Math.hypot(x + 2.35, z - 0.55);
+          const distR = Math.hypot(x - 2.45, z - 0.45);
+          y += Math.max(0, 0.14 - distL * 0.08);
+          y += Math.max(0, 0.14 - distR * 0.08);
+          // Flat under bench legs
+          const benchDist = Math.hypot(x * 0.7, z);
+          if (benchDist < 1.1) y *= THREE.MathUtils.smoothstep(benchDist, 0.4, 1.1);
+          dPos.setY(i, y);
+        }
+        dirtGeo.computeVertexNormals();
+
+        const dirtMat = this.trackMat(new THREE.MeshStandardMaterial({
+          map: dirtTex.map,
+          bumpMap: dirtTex.bumpMap,
+          bumpScale: 0.035,
+          roughness: 0.96,
+          metalness: 0.0
+        }));
+        const dirtMesh = new THREE.Mesh(dirtGeo, dirtMat);
+        dirtMesh.position.set(0, 0, 0.6);
+        dirtMesh.receiveShadow = true;
+        this.scene.add(dirtMesh);
+
+        // 2. Foreground weathered concrete sidewalk slab (bottom of reference photo)
+        const fgGeo = this.trackGeo(new THREE.BoxGeometry(16, 0.08, 3.2, 16, 1, 8));
+        const fgMat = this.trackMat(new THREE.MeshStandardMaterial({
+          map: concTex.map,
+          bumpMap: concTex.bumpMap,
+          bumpScale: 0.018,
+          roughness: 0.9,
+          metalness: 0.02
+        }));
+        const fgSlab = new THREE.Mesh(fgGeo, fgMat);
+        fgSlab.position.set(0, -0.015, 3.55);
+        fgSlab.receiveShadow = true;
+        this.scene.add(fgSlab);
+
+        // 3. Concrete curb separating dirt plaza from sunlit street
+        const curbMat = this.trackMat(new THREE.MeshStandardMaterial({
+          map: curbTex.map,
+          bumpMap: curbTex.bumpMap,
+          bumpScale: 0.015,
+          roughness: 0.85
+        }));
+        const nearCurb = new THREE.Mesh(this.trackGeo(new THREE.BoxGeometry(24, 0.16, 0.22)), curbMat);
+        nearCurb.position.set(0, 0.03, -2.25);
+        nearCurb.receiveShadow = true;
+        nearCurb.castShadow = true;
+        this.scene.add(nearCurb);
+
+        // 4. Sunlit asphalt street running horizontally behind bench
+        const streetGeo = this.trackGeo(new THREE.PlaneGeometry(36, 6.8));
+        streetGeo.rotateX(-Math.PI / 2);
+        const streetMat = this.trackMat(new THREE.MeshStandardMaterial({
+          map: asphaltTex.map,
+          bumpMap: asphaltTex.bumpMap,
+          bumpScale: 0.015,
+          roughness: 0.88,
+          metalness: 0.02,
+          color: '#e8decb'
+        }));
+        const streetMesh = new THREE.Mesh(streetGeo, streetMat);
+        streetMesh.position.set(0, -0.04, -5.75);
+        streetMesh.receiveShadow = true;
+        this.scene.add(streetMesh);
+
+        // 5. Far curb & sidewalk across the street
+        const farCurb = new THREE.Mesh(this.trackGeo(new THREE.BoxGeometry(36, 0.2, 0.35)), curbMat);
+        farCurb.position.set(0, 0.04, -9.15);
+        farCurb.receiveShadow = true;
+        this.scene.add(farCurb);
+
+        const farGround = new THREE.Mesh(
+          this.trackGeo(new THREE.PlaneGeometry(50, 26)).rotateX(-Math.PI / 2),
+          this.trackMat(new THREE.MeshStandardMaterial({ color: '#3b372c', roughness: 0.96 }))
+        );
+        farGround.position.set(0, 0.02, -22.2);
+        farGround.receiveShadow = true;
+        this.scene.add(farGround);
+      }
+
+      buildHeroBench() {
+        const bench = new THREE.Group();
+        bench.name = 'hero_wooden_bench';
+
+        // 4 subtle wood finish variations across slats (as observed in the photo)
+        const woodMats = [0.22, -0.14, 0.08, -0.26].map((shift, idx) => {
+          const tex = this.texGen.createWoodTextures(101 + idx * 37, shift);
+          return this.trackMat(new THREE.MeshPhysicalMaterial({
+            map: tex.map,
+            roughnessMap: tex.roughnessMap,
+            bumpMap: tex.bumpMap,
+            bumpScale: 0.008,
+            roughness: 0.44,
+            metalness: 0.02,
+            clearcoat: 0.42,
+            clearcoatRoughness: 0.28,
+            envMapIntensity: 1.15
+          }));
+        });
+
+        const frameWoodTex = this.texGen.createWoodTextures(777, -0.35);
+        const frameMat = this.trackMat(new THREE.MeshStandardMaterial({
+          map: frameWoodTex.map,
+          roughnessMap: frameWoodTex.roughnessMap,
+          bumpMap: frameWoodTex.bumpMap,
+          bumpScale: 0.01,
+          roughness: 0.72,
+          metalness: 0.02,
+          color: '#7a523e'
+        }));
+
+        const boltMat = this.trackMat(new THREE.MeshStandardMaterial({
+          color: '#e6eaee',
+          metalness: 0.88,
+          roughness: 0.22
+        }));
+
+        const width = 1.66;
+        const slatGeo = this.trackGeo(createRoundedPlankGeometry(width, 0.056, 0.022, 0.0045));
+        const boltGeo = this.trackGeo(new THREE.SphereGeometry(0.0072, 10, 8));
+        boltGeo.scale(1, 1, 0.45);
+
+        // --- BACKREST (6 horizontal slats tilted ~13 deg backward) ---
+        const backrestGroup = new THREE.Group();
+        backrestGroup.position.set(0, 0.43, -0.23);
+        backrestGroup.rotation.x = -0.215; // tilted back naturally
+
+        const backSlatCount = 6;
+        const backPitch = 0.074;
+        const boltCols = [-0.71, 0.0, 0.71];
+        const slatPattern = [0, 2, 1, 3, 2, 0];
+
+        for (let i = 0; i < backSlatCount; i++) {
+          const y = 0.055 + i * backPitch;
+          const slat = new THREE.Mesh(slatGeo, woodMats[slatPattern[i]]);
+          slat.position.set(0, y, 0.014);
+          slat.castShadow = true;
+          slat.receiveShadow = true;
+          backrestGroup.add(slat);
+
+          // 3 carriage bolts per slat (left, center, right — clearly visible in photo)
+          for (const bx of boltCols) {
+            const bolt = new THREE.Mesh(boltGeo, boltMat);
+            bolt.position.set(bx, y, 0.027);
+            backrestGroup.add(bolt);
+          }
+        }
+
+        // 3 vertical backrest support posts behind the slats
+        const postGeo = this.trackGeo(new THREE.BoxGeometry(0.044, 0.50, 0.036));
+        for (const bx of boltCols) {
+          const post = new THREE.Mesh(postGeo, frameMat);
+          post.position.set(bx, 0.23, -0.016);
+          post.castShadow = true;
+          post.receiveShadow = true;
+          backrestGroup.add(post);
+        }
+        bench.add(backrestGroup);
+
+        // --- SEAT (5 horizontal slats + rounded front bullnose lip) ---
+        const seatSlatGeo = this.trackGeo(createRoundedPlankGeometry(width + 0.02, 0.022, 0.068, 0.0045));
+        const seatZPositions = [-0.16, -0.078, 0.004, 0.086, 0.168];
+        seatZPositions.forEach((sz, idx) => {
+          const slat = new THREE.Mesh(seatSlatGeo, woodMats[(idx + 1) % woodMats.length]);
+          // Subtle ergonomic curve toward front lip
+          const yOff = idx === 4 ? -0.008 : (idx === 0 ? -0.006 : 0.0);
+          slat.position.set(0, 0.445 + yOff, sz);
+          if (idx === 4) slat.rotation.x = 0.14;
+          slat.castShadow = true;
+          slat.receiveShadow = true;
+          bench.add(slat);
+        });
+
+        // Front fascia / apron beam right beneath the front seat edge
+        const frontApronGeo = this.trackGeo(createRoundedPlankGeometry(width + 0.05, 0.062, 0.032, 0.004));
+        const frontApron = new THREE.Mesh(frontApronGeo, woodMats[1]);
+        frontApron.position.set(0, 0.398, 0.215);
+        frontApron.castShadow = true;
+        frontApron.receiveShadow = true;
+        bench.add(frontApron);
+
+        // Side & center seat bearer rails
+        const bearerGeo = this.trackGeo(new THREE.BoxGeometry(0.045, 0.052, 0.46));
+        for (const bx of boltCols) {
+          const bearer = new THREE.Mesh(bearerGeo, frameMat);
+          bearer.position.set(bx, 0.405, -0.01);
+          bearer.castShadow = true;
+          bearer.receiveShadow = true;
+          bench.add(bearer);
+        }
+
+        // --- 4 LEGS planted into compacted dirt ---
+        const legGeo = this.trackGeo(new THREE.BoxGeometry(0.064, 0.46, 0.064));
+        const legCoords = [
+          [-0.71, 0.19, 0.15],
+          [ 0.71, 0.19, 0.15],
+          [-0.71, 0.19, -0.22],
+          [ 0.71, 0.19, -0.22]
+        ];
+        for (const [lx, ly, lz] of legCoords) {
+          const leg = new THREE.Mesh(legGeo, frameMat);
+          leg.position.set(lx, ly, lz);
+          leg.castShadow = true;
+          leg.receiveShadow = true;
+          bench.add(leg);
+        }
+
+        // Lower side stretchers & rear brace (inferred structural stability)
+        const sideStretcherGeo = this.trackGeo(new THREE.BoxGeometry(0.036, 0.044, 0.36));
+        [-0.71, 0.71].forEach((sx) => {
+          const st = new THREE.Mesh(sideStretcherGeo, frameMat);
+          st.position.set(sx, 0.16, -0.035);
+          st.castShadow = true;
+          bench.add(st);
+        });
+
+        const rearRail = new THREE.Mesh(this.trackGeo(new THREE.BoxGeometry(1.42, 0.046, 0.032)), frameMat);
+        rearRail.position.set(0, 0.36, -0.22);
+        rearRail.castShadow = true;
+        bench.add(rearRail);
+
+        // Soft contact shadow decal directly beneath the bench
+        const shadowCanvas = document.createElement('canvas');
+        shadowCanvas.width = shadowCanvas.height = 128;
+        const sctx = shadowCanvas.getContext('2d');
+        const sg = sctx.createRadialGradient(64, 64, 10, 64, 64, 60);
+        sg.addColorStop(0, 'rgba(8, 5, 3, 0.65)');
+        sg.addColorStop(0.65, 'rgba(8, 5, 3, 0.28)');
+        sg.addColorStop(1, 'rgba(8, 5, 3, 0)');
+        sctx.fillStyle = sg;
+        sctx.fillRect(0, 0, 128, 128);
+        const contactTex = this.texGen.register(new THREE.CanvasTexture(shadowCanvas), true);
+        const contactPlane = new THREE.Mesh(
+          this.trackGeo(new THREE.PlaneGeometry(2.15, 1.15)).rotateX(-Math.PI / 2),
+          this.trackMat(new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, depthWrite: false }))
+        );
+        contactPlane.position.set(0, 0.012, 0.0);
+        bench.add(contactPlane);
+
+        this.scene.add(bench);
+        this.bench = bench;
+      }
+
+      buildFramingTrees() {
+        const barkTex = this.texGen.createBarkTextures();
+        const barkMat = this.trackMat(new THREE.MeshStandardMaterial({
+          map: barkTex.map,
+          bumpMap: barkTex.bumpMap,
+          bumpScale: 0.04,
+          roughness: 0.94,
+          metalness: 0.0,
+          color: '#2c2520'
+        }));
+
+        const leafTex = this.texGen.createFoliageClusterTexture(false);
+        const leafMat = this.trackMat(new THREE.MeshStandardMaterial({
+          map: leafTex,
+          alphaTest: 0.38,
+          side: THREE.DoubleSide,
+          roughness: 0.82,
+          metalness: 0.0,
+          color: '#25391e'
+        }));
+
+        const rng = new SeededRNG(90210);
+        const clusterCenters = [];
+
+        const addBranch = (pts, r0, r1, segs, seed, addLeaves = false, leafRadius = 0.9) => {
+          const geo = this.trackGeo(createTaperedBranchGeometry(pts, r0, r1, segs, 10, seed));
+          const mesh = new THREE.Mesh(geo, barkMat);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          this.scene.add(mesh);
+
+          if (addLeaves) {
+            const curve = new THREE.CatmullRomCurve3(pts);
+            const steps = 6;
+            for (let s = 2; s <= steps; s++) {
+              const p = curve.getPointAt(s / steps);
+              clusterCenters.push({ center: p, radius: leafRadius });
+            }
+          }
+        };
+
+        // --- LEFT FRAMING TREE (curving organically upward & arching over top-left) ---
+        addBranch([
+          new THREE.Vector3(-2.35, -0.15, 0.60),
+          new THREE.Vector3(-2.22, 0.85, 0.55),
+          new THREE.Vector3(-2.12, 1.72, 0.45),
+          new THREE.Vector3(-2.35, 2.55, 0.32),
+          new THREE.Vector3(-2.65, 3.55, 0.25)
+        ], 0.28, 0.14, 22, 11, false);
+
+        // Main left-to-center arching bough (creates the dark arch above bench)
+        addBranch([
+          new THREE.Vector3(-2.14, 1.65, 0.46),
+          new THREE.Vector3(-1.62, 2.25, 0.30),
+          new THREE.Vector3(-0.95, 2.85, 0.15),
+          new THREE.Vector3(-0.15, 3.35, 0.08),
+          new THREE.Vector3(0.75, 3.65, 0.0)
+        ], 0.16, 0.045, 20, 23, true, 1.15);
+
+        // Secondary left twisting limb visible against the bright sky gap
+        addBranch([
+          new THREE.Vector3(-1.72, 2.15, 0.34),
+          new THREE.Vector3(-1.35, 2.52, 0.18),
+          new THREE.Vector3(-0.82, 2.58, -0.05),
+          new THREE.Vector3(-0.42, 2.85, -0.22)
+        ], 0.085, 0.025, 16, 37, true, 0.72);
+
+        // Outer left canopy branch
+        addBranch([
+          new THREE.Vector3(-2.30, 2.25, 0.38),
+          new THREE.Vector3(-2.85, 2.85, 0.45),
+          new THREE.Vector3(-3.35, 3.40, 0.20)
+        ], 0.12, 0.035, 14, 41, true, 1.1);
+
+        // --- RIGHT FRAMING TREE (curving inward-upward & arching over top-right) ---
+        addBranch([
+          new THREE.Vector3(2.42, -0.15, 0.52),
+          new THREE.Vector3(2.36, 0.85, 0.48),
+          new THREE.Vector3(2.15, 1.75, 0.38),
+          new THREE.Vector3(2.22, 2.68, 0.24),
+          new THREE.Vector3(2.55, 3.65, 0.15)
+        ], 0.29, 0.14, 22, 53, false);
+
+        // Main right-to-center arching bough
+        addBranch([
+          new THREE.Vector3(2.18, 1.70, 0.38),
+          new THREE.Vector3(1.62, 2.35, 0.22),
+          new THREE.Vector3(0.95, 2.95, 0.10),
+          new THREE.Vector3(0.15, 3.45, 0.05),
+          new THREE.Vector3(-0.65, 3.72, 0.12)
+        ], 0.16, 0.045, 20, 67, true, 1.2);
+
+        // Lower-right inner branch framing the right sky edge
+        addBranch([
+          new THREE.Vector3(2.12, 1.95, 0.36),
+          new THREE.Vector3(1.52, 2.25, 0.12),
+          new THREE.Vector3(1.08, 2.48, -0.15)
+        ], 0.08, 0.024, 14, 79, true, 0.75);
+
+        // Outer right canopy branch
+        addBranch([
+          new THREE.Vector3(2.26, 2.35, 0.28),
+          new THREE.Vector3(2.92, 2.95, 0.35),
+          new THREE.Vector3(3.45, 3.55, 0.15)
+        ], 0.12, 0.035, 14, 83, true, 1.1);
+
+        // Additional upper canopy volume centers to form dense overhanging dark ceiling
+        const extraCanopy = [
+          { center: new THREE.Vector3(-2.1, 3.55, 1.15), radius: 1.45 },
+          { center: new THREE.Vector3(-0.9, 3.80, 1.05), radius: 1.45 },
+          { center: new THREE.Vector3( 0.2, 3.92, 1.10), radius: 1.45 },
+          { center: new THREE.Vector3( 1.2, 3.75, 1.05), radius: 1.45 },
+          { center: new THREE.Vector3( 2.2, 3.48, 1.15), radius: 1.45 },
+          { center: new THREE.Vector3(-2.6, 2.95, 0.95), radius: 1.20 },
+          { center: new THREE.Vector3( 2.6, 2.95, 0.95), radius: 1.20 },
+          { center: new THREE.Vector3( 0.0, 4.15, 2.10), radius: 1.65 }
+        ];
+        clusterCenters.push(...extraCanopy);
+
+        // Build crossed-plane foliage cards via InstancedMesh for rich 3D parallax & airy silhouette
+        const cardGeo = this.trackGeo(new THREE.PlaneGeometry(0.72, 0.72));
+        const maxCards = 620;
+        const foliageMesh = new THREE.InstancedMesh(cardGeo, leafMat, maxCards);
+        foliageMesh.castShadow = true;
+        foliageMesh.receiveShadow = true;
+
+        const dummy = new THREE.Object3D();
+        const color = new THREE.Color();
+        const baseTransforms = [];
+
+        for (let i = 0; i < maxCards; i++) {
+          const anchor = clusterCenters[i % clusterCenters.length];
+          const r = Math.pow(rng.next(), 0.55) * anchor.radius;
+          const theta = rng.range(0, Math.PI * 2);
+          const phi = Math.acos(rng.range(-0.7, 0.9));
+
+          const px = anchor.center.x + r * Math.sin(phi) * Math.cos(theta);
+          const py = anchor.center.y + r * Math.cos(phi) * 0.65;
+          const pz = anchor.center.z + r * Math.sin(phi) * Math.sin(theta);
+
+          dummy.position.set(px, py, pz);
+          dummy.rotation.set(
+            rng.range(-0.9, 0.9),
+            rng.range(0, Math.PI * 2),
+            rng.range(-0.9, 0.9)
+          );
+          const sc = rng.range(0.68, 1.42);
+          dummy.scale.setScalar(sc);
+          dummy.updateMatrix();
+          foliageMesh.setMatrixAt(i, dummy.matrix);
+
+          // Darker undersides, slightly brighter sunlit outer-top leaves
+          const lum = THREE.MathUtils.clamp(0.48 + (py - 2.2) * 0.16 + rng.range(-0.12, 0.14), 0.36, 1.05);
+          color.setRGB(0.68 * lum, 0.95 * lum, 0.62 * lum);
+          foliageMesh.setColorAt(i, color);
+
+          baseTransforms.push({
+            pos: dummy.position.clone(),
+            rot: dummy.rotation.clone(),
+            scale: sc,
+            phase: rng.range(0, Math.PI * 2)
+          });
+        }
+        foliageMesh.instanceMatrix.needsUpdate = true;
+        if (foliageMesh.instanceColor) foliageMesh.instanceColor.needsUpdate = true;
+
+        this.scene.add(foliageMesh);
+        this.instancedFoliage.push({ mesh: foliageMesh, maxCount: maxCards, baseTransforms, swayAmp: 0.032 });
+      }
+
+      buildBackgroundLandscape() {
+        const rng = new SeededRNG(44551);
+        const bgLeafTex = this.texGen.createFoliageClusterTexture(true);
+        const bgLeafMat = this.trackMat(new THREE.MeshStandardMaterial({
+          map: bgLeafTex,
+          alphaTest: 0.34,
+          side: THREE.DoubleSide,
+          roughness: 0.86,
+          color: '#3e5e32'
+        }));
+
+        // 1. Large rounded background tree crown centered behind the bench (matches photo mass)
+        const bgCrowns = [
+          { cx: 0.65, cy: 3.1, cz: -14.2, rx: 3.8, ry: 2.85, rz: 3.2, count: 190 },
+          { cx: -6.2, cy: 2.6, cz: -13.5, rx: 3.1, ry: 2.1, rz: 2.6, count: 110 },
+          { cx: 7.4,  cy: 2.8, cz: -14.8, rx: 3.2, ry: 2.3, rz: 2.8, count: 90 }
+        ];
+
+        const totalBgCards = bgCrowns.reduce((acc, c) => acc + c.count, 0);
+        const bgCardGeo = this.trackGeo(new THREE.PlaneGeometry(1.65, 1.65));
+        const bgFoliage = new THREE.InstancedMesh(bgCardGeo, bgLeafMat, totalBgCards);
+        const dummy = new THREE.Object3D();
+        const col = new THREE.Color();
+        const baseTransforms = [];
+        let idx = 0;
+
+        for (const crown of bgCrowns) {
+          // Distant trunk base
+          const trunk = new THREE.Mesh(
+            this.trackGeo(new THREE.CylinderGeometry(0.28, 0.42, 3.0, 8)),
+            this.trackMat(new THREE.MeshStandardMaterial({ color: '#2b241d', roughness: 0.95 }))
+          );
+          trunk.position.set(crown.cx, 1.3, crown.cz);
+          this.scene.add(trunk);
+
+          for (let i = 0; i < crown.count; i++) {
+            const u = rng.next();
+            const v = rng.next();
+            const theta = u * 2.0 * Math.PI;
+            const phi = Math.acos(2.0 * v - 1.0);
+            const r = Math.pow(rng.next(), 0.42);
+            const px = crown.cx + r * crown.rx * Math.sin(phi) * Math.cos(theta);
+            const py = crown.cy + r * crown.ry * Math.cos(phi);
+            const pz = crown.cz + r * crown.rz * Math.sin(phi) * Math.sin(theta);
+
+            dummy.position.set(px, Math.max(1.0, py), pz);
+            dummy.rotation.set(rng.range(-0.6, 0.6), rng.range(0, Math.PI * 2), rng.range(-0.6, 0.6));
+            const sc = rng.range(0.75, 1.35);
+            dummy.scale.setScalar(sc);
+            dummy.updateMatrix();
+            bgFoliage.setMatrixAt(idx, dummy.matrix);
+
+            const shade = THREE.MathUtils.clamp(0.55 + (py - 1.4) * 0.14 + rng.range(-0.1, 0.15), 0.42, 1.15);
+            col.setRGB(0.76 * shade, 0.96 * shade, 0.66 * shade);
+            bgFoliage.setColorAt(idx, col);
+
+            baseTransforms.push({
+              pos: dummy.position.clone(),
+              rot: dummy.rotation.clone(),
+              scale: sc,
+              phase: rng.range(0, Math.PI * 2)
+            });
+            idx++;
+          }
+        }
+        bgFoliage.instanceMatrix.needsUpdate = true;
+        if (bgFoliage.instanceColor) bgFoliage.instanceColor.needsUpdate = true;
+        this.scene.add(bgFoliage);
+        this.instancedFoliage.push({ mesh: bgFoliage, maxCount: totalBgCards, baseTransforms, swayAmp: 0.018 });
+
+        // 2. Subtle distant neighborhood structures / walls behind the street (inferred low-detail depth)
+        const wallMatLight = this.trackMat(new THREE.MeshStandardMaterial({ color: '#d7cfc4', roughness: 0.92 }));
+        const wallMatShade = this.trackMat(new THREE.MeshStandardMaterial({ color: '#4c423a', roughness: 0.94 }));
+        const roofMat = this.trackMat(new THREE.MeshStandardMaterial({ color: '#5b392c', roughness: 0.9 }));
+
+        // Light-colored building facade glimpse on far left (visible at left edge of photo)
+        const leftBuilding = new THREE.Mesh(this.trackGeo(new THREE.BoxGeometry(4.5, 3.2, 3.5)), wallMatLight);
+        leftBuilding.position.set(-10.2, 1.6, -13.2);
+        this.scene.add(leftBuilding);
+
+        // Shaded low houses beneath the distant trees
+        const housePositions = [-4.2, -0.2, 4.6];
+        housePositions.forEach((hx, i) => {
+          const hBody = new THREE.Mesh(this.trackGeo(new THREE.BoxGeometry(3.6, 2.5, 3.2)), wallMatShade);
+          hBody.position.set(hx, 1.25, -18.5 - i * 0.6);
+          this.scene.add(hBody);
+
+          const hRoof = new THREE.Mesh(this.trackGeo(new THREE.ConeGeometry(2.8, 1.15, 4)), roofMat);
+          hRoof.rotation.y = Math.PI / 4;
+          hRoof.position.set(hx, 3.05, -18.5 - i * 0.6);
+          this.scene.add(hRoof);
+        });
+
+        // 3. Subtle optical bokeh ring highlights filtering through distant canopy
+        const bokehTex = this.texGen.createBokehRingTexture();
+        const bokehMat = this.trackMat(new THREE.SpriteMaterial({
+          map: bokehTex,
+          transparent: true,
+          opacity: 0.42,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        }));
+
+        this.bokehGroup = new THREE.Group();
+        const bokehRng = new SeededRNG(12345);
+        for (let i = 0; i < 34; i++) {
+          const sp = new THREE.Sprite(bokehMat);
+          sp.position.set(
+            bokehRng.range(-4.8, 4.6),
+            bokehRng.range(1.15, 3.65),
+            bokehRng.range(-12.2, -10.5)
+          );
+          const s = bokehRng.range(0.18, 0.44);
+          sp.scale.set(s, s, 1);
+          sp.userData.baseScale = s;
+          sp.userData.phase = bokehRng.range(0, Math.PI * 2);
+          this.bokehGroup.add(sp);
+        }
+        this.scene.add(this.bokehGroup);
+      }
+
+      buildOrganicDetails() {
+        const rng = new SeededRNG(67890);
+
+        // 1. Sparse dark-green grass tufts near tree roots & bench base (InstancedMesh)
+        const bladeGeo = this.trackGeo(new THREE.ConeGeometry(0.012, 0.14, 3));
+        bladeGeo.translate(0, 0.07, 0);
+        const grassMat = this.trackMat(new THREE.MeshStandardMaterial({
+          color: '#2c4c1e',
+          roughness: 0.88
+        }));
+
+        const maxGrass = 320;
+        const grassMesh = new THREE.InstancedMesh(bladeGeo, grassMat, maxGrass);
+        const dummy = new THREE.Object3D();
+        const col = new THREE.Color();
+
+        // Cluster zones matching sparse grass patches in the photo
+        const patchZones = [
+          { x: -1.7, z: 0.25, r: 0.85 },
+          { x: -1.05, z: -0.1, r: 0.55 },
+          { x: 1.55, z: 0.2, r: 0.85 },
+          { x: 0.95, z: -0.25, r: 0.55 },
+          { x: -0.72, z: 0.22, r: 0.22 },
+          { x: 0.72, z: 0.18, r: 0.22 }
+        ];
+
+        for (let i = 0; i < maxGrass; i++) {
+          const zone = patchZones[i % patchZones.length];
+          const rad = Math.sqrt(rng.next()) * zone.r;
+          const ang = rng.range(0, Math.PI * 2);
+          dummy.position.set(zone.x + Math.cos(ang) * rad, 0.0, zone.z + Math.sin(ang) * rad);
+          dummy.rotation.set(rng.range(-0.35, 0.35), rng.range(0, Math.PI * 2), rng.range(-0.35, 0.35));
+          dummy.scale.set(rng.range(0.7, 1.3), rng.range(0.65, 1.45), rng.range(0.7, 1.3));
+          dummy.updateMatrix();
+          grassMesh.setMatrixAt(i, dummy.matrix);
+
+          const shade = rng.range(0.7, 1.25);
+          col.setRGB(0.68 * shade, 1.0 * shade, 0.52 * shade);
+          grassMesh.setColorAt(i, col);
+        }
+        grassMesh.instanceMatrix.needsUpdate = true;
+        if (grassMesh.instanceColor) grassMesh.instanceColor.needsUpdate = true;
+        this.scene.add(grassMesh);
+        this.instancedGrass = { mesh: grassMesh, maxCount: maxGrass };
+
+        // 2. Scattered dry leaves & twigs on dirt & foreground concrete
+        const dryLeafGeo = this.trackGeo(new THREE.CircleGeometry(0.026, 5));
+        dryLeafGeo.rotateX(-Math.PI / 2);
+        const dryLeafMat = this.trackMat(new THREE.MeshStandardMaterial({
+          color: '#7a5a3a',
+          roughness: 0.92,
+          side: THREE.DoubleSide
+        }));
+        const dryLeaves = new THREE.InstancedMesh(dryLeafGeo, dryLeafMat, 90);
+        for (let i = 0; i < 90; i++) {
+          dummy.position.set(rng.range(-2.6, 2.6), 0.018, rng.range(-1.6, 2.6));
+          dummy.rotation.set(rng.range(-0.1, 0.1), rng.range(0, Math.PI * 2), rng.range(-0.1, 0.1));
+          dummy.scale.set(rng.range(0.6, 1.4), 1, rng.range(0.5, 1.1));
+          dummy.updateMatrix();
+          dryLeaves.setMatrixAt(i, dummy.matrix);
+
+          const s = rng.range(0.65, 1.35);
+          col.setRGB(0.88 * s, 0.72 * s, 0.50 * s);
+          dryLeaves.setColorAt(i, col);
+        }
+        dryLeaves.instanceMatrix.needsUpdate = true;
+        if (dryLeaves.instanceColor) dryLeaves.instanceColor.needsUpdate = true;
+        this.scene.add(dryLeaves);
+
+        // 3. Gentle drifting afternoon pollen / dust motes in the sunbeam behind the bench
+        const moteCount = 36;
+        const motePos = new Float32Array(moteCount * 3);
+        const moteMeta = [];
+        for (let i = 0; i < moteCount; i++) {
+          const x = rng.range(-2.5, 2.5);
+          const y = rng.range(0.3, 2.8);
+          const z = rng.range(-3.2, 1.5);
+          motePos[i * 3] = x;
+          motePos[i * 3 + 1] = y;
+          motePos[i * 3 + 2] = z;
+          moteMeta.push({ x, y, z, phase: rng.range(0, Math.PI * 2), speed: rng.range(0.25, 0.65) });
+        }
+        const moteGeo = this.trackGeo(new THREE.BufferGeometry());
+        moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+        const moteMat = this.trackMat(new THREE.PointsMaterial({
+          color: '#fff3d6',
+          size: 0.025,
+          transparent: true,
+          opacity: 0.45,
+          depthWrite: false
+        }));
+        this.motes = new THREE.Points(moteGeo, moteMat);
+        this.motes.userData.meta = moteMeta;
+        this.scene.add(this.motes);
+      }
+
+      applyQualityTier(tierKey, initial = false) {
+        const profile = this.qualityProfiles[tierKey] || this.qualityProfiles.medium;
+        this.activeTier = tierKey;
+
+        const targetDpr = Math.min(window.devicePixelRatio || 1, profile.dpr);
+        this.renderer.setPixelRatio(targetDpr);
+        this.renderer.setSize(window.innerWidth, window.innerHeight, false);
+
+        if (this.sunLight.shadow.mapSize.width !== profile.shadowSize) {
+          this.sunLight.shadow.mapSize.set(profile.shadowSize, profile.shadowSize);
+          if (this.sunLight.shadow.map) {
+            this.sunLight.shadow.map.dispose();
+            this.sunLight.shadow.map = null;
+          }
+        }
+
+        for (const f of this.instancedFoliage) {
+          f.mesh.count = Math.max(40, Math.floor(f.maxCount * profile.foliageRatio));
+        }
+        if (this.instancedGrass) {
+          this.instancedGrass.mesh.count = Math.max(40, Math.floor(this.instancedGrass.maxCount * profile.grassRatio));
+        }
+        if (this.bokehGroup) {
+          this.bokehGroup.visible = profile.bokehVisible;
+        }
+
+        const tierEl = document.getElementById('m-tier');
+        if (tierEl) {
+          tierEl.textContent = this.qualityMode === 'auto' ? `Auto (${profile.label})` : profile.label;
+        }
+        if (!initial) {
+          this.showToast(`Perfil gráfico: ${profile.label}`);
+        }
+      }
+
+      transitionToPreset(presetKey, instant = false) {
+        const preset = this.cameraPresets[presetKey];
+        if (!preset) return;
+
+        ['ref', 'side', 'macro'].forEach((k) => {
+          const el = document.getElementById(`cam-${k}`);
+          if (el) el.classList.toggle('active', k === presetKey);
+        });
+
+        if (instant || !this.motionEnabled) {
+          this.camAnim = null;
+          this.camera.position.copy(preset.pos);
+          this.controls.target.copy(preset.target);
+          this.camera.fov = preset.fov;
+          this.camera.updateProjectionMatrix();
+          this.controls.update();
+          return;
+        }
+
+        this.camAnim = {
+          startPos: this.camera.position.clone(),
+          endPos: preset.pos.clone(),
+          startTarget: this.controls.target.clone(),
+          endTarget: preset.target.clone(),
+          startFov: this.camera.fov,
+          endFov: preset.fov,
+          t: 0,
+          duration: 0.85
+        };
+      }
+
+      showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+      }
+
+      bindUI() {
+        const drawer = document.getElementById('drawer');
+        const btnDrawer = document.getElementById('btn-drawer');
+        const btnReset = document.getElementById('btn-reset');
+        const btnAudio = document.getElementById('btn-audio');
+        const btnContemplate = document.getElementById('btn-contemplate');
+        const btnRestoreHud = document.getElementById('restore-hud-btn');
+        const qualitySelect = document.getElementById('quality-select');
+        const toggleMotion = document.getElementById('toggle-motion');
+        const toggleGuide = document.getElementById('toggle-guide');
+        const audioVolume = document.getElementById('audio-volume');
+        const btnScreenshot = document.getElementById('btn-screenshot');
+        const btnFullscreen = document.getElementById('btn-fullscreen');
+
+        toggleMotion.textContent = this.motionEnabled ? 'Ativo' : 'Pausado';
+        toggleMotion.setAttribute('aria-pressed', String(this.motionEnabled));
+        toggleMotion.classList.toggle('active', this.motionEnabled);
+
+        btnDrawer.addEventListener('click', () => {
+          const open = drawer.classList.toggle('open');
+          btnDrawer.setAttribute('aria-expanded', String(open));
+          btnDrawer.classList.toggle('active', open);
+        });
+
+        btnReset.addEventListener('click', () => {
+          this.transitionToPreset('ref');
+          this.showToast('Câmera restaurada para o enquadramento de referência');
+        });
+
+        document.getElementById('cam-ref').addEventListener('click', () => this.transitionToPreset('ref'));
+        document.getElementById('cam-side').addEventListener('click', () => this.transitionToPreset('side'));
+        document.getElementById('cam-macro').addEventListener('click', () => this.transitionToPreset('macro'));
+
+        btnAudio.addEventListener('click', async () => {
+          const nextState = !this.audio.enabled;
+          const ok = await this.audio.setEnabled(nextState);
+          btnAudio.setAttribute('aria-pressed', String(ok));
+          btnAudio.classList.toggle('active', ok);
+          btnAudio.querySelector('span[aria-hidden]').textContent = ok ? '🔊' : '🔇';
+          this.showToast(ok ? 'Áudio ambiente da praça ativado' : 'Áudio ambiente desativado');
+        });
+
+        audioVolume.addEventListener('input', (e) => {
+          this.audio.setVolume(parseFloat(e.target.value));
+        });
+
+        const setContemplation = (on) => {
+          document.body.classList.toggle('contemplation', on);
+          if (on) {
+            drawer.classList.remove('open');
+            btnDrawer.setAttribute('aria-expanded', 'false');
+            btnDrawer.classList.remove('active');
+          }
+        };
+        btnContemplate.addEventListener('click', () => setContemplation(true));
+        btnRestoreHud.addEventListener('click', () => setContemplation(false));
+
+        qualitySelect.addEventListener('change', (e) => {
+          this.qualityMode = e.target.value;
+          if (this.qualityMode === 'auto') {
+            this.applyQualityTier(this.detectInitialTier());
+          } else {
+            this.applyQualityTier(this.qualityMode);
+          }
+        });
+
+        toggleMotion.addEventListener('click', () => {
+          this.motionEnabled = !this.motionEnabled;
+          toggleMotion.textContent = this.motionEnabled ? 'Ativo' : 'Pausado';
+          toggleMotion.setAttribute('aria-pressed', String(this.motionEnabled));
+          toggleMotion.classList.toggle('active', this.motionEnabled);
+          this.showToast(this.motionEnabled ? 'Brisa ativada' : 'Movimento pausado');
+        });
+
+        toggleGuide.addEventListener('click', () => {
+          const active = document.getElementById('frame-guide').classList.toggle('active');
+          toggleGuide.textContent = active ? 'Visível' : 'Oculta';
+          toggleGuide.setAttribute('aria-pressed', String(active));
+          toggleGuide.classList.toggle('active', active);
+        });
+
+        btnScreenshot.addEventListener('click', () => {
+          try {
+            this.renderer.render(this.scene, this.camera);
+            const url = this.canvas.toDataURL('image/png');
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'banco-na-praca-3d.png';
+            a.click();
+            this.showToast('Captura PNG salva');
+          } catch (err) {
+            this.showToast('Não foi possível capturar o canvas');
+          }
+        });
+
+        btnFullscreen.addEventListener('click', async () => {
+          try {
+            if (!document.fullscreenElement) {
+              await document.documentElement.requestFullscreen();
+            } else {
+              await document.exitFullscreen();
+            }
+          } catch (err) {
+            this.showToast('Tela cheia bloqueada pelo navegador');
+          }
+        });
+
+        // Cancel smooth transition if user starts dragging manually
+        this.controls.addEventListener('start', () => {
+          this.camAnim = null;
+        });
+      }
+
+      bindEvents() {
+        this._onResize = () => {
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+          this.camera.aspect = w / h;
+          this.camera.updateProjectionMatrix();
+          this.renderer.setSize(w, h, false);
+        };
+        window.addEventListener('resize', this._onResize);
+
+        this._onKeyDown = (e) => {
+          if (e.target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+          const k = e.key.toLowerCase();
+          if (k === 'r' || k === '1') this.transitionToPreset('ref');
+          else if (k === '2') this.transitionToPreset('side');
+          else if (k === '3') this.transitionToPreset('macro');
+          else if (k === 'h') document.body.classList.toggle('contemplation');
+          else if (k === 'm') document.getElementById('btn-audio').click();
+          else if (e.code === 'Space') {
+            e.preventDefault();
+            document.getElementById('toggle-motion').click();
+          }
+        };
+        window.addEventListener('keydown', this._onKeyDown);
+
+        this._onVisChange = () => {
+          this.isHidden = document.hidden;
+          if (this.isHidden) {
+            this.clock.stop();
+            this.audio.suspend();
+          } else {
+            this.clock.start();
+            this.audio.resume();
+          }
+        };
+        document.addEventListener('visibilitychange', this._onVisChange);
+
+        this._onContextLost = (e) => {
+          e.preventDefault();
+          showFatalError('Contexto WebGL perdido', 'O driver gráfico suspendeu o WebGL. Recarregue a página para restaurar a cena.');
+        };
+        this._onContextRestored = () => {
+          overlay.classList.add('hidden');
+        };
+        this.canvas.addEventListener('webglcontextlost', this._onContextLost);
+        this.canvas.addEventListener('webglcontextrestored', this._onContextRestored);
+      }
+
+      updatePerformanceAuto(dt) {
+        if (dt <= 0 || dt > 0.25) return;
+        const fps = 1 / dt;
+        this.fpsSamples.push(fps);
+        if (this.fpsSamples.length > 45) this.fpsSamples.shift();
+
+        const now = performance.now();
+        if (now - this.lastTelemetryUpdate > 450) {
+          this.lastTelemetryUpdate = now;
+          const avgFps = this.fpsSamples.reduce((a, b) => a + b, 0) / this.fpsSamples.length;
+          document.getElementById('m-fps').textContent = Math.round(avgFps);
+          document.getElementById('m-calls').textContent = this.renderer.info.render.calls;
+          document.getElementById('m-tris').textContent = this.renderer.info.render.triangles.toLocaleString('pt-BR');
+
+          // Adaptive Auto mode with hysteresis (3s downgrade, 12s upgrade)
+          if (this.qualityMode === 'auto' && this.fpsSamples.length >= 30) {
+            const tiers = ['low', 'medium', 'high', 'ultra'];
+            const idx = tiers.indexOf(this.activeTier);
+            if (avgFps < 28 && idx > 0 && now - this.lastPerfAdjust > 3000) {
+              this.lastPerfAdjust = now;
+              this.applyQualityTier(tiers[idx - 1], true);
+            } else if (avgFps > 55 && idx < tiers.length - 1 && now - this.lastPerfAdjust > 12000) {
+              this.lastPerfAdjust = now;
+              this.applyQualityTier(tiers[idx + 1], true);
+            }
+          }
+        }
+      }
+
+      updateOrganicMotion(dt) {
+        if (!this.motionEnabled) return;
+        this.elapsed += dt;
+        const t = this.elapsed;
+
+        // Subtle wind sway on overhanging foliage cards (reusing a single dummy object)
+        if (!this._swayDummy) this._swayDummy = new THREE.Object3D();
+        const dummy = this._swayDummy;
+
+        // Update only a lightweight slice per frame or smooth low-cost transform
+        const fgFoliage = this.instancedFoliage[0];
+        if (fgFoliage) {
+          const count = fgFoliage.mesh.count;
+          for (let i = 0; i < count; i += 2) {
+            const b = fgFoliage.baseTransforms[i];
+            const sway = Math.sin(t * 1.15 + b.phase) * fgFoliage.swayAmp;
+            dummy.position.set(b.pos.x + sway, b.pos.y + Math.cos(t * 0.9 + b.phase) * 0.012, b.pos.z);
+            dummy.rotation.set(b.rot.x + sway * 0.6, b.rot.y, b.rot.z + sway * 0.8);
+            dummy.scale.setScalar(b.scale);
+            dummy.updateMatrix();
+            fgFoliage.mesh.setMatrixAt(i, dummy.matrix);
+          }
+          fgFoliage.mesh.instanceMatrix.needsUpdate = true;
+        }
+
+        // Gentle shimmer on distant canopy bokeh
+        if (this.bokehGroup && this.bokehGroup.visible) {
+          for (const sp of this.bokehGroup.children) {
+            const pulse = 1 + Math.sin(t * 1.4 + sp.userData.phase) * 0.08;
+            const s = sp.userData.baseScale * pulse;
+            sp.scale.set(s, s, 1);
+          }
+        }
+
+        // Floating afternoon dust motes
+        if (this.motes) {
+          const pos = this.motes.geometry.attributes.position;
+          const meta = this.motes.userData.meta;
+          for (let i = 0; i < meta.length; i++) {
+            const m = meta[i];
+            pos.setXYZ(
+              i,
+              m.x + Math.sin(t * m.speed + m.phase) * 0.14,
+              m.y + Math.cos(t * m.speed * 0.8 + m.phase) * 0.09,
+              m.z + Math.sin(t * m.speed * 0.6 + m.phase * 1.3) * 0.1
+            );
+          }
+          pos.needsUpdate = true;
+        }
+      }
+
+      animate = () => {
+        if (this.disposed) return;
+        this.rafId = requestAnimationFrame(this.animate);
+        if (this.isHidden) return;
+
+        const dt = Math.min(this.clock.getDelta(), 0.05);
+
+        if (this.camAnim) {
+          this.camAnim.t += dt / this.camAnim.duration;
+          const u = Math.min(1, this.camAnim.t);
+          const ease = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+
+          this.camera.position.lerpVectors(this.camAnim.startPos, this.camAnim.endPos, ease);
+          this.controls.target.lerpVectors(this.camAnim.startTarget, this.camAnim.endTarget, ease);
+          this.camera.fov = THREE.MathUtils.lerp(this.camAnim.startFov, this.camAnim.endFov, ease);
+          this.camera.updateProjectionMatrix();
+
+          if (u >= 1) this.camAnim = null;
+        }
+
+        this.updateOrganicMotion(dt);
+        this.controls.update();
+        this.renderer.render(this.scene, this.camera);
+        this.updatePerformanceAuto(dt);
+      };
+
+      dispose() {
+        this.disposed = true;
+        cancelAnimationFrame(this.rafId);
+        window.removeEventListener('resize', this._onResize);
+        window.removeEventListener('keydown', this._onKeyDown);
+        document.removeEventListener('visibilitychange', this._onVisChange);
+        this.canvas.removeEventListener('webglcontextlost', this._onContextLost);
+        this.canvas.removeEventListener('webglcontextrestored', this._onContextRestored);
+
+        this.controls.dispose();
+        this.audio.dispose();
+        this.texGen.dispose();
+        if (this.envRT) this.envRT.dispose();
+        for (const g of this.disposables.geometries) g.dispose();
+        for (const m of this.disposables.materials) m.dispose();
+        this.renderer.dispose();
+      }
+    }
+
+    const app = new PlazaBenchApp();
+    window.addEventListener('beforeunload', () => app.dispose());
+  </script>
+</body>
+</html>
