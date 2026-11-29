@@ -367,6 +367,79 @@
       .player-bar .player-title b { font-size: 16px; }
       .badge-mini { display: none; }
     }
+    /* ---------- Visual moderno ---------- */
+    body {
+      background:
+        radial-gradient(1200px 600px at 85% -10%, #2b6b6a2e, transparent 60%),
+        radial-gradient(900px 500px at -10% 110%, #5b4c8f24, transparent 60%),
+        var(--bg);
+      background-attachment: fixed;
+    }
+    aside { background: linear-gradient(180deg, #101a21f2, #0d161cf2); backdrop-filter: blur(10px); }
+    .topbar { background: #0e151bcc; backdrop-filter: blur(18px) saturate(1.4); }
+    .head h1 {
+      background: linear-gradient(100deg, #f4fbfb 30%, var(--accent) 120%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .card { background: linear-gradient(180deg, #172430, #131e27); }
+    .card.ready:hover {
+      border-color: #9ff6df55;
+      box-shadow: 0 18px 40px -18px rgba(0,0,0,.7), 0 0 0 1px #9ff6df22, 0 0 28px -8px #9ff6df33;
+    }
+    .thumb::after { content: ''; position: absolute; inset: auto 0 0 0; height: 40%; background: linear-gradient(0deg, #131e27cc, transparent); pointer-events: none; }
+    .row .thumb::after { display: none; }
+    mark { background: #9ff6df33; color: var(--text); border-radius: 3px; padding: 0 1px; }
+    .search .scope { position: absolute; right: 40px; top: 50%; transform: translateY(-50%); font-size: 11px; color: var(--faint); pointer-events: none; }
+
+    /* ---------- Atalhos de categoria ---------- */
+    .chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 18px; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chips[hidden] { display: none; }
+    .chip {
+      flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px;
+      border-radius: 999px; border: 1px solid var(--line-strong); background: #15212acc; color: var(--muted);
+      font-size: 13px; font-weight: 700; cursor: pointer; transition: border-color .15s, color .15s, background .15s;
+    }
+    .chip:hover { color: var(--text); border-color: var(--accent); background: var(--accent-soft); }
+    .chip { white-space: nowrap; }
+    .chip .ic { width: 15px; height: 15px; color: var(--accent); }
+    .chip .sw { width: 8px; height: 8px; border-radius: 50%; }
+    .chip .n { color: var(--faint); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+    /* ---------- Paleta de comandos ---------- */
+    .palette-btn { gap: 8px; color: var(--muted); }
+    .palette-btn kbd { margin-left: 2px; }
+    .palette {
+      position: fixed; inset: 0; z-index: 3000; display: flex; align-items: flex-start; justify-content: center;
+      padding: max(10vh, calc(16px + var(--safe-top))) 16px 16px; background: #050a0eb3; backdrop-filter: blur(6px);
+      animation: playerFadeIn .14s ease-out;
+    }
+    .palette[hidden] { display: none; }
+    .palette-box {
+      width: min(640px, 100%); max-height: min(560px, 80vh); display: flex; flex-direction: column; overflow: hidden;
+      background: linear-gradient(180deg, #172430f7, #111b23f7); border: 1px solid var(--line-strong); border-radius: 18px;
+      box-shadow: 0 30px 80px -20px #000, 0 0 0 1px #9ff6df14;
+    }
+    .palette-in { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); color: var(--faint); }
+    .palette-in input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 16px; }
+    .palette-list { overflow-y: auto; padding: 6px; overscroll-behavior: contain; }
+    .palette-sec { color: var(--faint); font-size: 10.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; padding: 10px 10px 4px; }
+    .palette-item {
+      display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 12px; width: 100%; text-align: left;
+      border: 0; background: transparent; border-radius: 10px; padding: 7px 10px; cursor: pointer; color: var(--text);
+    }
+    .palette-item[aria-selected="true"] { background: var(--accent-soft); box-shadow: inset 0 0 0 1px #9ff6df33; }
+    .palette-item .pi-thumb { width: 44px; height: 30px; border-radius: 6px; overflow: hidden; background: var(--bg-2); display: grid; place-items: center; color: var(--accent); position: relative; }
+    .palette-item .pi-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .palette-item .pi-thumb .art { position: absolute; inset: 0; }
+    .palette-item .pi-thumb svg.ic { width: 18px; height: 18px; }
+    .palette-item b { display: block; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .palette-item small { display: block; color: var(--faint); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .palette-item .pi-hint { color: var(--faint); font-size: 11.5px; }
+    .palette-foot { display: flex; gap: 14px; padding: 9px 16px; border-top: 1px solid var(--line); color: var(--faint); font-size: 11.5px; flex-wrap: wrap; }
+    .palette-empty { color: var(--muted); text-align: center; padding: 34px 0; }
+    @media (max-width: 650px) { .palette-btn .lbl, .palette-btn kbd { display: none; } .palette-foot { display: none; } }
+
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
   </style>
 </head>
@@ -407,9 +480,13 @@
         <label class="search">
           <span class="sr">Buscar ambiente</span>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input id="q" type="search" placeholder="Buscar por nome ou tema" autocomplete="off" />
+          <input id="q" type="search" placeholder="Buscar em todo o acervo — nome, tema, categoria" autocomplete="off" />
           <kbd>/</kbd>
         </label>
+        <button class="btn palette-btn" id="paletteBtn" type="button" title="Busca rápida (Ctrl+K)" aria-haspopup="dialog">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg>
+          <span class="lbl">Ir para…</span><kbd>Ctrl K</kbd>
+        </button>
         <div class="spacer"></div>
         <label class="ctl" id="sortControl"><span class="lbl">Ordenar</span>
           <select id="sort" aria-label="Ordenar">
@@ -436,6 +513,7 @@
         <div class="stats" id="stats" role="status"></div>
       </div>
 
+      <nav class="chips" id="chips" aria-label="Atalhos de categoria" hidden></nav>
       <div class="release-filters" id="releaseFilters" role="group" aria-label="Tipo de lançamento" hidden>
         <button type="button" data-release="all" aria-pressed="true">Todos</button>
         <button type="button" data-release="new" aria-pressed="false">Novos</button>
@@ -489,6 +567,19 @@
         </div>
         <div class="game-menu-actions" id="mobileGameActions"></div>
       </section>
+    </div>
+  </div>
+
+  <div class="palette" id="palette" hidden role="dialog" aria-modal="true" aria-label="Busca rápida">
+    <div class="palette-box">
+      <label class="palette-in">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span class="sr">Buscar ambientes, seções e documentos</span>
+        <input id="paletteQ" type="text" placeholder="Ambientes, seções, documentos, ações…" autocomplete="off" role="combobox" aria-controls="paletteList" aria-expanded="true" />
+        <kbd>Esc</kbd>
+      </label>
+      <div class="palette-list" id="paletteList" role="listbox"></div>
+      <div class="palette-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> navegar</span><span><kbd>Enter</kbd> abrir</span><span><kbd>Esc</kbd> fechar</span></div>
     </div>
   </div>
 
@@ -668,7 +759,7 @@
       return `<article class="card ${ready ? 'ready' : 'muted'}">${cover}
         <div class="thumb">${thumbOf(a)}${badge}${favBtn(a)}</div>
         <div class="body">
-          <h3>${esc(cleanName(a.name))}</h3>
+          <h3>${hl(cleanName(a.name), state.q)}</h3>
           ${metaOf(a)}
           ${a.subtitle && a.subtitle !== 'Sangi3D' ? `<div class="sub">${esc(a.subtitle)}</div>` : ''}
           ${reason || a.description ? `<div class="desc">${esc(reason || cleanName(a.description))}</div>` : ''}
@@ -683,7 +774,7 @@
         || (a.subtitle !== 'Sangi3D' ? a.subtitle : '');
       return `<div class="row ${ready ? 'ready' : 'muted'}">${cover}
         <div class="thumb">${thumbOf(a)}</div>
-        <div class="info"><h3>${esc(cleanName(a.name))}</h3>
+        <div class="info"><h3>${hl(cleanName(a.name), state.q)}</h3>
           ${metaOf(a, true)}
           ${description ? `<div class="desc">${esc(cleanName(description))}</div>` : ''}</div>
         <div class="actions">${favBtn(a)}${actionsOf(a, true)}</div>
@@ -714,7 +805,58 @@
       if (v.startsWith('cat:')) return state.apps.filter((a) => isPriority(a) && a.category.id === v.slice(4));
       return [];
     }
-    function matches(a, q) { return !q || norm(`${a.name} ${a.fullTitle} ${a.description ?? ''} ${a.category.label} ${a.path}`).includes(q); }
+    // ---------- Busca inteligente: tokens sem acento, prefixo de palavra pesa mais, tolera letras faltando ----------
+    function fieldsOf(a) {
+      return [[cleanName(a.name), 10], [a.category.label, 4], [a.collection ?? '', 3], [a.description ?? '', 3],
+        [a.subtitle && a.subtitle !== 'Sangi3D' ? a.subtitle : '', 2], [a.fullTitle ?? '', 2], [a.path ?? '', 1]];
+    }
+    function subseq(t, s) { let i = 0; for (const c of s) { if (c === t[i]) i++; if (i === t.length) return true; } return false; }
+    function scoreText(fields, q) {
+      const tokens = q.split(/\s+/).filter(Boolean);
+      if (!tokens.length) return 1;
+      const fs = fields.map(([v, w]) => [norm(v), w]);
+      let total = 0;
+      for (const t of tokens) {
+        let best = 0;
+        for (const [v, w] of fs) {
+          if (!v) continue;
+          const i = v.indexOf(t);
+          if (i < 0) continue;
+          const s = (i === 0 ? 4 : /[\s\-_/\\·.]/.test(v[i - 1]) ? 3 : 1.5) * w;
+          if (s > best) best = s;
+        }
+        if (!best && t.length >= 3 && subseq(t, fs[0][0])) best = 2;
+        if (!best) return 0;
+        total += best;
+      }
+      return total;
+    }
+    const score = (a, q) => scoreText(fieldsOf(a), q);
+    function matches(a, q) { return !q || score(a, q) > 0; }
+    function searchAll(q) {
+      const inArchive = state.view === 'archive';
+      return state.apps
+        .filter((a) => inArchive || a.category.id !== 'archive')
+        .map((a) => [a, score(a, q) + (a.status === 'ready' ? 5 : 0) + (curatedReasons.has(a.id) ? 3 : 0) + (state.fav.has(a.id) ? 2 : 0)])
+        .filter(([a]) => score(a, q) > 0)
+        .sort((x, y) => y[1] - x[1] || byName(x[0], y[0]))
+        .map(([a]) => a);
+    }
+    function hl(text, q) {
+      const s = String(text ?? '');
+      const tokens = norm(q).split(/\s+/).filter((t) => t.length >= 2);
+      if (!tokens.length) return esc(s);
+      let n = ''; const map = [];
+      for (let i = 0; i < s.length; i++) for (const ch of norm(s[i])) { n += ch; map.push(i); }
+      const on = new Array(s.length).fill(false);
+      for (const t of tokens) for (let i = n.indexOf(t); i >= 0; i = n.indexOf(t, i + t.length)) for (let k = i; k < i + t.length; k++) on[map[k]] = true;
+      let out = '', open = false;
+      for (let i = 0; i < s.length; i++) {
+        if (on[i] !== open) { out += open ? '</mark>' : '<mark>'; open = on[i]; }
+        out += esc(s[i]);
+      }
+      return open ? out + '</mark>' : out;
+    }
     function sorted(list) {
       if (state.view === 'recent') return list;
       if (state.view === 'releases') return [...list].sort((a, b) => b.release.date.localeCompare(a.release.date) || byName(a, b));
@@ -766,13 +908,27 @@
         archive: ['Versões arquivadas', 'Versões anteriores disponíveis para consulta.'],
       };
       const [title, lede] = headings[v] ?? [categories.find((c) => 'cat:' + c.id === v).label, ''];
-      $('#title').textContent = searching && v === 'all' ? 'Resultados da busca' : title;
+      $('#title').textContent = searching ? 'Resultados da busca' : title;
       $('#lede').textContent = searching ? '' : lede;
       $('#lede').hidden = !$('#lede').textContent;
       $('#stats').textContent = plural(count, 'ambiente', 'ambientes');
       $('#releaseFilters').hidden = v !== 'releases';
       $('#improveFilters').hidden = v !== 'improve';
       $('#sortControl').hidden = ['recent', 'releases', 'curated'].includes(v);
+    }
+
+    function renderChips(show) {
+      const chips = $('#chips');
+      chips.hidden = !show;
+      if (!show) return;
+      const priority = state.apps.filter(isPriority);
+      const chip = (view, label, n, lead) => n ? `<button class="chip" type="button" data-view="${esc(view)}">${lead}${esc(label)}<span class="n">${n}</span></button>` : '';
+      chips.innerHTML =
+        chip('scenes', 'Cenas 3D', state.apps.filter((a) => a.collection === 'Cenas 3D').length, icon('scenes')) +
+        chip('mobile', 'Celular', priority.filter(isMobileReady).length, icon('mobile')) +
+        chip('fav', 'Favoritos', state.apps.filter((a) => state.fav.has(a.id)).length, icon('fav')) +
+        categories.map((c) => chip('cat:' + c.id, c.label, priority.filter((a) => a.category.id === c.id).length,
+          `<span class="sw" style="background:${swatch(c)}"></span>`)).join('');
     }
 
     function block(title, apps, opts = {}) {
@@ -818,8 +974,10 @@
       document.querySelectorAll('[data-layout]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.layout === state.layout));
       $('#sort').value = state.sort;
       const q = norm(state.q.trim());
-      const list = sorted(pool().filter((a) => matches(a, q)));
+      // Com busca ativa, procura em todo o acervo (exceto arquivados) e ordena por relevância.
+      const list = q ? searchAll(q) : sorted(pool());
       renderHead(list.length, Boolean(q));
+      renderChips(!q && state.view === 'all');
       if (!list.length) {
         const msg = q ? ['Nada encontrado', `Nenhum ambiente corresponde a “${esc(state.q.trim())}”.`]
           : state.view === 'fav' ? ['Nenhum favorito ainda', 'Use a estrela para guardar seus ambientes preferidos.']
@@ -1121,6 +1279,109 @@
         e.preventDefault(); $('#q').focus();
       }
     });
+
+    // ---------- Paleta de comandos (Ctrl+K) ----------
+    const palette = { items: [], sel: 0, opener: null };
+    const DOCS = [...document.querySelectorAll('.side-foot a')].map((a) => ({ label: a.textContent.replace(/\s*↗\s*$/, ''), href: a.getAttribute('href') }));
+    function paletteViews() {
+      const seen = new Set(), out = [];
+      for (const b of document.querySelectorAll('#navTabs [data-view], aside [data-view]')) {
+        if (seen.has(b.dataset.view)) continue;
+        seen.add(b.dataset.view);
+        out.push({ key: b.dataset.view, label: (b.querySelector('.lbl')?.textContent || b.textContent).trim(), n: b.querySelector('.n')?.textContent || '' });
+      }
+      return out;
+    }
+    function paletteBuild(raw) {
+      const q = norm(raw.trim());
+      const items = [];
+      const appItem = (a) => ({ type: 'app', a, title: cleanName(a.name), sub: `${a.category.label}${a.status !== 'ready' ? ' · ' + (statusOf(a)?.label ?? '') : ''}` });
+      const actions = [
+        { type: 'action', run: () => $('#random').click(), title: 'Surpreenda-me', sub: 'Abrir um ambiente aleatório', icon: 'releases' },
+        { type: 'action', run: () => { state.layout = state.layout === 'grid' ? 'list' : 'grid'; store.set('launcher.layout', state.layout); render(); }, title: 'Alternar grade / lista', sub: 'Muda a visualização do catálogo', icon: 'improve' },
+      ];
+      if (!q) {
+        const byId = new Map(state.apps.map((a) => [a.id, a]));
+        const recent = state.recent.map((r) => byId.get(r.id)).filter(Boolean).slice(0, 5);
+        if (recent.length) items.push({ sec: 'Abertos recentemente' }, ...recent.map(appItem));
+        items.push({ sec: 'Seções' }, ...paletteViews().map((v) => ({ type: 'view', ...v, title: v.label, sub: v.n ? plural(+v.n, 'ambiente', 'ambientes') : '' })));
+        items.push({ sec: 'Ações' }, ...actions);
+        items.push({ sec: 'Documentos' }, ...DOCS.map((d) => ({ type: 'doc', ...d, title: d.label, sub: d.href })));
+      } else {
+        const apps = state.apps.map((a) => [a, score(a, q) + (a.status === 'ready' ? 5 : 0)]).filter(([a]) => score(a, q) > 0)
+          .sort((x, y) => y[1] - x[1]).slice(0, 12).map(([a]) => appItem(a));
+        const views = paletteViews().filter((v) => scoreText([[v.label, 1]], q) > 0).map((v) => ({ type: 'view', ...v, title: v.label, sub: v.n ? plural(+v.n, 'ambiente', 'ambientes') : '' }));
+        const acts = actions.filter((x) => scoreText([[x.title, 2], [x.sub, 1]], q) > 0);
+        const docs = DOCS.filter((d) => scoreText([[d.label, 1]], q) > 0).map((d) => ({ type: 'doc', ...d, title: d.label, sub: d.href }));
+        if (apps.length) items.push({ sec: 'Ambientes' }, ...apps);
+        if (views.length) items.push({ sec: 'Seções' }, ...views);
+        if (acts.length) items.push({ sec: 'Ações' }, ...acts);
+        if (docs.length) items.push({ sec: 'Documentos' }, ...docs);
+      }
+      return items;
+    }
+    function paletteRender() {
+      const raw = $('#paletteQ').value;
+      const all = paletteBuild(raw);
+      palette.items = all.filter((x) => !x.sec);
+      palette.sel = Math.min(palette.sel, Math.max(0, palette.items.length - 1));
+      if (!palette.items.length) { $('#paletteList').innerHTML = `<div class="palette-empty">Nada encontrado para “${esc(raw.trim())}”.</div>`; return; }
+      let i = 0;
+      $('#paletteList').innerHTML = all.map((x) => {
+        if (x.sec) return `<div class="palette-sec">${esc(x.sec)}</div>`;
+        const idx = i++;
+        const lead = x.type === 'app' ? (x.a.thumb ? `<img src="${esc(x.a.thumb)}" alt="" loading="lazy" />` : art(x.a))
+          : icon(x.type === 'doc' ? 'concept' : x.type === 'view' ? (ICONS[x.key] ? x.key : 'all') : x.icon);
+        const hint = x.type === 'app' ? (x.a.status === 'ready' ? 'Abrir' : 'Ver') : x.type === 'view' ? 'Ir' : x.type === 'doc' ? '↗' : 'Executar';
+        return `<button type="button" class="palette-item" role="option" id="pi-${idx}" data-pi="${idx}" aria-selected="${idx === palette.sel}">
+          <span class="pi-thumb">${lead}</span><span><b>${hl(x.title, raw)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span><span class="pi-hint">${hint}</span></button>`;
+      }).join('');
+      $('#paletteQ').setAttribute('aria-activedescendant', `pi-${palette.sel}`);
+    }
+    function paletteMove(d) {
+      if (!palette.items.length) return;
+      palette.sel = (palette.sel + d + palette.items.length) % palette.items.length;
+      for (const el of document.querySelectorAll('.palette-item')) el.setAttribute('aria-selected', String(+el.dataset.pi === palette.sel));
+      $(`#pi-${palette.sel}`)?.scrollIntoView({ block: 'nearest' });
+      $('#paletteQ').setAttribute('aria-activedescendant', `pi-${palette.sel}`);
+    }
+    function paletteOpen() {
+      if (!$('#playerModal').hidden) return;
+      palette.opener = document.activeElement;
+      palette.sel = 0;
+      $('#paletteQ').value = '';
+      $('#palette').hidden = false;
+      paletteRender();
+      $('#paletteQ').focus();
+    }
+    function paletteClose(restore = true) {
+      if ($('#palette').hidden) return;
+      $('#palette').hidden = true;
+      if (restore) palette.opener?.focus?.();
+    }
+    function paletteRun(x) {
+      if (!x) return;
+      paletteClose(false);
+      if (x.type === 'app') {
+        if (x.a.status === 'ready') openApp(x.a.id, $('#q'));
+        else { state.q = cleanName(x.a.name); $('#q').value = state.q; render(); $('#q').focus(); }
+      } else if (x.type === 'view') { state.q = ''; $('#q').value = ''; setView(x.key); }
+      else if (x.type === 'doc') window.open(x.href, '_blank', 'noopener');
+      else x.run();
+    }
+    $('#paletteBtn').addEventListener('click', paletteOpen);
+    $('#paletteQ').addEventListener('input', () => { palette.sel = 0; paletteRender(); });
+    $('#paletteQ').addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); paletteMove(1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); paletteMove(-1); }
+      else if (e.key === 'Enter') { e.preventDefault(); paletteRun(palette.items[palette.sel]); }
+    });
+    $('#paletteList').addEventListener('click', (e) => { const b = e.target.closest('[data-pi]'); if (b) paletteRun(palette.items[+b.dataset.pi]); });
+    $('#palette').addEventListener('mousedown', (e) => { if (e.target === e.currentTarget) paletteClose(); });
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#palette').hidden ? paletteOpen() : paletteClose(); }
+      else if (e.key === 'Escape' && !$('#palette').hidden) { e.stopImmediatePropagation(); paletteClose(); }
+    }, true);
 
     // Contrato de comunicação postMessage com os jogos
     window.addEventListener('message', (e) => {
