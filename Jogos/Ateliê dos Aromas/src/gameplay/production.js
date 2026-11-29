@@ -10,7 +10,8 @@ import { render } from '../ui/render.js';
 import { clamp } from '../core/util.js';
 import { toast, tone } from '../audio/feedback.js';
 import { genOrders } from './orders.js';
-import { assessDough, burnProgress, doughProfile, inspectBurn } from './StationQuality';
+import { assessDough, burnProgress, doughProfile, explainResult, inspectBurn } from './StationQuality';
+import { RECIPES } from '../data/recipes.js';
 
 export const PACKAGING = {
   kraft: { label: 'Papel kraft', qty: 5, cost: 8 },
@@ -197,6 +198,16 @@ export function finish() {
     if (!(supply[packaging] > 0)) return toast('Escolha uma embalagem disponível antes de entregar o presente.');
     S.packagingStock = { ...supply, [packaging]: supply[packaging] - 1 };
   }
+  const repBefore = S.rep;
+  const wanted = order?.items ? order.items[S.item ?? 0] : order;
+  const explained = explainResult(inspection, order ? {
+    client: order.client,
+    minQ: order.minQ,
+    wantedShape: wanted?.shape,
+    wantedRecipe: wanted ? RECIPES[wanted.recipe]?.name : undefined,
+    shape: S.shape,
+    recipe: R().name,
+  } : {});
   const delivery = order ? settleOrder(order, quality, packaging) : {
     pay: S.campaign || S.mode === 'free' || S.mode === 'lesson' ? 0 : Math.round(12 + quality * .26),
     ok: false,
@@ -222,6 +233,20 @@ export function finish() {
     ...(packaging ? { packaging } : {}),
   });
   S.notes.unshift(`${R().name} · ${quality}% · dia ${S.day}`);
+  // Persistent summary until the player dismisses it (S3D-05).
+  S.lastResult = {
+    title: order ? (delivery.ok ? 'Pedido aprovado' : delivery.final ? 'Pedido reprovado' : 'Item registrado') : 'Lote concluído',
+    ok: delivery.ok,
+    client: order?.client ?? null,
+    recipe: R().name,
+    quality,
+    minQ: order?.minQ ?? null,
+    pay: delivery.pay,
+    rep: S.rep - repBefore,
+    message: delivery.message,
+    reasons: explained.reasons,
+    weakest: explained.weakest,
+  };
   Object.assign(S, { step: 0, amount: {}, work: 0, water: 0, oil: false, scores: [], burn: false, burnAt: null, cureAt: null, packageStyle: null });
   S.batchId = S.batchSeq++;
   const resumed = resumeNext();

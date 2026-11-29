@@ -247,3 +247,11 @@ body.big-text{font-size:18px}body.big-text #panel p,body.big-text .line,body.big
 body.contrast{--muted:#e8e2cc;--line:#c9b27a}body.contrast #panel,body.contrast nav,body.contrast .stats{background:#050806f5;border-color:#d4ae6b}body.contrast button{border-color:#e8d49c;color:#fff}body.contrast .note{color:#fff;border-left-color:#ffd36e}
 @media(pointer:coarse){.qty button{min-height:44px;min-width:44px}}
 /* mobile layout fixes (Sprint 09) */
+
+/* S3D-05: delivery result kept until dismissed. */
+.result-card { margin: 10px 0 14px; padding: 12px; border: 1px solid var(--line); border-left: 4px solid var(--gold); border-radius: 10px; background: #15231c; }
+.result-card.ok { border-left-color: #9fc27a; }
+.result-card.bad { border-left-color: #d27a5f; }
+#panel .result-card h3 { margin: 0 0 4px; }
+.result-card h4 { margin: 10px 0 4px; font-size: 13px; color: var(--gold); font-weight: 600; }
+.result-card ul { margin: 0; padding-left: 18px; font-size: 13px; color: var(--muted); line-height: 1.45; }

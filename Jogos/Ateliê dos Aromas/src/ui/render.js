@@ -60,6 +60,36 @@ function renderMix(panel) {
   panel.append(button('Misturar massa', work, 'wide primary'), button('Confirmar ponto', confirmDough, 'wide', G.S.work === 0));
 }
 
+/** Delivery summary kept on screen until dismissed (S3D-05). Sits right under the title. */
+function showLastResult(panel) {
+  const r = G.S.lastResult;
+  const card = el('section', undefined, `result-card ${r.ok ? 'ok' : r.client ? 'bad' : ''}`);
+  // No live region: the panel re-renders often and the toast already announces the delivery.
+  card.setAttribute('aria-label', r.title);
+  card.append(el('h3', `${r.ok ? '✓' : r.client ? '✗' : '•'} ${r.title}`));
+  card.append(el('p', `${r.client ? r.client + ' · ' : ''}${r.recipe} · qualidade ${r.quality}%${r.minQ != null ? ` (mínimo ${r.minQ}%)` : ''}`, 'small'));
+  const sign = (n) => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n);
+  line(card, 'Moedas', `${sign(r.pay)} ◈`);
+  if (r.client) line(card, 'Reputação', sign(r.rep));
+  // The generic settle message repeats the requirements; the reason list explains failures better.
+  if (r.message && (r.ok || !r.reasons.length)) card.append(el('p', r.message, 'small'));
+  if (r.reasons.length) {
+    card.append(el('h4', 'Por que não passou'));
+    const list = el('ul');
+    r.reasons.forEach((text) => list.append(el('li', text)));
+    card.append(list);
+  }
+  if (r.weakest.length) {
+    card.append(el('h4', r.ok ? 'Para melhorar' : 'Onde perdeu qualidade'));
+    const list = el('ul');
+    r.weakest.forEach((s) => list.append(el('li', `${s.label} ${s.score}% — ${s.tip}`)));
+    card.append(list);
+  }
+  card.append(button('Entendi', () => { G.S.lastResult = null; render(); }, 'wide'));
+  const anchor = panel.querySelector('h2')?.nextElementSibling?.tagName === 'P' ? panel.querySelector('h2').nextElementSibling : panel.querySelector('h2');
+  (anchor ?? panel.firstChild)?.after(card);
+}
+
 function showInspection(panel, report) {
   for (const [label, score] of [
     ['Acendimento', report.ignition], ['Regularidade', report.regularity],
@@ -229,6 +259,7 @@ else if (G.tab === 'Escola') p = renderSchool(render, newBatch);
 else if (G.tab === 'Receitas') p = renderRecipeBook(newBatch);
 else if (G.tab === 'Coleção') p = renderCollection(render);
 else p = renderAlmanac();
+  if (G.S.lastResult && (G.tab === 'Pedidos' || G.tab === 'Bancada')) showLastResult(p);
   p.scrollTop = pageChanged ? 0 : scrollTop;
   refreshBenchStock();
 }

@@ -3,7 +3,7 @@ import { fresh, G } from '../src/core/state.js';
 import { ensureBatchState } from '../src/gameplay/Batches';
 import { acceptOrder } from '../src/gameplay/orders.js';
 import { finish, ignite, newBatch, selectPackaging } from '../src/gameplay/production.js';
-import { doughProfile, inspectBurn, OBSERVATION_SECONDS } from '../src/gameplay/StationQuality';
+import { doughProfile, explainResult, inspectBurn, OBSERVATION_SECONDS } from '../src/gameplay/StationQuality';
 
 vi.mock('../src/ui/render.js', () => ({ render: vi.fn() }));
 vi.mock('../src/audio/feedback.js', () => ({ tone: vi.fn(), toast: vi.fn() }));
@@ -95,5 +95,29 @@ describe('workshop quality', () => {
     finish();
     expect(S.packagingStock.kraft).toBe(0);
     expect(S.collection[0].packaging).toBe('kraft');
+  });
+});
+
+describe('delivery explanation (S3D-05)', () => {
+  const lot = { recipe: 0, mode: 'guided', shape: 'Cone', water: 0, oil: false, scores: [95, 30, 90, 60, 95, 100] };
+
+  it('names order mismatches and the two weakest stages with tips', () => {
+    const inspection = inspectBurn(lot);
+    const { reasons, weakest } = explainResult(inspection, {
+      minQ: 90, wantedShape: 'Vareta', shape: 'Cone', wantedRecipe: 'A', recipe: 'A',
+    });
+    expect(reasons).toEqual([
+      'Forma errada: o pedido era vareta, saiu cone.',
+      `Qualidade ${inspection.quality}% abaixo do mínimo de 90%.`,
+    ]);
+    expect(weakest.map((stage) => stage.label)).toEqual(['Ponto da massa', 'Trituração']);
+    expect(weakest[0].tip).toMatch(/água/);
+  });
+
+  it('gives no reasons for a lot that meets the order', () => {
+    const inspection = inspectBurn({ ...lot, water: 60, scores: [100, 100, 100, 100, 100, 100] });
+    const { reasons, weakest } = explainResult(inspection, { minQ: 50, wantedShape: 'Cone', shape: 'Cone' });
+    expect(reasons).toEqual([]);
+    expect(weakest).toEqual([]);
   });
 });

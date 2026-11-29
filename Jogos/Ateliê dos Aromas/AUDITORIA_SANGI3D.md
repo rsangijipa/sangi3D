@@ -58,6 +58,17 @@ Resolvidos em emulação (Chromium, 375×812 e 360×740). Celular físico não f
 - **S3D-03:** o painel abre com 30% da altura e uma alça "Ampliar painel ▴ / Reduzir painel ▾" leva a 62%. Na produção, a fila de pedidos some no celular; ela continua disponível na aba Pedidos. Na etapa da balança em 375×812, a cena ocupa **51%** da altura (antes, cerca de 1/3).
 - O desktop em 1280×800 continua igual.
 
+### Situação de S3D-05 (2026-11-28)
+
+Resolvido. Ao concluir um lote, `finish()` (`production.js`) grava `S.lastResult` no save. As abas Pedidos e Bancada mostram um cartão logo abaixo do título até o jogador tocar em "Entendi". O cartão tem:
+
+- aprovado ou reprovado, cliente, receita, qualidade e o mínimo exigido;
+- variação de moedas e de reputação;
+- **Por que não passou:** receita errada, forma errada ou qualidade abaixo do mínimo;
+- **Onde perdeu qualidade / Para melhorar:** as duas etapas mais fracas abaixo de 80%, com uma dica prática para cada (`explainResult` em `StationQuality.ts`).
+
+Verificado no navegador: um pedido aprovado (90%, +40 moedas, +7 de reputação) e um reprovado por forma errada (+8 moedas, −6 de reputação). O cartão continua depois que a notificação some e depois de recarregar a página. No teste do reprovado, a cura foi encurtada recuando `cureAt`. Há 2 testes unitários novos (135 no total).
+
 ### P1 — Jogabilidade e desempenho
 
 | ID | Achado | Evidência | Critério de aceite |

@@ -36,6 +36,48 @@ interface InspectionInput {
   amount?: Ingredients;
 }
 
+const STAGE_ADVICE: Array<[keyof ReturnType<typeof inspectBurn>, string, string]> = [
+  ['dose', 'Dosagem', 'Pese cada ingrediente até a marca indicada na balança.'],
+  ['grind', 'Trituração', 'Gire mais tempo no almofariz até o pó ficar fino.'],
+  ['sieve', 'Peneiração', 'Agite a peneira até o pó passar por igual.'],
+  ['mix', 'Mistura', 'Mexa em círculos até a massa ficar homogênea.'],
+  ['hydration', 'Ponto da massa', 'Despeje água aos poucos até a faixa "Coesa".'],
+  ['shape', 'Modelagem', 'Use o gesto da forma pedida e complete a barra.'],
+  ['cure', 'Secagem', 'Espere a barra de secagem chegar a 100%.'],
+];
+
+export interface OrderCheck {
+  client?: string;
+  minQ?: number;
+  wantedShape?: string;
+  wantedRecipe?: string;
+  shape?: string;
+  recipe?: string;
+}
+
+/**
+ * Plain-language reasons for a delivery result (S3D-05): what the order required that the
+ * lot missed, then the two weakest production stages with a concrete tip for each.
+ */
+export function explainResult(inspection: ReturnType<typeof inspectBurn>, check: OrderCheck = {}) {
+  const reasons: string[] = [];
+  if (check.wantedRecipe && check.recipe && check.wantedRecipe !== check.recipe) {
+    reasons.push(`Receita errada: o pedido era ${check.wantedRecipe}.`);
+  }
+  if (check.wantedShape && check.shape && check.wantedShape !== check.shape) {
+    reasons.push(`Forma errada: o pedido era ${check.wantedShape.toLowerCase()}, saiu ${check.shape.toLowerCase()}.`);
+  }
+  if (check.minQ != null && inspection.quality < check.minQ) {
+    reasons.push(`Qualidade ${inspection.quality}% abaixo do mínimo de ${check.minQ}%.`);
+  }
+  const weakest = STAGE_ADVICE
+    .map(([key, label, tip]) => ({ label, tip, score: inspection[key] as number }))
+    .filter((stage) => stage.score < 80)
+    .sort((a, b) => a.score - b.score)
+    .slice(0, 2);
+  return { reasons, weakest };
+}
+
 /** Virtual quality rules. Percentages describe in-game performance. */
 export function inspectBurn(lot: InspectionInput) {
   const [dose = 0, grind = 0, sieve = 0, mix = 0, shape = 0, cure = 0] = lot.scores;
