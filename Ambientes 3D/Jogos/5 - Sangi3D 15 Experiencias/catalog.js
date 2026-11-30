@@ -14,4 +14,5 @@ export const definitions = {
   "04": { title: "Cidade da Madrugada", slug: "cidade-da-madrugada", factory: "midnight", load: () => import("./zones.js") },
   "06": { title: "Cidade Submersa", slug: "cidade-submersa", factory: "submerged", load: () => import("./expeditions.js") },
   "10": { title: "Arquitetura do Impossível", slug: "arquitetura-do-impossivel", factory: "impossible", load: () => import("./expeditions.js") },
+  "16": { title: "Quando a Natureza Retorna", slug: "quando-a-natureza-retorna", factory: "natureReturns", load: () => import("./nature.js") },
 };

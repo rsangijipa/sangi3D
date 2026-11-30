@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Arquitetura Esquecida 2.0 — Memórias de um Palacete</title>
+  <script src="/Sistema/shared/sangi-bridge.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "../../../Sistema/shared/vendor/three.module.js",
+        "three/addons/": "../../../Sistema/shared/vendor/addons/"
+      }
+    }
+  </script>
+  <style>
+    /* ─── TOKENS ─────────────────────────────────────────────────────────── */
+    :root {
+      --carvao: #191C1E;
+      --latao: #D6BA84;
+      --latao-deep: #9c7e47;
+      --papel: #E9E0D0;
+      --madeira: #83634A;
+      --musgo: #65705A;
+      --terracota: #955C41;
+      --bg-glass: rgba(20,23,25,0.86);
+      --bg-card: rgba(26,30,32,0.94);
+      --border: rgba(214,186,132,0.22);
+      --ink: #f3ede2;
+      --muted: #b6afa3;
+      --brass: var(--latao);
+      --radius: 12px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--carvao); color: var(--ink);
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: none; user-select: none;
+    }
+    #stage {
+      position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+      cursor: grab;
+    }
+    #stage:active { cursor: grabbing; }
+
+    button, select, input[type="range"] { font: inherit; color: inherit; }
+    button {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 8px; padding: 7px 11px; min-height: 36px;
+      cursor: pointer; transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover { background: rgba(214,186,132,0.14); border-color: var(--brass); }
+    button[aria-pressed="true"] {
+      background: var(--brass); color: #191a18; border-color: var(--brass); font-weight: 600;
+    }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--brass); outline-offset: 2px;
+    }
+    code { background: rgba(255,255,255,0.08); border-radius: 4px; padding: 1px 5px; font-size: 0.85em; }
+
+    /* ─── TOP BAR ─────────────────────────────────────────────────────────── */
+    .top-bar {
+      position: fixed; top: calc(10px + var(--safe-top)); left: 12px; right: 12px;
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+      pointer-events: none; z-index: 10;
+    }
+    .brand {
+      pointer-events: auto;
+      background: var(--bg-glass); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 9px 13px;
+    }
+    .brand h1 {
+      font-size: 1.0rem; font-family: Georgia, 'Times New Roman', serif;
+      color: var(--brass); letter-spacing: 0.03em;
+    }
+    .brand p { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+
+    .actions {
+      pointer-events: auto;
+      display: flex; flex-wrap: wrap; gap: 5px; justify-content: flex-end;
+      background: var(--bg-glass); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 5px;
+    }
+    .actions button { padding: 5px 9px; font-size: 0.78rem; }
+
+    /* ─── ARCHITECTURAL MAP ───────────────────────────────────────────────── */
+    #map-panel {
+      position: fixed; left: 12px; bottom: calc(12px + var(--safe-bottom));
+      width: 220px; z-index: 10;
+      background: var(--bg-glass); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      overflow: hidden;
+    }
+    #map-panel.collapsed .map-body { display: none; }
+    .map-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 9px; border-bottom: 1px solid rgba(255,255,255,0.08);
+      font-size: 0.75rem; font-weight: 600; color: var(--brass);
+    }
+    .map-head button { min-height: 26px; padding: 2px 7px; font-size: 0.7rem; }
+    .map-body { position: relative; width: 100%; height: 185px; padding: 7px; }
+    .map-svg { width: 100%; height: 100%; display: block; opacity: 0.85; }
+    #map-nodes { position: absolute; inset: 7px; pointer-events: none; }
+    .map-pin {
+      position: absolute; transform: translate(-50%, -50%);
+      width: 22px; height: 22px; min-height: 22px; padding: 0; border-radius: 50%;
+      font-size: 0.68rem; font-weight: 700; pointer-events: auto;
+      background: #23282b; border: 1.5px solid var(--brass); color: var(--brass);
+    }
+    .map-pin:hover { background: var(--brass); color: #191a18; }
+    #map-player {
+      position: absolute; width: 11px; height: 11px; border-radius: 50%;
+      background: #5ad2ff; border: 2px solid #fff;
+      transform: translate(-50%, -50%); pointer-events: none;
+      box-shadow: 0 0 8px rgba(90,210,255,0.9);
+    }
+
+    /* ─── TIMELINE + CAM DOCK ─────────────────────────────────────────────── */
+    .bottom-dock {
+      position: fixed; left: 50%; bottom: calc(12px + var(--safe-bottom));
+      transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 7px;
+      z-index: 10; max-width: calc(100vw - 24px);
+    }
+    .timeline-bar {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;
+      background: var(--bg-glass); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 7px 12px;
+    }
+    .timeline-bar label {
+      font-size: 0.75rem; color: var(--brass); font-weight: 600;
+      min-width: 190px; text-align: center;
+    }
+    .timeline-bar input[type="range"] { width: 160px; accent-color: var(--brass); }
+    .era-presets {
+      display: flex; gap: 4px; flex-wrap: wrap; justify-content: center;
+    }
+    .era-presets button { padding: 3px 7px; min-height: 26px; font-size: 0.7rem; border-radius: 5px; }
+    .cam-strip {
+      display: flex; gap: 5px; flex-wrap: wrap; justify-content: center;
+      background: var(--bg-glass); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 5px;
+    }
+    .cam-strip button { padding: 5px 9px; font-size: 0.76rem; }
+
+    /* ─── SIDE PANEL ──────────────────────────────────────────────────────── */
+    #side-panel {
+      position: fixed; top: calc(70px + var(--safe-top)); right: 12px;
+      width: 300px; max-height: calc(100vh - 170px);
+      display: flex; flex-direction: column;
+      background: var(--bg-glass); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      z-index: 10; overflow: hidden;
+    }
+    #side-panel.collapsed { display: none; }
+    .tabs { display: flex; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .tabs button {
+      flex: 1; border: none; border-radius: 0; background: transparent;
+      font-size: 0.74rem; padding: 9px 4px; color: var(--muted);
+    }
+    .tabs button[aria-selected="true"] {
+      color: var(--brass); border-bottom: 2px solid var(--brass);
+      background: rgba(214,186,132,0.07);
+    }
+    .tab-pane {
+      padding: 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px;
+      flex: 1;
+    }
+    .tab-pane[hidden] { display: none; }
+    .ctrl-row { display: flex; flex-direction: column; gap: 4px; font-size: 0.75rem; }
+    .ctrl-row .row-head { display: flex; justify-content: space-between; color: var(--muted); }
+    .ctrl-row input[type="range"], .ctrl-row select {
+      width: 100%; accent-color: var(--brass);
+      background: #1f2427; border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 6px; padding: 4px;
+    }
+    .poi-btn {
+      display: flex; align-items: center; gap: 9px; text-align: left; width: 100%;
+      padding: 7px 9px;
+    }
+    .poi-idx {
+      width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+      display: grid; place-items: center; font-size: 0.7rem; font-weight: 700;
+      background: rgba(214,186,132,0.16); color: var(--brass);
+    }
+    .poi-btn b { display: block; font-size: 0.78rem; }
+    .poi-btn small { color: var(--muted); font-size: 0.7rem; }
+    .dissect-row { display: flex; gap: 5px; flex-wrap: wrap; }
+    .dissect-row button { flex: 1; min-width: 80px; }
+
+    /* ─── POI CARD ────────────────────────────────────────────────────────── */
+    #poi-card {
+      position: fixed; left: 12px; top: calc(80px + var(--safe-top));
+      width: 288px; z-index: 11;
+      background: var(--bg-card); border: 1px solid var(--brass);
+      border-radius: var(--radius); padding: 11px 13px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.42);
+    }
+    #poi-card[hidden] { display: none; }
+    .poi-card-head {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;
+    }
+    .poi-card-head span { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--brass); }
+    .poi-card-head button { min-height: 26px; padding: 2px 7px; }
+    #poi-title { font-size: 0.95rem; font-family: Georgia, serif; margin-bottom: 5px; }
+    #poi-desc { font-size: 0.78rem; line-height: 1.44; color: var(--muted); }
+    #poi-card .poi-actions { margin-top: 8px; display: flex; gap: 5px; }
+    #poi-card .poi-actions button { flex: 1; font-size: 0.74rem; min-height: 30px; }
+
+    /* ─── INSPECT HINT ────────────────────────────────────────────────────── */
+    #inspect-hint {
+      position: fixed; left: 50%; bottom: calc(130px + var(--safe-bottom));
+      transform: translateX(-50%);
+      background: var(--bg-glass); border: 1px solid var(--border);
+      backdrop-filter: blur(10px); border-radius: 20px;
+      padding: 6px 16px; font-size: 0.78rem; color: var(--brass);
+      z-index: 10; pointer-events: none;
+    }
+    #inspect-hint[hidden] { display: none; }
+
+    /* ─── JOURNAL PANEL ───────────────────────────────────────────────────── */
+    #journal-panel {
+      position: fixed; top: 0; right: 0; bottom: 0;
+      width: 340px; max-width: 95vw;
+      background: var(--bg-card); border-left: 1px solid var(--border);
+      z-index: 20; display: flex; flex-direction: column;
+      transform: translateX(100%); transition: transform 0.28s ease;
+    }
+    #journal-panel.open { transform: translateX(0); }
+    #journal-panel[hidden] { display: none; }
+    .journal-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 16px; border-bottom: 1px solid var(--border);
+      font-family: Georgia, serif; color: var(--brass);
+    }
+    .journal-header h2 { font-size: 1.0rem; }
+    .journal-header-actions { display: flex; gap: 6px; }
+    .journal-header-actions button { min-height: 30px; padding: 3px 9px; font-size: 0.74rem; }
+    #journal-list {
+      list-style: none; overflow-y: auto; flex: 1; padding: 10px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .journal-empty { font-size: 0.8rem; color: var(--muted); text-align: center; padding: 20px; }
+    .journal-entry {
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 9px; padding: 10px 11px;
+      display: flex; flex-direction: column; gap: 5px;
+      font-size: 0.78rem;
+    }
+    .journal-entry-header {
+      display: flex; align-items: center; gap: 7px; font-size: 0.72rem; flex-wrap: wrap;
+    }
+    .journal-type { font-weight: 600; }
+    .journal-type--visit { color: #5ad2ff; }
+    .journal-type--inspection { color: var(--brass); }
+    .journal-type--photo { color: #a8d8a0; }
+    .journal-type--note { color: var(--muted); }
+    .journal-zone { color: var(--muted); flex: 1; }
+    .journal-entry time { color: var(--muted); font-size: 0.7rem; }
+    .journal-entry strong { color: var(--ink); font-size: 0.8rem; }
+    .journal-entry p { color: var(--muted); line-height: 1.4; }
+    .journal-photo { width: 100%; border-radius: 7px; margin-top: 4px; }
+    .journal-delete {
+      min-height: 20px; padding: 1px 5px; font-size: 0.72rem;
+      border-radius: 5px; color: var(--muted);
+    }
+    #journal-count {
+      display: inline-flex; min-width: 18px; height: 18px;
+      background: var(--brass); color: #191a18;
+      border-radius: 9px; font-size: 0.68rem; font-weight: 700;
+      align-items: center; justify-content: center; padding: 0 4px;
+    }
+
+    /* ─── INSPECT CARD ────────────────────────────────────────────────────── */
+    .inspect-card {
+      position: fixed; left: 50%; top: 50%;
+      transform: translate(-50%, -50%);
+      width: 320px; max-width: 92vw;
+      background: var(--bg-card); border: 1px solid var(--brass);
+      border-radius: var(--radius); padding: 16px;
+      z-index: 22; box-shadow: 0 16px 40px rgba(0,0,0,0.6);
+    }
+    .inspect-card[hidden] { display: none; }
+    .inspect-card-header {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      margin-bottom: 10px; gap: 8px;
+    }
+    .inspect-card-header strong { font-family: Georgia, serif; color: var(--ink); font-size: 1.0rem; }
+    .inspect-era { font-size: 0.72rem; color: var(--brass); margin-top: 2px; display: block; }
+    .inspect-card dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 10px; font-size: 0.78rem; }
+    .inspect-card dt { color: var(--muted); font-weight: 600; }
+    .inspect-card dd { color: var(--ink); }
+    .btn-add-journal { margin-top: 10px; width: 100%; }
+
+    /* ─── PHOTO OVERLAY ───────────────────────────────────────────────────── */
+    #photo-overlay {
+      position: fixed; inset: 0; z-index: 15; pointer-events: none;
+    }
+    #photo-overlay[hidden] { display: none; }
+    #photo-grid {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; opacity: 0.3;
+    }
+    .photo-controls {
+      position: absolute; bottom: calc(130px + var(--safe-bottom));
+      left: 50%; transform: translateX(-50%);
+      display: flex; gap: 8px; align-items: center;
+      background: var(--bg-glass); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 7px 12px;
+      pointer-events: auto;
+    }
+    .photo-controls button { min-height: 32px; padding: 4px 10px; font-size: 0.78rem; }
+
+    /* ─── JOYSTICK ────────────────────────────────────────────────────────── */
+    #joy-zone {
+      position: fixed; left: 18px; bottom: calc(138px + var(--safe-bottom));
+      width: 94px; height: 94px; border-radius: 50%;
+      background: rgba(255,255,255,0.08); border: 1.5px solid rgba(214,186,132,0.4);
+      display: none; place-items: center; z-index: 12; touch-action: none;
+    }
+    #joy-zone[hidden] { display: none !important; }
+    #joy-knob {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: rgba(214,186,132,0.82); pointer-events: none;
+    }
+
+    /* ─── MODALS ──────────────────────────────────────────────────────────── */
+    .overlay {
+      position: fixed; inset: 0; z-index: 30;
+      background: rgba(10,12,14,0.86); backdrop-filter: blur(8px);
+      display: grid; place-items: center; padding: 20px;
+    }
+    .overlay[hidden] { display: none; }
+    .modal {
+      background: #1c2023; border: 1px solid var(--border);
+      border-radius: var(--radius); max-width: 520px; width: 100%;
+      padding: 20px; line-height: 1.5;
+    }
+    .modal h2 { font-family: Georgia, serif; color: var(--brass); margin-bottom: 10px; }
+    .modal ul { margin: 10px 0 16px 18px; font-size: 0.84rem; color: var(--muted); }
+    .modal li { margin-bottom: 6px; }
+    .modal p { font-size: 0.84rem; color: var(--muted); margin-bottom: 14px; }
+
+    /* ─── MOBILE ──────────────────────────────────────────────────────────── */
+    @media (max-width: 780px) {
+      #map-panel { display: none; }
+      .actions button { padding: 5px 7px; font-size: 0.74rem; min-height: 32px; }
+      /* AE-08: POI card bottom-sheet on mobile */
+      #poi-card {
+        top: auto; bottom: calc(var(--safe-bottom) + 170px);
+        left: 10px; right: 10px; width: auto;
+        z-index: 13;
+      }
+      /* AE-08: Side panel stacks above joystick zone */
+      #side-panel {
+        top: auto; right: 10px; left: 10px; width: auto;
+        bottom: calc(var(--safe-bottom) + 180px);
+        max-height: 38vh; z-index: 14;
+      }
+      .brand p { display: none; }
+      #joy-zone { display: grid; }
+      .bottom-dock { bottom: calc(76px + var(--safe-bottom)); }
+      .era-presets { gap: 3px; }
+      .era-presets button { padding: 2px 5px; font-size: 0.65rem; min-height: 22px; }
+      #journal-panel { width: 100%; max-width: 100%; }
+      .timeline-bar input[type="range"] { width: 110px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage" tabindex="0"
+    aria-label="Cena 3D — Arquitetura Esquecida. Arraste para olhar; WASD ou joystick para caminhar.">
+  </canvas>
+
+  <!-- TOP BAR -->
+  <header class="top-bar">
+    <div class="brand">
+      <h1>Arquitetura Esquecida</h1>
+      <p>Palacete dos Telégrafos · Investigação Arqueológica · 1924–2026</p>
+    </div>
+    <div class="actions">
+      <button type="button" id="btn-flash"      aria-pressed="false" title="Lanterna Virtual (L)">🔦 Lanterna</button>
+      <button type="button" id="btn-temporal"   aria-pressed="false" title="Lente Temporal (T)">🕰 Lente</button>
+      <button type="button" id="btn-journal"    aria-pressed="false" title="Diário de Exploração (J)">
+        📒 Diário <span id="journal-count">0</span>
+      </button>
+      <button type="button" id="btn-rain"       aria-pressed="false" title="Chuva">🌧</button>
+      <button type="button" id="btn-photo-mode" title="Modo Fotográfico">📷</button>
+      <button type="button" id="btn-pause"      aria-pressed="false" title="Pausar (P)">⏸ Pausar</button>
+      <button type="button" id="btn-reset"      title="Reiniciar (R)">↺</button>
+      <button type="button" id="btn-panel"      aria-expanded="true" aria-controls="side-panel">Painel</button>
+      <button type="button" id="btn-fullscreen" title="Tela cheia">⛶</button>
+      <button type="button" id="btn-help"       title="Ajuda (H)">?</button>
+    </div>
+  </header>
+
+  <!-- INSPECT HINT -->
+  <div id="inspect-hint" hidden>[E] Inspecionar</div>
+
+  <!-- POI CARD -->
+  <aside id="poi-card" hidden>
+    <div class="poi-card-head">
+      <span id="poi-zone">Zona</span>
+      <button type="button" id="poi-close" aria-label="Fechar">×</button>
+    </div>
+    <h2 id="poi-title">Ponto de Interesse</h2>
+    <p id="poi-desc"></p>
+    <div class="poi-actions">
+      <button type="button" id="btn-inspect">🔍 Inspecionar</button>
+    </div>
+  </aside>
+
+  <!-- ARCHITECTURAL MAP -->
+  <aside id="map-panel" aria-label="Mapa Arquitetônico">
+    <div class="map-head">
+      <span>Mapa Arquitetônico</span>
+      <button type="button" id="btn-map-toggle">–</button>
+    </div>
+    <div class="map-body">
+      <svg class="map-svg" viewBox="0 0 100 100" aria-hidden="true">
+        <!-- Building footprint -->
+        <rect x="10" y="10" width="80" height="68" fill="none" stroke="#d6ba84" stroke-width="1.4"/>
+        <!-- Corridor dividers -->
+        <line x1="30" y1="10" x2="30" y2="78" stroke="#d6ba84" stroke-width="0.8" stroke-dasharray="2 2"/>
+        <line x1="70" y1="10" x2="70" y2="78" stroke="#d6ba84" stroke-width="0.8" stroke-dasharray="2 2"/>
+        <!-- Lobby zone (center) -->
+        <rect x="40" y="14" width="20" height="28" fill="rgba(214,186,132,0.12)" stroke="#d6ba84" stroke-width="0.7"/>
+        <!-- Staircase indicator -->
+        <rect x="44" y="34" width="12" height="18" fill="rgba(214,186,132,0.08)" stroke="#d6ba84" stroke-width="0.6"/>
+        <!-- Entrance -->
+        <rect x="44" y="78" width="12" height="10" fill="rgba(214,186,132,0.14)" stroke="#d6ba84" stroke-width="0.7"/>
+        <!-- Street -->
+        <line x1="6" y1="88" x2="94" y2="88" stroke="#88929a" stroke-width="1"/>
+        <!-- Mezzanine hatching -->
+        <line x1="10" y1="10" x2="30" y2="22" stroke="#d6ba84" stroke-width="0.4" opacity="0.5"/>
+        <line x1="70" y1="10" x2="90" y2="22" stroke="#d6ba84" stroke-width="0.4" opacity="0.5"/>
+      </svg>
+      <div id="map-nodes"></div>
+      <div id="map-player" title="Sua posição"></div>
+    </div>
+  </aside>
+
+  <!-- BOTTOM DOCK: Timeline 6 Eras + Camera modes -->
+  <div class="bottom-dock">
+    <div class="timeline-bar">
+      <div class="era-presets">
+        <button type="button" data-era="0"    aria-pressed="true"  title="Abandono 2026">2026</button>
+        <button type="button" data-era="0.2"  aria-pressed="false" title="Declínio 2000">2000</button>
+        <button type="button" data-era="0.4"  aria-pressed="false" title="Desativação 1980">1980</button>
+        <button type="button" data-era="0.6"  aria-pressed="false" title="Pós-Guerra 1960">1960</button>
+        <button type="button" data-era="0.8"  aria-pressed="false" title="Pós-inauguração 1940">1940</button>
+        <button type="button" data-era="1.0"  aria-pressed="false" title="Inauguração 1924" id="btn-1924">1924</button>
+      </div>
+      <input type="range" id="timeline" min="0" max="1" step="0.01" value="0"
+             aria-label="Linha temporal histórica — deslize entre 2026 (abandono) e 1924 (inauguração)" />
+      <label id="timeline-label" for="timeline">Abandono (2026)</label>
+    </div>
+    <div class="cam-strip" role="group" aria-label="Modos de Câmera">
+      <button type="button" data-cam="fps"   aria-pressed="true">1ª Pessoa</button>
+      <button type="button" data-cam="free"  aria-pressed="false">Livre</button>
+      <button type="button" data-cam="orbit" aria-pressed="false">Órbita</button>
+      <button type="button" data-cam="cut"   aria-pressed="false">Corte</button>
+      <button type="button" data-cam="iso"   aria-pressed="false">Planta</button>
+    </div>
+  </div>
+
+  <!-- SIDE INSPECTOR PANEL -->
+  <aside id="side-panel" aria-label="Instrumentos de Investigação">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="lugares"   aria-selected="true">Lugares</button>
+      <button type="button" role="tab" data-tab="luz"       aria-selected="false">Luz</button>
+      <button type="button" role="tab" data-tab="estrutura" aria-selected="false">Estrutura</button>
+      <button type="button" role="tab" data-tab="audio"     aria-selected="false">Áudio</button>
+    </div>
+
+    <!-- LUGARES -->
+    <div class="tab-pane" id="tab-lugares">
+      <div id="poi-list"></div>
+    </div>
+
+    <!-- LUZ & ÓPTICA -->
+    <div class="tab-pane" id="tab-luz" hidden>
+      <div class="ctrl-row">
+        <div class="row-head"><span>Perfil de Iluminação</span></div>
+        <select id="sun-profile">
+          <option value="amanhecer">Amanhecer</option>
+          <option value="manha" selected>Manhã</option>
+          <option value="meiodia">Meio-dia</option>
+          <option value="tarde">Tarde</option>
+          <option value="nublado">Nublado</option>
+          <option value="chuva">Chuva</option>
+          <option value="crepusculo">Crepúsculo</option>
+          <option value="noite">Noite</option>
+        </select>
+      </div>
+      <div class="ctrl-row">
+        <div class="row-head"><span>Ciclo Solar</span><span>Manhã → Noite</span></div>
+        <input type="range" id="sun-time" min="0" max="1" step="0.01" value="0.25" />
+      </div>
+      <div class="ctrl-row">
+        <div class="row-head"><span>Campo de Visão</span><span id="fov-val">62°</span></div>
+        <input type="range" id="fov" min="40" max="85" step="1" value="62" />
+      </div>
+      <div class="ctrl-row">
+        <div class="row-head"><span>Exposição</span></div>
+        <input type="range" id="exposure" min="0.6" max="1.6" step="0.05" value="1.05" />
+      </div>
+      <div class="ctrl-row">
+        <div class="row-head"><span>Sensibilidade do mouse</span></div>
+        <input type="range" id="sensitivity" min="0.001" max="0.010" step="0.001" value="0.0042" />
+      </div>
+      <div class="ctrl-row">
+        <div class="row-head"><span>Velocidade de caminhada</span></div>
+        <input type="range" id="walk-speed" min="1.5" max="10" step="0.5" value="4.2" />
+      </div>
+    </div>
+
+    <!-- ESTRUTURA (Dissecção) -->
+    <div class="tab-pane" id="tab-estrutura" hidden>
+      <p style="font-size:0.76rem;color:var(--muted)">
+        Alterne camadas arquitetônicas para investigar a estrutura interna.
+      </p>
+      <div class="ctrl-row">
+        <span class="row-head"><span>Cobertura</span></span>
+        <div class="dissect-row">
+          <button type="button" id="btn-roof"   aria-pressed="false">Telhado</button>
+          <button type="button" id="btn-floor2" aria-pressed="false">Mezanino</button>
+        </div>
+      </div>
+      <div class="ctrl-row">
+        <span class="row-head"><span>Qualidade Gráfica</span></span>
+        <select id="quality">
+          <option value="auto">Automática</option>
+          <option value="low">Leve</option>
+          <option value="balanced">Equilibrada</option>
+          <option value="high" selected>Alta</option>
+        </select>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:0.76rem;color:var(--muted)">
+        <input type="checkbox" id="reduced-motion" /> Movimento reduzido
+      </label>
+    </div>
+
+    <!-- ÁUDIO -->
+    <div class="tab-pane" id="tab-audio" hidden>
+      <button type="button" id="btn-mute" aria-pressed="false">Som: Ativo</button>
+      <div class="ctrl-row">
+        <div class="row-head"><span>Vento nas aberturas</span></div>
+        <input type="range" id="vol-wind"   min="0" max="1" step="0.05" value="0.45" />
+      </div>
+      <div class="ctrl-row">
+        <div class="row-head"><span>Cidade &amp; Pássaros</span></div>
+        <input type="range" id="vol-city"   min="0" max="1" step="0.05" value="0.35" />
+      </div>
+      <div class="ctrl-row">
+        <div class="row-head"><span>Rangidos estruturais</span></div>
+        <input type="range" id="vol-creaks" min="0" max="1" step="0.05" value="0.25" />
+      </div>
+      <div class="ctrl-row">
+        <div class="row-head"><span>Passos</span></div>
+        <input type="range" id="vol-steps"  min="0" max="1" step="0.05" value="0.4" />
+      </div>
+    </div>
+  </aside>
+
+  <!-- VIRTUAL JOYSTICK -->
+  <div id="joy-zone" aria-label="Joystick de movimento">
+    <div id="joy-knob"></div>
+  </div>
+
+  <!-- JOURNAL PANEL (slide-in from right) -->
+  <aside id="journal-panel" hidden aria-label="Diário de Exploração">
+    <div class="journal-header">
+      <h2>📒 Diário de Exploração</h2>
+      <div class="journal-header-actions">
+        <button type="button" id="journal-export" title="Exportar JSON">↓ JSON</button>
+        <button type="button" id="journal-clear"  title="Limpar diário">🗑</button>
+        <button type="button" id="journal-close"  aria-label="Fechar diário">✕</button>
+      </div>
+    </div>
+    <ul id="journal-list" aria-label="Entradas do diário"></ul>
+  </aside>
+
+  <!-- PHOTO MODE OVERLAY -->
+  <div id="photo-overlay" hidden>
+    <canvas id="photo-grid" aria-hidden="true"></canvas>
+    <div class="photo-controls">
+      <span style="font-size:0.76rem;color:var(--brass)">Modo Fotográfico</span>
+      <button type="button" id="btn-capture">📷 Capturar</button>
+      <button type="button" id="btn-photo-mode">Sair</button>
+    </div>
+  </div>
+
+  <!-- HELP MODAL -->
+  <div id="help-modal" class="overlay" hidden>
+    <div class="modal" role="dialog" aria-labelledby="help-title">
+      <h2 id="help-title">Arquitetura Esquecida 2.0 — Guia Rápido</h2>
+      <ul>
+        <li><strong>Exploração:</strong> <code>WASD</code> / setas ou joystick para caminhar. Arraste para olhar. <code>Shift</code> para correr.</li>
+        <li><strong>Linha Temporal:</strong> Deslize entre os 6 períodos históricos (2026→1924) ou use os botões de era. Teclas <code>5</code>–<code>9</code>.</li>
+        <li><strong>Inspeção:</strong> Aproxime-se de um objeto e pressione <code>E</code> para inspeção macro. Tecla <code>Esc</code> para sair.</li>
+        <li><strong>Lente Temporal:</strong> Botão ou <code>T</code> — sobreposição circular revelando a cena histórica de 1924.</li>
+        <li><strong>Diário:</strong> <code>J</code> — registra visitas, inspeções e fotos automaticamente.</li>
+        <li><strong>Dissecção:</strong> Aba Estrutura — oculte telhado e mezanino para ver o interior.</li>
+        <li><strong>Câmeras:</strong> <code>1</code> 1ªPessoa · <code>2</code> Livre · <code>3</code> Órbita · <code>4</code> Corte · <code>Planta</code> vista de cima.</li>
+        <li><strong>Outros atalhos:</strong> <code>L</code> Lanterna · <code>F</code> Foto PNG · <code>P</code> Pausar · <code>R</code> Reiniciar · <code>H</code> Ajuda.</li>
+      </ul>
+      <button type="button" id="help-close">Continuar exploração</button>
+    </div>
+  </div>
+
+  <!-- ERROR OVERLAY -->
+  <div id="error-overlay" class="overlay" hidden>
+    <div class="modal" role="alert">
+      <h2>Contexto WebGL indisponível</h2>
+      <p>O navegador não conseguiu inicializar o contexto gráfico 3D.</p>
+      <button type="button" onclick="location.reload()">Tentar novamente</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { SceneManager } from './js/SceneManager.js';
+    try {
+      const canvas = document.getElementById('stage');
+      window.__ARQUITETURA__ = new SceneManager(canvas);
+      // Draw photo grid lines on the grid canvas
+      const gridCanvas = document.getElementById('photo-grid');
+      if (gridCanvas) {
+        const drawGrid = () => {
+          gridCanvas.width  = window.innerWidth;
+          gridCanvas.height = window.innerHeight;
+          const ctx = gridCanvas.getContext('2d');
+          ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+          ctx.lineWidth = 1;
+          for (let i = 1; i < 3; i++) {
+            ctx.beginPath();
+            ctx.moveTo(gridCanvas.width * i / 3, 0);
+            ctx.lineTo(gridCanvas.width * i / 3, gridCanvas.height);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(0, gridCanvas.height * i / 3);
+            ctx.lineTo(gridCanvas.width, gridCanvas.height * i / 3);
+            ctx.stroke();
+          }
+        };
+        drawGrid();
+        window.addEventListener('resize', drawGrid);
+      }
+    } catch (err) {
+      console.error('[ArquiteturaEsquecida2]', err);
+      document.getElementById('error-overlay').hidden = false;
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>A Cidade em Neon — Rua Comercial Noturna 3D</title>
+  <script src="/Sistema/shared/sangi-bridge.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "../../../Sistema/shared/vendor/three.module.js",
+        "three/addons/": "../../../Sistema/shared/vendor/addons/"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg-glass: rgba(12, 16, 24, 0.84);
+      --border: rgba(77, 232, 224, 0.28);
+      --ink: #eef4fa;
+      --muted: #9eb0c4;
+      --neon: #4de8e0;
+      --magenta: #ff4b8b;
+      --radius: 12px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #0b0f19; color: var(--ink);
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: none; user-select: none;
+    }
+    #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+    #stage:active { cursor: grabbing; }
+
+    button, select, input[type="range"] { font: inherit; color: inherit; }
+    button {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 8px; padding: 8px 12px; min-height: 38px;
+      cursor: pointer; transition: background 0.16s, border-color 0.16s;
+    }
+    button:hover { background: rgba(77, 232, 224, 0.16); border-color: var(--neon); }
+    button[aria-pressed="true"] {
+      background: var(--neon); color: #091016; border-color: var(--neon); font-weight: 600;
+    }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--neon); outline-offset: 2px;
+    }
+
+    .top-bar {
+      position: fixed; top: calc(12px + var(--safe-top)); left: 14px; right: 14px;
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+      pointer-events: none; z-index: 10;
+    }
+    .brand {
+      pointer-events: auto;
+      background: var(--bg-glass); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 10px 14px;
+    }
+    .brand h1 { font-size: 1.02rem; color: var(--neon); letter-spacing: 0.02em; }
+    .brand p { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+
+    .actions {
+      pointer-events: auto; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end;
+      background: var(--bg-glass); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: var(--radius); padding: 6px;
+    }
+
+    .cam-strip {
+      position: fixed; left: 50%; bottom: calc(14px + var(--safe-bottom));
+      transform: translateX(-50%);
+      display: flex; gap: 6px; flex-wrap: wrap; justify-content: center;
+      background: var(--bg-glass); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 6px; z-index: 10; max-width: calc(100vw - 24px);
+    }
+
+    #side-panel {
+      position: fixed; top: calc(74px + var(--safe-top)); right: 14px;
+      width: 300px; max-height: calc(100vh - 160px);
+      display: flex; flex-direction: column;
+      background: var(--bg-glass); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      z-index: 15; overflow: hidden;
+    }
+    #side-panel.collapsed { display: none; }
+    .tabs { display: flex; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .tabs button {
+      flex: 1; border: none; border-radius: 0; background: transparent;
+      font-size: 0.78rem; padding: 10px 6px; color: var(--muted);
+    }
+    .tabs button[aria-selected="true"] {
+      color: var(--neon); border-bottom: 2px solid var(--neon); background: rgba(77,232,224,0.08);
+    }
+    .tab-pane { padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .tab-pane[hidden] { display: none; }
+
+    .ctrl-row { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; }
+    .ctrl-row .row-head { display: flex; justify-content: space-between; color: var(--muted); }
+    .ctrl-row input[type="range"], .ctrl-row select {
+      width: 100%; accent-color: var(--neon);
+      background: #141a24; border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 5px;
+    }
+
+    #joy-zone {
+      position: fixed; left: 20px; bottom: calc(76px + var(--safe-bottom));
+      width: 96px; height: 96px; border-radius: 50%;
+      background: rgba(255,255,255,0.08); border: 1.5px solid rgba(77,232,224,0.45);
+      display: none; place-items: center; z-index: 12; touch-action: none;
+    }
+    #joy-zone[hidden] { display: none !important; }
+    #joy-knob { width: 40px; height: 40px; border-radius: 50%; background: rgba(77,232,224,0.85); pointer-events: none; }
+
+    .overlay {
+      position: fixed; inset: 0; z-index: 30;
+      background: rgba(8, 11, 18, 0.86); backdrop-filter: blur(8px);
+      display: grid; place-items: center; padding: 20px;
+    }
+    .overlay[hidden] { display: none; }
+    .modal {
+      background: #121722; border: 1px solid var(--border); border-radius: var(--radius);
+      max-width: 500px; width: 100%; padding: 20px; line-height: 1.5;
+    }
+    .modal h2 { color: var(--neon); margin-bottom: 10px; }
+    .modal ul { margin: 10px 0 16px 18px; font-size: 0.85rem; color: var(--muted); }
+    .modal li { margin-bottom: 6px; }
+
+    @media (max-width: 780px) {
+      .brand p { display: none; }
+      .actions button, .cam-strip button { padding: 6px 8px; font-size: 0.76rem; min-height: 34px; }
+      #side-panel {
+        top: auto; bottom: calc(74px + var(--safe-bottom)); left: 12px; right: 12px;
+        width: auto; max-height: 44vh;
+      }
+      #joy-zone { display: grid; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage" tabindex="0" aria-label="Cena 3D A Cidade em Neon."></canvas>
+
+  <header class="top-bar">
+    <div class="brand">
+      <h1>A Cidade em Neon</h1>
+      <p>Rua Comercial Noturna · Chuva, Reflexos & Atmosfera</p>
+    </div>
+    <div class="actions">
+      <button type="button" id="btn-photo" title="Modo Fotográfico PNG (F)">Foto</button>
+      <button type="button" id="btn-pause" aria-pressed="false" title="Pausar (P)">Pausar</button>
+      <button type="button" id="btn-reset" title="Reiniciar (R)">Reiniciar</button>
+      <button type="button" id="btn-panel" aria-expanded="true" aria-controls="side-panel">Painel</button>
+      <button type="button" id="btn-fullscreen" title="Tela cheia">⛶</button>
+      <button type="button" id="btn-help" title="Ajuda (H)">?</button>
+    </div>
+  </header>
+
+  <div class="cam-strip" role="group" aria-label="Modos de Câmera">
+    <button type="button" data-cam="cine" aria-pressed="true">Cinematográfico</button>
+    <button type="button" data-cam="fps" aria-pressed="false">1ª Pessoa</button>
+    <button type="button" data-cam="free" aria-pressed="false">Câmera Livre</button>
+    <button type="button" data-cam="orbit" aria-pressed="false">Órbita</button>
+  </div>
+
+  <aside id="side-panel" aria-label="Controles Atmosféricos e Fotográficos">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="clima" aria-selected="true">Clima & Luz</button>
+      <button type="button" role="tab" data-tab="foto" aria-selected="false">Fotografia</button>
+      <button type="button" role="tab" data-tab="audio" aria-selected="false">Áudio & QA</button>
+    </div>
+
+    <div class="tab-pane" id="tab-clima">
+      <div class="ctrl-row">
+        <div class="row-head"><span>Horário</span></div>
+        <select id="tod">
+          <option value="dusk">Anoitecer (Crepúsculo)</option>
+          <option value="night" selected>Noite Chuvosa</option>
+          <option value="late">Madrugada</option>
+          <option value="dawn">Amanhecer</option>
+        </select>
+      </div>
+      <div class="ctrl-row">
+        <div class="row-head"><span>Estabelecimentos</span></div>
+        <select id="est-mode">
+          <option value="all" selected>Todos Acesos</option>
+          <option value="bars">Só Bares & Cafés</option>
+          <option value="late">Madrugada (24h)</option>
+          <option value="off">Fachadas Apagadas</option>
+        </select>
+      </div>
+      <div class="ctrl-row">
+        <div class="row-head"><span>Intensidade dos Letreiros</span></div>
+        <input type="range" id="est-int" min="0.1" max="1.4" step="0.05" value="1.0" />
+      </div>
+      <div class="ctrl-row">
+        <div class="row-head"><span>Chuva Leve</span></div>
+        <input type="range" id="rain" min="0" max="1" step="0.05" value="0.45" />
+      </div>
+      <div class="ctrl-row">
+        <div class="row-head"><span>Umidade & Reflexo no Asfalto</span></div>
+        <input type="range" id="wetness" min="0" max="1" step="0.05" value="0.85" />
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:0.78rem;color:var(--muted);">
+        <input type="checkbox" id="steam" checked /> Vapor nas grelhas e cozinhas
+      </label>
+    </div>
+
+    <div class="tab-pane" id="tab-foto" hidden>
+      <div class="ctrl-row">
+        <div class="row-head"><span>Exposição Fotográfica</span></div>
+        <input type="range" id="exposure" min="0.5" max="1.8" step="0.05" value="1.05" />
+      </div>
+      <div class="ctrl-row">
+        <div class="row-head"><span>Campo de Visão (FOV)</span><span id="fov-val">60°</span></div>
+        <input type="range" id="fov" min="38" max="85" step="1" value="60" />
+      </div>
+      <div class="ctrl-row">
+        <div class="row-head"><span>Bloom Controlado</span></div>
+        <input type="range" id="bloom" min="0" max="0.6" step="0.02" value="0.26" />
+      </div>
+    </div>
+
+    <div class="tab-pane" id="tab-audio" hidden>
+      <button type="button" id="btn-mute" aria-pressed="false">Som: Ativo</button>
+      <div class="ctrl-row">
+        <div class="row-head"><span>Chuva no asfalto</span></div>
+        <input type="range" id="vol-rain" min="0" max="1" step="0.05" value="0.45" />
+      </div>
+      <div class="ctrl-row">
+        <div class="row-head"><span>Motores & Pneus</span></div>
+        <input type="range" id="vol-traffic" min="0" max="1" step="0.05" value="0.35" />
+      </div>
+      <div class="ctrl-row">
+        <div class="row-head"><span>Burburinho dos bares</span></div>
+        <input type="range" id="vol-murmur" min="0" max="1" step="0.05" value="0.3" />
+      </div>
+      <div class="ctrl-row">
+        <div class="row-head"><span>Vapor & Ventiladores</span></div>
+        <input type="range" id="vol-steam" min="0" max="1" step="0.05" value="0.25" />
+      </div>
+      <div class="ctrl-row">
+        <div class="row-head"><span>Qualidade Gráfica</span></div>
+        <select id="quality">
+          <option value="auto">Automática</option>
+          <option value="low">Leve</option>
+          <option value="balanced">Equilibrada</option>
+          <option value="high">Alta</option>
+        </select>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:0.78rem;color:var(--muted);">
+        <input type="checkbox" id="reduced-motion" /> Movimento reduzido (chuva/vapor)
+      </label>
+    </div>
+  </aside>
+
+  <div id="joy-zone" aria-label="Joystick de movimento"><div id="joy-knob"></div></div>
+
+  <div id="help-modal" class="overlay" hidden>
+    <div class="modal" role="dialog" aria-labelledby="help-title">
+      <h2 id="help-title">A Cidade em Neon — Guia Rápido</h2>
+      <ul>
+        <li><strong>Câmeras:</strong> alterne entre <em>Cinematográfico</em> (1), <em>1ª Pessoa</em> (2), <em>Câmera Livre</em> (3) e <em>Órbita</em> (4).</li>
+        <li><strong>Movimento (1ª Pessoa / Livre):</strong> use <code>WASD</code> ou setas e arraste o fundo para olhar. Em Câmera Livre, <code>E</code> / <code>Q</code> sobem e descem.</li>
+        <li><strong>Atmosfera & Fotografia:</strong> ajuste horário, letreiros dos estabelecimentos, chuva, reflexo no asfalto, exposição e bloom controlado.</li>
+        <li><strong>Atalhos:</strong> <code>1–4</code> Câmeras · <code>F</code> Foto PNG · <code>P</code> Pausar · <code>R</code> Reiniciar · <code>H</code> Ajuda.</li>
+      </ul>
+      <button type="button" id="help-close">Fechar</button>
+    </div>
+  </div>
+
+  <div id="error-overlay" class="overlay" hidden>
+    <div class="modal" role="alert">
+      <h2>Contexto WebGL indisponível</h2>
+      <p style="font-size:0.86rem;color:var(--muted);margin-bottom:14px;">Não foi possível inicializar a renderização 3D neste navegador.</p>
+      <button type="button" onclick="location.reload()">Tentar novamente</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { SceneManager } from './js/SceneManager.js';
+    try {
+      window.__NEON__ = new SceneManager(document.getElementById('stage'));
+    } catch (err) {
+      console.error(err);
+      document.getElementById('error-overlay').hidden = false;
+    }
+  </script>
+</body>
+</html>

@@ -169,6 +169,31 @@ const cases = {
     await click(p,'Percussão');
     await click(p,'Reouvir sequência');await status(p,/Reproduzindo a sequência/);
   },
+  '16-quando-a-natureza-retorna':async p=>{
+    // Ano 0 — sem vegetação
+    assert.match(await p.locator('#era-display').textContent(),/Ano 0/);
+    // Avançar para o ano 10 (arbustos)
+    await click(p,'+5 anos');await click(p,'+5 anos');
+    assert.match(await p.locator('#era-display').textContent(),/Ano 10/);
+    // Estágios de sucessão ativos
+    const activeStages=await p.locator('.succession-stage.active').count();
+    assert(activeStages>=3,'sucessão vegetal deve avançar');
+    // Controle ambiental — chuva
+    await change(p,'Chuva',80);
+    assert.equal(await p.locator('#rain-val').textContent(),'80%');
+    // Luz solar altera a cena
+    await change(p,'Luz solar',20);
+    assert.equal(await p.locator('#sun-val').textContent(),'20%');
+    // Retroceder e reiniciar
+    await click(p,'−5 anos');
+    assert.match(await p.locator('#era-display').textContent(),/Ano 5/);
+    await p.getByRole('button',{name:'Voltar ao ano zero'}).click();
+    assert.match(await p.locator('#era-display').textContent(),/Ano 0/);
+    // Reproduzir passagem do tempo
+    await click(p,'▶ Reproduzir');
+    await p.waitForFunction(()=>/Ano [1-9]/.test(document.querySelector('#era-display').textContent),undefined,{timeout:8000,polling:200});
+    await click(p,'⏸ Pausar');
+  },
 };
 
 const click=(p,name)=>p.getByRole('button',{name,exact:true}).click();
