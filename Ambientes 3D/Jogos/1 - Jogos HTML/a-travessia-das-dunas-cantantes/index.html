@@ -1,0 +1,4099 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>A Travessia das Dunas Cantantes — Sangi3D</title>
+  <style>
+    :root {
+      --bg-glass: rgba(24, 19, 14, 0.68);
+      --bg-glass-strong: rgba(22, 17, 13, 0.88);
+      --border-soft: rgba(242, 220, 185, 0.24);
+      --text-main: #f9f3e8;
+      --text-muted: #d6c5ad;
+      --accent-ochre: #e09f4f;
+      --accent-wet: #5fb4cf;
+      --accent-ok: #5ec287;
+      --accent-rec: #e25d4c;
+      --radius: 14px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #cbb089;
+      color: var(--text-main);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+    }
+
+    #canvas-host {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    #canvas-host canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* HUD Mínimo */
+    .hud-top {
+      position: fixed;
+      top: calc(12px + var(--safe-top));
+      left: calc(12px + var(--safe-left));
+      right: calc(12px + var(--safe-right));
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-card {
+      pointer-events: auto;
+      background: var(--bg-glass);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius);
+      padding: 8px 12px;
+      color: var(--text-main);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+    }
+
+    /* Bússola */
+    .compass-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 190px;
+      max-width: 260px;
+      gap: 4px;
+    }
+
+    .compass-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+    }
+
+    .compass-cardinal {
+      font-weight: 700;
+      color: var(--accent-ochre);
+      font-size: 15px;
+    }
+
+    .compass-track {
+      position: relative;
+      width: 100%;
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: visible;
+    }
+
+    .compass-track::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: -2px;
+      width: 2px;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.55);
+      transform: translateX(-50%);
+    }
+
+    .compass-track::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: var(--marker-x, 50%);
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent-ochre);
+      border: 2px solid #fff;
+      transform: translate(-50%, -50%);
+      transition: left 0.12s linear;
+    }
+
+    .compass-target-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 230px;
+    }
+
+    /* Barra superior direita */
+    .hud-top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    button, .mini-btn {
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-glass);
+      color: var(--text-main);
+      border-radius: 11px;
+      min-height: 44px;
+      padding: 0 12px;
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.1s ease;
+      text-decoration: none;
+    }
+
+    button:hover, .mini-btn:hover {
+      background: rgba(44, 34, 24, 0.86);
+      border-color: rgba(242, 220, 185, 0.55);
+    }
+
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+      outline: 2px solid var(--accent-ochre);
+      outline-offset: 2px;
+    }
+
+    button.is-active {
+      background: rgba(224, 159, 79, 0.28);
+      border-color: var(--accent-ochre);
+      color: #fff6e6;
+    }
+
+    button.is-recording {
+      background: rgba(226, 93, 76, 0.35);
+      border-color: var(--accent-rec);
+      color: #fff;
+    }
+
+    .mini-btn {
+      min-height: 36px;
+      padding: 0 10px;
+      font-size: 12px;
+    }
+
+    .mini-btn.danger {
+      border-color: rgba(226, 93, 76, 0.5);
+      color: #ffb4aa;
+    }
+
+    /* Indicador de inclinação e superfície (canto superior esquerdo) */
+    .slope-card {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 175px;
+    }
+
+    .slope-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .slope-gauge {
+      width: 34px;
+      height: 18px;
+      border-bottom: 2px solid rgba(255, 255, 255, 0.35);
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .slope-needle {
+      width: 28px;
+      height: 3px;
+      background: var(--accent-ochre);
+      border-radius: 2px;
+      transform-origin: center center;
+      transition: transform 0.12s ease-out;
+    }
+
+    .slope-value {
+      font-size: 18px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .surface-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 99px;
+      display: inline-block;
+      background: rgba(224, 159, 79, 0.22);
+      color: #fae1bd;
+      border: 1px solid rgba(224, 159, 79, 0.4);
+    }
+
+    .surface-badge[data-kind="wet"] {
+      background: rgba(95, 180, 207, 0.22);
+      color: #cceef9;
+      border-color: rgba(95, 180, 207, 0.45);
+    }
+
+    .surface-badge[data-kind="singing"] {
+      background: rgba(245, 158, 11, 0.32);
+      color: #fff3d1;
+      border-color: #f59e0b;
+    }
+
+    .singing-meter {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .singing-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+
+    .singing-bar {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #e09f4f, #f59e0b);
+      transition: width 0.08s linear;
+    }
+
+    .singing-state {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Mapa de relevo recolhível (canto inferior direito ou lateral direita) */
+    .relief-map-card {
+      position: fixed;
+      right: calc(12px + var(--safe-right));
+      bottom: calc(74px + var(--safe-bottom));
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px;
+      width: 168px;
+    }
+
+    .relief-map-card.is-collapsed .map-body {
+      display: none;
+    }
+
+    .map-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .map-head button {
+      min-height: 30px;
+      padding: 0 8px;
+      font-size: 11px;
+    }
+
+    #relief-map-canvas {
+      width: 150px;
+      height: 150px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      display: block;
+    }
+
+    .map-legend {
+      font-size: 10px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    /* Barra inferior de ações e joystick mobile */
+    .hud-bottom {
+      position: fixed;
+      left: calc(12px + var(--safe-left));
+      right: calc(12px + var(--safe-right));
+      bottom: calc(12px + var(--safe-bottom));
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .touch-joystick {
+      pointer-events: auto;
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: rgba(24, 19, 14, 0.45);
+      border: 1px solid var(--border-soft);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+
+    .touch-joystick-knob {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(242, 220, 185, 0.35);
+      border: 1.5px solid rgba(255, 248, 235, 0.72);
+      pointer-events: none;
+    }
+
+    .hud-bottom-actions {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    /* Dica curta de primeiro gesto */
+    .first-hint {
+      position: fixed;
+      left: 50%;
+      bottom: calc(82px + var(--safe-bottom));
+      transform: translateX(-50%);
+      background: var(--bg-glass-strong);
+      border: 1px solid var(--border-soft);
+      border-radius: 99px;
+      padding: 10px 18px;
+      font-size: 13px;
+      color: var(--text-main);
+      z-index: 12;
+      text-align: center;
+      max-width: calc(100vw - 32px);
+      transition: opacity 0.4s ease;
+      pointer-events: none;
+    }
+
+    .first-hint.is-hidden {
+      opacity: 0;
+    }
+
+    /* Toast de feedback */
+    .hud-toast {
+      position: fixed;
+      top: calc(86px + var(--safe-top));
+      left: 50%;
+      transform: translate(-50%, -8px);
+      background: var(--bg-glass-strong);
+      border: 1px solid var(--accent-ochre);
+      border-radius: 12px;
+      padding: 9px 16px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease, transform 0.24s ease;
+      z-index: 25;
+      max-width: calc(100vw - 32px);
+      text-align: center;
+    }
+
+    .hud-toast.is-visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* Painéis secundários recolhíveis (fora do centro de ação) */
+    .drawer {
+      position: fixed;
+      top: calc(68px + var(--safe-top));
+      right: calc(12px + var(--safe-right));
+      bottom: calc(70px + var(--safe-bottom));
+      width: min(350px, calc(100vw - 24px));
+      background: var(--bg-glass-strong);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius);
+      padding: 16px;
+      z-index: 20;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+    }
+
+    .drawer.is-open {
+      display: flex;
+    }
+
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-soft);
+      padding-bottom: 8px;
+    }
+
+    .drawer-header h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .drawer h3 {
+      margin: 6px 0 4px;
+      font-size: 13px;
+      color: var(--accent-ochre);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .drawer p, .drawer li {
+      font-size: 13px;
+      line-height: 1.48;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .points-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .point-item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 9px 10px;
+    }
+
+    .point-item.is-found {
+      border-color: rgba(94, 194, 135, 0.55);
+      background: rgba(94, 194, 135, 0.1);
+    }
+
+    .point-head {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+
+    .point-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent-ochre);
+      flex-shrink: 0;
+    }
+
+    .point-dot.wet {
+      background: var(--accent-wet);
+    }
+
+    .point-status {
+      margin-left: auto;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .rec-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .rec-info strong {
+      display: block;
+      font-size: 13px;
+      color: var(--text-main);
+    }
+
+    .rec-info span {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .rec-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .setting-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 13px;
+    }
+
+    .setting-row-inline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    select {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-main);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      min-height: 44px;
+    }
+
+    select option {
+      background: #1d1712;
+      color: #f9f3e8;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-ochre);
+    }
+
+    .muted-note {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Modais (Pausa e Reinício Confirmado) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 9, 6, 0.66);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #1c1611;
+      border: 1px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 20px;
+      width: min(390px, 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.45);
+    }
+
+    .modal-card h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .modal-card p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 6px;
+    }
+
+    /* Loading & Erro recuperável */
+    .loading-overlay {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(160deg, #2d2319, #4a3724);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      z-index: 40;
+      transition: opacity 0.35s ease;
+    }
+
+    .loading-overlay.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .loading-bar {
+      width: min(260px, 75vw);
+      height: 6px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+    }
+
+    .loading-fill {
+      width: 10%;
+      height: 100%;
+      background: var(--accent-ochre);
+      transition: width 0.2s ease;
+    }
+
+    @media (max-width: 720px) {
+      .hud-top {
+        flex-wrap: wrap;
+      }
+      .slope-card {
+        min-width: 145px;
+        padding: 6px 10px;
+      }
+      .compass-card {
+        min-width: 145px;
+        padding: 6px 10px;
+      }
+      .relief-map-card {
+        width: 136px;
+        bottom: calc(120px + var(--safe-bottom));
+      }
+      #relief-map-canvas {
+        width: 118px;
+        height: 118px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-host" aria-label="Cenário 3D interativo das Dunas Cantantes"></div>
+
+  <!-- HUD Superior -->
+  <header class="hud-top">
+    <section class="hud-card slope-card" aria-label="Indicador de inclinação e superfície">
+      <div class="slope-top">
+        <div>
+          <div style="font-size:11px;color:var(--text-muted)">Inclinação</div>
+          <div id="slope-value" class="slope-value">0°</div>
+        </div>
+        <div class="slope-gauge" aria-hidden="true">
+          <div id="slope-needle" class="slope-needle"></div>
+        </div>
+      </div>
+      <div id="surface-badge" class="surface-badge" data-kind="dry">Areia Seca Fina</div>
+      <div class="singing-meter">
+        <div class="singing-track"><div id="singing-bar" class="singing-bar"></div></div>
+        <div id="singing-state" class="singing-state">Silenciosa</div>
+      </div>
+    </section>
+
+    <section class="hud-card compass-card" aria-label="Bússola e direção dos pontos de escuta">
+      <div class="compass-row">
+        <span id="compass-cardinal" class="compass-cardinal">N</span>
+        <span id="compass-heading">000°</span>
+        <span id="points-progress" style="color:var(--text-muted);font-size:12px">0/3 Pontos de Escuta</span>
+      </div>
+      <div id="compass-track" class="compass-track" role="img" aria-label="Indicador de direção do próximo ponto de escuta"></div>
+      <div class="compass-target-label" id="compass-hint">Siga a trilha segura ou explore encostas secas</div>
+    </section>
+
+    <nav class="hud-top-actions" aria-label="Menus principais">
+      <button id="btn-open-recorder" type="button" aria-label="Abrir diário e gravações">Diário &amp; Som</button>
+      <button id="btn-mute" type="button" aria-pressed="false">Som: Ativo</button>
+      <button id="btn-open-settings" type="button" aria-label="Abrir configurações">Ajustes</button>
+      <button id="btn-open-help" type="button" aria-label="Abrir ajuda">Ajuda</button>
+      <button id="btn-pause" type="button" aria-label="Pausar exploração">Pausa</button>
+    </nav>
+  </header>
+
+  <!-- Mapa de Relevo Topográfico Recolhível -->
+  <aside id="relief-map-card" class="hud-card relief-map-card" aria-label="Mapa de relevo">
+    <div class="map-head">
+      <span>Mapa de Relevo</span>
+      <button id="btn-toggle-map" type="button" aria-expanded="true">Ocultar</button>
+    </div>
+    <div class="map-body">
+      <canvas id="relief-map-canvas" width="160" height="160"></canvas>
+      <div class="map-legend">Tracejado: trilha sem deslizamento · Pontos: escuta · Laranja: deslize</div>
+    </div>
+  </aside>
+
+  <!-- HUD Inferior: Joystick Touch + Controles de Exploração -->
+  <div class="hud-bottom">
+    <div id="touch-joystick" class="touch-joystick" role="application" aria-label="Controle direcional de caminhada">
+      <div id="touch-joystick-knob" class="touch-joystick-knob"></div>
+    </div>
+
+    <div class="hud-bottom-actions">
+      <button id="btn-slide" type="button" title="Segure em encostas para deslizar (Shift ou Espaço)">Deslizar</button>
+      <button id="btn-assisted" type="button" aria-pressed="false" title="Caminhada automática suave pela trilha segura (G)">Passeio Assistido</button>
+      <button id="btn-camera" type="button" title="Alternar 1ª e 3ª pessoa para observar pegadas (C)">Visão: 1ª Pessoa</button>
+      <button id="btn-record" type="button" title="Gravar trecho sintético da paisagem sonora (R)">Gravar Som</button>
+      <button id="btn-safe-trail" type="button" title="Voltar ao trecho mais próximo da trilha segura">Trilha Segura</button>
+    </div>
+  </div>
+
+  <!-- Dica de Primeiro Gesto -->
+  <div id="first-gesture-hint" class="first-hint">
+    Use WASD ou o controle à esquerda para caminhar · Arraste para olhar · Toque para ativar o som
+  </div>
+
+  <!-- Toast Contextual -->
+  <div id="hud-toast" class="hud-toast" role="status" aria-live="polite"></div>
+
+  <!-- Drawer: Diário dos 3 Pontos de Escuta e Gravações -->
+  <aside id="drawer-recorder" class="drawer" aria-hidden="true" aria-label="Diário de escuta e gravações">
+    <div class="drawer-header">
+      <h2>Diário de Escuta</h2>
+      <button type="button" class="mini-btn" data-close-drawer>Fechar</button>
+    </div>
+    <h3>Três Pontos de Escuta</h3>
+    <ul id="points-list" class="points-list"></ul>
+
+    <h3>Gravações Sintéticas da Sessão</h3>
+    <div id="recordings-list" style="display:flex;flex-direction:column;gap:8px"></div>
+
+    <div style="margin-top:auto;padding-top:8px;border-top:1px solid var(--border-soft);display:flex;gap:8px;flex-wrap:wrap">
+      <button id="btn-export-journal" type="button" style="flex:1">Salvar Travessia (JSON)</button>
+    </div>
+  </aside>
+
+  <!-- Drawer: Configurações (Áudio, Qualidade, Acessibilidade) -->
+  <aside id="drawer-settings" class="drawer" aria-hidden="true" aria-label="Configurações">
+    <div class="drawer-header">
+      <h2>Ajustes</h2>
+      <button type="button" class="mini-btn" data-close-drawer>Fechar</button>
+    </div>
+
+    <h3>Volumes Independentes</h3>
+    <label class="setting-row">Volume Geral <input id="vol-master" type="range" min="0" max="100" value="78" /></label>
+    <label class="setting-row">Vento e Maré <input id="vol-wind" type="range" min="0" max="100" value="65" /></label>
+    <label class="setting-row">Passos na Areia <input id="vol-steps" type="range" min="0" max="100" value="75" /></label>
+    <label class="setting-row">Grave da Duna Cantante <input id="vol-singing" type="range" min="0" max="100" value="85" /></label>
+
+    <h3>Desempenho e Acessibilidade</h3>
+    <label class="setting-row">
+      Perfil Gráfico
+      <select id="quality-select">
+        <option value="low">Baixo (Mobile leve · sem sombras)</option>
+        <option value="medium" selected>Médio (Equilibrado)</option>
+        <option value="high">Alto (Sombras detalhadas e mais partículas)</option>
+      </select>
+    </label>
+
+    <label class="setting-row-inline">
+      <span>Modo de movimento reduzido</span>
+      <input id="reduced-motion-check" type="checkbox" style="width:20px;height:20px" />
+    </label>
+
+    <div class="muted-note" id="perf-readout">Medindo desempenho...</div>
+  </aside>
+
+  <!-- Drawer: Ajuda Contextual e Limites da Simulação -->
+  <aside id="drawer-help" class="drawer" aria-hidden="true" aria-label="Ajuda e controles">
+    <div class="drawer-header">
+      <h2>Ajuda &amp; Controles</h2>
+      <button type="button" class="mini-btn" data-close-drawer>Fechar</button>
+    </div>
+    <h3>Como Explorar</h3>
+    <p>Caminhe livremente pelas dunas costeiras sem pressa ou cronômetro. As estacas de madeira marcam a <strong>Trilha Segura</strong>, que conecta os 3 pontos de escuta sem exigir deslizamento.</p>
+    <h3>Controles</h3>
+    <ul style="padding-left:18px;display:flex;flex-direction:column;gap:5px">
+      <li><strong>Mover:</strong> WASD, setas ou joystick no canto inferior esquerdo.</li>
+      <li><strong>Olhar:</strong> Arraste na cena (mouse ou toque) ou use Q / E.</li>
+      <li><strong>Deslizar:</strong> Segure Shift, Espaço ou o botão Deslizar em encostas inclinadas.</li>
+      <li><strong>Observar pegadas:</strong> Olhe para trás ou pressione <strong>C</strong> (3ª pessoa).</li>
+      <li><strong>Atalhos:</strong> R (gravar som), G (passeio assistido), M (mapa), P/Esc (pausa).</li>
+    </ul>
+    <h3>Nota sobre a Simulação</h3>
+    <p>Inspirada no fenômeno natural de dunas sonoras, esta experiência usa um modelo ilustrativo que vincula o som grave sintetizado à inclinação, área perturbada e velocidade de deslizamento em areia seca. Na faixa costeira de areia úmida, o efeito não dispara. Não se trata de um solver acústico físico exato.</p>
+  </aside>
+
+  <!-- Modal de Pausa -->
+  <div id="modal-pause" class="modal-backdrop" aria-hidden="true" role="dialog" aria-labelledby="pause-title">
+    <div class="modal-card">
+      <h2 id="pause-title">Exploração em Pausa</h2>
+      <p>O tempo e o áudio foram suspensos. Você pode retomar a caminhada, salvar o diário da travessia ou reiniciar as dunas do zero.</p>
+      <div class="modal-actions">
+        <button id="btn-save-session" type="button">Salvar Diário (JSON)</button>
+        <button id="btn-request-reset" type="button" class="mini-btn danger">Reiniciar</button>
+        <button id="btn-resume" type="button" class="is-active">Continuar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Reinício Confirmado -->
+  <div id="modal-reset" class="modal-backdrop" aria-hidden="true" role="dialog" aria-labelledby="reset-title">
+    <div class="modal-card">
+      <h2 id="reset-title">Reiniciar a Travessia?</h2>
+      <p>Esta ação apaga as pegadas, faixas de deslizamento, pontos descobertos e gravações da sessão atual.</p>
+      <div class="modal-actions">
+        <button id="btn-cancel-reset" type="button">Cancelar</button>
+        <button id="btn-confirm-reset" type="button" class="mini-btn danger">Sim, Reiniciar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Overlay de Carregamento -->
+  <div id="loading-overlay" class="loading-overlay" role="status" aria-live="polite">
+    <div style="font-size:18px;font-weight:600">A Travessia das Dunas Cantantes</div>
+    <div class="loading-bar"><div id="loading-fill" class="loading-fill"></div></div>
+    <div id="loading-text" class="muted-note">Preparando terreno costeiro...</div>
+  </div>
+
+  <!-- Overlay de Erro Recuperável -->
+  <div id="error-overlay" class="modal-backdrop" aria-hidden="true" role="alertdialog">
+    <div class="modal-card">
+      <h2>Não foi possível abrir o ambiente 3D</h2>
+      <p id="error-message">Verifique se o WebGL está habilitado no navegador.</p>
+      <div class="modal-actions">
+        <button type="button" onclick="window.location.reload()">Tentar Novamente</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+/* === src/simulation.js === */
+/**
+ * simulation.js — Estado da simulação, heightfield deformável, física de passo fixo,
+ * pegadas, deslizamento em encostas secas, relaxamento local e pontos de escuta.
+ *
+ * Nota científica explícita: o modelo de duna cantante aqui implementado é uma
+ * aproximação ilustrativa vinculada à área perturbada, inclinação e velocidade
+ * de deslizamento em areia seca; não representa um solver acústico físico exato.
+ */
+(function (global) {
+  'use strict';
+
+  const WORLD_SIZE = 180; // metros ([-90, +90])
+  const HALF_WORLD = WORLD_SIZE * 0.5;
+  const GRID_N = 160; // 160x160 vértices (~1.13m por célula)
+  const CELL_SIZE = WORLD_SIZE / (GRID_N - 1);
+  const FIXED_DT = 1 / 60;
+  const EYE_HEIGHT = 1.68; // escala humana (m)
+
+  // Direção predominante do vento costeiro (sopra de Leste-Nordeste para Oeste-Sudoeste)
+  const WIND_DIR_X = -0.82;
+  const WIND_DIR_Z = 0.57;
+
+  function clamp(v, min, max) {
+    if (!Number.isFinite(v)) return min;
+    return v < min ? min : (v > max ? max : v);
+  }
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  function smoothstep(edge0, edge1, x) {
+    const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+
+  // Ruído determinístico 2D suave para dunas e ondulações
+  function hash2(ix, iz) {
+    let n = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453123;
+    return n - Math.floor(n);
+  }
+
+  function valueNoise(x, z) {
+    const ix = Math.floor(x);
+    const iz = Math.floor(z);
+    const fx = x - ix;
+    const fz = z - iz;
+    const ux = fx * fx * (3 - 2 * fx);
+    const uz = fz * fz * (3 - 2 * fz);
+    const a = hash2(ix, iz);
+    const b = hash2(ix + 1, iz);
+    const c = hash2(ix, iz + 1);
+    const d = hash2(ix + 1, iz + 1);
+    return lerp(lerp(a, b, ux), lerp(c, d, ux), uz);
+  }
+
+  function fbm(x, z, octaves) {
+    let val = 0;
+    let amp = 0.5;
+    let freq = 1.0;
+    for (let i = 0; i < octaves; i++) {
+      val += amp * valueNoise(x * freq, z * freq);
+      freq *= 2.02;
+      amp *= 0.5;
+    }
+    return val;
+  }
+
+  // Três pontos de escuta exploráveis, todos acessíveis pela trilha segura sem deslizamento obrigatório
+  const LISTENING_POINTS_DEF = [
+    {
+      id: 'crista-vento-leste',
+      name: 'Crista do Vento Leste',
+      subtitle: 'Duna alta seca com encosta cantante a sotavento',
+      x: 18,
+      z: -16,
+      radius: 4.5,
+      sandKind: 'dry',
+      note: 'Na crista seca, o vento penteia grãos finos. A encosta íngreme logo abaixo ressoa quando deslizada.'
+    },
+    {
+      id: 'concha-da-mare',
+      name: 'Concha da Maré',
+      subtitle: 'Faixa costeira de areia úmida e brisa marinha',
+      x: -36,
+      z: 24,
+      radius: 5.0,
+      sandKind: 'wet',
+      note: 'Aqui a umidade une os grãos: passos ficam mais firmes e o efeito grave das dunas cantantes não dispara.'
+    },
+    {
+      id: 'anfiteatro-ocre',
+      name: 'Anfiteatro Ocre',
+      subtitle: 'Bacia em crescente de alta ressonância ilustrativa',
+      x: 24,
+      z: 36,
+      radius: 5.0,
+      sandKind: 'dry',
+      note: 'A face côncava seca acumula grãos soltos. Deslizar nesta encosta produz o timbre grave mais encorpado.'
+    }
+  ];
+
+  // Rota segura ("Trilha da Crista") sem deslizamento obrigatório conectando início e os 3 pontos
+  const SAFE_TRAIL_WAYPOINTS = [
+    { x: -12, z: -38 }, // Início panorâmico
+    { x: -2, z: -28 },
+    { x: 10, z: -22 },
+    { x: 18, z: -16 }, // Ponto 1: Crista do Vento Leste
+    { x: 4, z: -6 },
+    { x: -12, z: 4 },
+    { x: -26, z: 14 },
+    { x: -36, z: 24 }, // Ponto 2: Concha da Maré
+    { x: -20, z: 28 },
+    { x: -4, z: 30 },
+    { x: 12, z: 33 },
+    { x: 24, z: 36 }, // Ponto 3: Anfiteatro Ocre
+    { x: 8, z: 16 },
+    { x: -6, z: -8 },
+    { x: -12, z: -38 }
+  ];
+
+  class DuneSimulation {
+    constructor() {
+      this.worldSize = WORLD_SIZE;
+      this.halfWorld = HALF_WORLD;
+      this.gridN = GRID_N;
+      this.cellSize = CELL_SIZE;
+      this.windDir = { x: WIND_DIR_X, z: WIND_DIR_Z };
+
+      const count = GRID_N * GRID_N;
+      this.baseHeight = new Float32Array(count);
+      this.deform = new Float32Array(count); // deformação acumulada (pegadas + faixas de deslizamento)
+      this.deformBuffer = new Float32Array(count);
+      this.moisture = new Float32Array(count); // 0 = areia seca fina, 1 = areia úmida costeira
+      this.disturbance = new Float32Array(count); // intensidade recente de perturbação visual (cor/albedo)
+      this.dirtyTerrain = true;
+      this.dirtyBounds = { minI: 0, maxI: GRID_N - 1, minJ: 0, maxJ: GRID_N - 1 };
+
+      this.activeDeformCells = new Set();
+      this.relaxTimer = 0;
+
+      this.listeningPoints = LISTENING_POINTS_DEF.map(p => Object.assign({}, p, {
+        y: 0,
+        discovered: false,
+        visitedAt: null
+      }));
+      this.safeTrail = SAFE_TRAIL_WAYPOINTS.map(w => ({ x: w.x, z: w.z, y: 0 }));
+
+      this.trailHistory = []; // para o mapa de relevo e desfazer/visualização
+      this.footprints = []; // histórico de marcas para depuração/estatísticas
+      this.slideTracks = [];
+
+      this._buildTerrain();
+      this.resetPlayerState();
+    }
+
+    _idx(i, j) {
+      return j * GRID_N + i;
+    }
+
+    _worldToGrid(x, z) {
+      const gx = (x + HALF_WORLD) / CELL_SIZE;
+      const gz = (z + HALF_WORLD) / CELL_SIZE;
+      return { gx, gz };
+    }
+
+    _gridToWorld(i, j) {
+      return {
+        x: i * CELL_SIZE - HALF_WORLD,
+        z: j * CELL_SIZE - HALF_WORLD
+      };
+    }
+
+    // Distância mínima de (x, z) até a polilinha da trilha segura
+    _distToSafeTrail(x, z) {
+      let minDistSq = Infinity;
+      for (let k = 0; k < SAFE_TRAIL_WAYPOINTS.length - 1; k++) {
+        const a = SAFE_TRAIL_WAYPOINTS[k];
+        const b = SAFE_TRAIL_WAYPOINTS[k + 1];
+        const abx = b.x - a.x;
+        const abz = b.z - a.z;
+        const lenSq = abx * abx + abz * abz || 1;
+        const t = clamp(((x - a.x) * abx + (z - a.z) * abz) / lenSq, 0, 1);
+        const px = a.x + abx * t;
+        const pz = a.z + abz * t;
+        const dx = x - px;
+        const dz = z - pz;
+        const dSq = dx * dx + dz * dz;
+        if (dSq < minDistSq) minDistSq = dSq;
+      }
+      return Math.sqrt(minDistSq);
+    }
+
+    _buildTerrain() {
+      for (let j = 0; j < GRID_N; j++) {
+        for (let i = 0; i < GRID_N; i++) {
+          const { x, z } = this._gridToWorld(i, j);
+
+          // Linha costeira suave no lado oeste (x ~ -52 com meandro orgânico)
+          const coastLineX = -52 + Math.sin(z * 0.045) * 9.5 + Math.cos(z * 0.09) * 3.5;
+          const distFromCoast = x - coastLineX;
+
+          // Transição terra/mar
+          const landFactor = smoothstep(-8, 16, distFromCoast);
+
+          // Dunas principais (cristas assimétricas alinhadas ao vento)
+          const windCoord = x * 0.045 + z * 0.032;
+          const crossCoord = -x * 0.032 + z * 0.045;
+          const ridgeWave = Math.sin(windCoord + Math.sin(crossCoord * 0.9) * 1.15);
+          // Assimetria característica de dunas (barlavento suave, sotavento mais íngreme)
+          const asymDune = Math.pow((ridgeWave + 1) * 0.5, 1.45) * 9.2;
+
+          // Grandes corpos de dunas (barcanas e anfiteatro)
+          const domeEast = 12.5 * Math.exp(-((x - 24) * (x - 24) + (z + 18) * (z + 18)) / 520);
+          const domeSouth = 13.8 * Math.exp(-((x - 32) * (x - 32) + (z - 38) * (z - 38)) / 620);
+          const domeNorth = 9.0 * Math.exp(-((x - 4) * (x - 4) + (z + 48) * (z + 48)) / 580);
+          // Cavidade côncava do Anfiteatro Ocre (encosta cantante)
+          const bowlCut = -4.2 * Math.exp(-((x - 16) * (x - 16) + (z - 30) * (z - 30)) / 240);
+
+          // Ondulações médias
+          const macroNoise = (fbm(x * 0.025 + 10, z * 0.025 + 10, 3) - 0.5) * 4.0;
+
+          let h = (asymDune + domeEast + domeSouth + domeNorth + bowlCut + macroNoise + 1.2) * landFactor;
+
+          // Praias e fundo raso abaixo da linha da maré
+          if (distFromCoast < 0) {
+            h = lerp(-1.8, 0.35, smoothstep(-24, 0, distFromCoast));
+          } else {
+            h += 0.35 * (1 - landFactor);
+          }
+
+          // Suavização gentil ao longo da trilha segura para garantir travessia sem deslizamento obrigatório
+          const trailDist = this._distToSafeTrail(x, z);
+          if (trailDist < 8.5 && distFromCoast > 2) {
+            const blend = (1 - smoothstep(2.0, 8.5, trailDist)) * 0.45;
+            const gentleH = 2.6 + Math.sin(z * 0.04) * 1.8 + smoothstep(-20, 28, x) * 4.5;
+            h = lerp(h, gentleH, blend);
+          }
+
+          const idx = this._idx(i, j);
+          this.baseHeight[idx] = h;
+          this.deform[idx] = 0;
+          this.disturbance[idx] = 0;
+
+          // Umidade: alta perto da linha costeira / baixa elevação, seca nas dunas altas
+          const coastWet = 1 - smoothstep(2, 20, distFromCoast);
+          const lowWet = 1 - smoothstep(0.6, 2.5, h);
+          const noiseWet = (fbm(x * 0.07 + 4, z * 0.07 - 3, 2) - 0.5) * 0.12;
+          this.moisture[idx] = clamp(Math.max(coastWet, lowWet * 0.85) + noiseWet, 0, 1);
+        }
+      }
+
+      // Atualiza elevação dos pontos de escuta e da trilha segura
+      for (const lp of this.listeningPoints) {
+        lp.y = this.getHeightAt(lp.x, lp.z);
+      }
+      for (const wp of this.safeTrail) {
+        wp.y = this.getHeightAt(wp.x, wp.z);
+      }
+      this.dirtyTerrain = true;
+    }
+
+    resetPlayerState() {
+      this.player = {
+        x: -12,
+        z: -38,
+        y: this.getHeightAt(-12, -38),
+        vx: 0,
+        vz: 0,
+        yaw: -0.58, // olhando em direção às dunas altas e à costa
+        pitch: -0.06,
+        speed: 0,
+        slopeDeg: 0,
+        slopeDirX: 0,
+        slopeDirZ: 0,
+        moisture: 0,
+        surfaceType: 'dry', // 'dry' | 'singing' | 'wet'
+        isSliding: false,
+        slideSpeed: 0,
+        disturbedArea: 0,
+        singingIntensity: 0, // 0..1 (estritamente 0 em areia úmida)
+        singingPitchHz: 82,
+        stridePhase: 0,
+        stepDistance: 0,
+        leftFootNext: true,
+        bobOffset: 0,
+        distanceWalked: 0,
+        cameraMode: 'first', // 'first' | 'third'
+        assistedWalk: false,
+        assistedIndex: 1,
+        assistedProgress: 0
+      };
+
+      this.events = {
+        footstep: null, // { x, y, z, moisture, strength }
+        discoveredPoint: null
+      };
+
+      this.trailHistory = [{ x: this.player.x, z: this.player.z, sliding: false }];
+      this.footprints = [];
+      this.slideTracks = [];
+      this.elapsedTime = 0;
+    }
+
+    resetAll() {
+      this.deform.fill(0);
+      this.disturbance.fill(0);
+      this.activeDeformCells.clear();
+      this.dirtyTerrain = true;
+      this.dirtyBounds = { minI: 0, maxI: GRID_N - 1, minJ: 0, maxJ: GRID_N - 1 };
+      for (const lp of this.listeningPoints) {
+        lp.discovered = false;
+        lp.visitedAt = null;
+      }
+      this.resetPlayerState();
+    }
+
+    returnToSafeTrail() {
+      // Encontra o ponto mais próximo da trilha segura para recuperação contextual
+      let best = this.safeTrail[0];
+      let bestDistSq = Infinity;
+      for (const wp of this.safeTrail) {
+        const dx = wp.x - this.player.x;
+        const dz = wp.z - this.player.z;
+        const dSq = dx * dx + dz * dz;
+        if (dSq < bestDistSq) {
+          bestDistSq = dSq;
+          best = wp;
+        }
+      }
+      this.player.x = best.x;
+      this.player.z = best.z;
+      this.player.y = this.getHeightAt(best.x, best.z);
+      this.player.vx = 0;
+      this.player.vz = 0;
+      this.player.isSliding = false;
+      this.player.slideSpeed = 0;
+      this.player.singingIntensity = 0;
+    }
+
+    getHeightAt(x, z) {
+      const { gx, gz } = this._worldToGrid(x, z);
+      const i0 = clamp(Math.floor(gx), 0, GRID_N - 2);
+      const j0 = clamp(Math.floor(gz), 0, GRID_N - 2);
+      const tx = clamp(gx - i0, 0, 1);
+      const tz = clamp(gz - j0, 0, 1);
+
+      const idx00 = this._idx(i0, j0);
+      const idx10 = this._idx(i0 + 1, j0);
+      const idx01 = this._idx(i0, j0 + 1);
+      const idx11 = this._idx(i0 + 1, j0 + 1);
+
+      const h00 = this.baseHeight[idx00] + this.deform[idx00];
+      const h10 = this.baseHeight[idx10] + this.deform[idx10];
+      const h01 = this.baseHeight[idx01] + this.deform[idx01];
+      const h11 = this.baseHeight[idx11] + this.deform[idx11];
+
+      return lerp(lerp(h00, h10, tx), lerp(h01, h11, tx), tz);
+    }
+
+    getMoistureAt(x, z) {
+      const { gx, gz } = this._worldToGrid(x, z);
+      const i0 = clamp(Math.floor(gx), 0, GRID_N - 2);
+      const j0 = clamp(Math.floor(gz), 0, GRID_N - 2);
+      const tx = clamp(gx - i0, 0, 1);
+      const tz = clamp(gz - j0, 0, 1);
+      const m00 = this.moisture[this._idx(i0, j0)];
+      const m10 = this.moisture[this._idx(i0 + 1, j0)];
+      const m01 = this.moisture[this._idx(i0, j0 + 1)];
+      const m11 = this.moisture[this._idx(i0 + 1, j0 + 1)];
+      return lerp(lerp(m00, m10, tx), lerp(m01, m11, tx), tz);
+    }
+
+    getSlopeAt(x, z) {
+      const eps = CELL_SIZE * 0.75;
+      const hx1 = this.getHeightAt(x + eps, z);
+      const hx0 = this.getHeightAt(x - eps, z);
+      const hz1 = this.getHeightAt(x, z + eps);
+      const hz0 = this.getHeightAt(x, z - eps);
+      const dhdx = (hx1 - hx0) / (2 * eps);
+      const dhdz = (hz1 - hz0) / (2 * eps);
+      const gradMag = Math.hypot(dhdx, dhdz);
+      const slopeDeg = Math.atan(gradMag) * (180 / Math.PI);
+      // Direção de descida (downhill)
+      const downX = gradMag > 1e-4 ? -dhdx / gradMag : 0;
+      const downZ = gradMag > 1e-4 ? -dhdz / gradMag : 0;
+      return { slopeDeg, gradMag, downX, downZ, dhdx, dhdz };
+    }
+
+    // Marca pegada ou sulco de deslizamento diretamente no heightfield
+    _stampDeformation(wx, wz, radiusMeters, depthMeters, rimFactor, disturbStrength) {
+      const { gx, gz } = this._worldToGrid(wx, wz);
+      const rCells = Math.ceil(radiusMeters / CELL_SIZE) + 1;
+      const ci = Math.round(gx);
+      const cj = Math.round(gz);
+
+      const minI = Math.max(1, ci - rCells);
+      const maxI = Math.min(GRID_N - 2, ci + rCells);
+      const minJ = Math.max(1, cj - rCells);
+      const maxJ = Math.min(GRID_N - 2, cj + rCells);
+
+      let modifiedCount = 0;
+
+      for (let j = minJ; j <= maxJ; j++) {
+        for (let i = minI; i <= maxI; i++) {
+          const pos = this._gridToWorld(i, j);
+          const dist = Math.hypot(pos.x - wx, pos.z - wz);
+          const norm = dist / radiusMeters;
+          if (norm > 1.45) continue;
+
+          const idx = this._idx(i, j);
+          const m = this.moisture[idx];
+          // Areia úmida é mais compacta (deforma menos profundamente, mas marca nítido)
+          const depthScale = lerp(1.0, 0.55, m);
+          let delta = 0;
+          if (norm < 1.0) {
+            const cup = Math.cos(norm * Math.PI * 0.5);
+            delta = -depthMeters * depthScale * cup * cup;
+          } else {
+            const rimT = (norm - 1.0) / 0.45;
+            const rim = Math.sin(rimT * Math.PI);
+            delta = depthMeters * depthScale * rimFactor * rim;
+          }
+
+          const nextDef = clamp(this.deform[idx] + delta, -0.58, 0.24);
+          this.deform[idx] = nextDef;
+          this.disturbance[idx] = clamp(Math.max(this.disturbance[idx], disturbStrength * (1 - norm * 0.65)), 0, 1);
+          this.activeDeformCells.add(idx);
+          modifiedCount++;
+        }
+      }
+
+      if (modifiedCount > 0) {
+        if (!this.dirtyTerrain) {
+          this.dirtyBounds = { minI, maxI, minJ, maxJ };
+        } else {
+          this.dirtyBounds.minI = Math.min(this.dirtyBounds.minI, minI);
+          this.dirtyBounds.maxI = Math.max(this.dirtyBounds.maxI, maxI);
+          this.dirtyBounds.minJ = Math.min(this.dirtyBounds.minJ, minJ);
+          this.dirtyBounds.maxJ = Math.max(this.dirtyBounds.maxJ, maxJ);
+        }
+        this.dirtyTerrain = true;
+      }
+
+      return modifiedCount * CELL_SIZE * CELL_SIZE;
+    }
+
+    // Relaxamento local (suaviza bordas muito íngremes nas células perturbadas)
+    _stepLocalRelaxation(dt) {
+      if (this.activeDeformCells.size === 0) return;
+      this.relaxTimer += dt;
+      if (this.relaxTimer < 0.14) return;
+      this.relaxTimer = 0;
+
+      const toRemove = [];
+      let minI = GRID_N - 1, maxI = 0, minJ = GRID_N - 1, maxJ = 0;
+      let changed = false;
+
+      for (const idx of this.activeDeformCells) {
+        const i = idx % GRID_N;
+        const j = (idx - i) / GRID_N;
+        if (i <= 0 || i >= GRID_N - 1 || j <= 0 || j >= GRID_N - 1) {
+          toRemove.push(idx);
+          continue;
+        }
+        const m = this.moisture[idx];
+        // Areia seca relaxa um pouco mais rápido que areia úmida coesa
+        const rate = lerp(0.055, 0.015, m);
+        const avgNeighbors = (
+          this.deform[idx - 1] +
+          this.deform[idx + 1] +
+          this.deform[idx - GRID_N] +
+          this.deform[idx + GRID_N]
+        ) * 0.25;
+
+        const cur = this.deform[idx];
+        // Mantém pegadas e faixas bem visíveis, apenas relaxando excesso agudo
+        const next = lerp(cur, avgNeighbors, rate);
+        this.deformBuffer[idx] = next;
+        this.disturbance[idx] = Math.max(0, this.disturbance[idx] - 0.0025);
+
+        if (Math.abs(next - cur) > 0.0004) {
+          changed = true;
+          if (i < minI) minI = i;
+          if (i > maxI) maxI = i;
+          if (j < minJ) minJ = j;
+          if (j > maxJ) maxJ = j;
+        } else if (Math.abs(next) < 0.004 && this.disturbance[idx] < 0.02) {
+          toRemove.push(idx);
+        }
+      }
+
+      for (const idx of this.activeDeformCells) {
+        const i = idx % GRID_N;
+        const j = (idx - i) / GRID_N;
+        if (i > 0 && i < GRID_N - 1 && j > 0 && j < GRID_N - 1) {
+          this.deform[idx] = this.deformBuffer[idx];
+        }
+      }
+
+      for (const idx of toRemove) {
+        this.activeDeformCells.delete(idx);
+      }
+
+      if (changed) {
+        if (!this.dirtyTerrain) {
+          this.dirtyBounds = { minI: Math.max(0, minI - 1), maxI: Math.min(GRID_N - 1, maxI + 1), minJ: Math.max(0, minJ - 1), maxJ: Math.min(GRID_N - 1, maxJ + 1) };
+        } else {
+          this.dirtyBounds.minI = Math.min(this.dirtyBounds.minI, Math.max(0, minI - 1));
+          this.dirtyBounds.maxI = Math.max(this.dirtyBounds.maxI, Math.min(GRID_N - 1, maxI + 1));
+          this.dirtyBounds.minJ = Math.min(this.dirtyBounds.minJ, Math.max(0, minJ - 1));
+          this.dirtyBounds.maxJ = Math.max(this.dirtyBounds.maxJ, Math.min(GRID_N - 1, maxJ + 1));
+        }
+        this.dirtyTerrain = true;
+      }
+    }
+
+    step(dt, input, reducedMotion) {
+      const safeDt = clamp(dt, 0, 0.05);
+      this.elapsedTime += safeDt;
+      this.events.footstep = null;
+      this.events.discoveredPoint = null;
+
+      const p = this.player;
+
+      // Rotação de câmera vinda de input
+      p.yaw += input.lookDeltaX || 0;
+      p.pitch = clamp(p.pitch + (input.lookDeltaY || 0), -1.18, 1.05);
+
+      let moveForward = clamp(input.moveForward || 0, -1, 1);
+      let moveRight = clamp(input.moveRight || 0, -1, 1);
+      let wantsSlide = Boolean(input.slide);
+
+      // Modo Passeio Assistido: segue suavemente a trilha segura entre os pontos de escuta
+      if (p.assistedWalk) {
+        if (Math.abs(moveForward) > 0.15 || Math.abs(moveRight) > 0.15) {
+          // Usuário assumiu o controle manual
+          p.assistedWalk = false;
+        } else {
+          const target = this.safeTrail[p.assistedIndex % this.safeTrail.length];
+          const dx = target.x - p.x;
+          const dz = target.z - p.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist < 2.2) {
+            p.assistedIndex = (p.assistedIndex + 1) % this.safeTrail.length;
+          } else {
+            const desiredYaw = Math.atan2(-dx, -dz);
+            let diff = desiredYaw - p.yaw;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            p.yaw += diff * Math.min(1, safeDt * 1.8);
+            moveForward = 0.72;
+            moveRight = 0;
+            wantsSlide = false;
+          }
+        }
+      }
+
+      // Vetores de direção no plano horizontal (convenção Three.js: forward = (-sin(yaw), -cos(yaw)))
+      const fwdX = -Math.sin(p.yaw);
+      const fwdZ = -Math.cos(p.yaw);
+      const rightX = Math.cos(p.yaw);
+      const rightZ = -Math.sin(p.yaw);
+
+      let wishX = fwdX * moveForward + rightX * moveRight;
+      let wishZ = fwdZ * moveForward + rightZ * moveRight;
+      const wishLen = Math.hypot(wishX, wishZ);
+      if (wishLen > 1) {
+        wishX /= wishLen;
+        wishZ /= wishLen;
+      }
+
+      const slopeInfo = this.getSlopeAt(p.x, p.z);
+      const moisture = this.getMoistureAt(p.x, p.z);
+      p.slopeDeg = slopeInfo.slopeDeg;
+      p.slopeDirX = slopeInfo.downX;
+      p.slopeDirZ = slopeInfo.downZ;
+      p.moisture = moisture;
+
+      const isWet = moisture >= 0.28;
+      const isSteep = slopeInfo.slopeDeg >= 15.5;
+      const isDrySingingSlope = !isWet && slopeInfo.slopeDeg >= 14.5;
+
+      // Velocidade base: areia seca é ligeiramente mais fofa; areia úmida dá pisada mais firme
+      const baseSpeed = isWet ? 4.35 : 3.75;
+      // Subir encostas muito íngremes reduz a velocidade naturalmente
+      const alignmentWithDownhill = wishX * slopeInfo.downX + wishZ * slopeInfo.downZ;
+      const uphillPenalty = alignmentWithDownhill < 0 ? (1 - clamp(slopeInfo.slopeDeg / 45, 0, 0.45)) : 1.0;
+
+      // Deslizamento: ocorre quando o usuário pede deslize em encosta >= 13° ou desce encosta muito íngreme seca (>= 21°)
+      const autoSlide = !isWet && slopeInfo.slopeDeg >= 21.5 && alignmentWithDownhill > 0.25 && !p.assistedWalk;
+      const manualSlide = wantsSlide && slopeInfo.slopeDeg >= 12.0;
+      p.isSliding = (autoSlide || manualSlide) && !p.assistedWalk;
+
+      if (p.isSliding) {
+        const gravityPull = Math.sin(slopeInfo.slopeDeg * Math.PI / 180) * 14.5;
+        const friction = isWet ? 5.2 : 2.3;
+        p.vx += (slopeInfo.downX * gravityPull + wishX * 2.5) * safeDt;
+        p.vz += (slopeInfo.downZ * gravityPull + wishZ * 2.5) * safeDt;
+        const drag = Math.exp(-friction * safeDt);
+        p.vx *= drag;
+        p.vz *= drag;
+      } else {
+        const targetVx = wishX * baseSpeed * uphillPenalty;
+        const targetVz = wishZ * baseSpeed * uphillPenalty;
+        const accel = isWet ? 10.0 : 7.5;
+        p.vx = lerp(p.vx, targetVx, Math.min(1, accel * safeDt));
+        p.vz = lerp(p.vz, targetVz, Math.min(1, accel * safeDt));
+      }
+
+      // Aplica deslocamento e respeita limites do mundo e linha d'água rasa
+      const nextX = clamp(p.x + p.vx * safeDt, -HALF_WORLD + 8, HALF_WORLD - 8);
+      const nextZ = clamp(p.z + p.vz * safeDt, -HALF_WORLD + 8, HALF_WORLD - 8);
+      const nextH = this.getHeightAt(nextX, nextZ);
+
+      // Impede entrar em água funda (h < -0.35), mantendo margem costeira caminhável
+      if (nextH < -0.32) {
+        p.vx = Math.max(0, p.vx);
+      } else {
+        const dx = nextX - p.x;
+        const dz = nextZ - p.z;
+        const stepDist = Math.hypot(dx, dz);
+        p.x = nextX;
+        p.z = nextZ;
+        p.y = nextH;
+        p.distanceWalked += stepDist;
+        p.speed = stepDist / (safeDt || FIXED_DT);
+
+        if (p.isSliding) {
+          p.slideSpeed = p.speed;
+          // Sulco contínuo de deslizamento altera faixa local do heightfield
+          const area = this._stampDeformation(p.x, p.z, 1.35, 0.085, 0.36, 0.95);
+          p.disturbedArea = lerp(p.disturbedArea, area, Math.min(1, safeDt * 6));
+          if (this.slideTracks.length === 0 ||
+              Math.hypot(p.x - this.slideTracks[this.slideTracks.length - 1].x, p.z - this.slideTracks[this.slideTracks.length - 1].z) > 1.2) {
+            this.slideTracks.push({ x: p.x, z: p.z, wet: isWet });
+            if (this.slideTracks.length > 400) this.slideTracks.shift();
+          }
+        } else {
+          p.slideSpeed = lerp(p.slideSpeed, 0, Math.min(1, safeDt * 8));
+          p.disturbedArea = lerp(p.disturbedArea, 0, Math.min(1, safeDt * 5));
+          p.stepDistance += stepDist;
+          if (p.stepDistance >= 0.85) {
+            p.stepDistance = 0;
+            const sideSign = p.leftFootNext ? -1 : 1;
+            p.leftFootNext = !p.leftFootNext;
+            // Pegada atrás do caminhante com deslocamento lateral alternado
+            const footX = p.x - fwdX * 0.35 + rightX * (0.22 * sideSign);
+            const footZ = p.z - fwdZ * 0.35 + rightZ * (0.22 * sideSign);
+            this._stampDeformation(footX, footZ, 0.72, 0.13, 0.28, 0.65);
+            this.footprints.push({ x: footX, z: footZ, yaw: p.yaw, wet: isWet });
+            if (this.footprints.length > 500) this.footprints.shift();
+            this.events.footstep = {
+              x: footX,
+              y: this.getHeightAt(footX, footZ),
+              z: footZ,
+              moisture,
+              strength: clamp(p.speed / 4.2, 0.35, 1.0)
+            };
+          }
+        }
+
+        // Atualiza rastro para o mapa de relevo
+        const lastT = this.trailHistory[this.trailHistory.length - 1];
+        if (!lastT || Math.hypot(p.x - lastT.x, p.z - lastT.z) > 1.5) {
+          this.trailHistory.push({ x: p.x, z: p.z, sliding: p.isSliding });
+          if (this.trailHistory.length > 450) this.trailHistory.shift();
+        }
+      }
+
+      // Bob suave de caminhada (desativado em movimento reduzido ou deslizamento)
+      if (!reducedMotion && !p.isSliding && p.speed > 0.35) {
+        p.stridePhase += p.speed * safeDt * 2.6;
+        p.bobOffset = Math.sin(p.stridePhase) * 0.045 * clamp(p.speed / 3.8, 0, 1);
+      } else {
+        p.bobOffset = lerp(p.bobOffset, 0, Math.min(1, safeDt * 8));
+      }
+
+      // Classificação de superfície e modelo acústico ilustrativo da duna cantante
+      if (isWet) {
+        p.surfaceType = 'wet';
+        // Regra rígida: areia úmida NUNCA dispara o efeito sonoro de duna cantante
+        p.singingIntensity = 0;
+      } else if (isDrySingingSlope) {
+        p.surfaceType = 'singing';
+        // Ativa ao deslizar ou caminhar perturbando encosta seca elegível
+        const slideFactor = p.isSliding ? clamp(p.slideSpeed / 4.5, 0.25, 1.0) : clamp(p.speed / 6.5, 0, 0.32);
+        const slopeFactor = smoothstep(14.0, 26.0, slopeInfo.slopeDeg);
+        const areaFactor = p.isSliding ? clamp(p.disturbedArea / 3.2, 0.45, 1.0) : 0.25;
+        const targetSing = clamp(slideFactor * slopeFactor * areaFactor * (p.isSliding ? 1.25 : 0.55), 0, 1);
+        p.singingIntensity = lerp(p.singingIntensity, targetSing, Math.min(1, safeDt * 4.5));
+        p.singingPitchHz = lerp(74, 96, clamp(slopeInfo.slopeDeg / 32, 0, 1)) + Math.sin(this.elapsedTime * 1.4) * 1.8;
+      } else {
+        p.surfaceType = 'dry';
+        p.singingIntensity = lerp(p.singingIntensity, 0, Math.min(1, safeDt * 5.0));
+      }
+
+      // Verifica descoberta dos 3 pontos de escuta
+      for (const lp of this.listeningPoints) {
+        if (!lp.discovered) {
+          const d = Math.hypot(p.x - lp.x, p.z - lp.z);
+          if (d <= lp.radius) {
+            lp.discovered = true;
+            lp.visitedAt = new Date().toISOString();
+            this.events.discoveredPoint = lp;
+          }
+        }
+      }
+
+      // Relaxamento local do heightfield
+      this._stepLocalRelaxation(safeDt);
+    }
+
+    getEyeHeight() {
+      return EYE_HEIGHT;
+    }
+
+    getSerializableState() {
+      return {
+        version: '1.0.0',
+        savedAt: new Date().toISOString(),
+        player: {
+          x: Number(this.player.x.toFixed(2)),
+          z: Number(this.player.z.toFixed(2)),
+          yaw: Number(this.player.yaw.toFixed(3)),
+          distanceWalked: Number(this.player.distanceWalked.toFixed(1))
+        },
+        discoveredPoints: this.listeningPoints.filter(p => p.discovered).map(p => ({
+          id: p.id,
+          name: p.name,
+          visitedAt: p.visitedAt
+        })),
+        footprintsCount: this.footprints.length,
+        slideTracksCount: this.slideTracks.length
+      };
+    }
+
+    restoreState(data) {
+      if (!data || data.version !== '1.0.0') return false;
+      if (data.player && Number.isFinite(data.player.x) && Number.isFinite(data.player.z)) {
+        this.player.x = clamp(data.player.x, -HALF_WORLD + 8, HALF_WORLD - 8);
+        this.player.z = clamp(data.player.z, -HALF_WORLD + 8, HALF_WORLD - 8);
+        this.player.y = this.getHeightAt(this.player.x, this.player.z);
+        if (Number.isFinite(data.player.yaw)) this.player.yaw = data.player.yaw;
+        if (Number.isFinite(data.player.distanceWalked)) this.player.distanceWalked = data.player.distanceWalked;
+      }
+      if (Array.isArray(data.discoveredPoints)) {
+        const map = new Map(data.discoveredPoints.map(d => [d.id, d.visitedAt]));
+        for (const lp of this.listeningPoints) {
+          if (map.has(lp.id)) {
+            lp.discovered = true;
+            lp.visitedAt = map.get(lp.id);
+          }
+        }
+      }
+      return true;
+    }
+  }
+
+  global.SangiDunas = global.SangiDunas || {};
+  global.SangiDunas.DuneSimulation = DuneSimulation;
+  global.SangiDunas.FIXED_DT = FIXED_DT;
+})(window);
+
+</script>
+  <script>
+/* === src/scene.js === */
+/**
+ * scene.js — Renderização Three.js PBR, texturas procedurais (sRGB + linear),
+ * terreno deformável, mar costeiro, rochas e vegetação instanciadas,
+ * marcos dos 3 pontos de escuta, partículas de areia e perfis gráficos.
+ */
+(function (global) {
+  'use strict';
+
+  const QUALITY_PROFILES = {
+    low: {
+      label: 'Baixo',
+      maxDpr: 1.0,
+      shadowMapSize: 512,
+      shadowsEnabled: false,
+      windParticles: 160,
+      slideParticles: 60,
+      grassCount: 160,
+      rockCount: 28
+    },
+    medium: {
+      label: 'Médio',
+      maxDpr: 1.5,
+      shadowMapSize: 1024,
+      shadowsEnabled: true,
+      windParticles: 340,
+      slideParticles: 120,
+      grassCount: 320,
+      rockCount: 44
+    },
+    high: {
+      label: 'Alto',
+      maxDpr: 2.0,
+      shadowMapSize: 2048,
+      shadowsEnabled: true,
+      windParticles: 560,
+      slideParticles: 180,
+      grassCount: 480,
+      rockCount: 58
+    }
+  };
+
+  function createSandTextures() {
+    const size = 512;
+
+    // 1. Albedo sRGB: areia bege/ocre com microgrãos e ondulações sutis
+    const albedoCanvas = document.createElement('canvas');
+    albedoCanvas.width = size;
+    albedoCanvas.height = size;
+    const actx = albedoCanvas.getContext('2d');
+    const aImg = actx.createImageData(size, size);
+
+    // 2. Normal map linear: ondulações eólicas alinhadas + micro-relevo de grãos
+    const normalCanvas = document.createElement('canvas');
+    normalCanvas.width = size;
+    normalCanvas.height = size;
+    const nctx = normalCanvas.getContext('2d');
+    const nImg = nctx.createImageData(size, size);
+
+    // 3. Roughness map linear: variação de brilho sutil entre cristas e vales das ondas
+    const roughCanvas = document.createElement('canvas');
+    roughCanvas.width = size;
+    roughCanvas.height = size;
+    const rctx = roughCanvas.getContext('2d');
+    const rImg = rctx.createImageData(size, size);
+
+    // Gera campo de altura tileável para ripples eólicos
+    const hField = new Float32Array(size * size);
+    for (let y = 0; y < size; y++) {
+      const v = (y / size) * Math.PI * 2;
+      for (let x = 0; x < size; x++) {
+        const u = (x / size) * Math.PI * 2;
+        const warp = Math.sin(u * 2 + Math.cos(v * 3) * 0.7) * 0.45 + Math.cos(v * 2) * 0.25;
+        // Ondulações eólicas periódicas (14 cristas por tile)
+        const ripple = Math.sin(u * 14 + v * 6 + warp * 2.2);
+        const rippleAsym = Math.pow((ripple + 1) * 0.5, 1.35);
+        // Microgrãos determinísticos
+        const grain = (Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1;
+        const gAbs = Math.abs(grain);
+        hField[y * size + x] = rippleAsym * 0.78 + gAbs * 0.22;
+      }
+    }
+
+    for (let y = 0; y < size; y++) {
+      const ym = (y - 1 + size) % size;
+      const yp = (y + 1) % size;
+      for (let x = 0; x < size; x++) {
+        const xm = (x - 1 + size) % size;
+        const xp = (x + 1) % size;
+        const idx = y * size + x;
+        const p = idx * 4;
+
+        const h = hField[idx];
+        const dx = (hField[y * size + xp] - hField[y * size + xm]) * 2.6;
+        const dy = (hField[yp * size + x] - hField[ym * size + x]) * 2.6;
+
+        // Albedo bege-ocre neutro (modulado por vertexColors do terreno)
+        const baseL = 216 + (h - 0.5) * 32;
+        aImg.data[p] = Math.min(255, Math.max(0, baseL + 10));
+        aImg.data[p + 1] = Math.min(255, Math.max(0, baseL - 4));
+        aImg.data[p + 2] = Math.min(255, Math.max(0, baseL - 28));
+        aImg.data[p + 3] = 255;
+
+        // Normal (espaço tangente linear)
+        const invLen = 1 / Math.hypot(dx, dy, 1.0);
+        const nx = (-dx * invLen) * 0.5 + 0.5;
+        const ny = (-dy * invLen) * 0.5 + 0.5;
+        const nz = (1.0 * invLen) * 0.5 + 0.5;
+        nImg.data[p] = Math.round(nx * 255);
+        nImg.data[p + 1] = Math.round(ny * 255);
+        nImg.data[p + 2] = Math.round(nz * 255);
+        nImg.data[p + 3] = 255;
+
+        // Roughness linear (areia fina: ~0.82-0.94, com ligeira centelha de quartzo)
+        const rough = Math.round((0.80 + (1 - h) * 0.16) * 255);
+        rImg.data[p] = rough;
+        rImg.data[p + 1] = rough;
+        rImg.data[p + 2] = rough;
+        rImg.data[p + 3] = 255;
+      }
+    }
+
+    actx.putImageData(aImg, 0, 0);
+    nctx.putImageData(nImg, 0, 0);
+    rctx.putImageData(rImg, 0, 0);
+
+    const albedoMap = new THREE.CanvasTexture(albedoCanvas);
+    albedoMap.wrapS = albedoMap.wrapT = THREE.RepeatWrapping;
+    albedoMap.repeat.set(34, 34);
+    albedoMap.encoding = THREE.sRGBEncoding;
+    albedoMap.anisotropy = 4;
+
+    const normalMap = new THREE.CanvasTexture(normalCanvas);
+    normalMap.wrapS = normalMap.wrapT = THREE.RepeatWrapping;
+    normalMap.repeat.set(34, 34);
+    normalMap.encoding = THREE.LinearEncoding;
+    normalMap.anisotropy = 4;
+
+    const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+    roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
+    roughnessMap.repeat.set(34, 34);
+    roughnessMap.encoding = THREE.LinearEncoding;
+
+    return { albedoMap, normalMap, roughnessMap };
+  }
+
+  function createRockTexture() {
+    const size = 256;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#8b7760';
+    ctx.fillRect(0, 0, size, size);
+    for (let i = 0; i < 1400; i++) {
+      const x = (Math.sin(i * 17.3) * 0.5 + 0.5) * size;
+      const y = (Math.cos(i * 29.7) * 0.5 + 0.5) * size;
+      const r = 2 + (i % 7);
+      const shade = 95 + (i % 55);
+      ctx.fillStyle = `rgb(${shade + 12}, ${shade}, ${shade - 16})`;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  class DuneScene {
+    constructor(container, simulation, initialQuality) {
+      this.container = container;
+      this.sim = simulation;
+      this.qualityKey = QUALITY_PROFILES[initialQuality] ? initialQuality : 'medium';
+      this.disposed = false;
+      this.reducedMotion = false;
+      this.time = 0;
+
+      // Cores PBR calibradas para dunas costeiras
+      this.colDryCrest = new THREE.Color('#e8cfa0');
+      this.colDrySlope = new THREE.Color('#c8985c');
+      this.colWetSand = new THREE.Color('#7f6448');
+      this.colDisturbed = new THREE.Color('#9e7445');
+      this.colTrailHint = new THREE.Color('#d8be90');
+
+      this._initRenderer();
+      this._initSceneAndSky();
+      this._initLights();
+      this._initTerrain();
+      this._initOcean();
+      this._initEnvironmentProps();
+      this._initListeningMarkers();
+      this._initWalkerAvatar();
+      this._initParticles();
+      this.applyQuality(this.qualityKey);
+      this.resize();
+    }
+
+    _initRenderer() {
+      this.renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        powerPreference: 'high-performance'
+      });
+      this.renderer.outputEncoding = THREE.sRGBEncoding;
+      this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      this.renderer.toneMappingExposure = 1.04;
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      this.container.appendChild(this.renderer.domElement);
+
+      this.camera = new THREE.PerspectiveCamera(60, 1, 0.15, 420);
+      this.scene = new THREE.Scene();
+      // Neblina de calor sutil no horizonte (sem esconder detalhe próximo)
+      this.scene.fog = new THREE.FogExp2('#e4d5be', 0.0052);
+    }
+
+    _initSceneAndSky() {
+      // Cúpula celeste com gradiente atmosférico quente no horizonte e azul amplo no zênite
+      const skyGeo = new THREE.SphereGeometry(320, 32, 20);
+      const skyMat = new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        uniforms: {
+          topColor: { value: new THREE.Color('#3b73a8') },
+          midColor: { value: new THREE.Color('#9bc0d9') },
+          horizonColor: { value: new THREE.Color('#ecd9bc') },
+          sunDir: { value: new THREE.Vector3(0.68, 0.42, -0.60).normalize() }
+        },
+        vertexShader: `
+          varying vec3 vWorldPos;
+          void main() {
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldPos = wp.xyz;
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 topColor;
+          uniform vec3 midColor;
+          uniform vec3 horizonColor;
+          uniform vec3 sunDir;
+          varying vec3 vWorldPos;
+          void main() {
+            vec3 dir = normalize(vWorldPos);
+            float h = clamp(dir.y, 0.0, 1.0);
+            vec3 col = mix(horizonColor, midColor, smoothstep(0.0, 0.24, h));
+            col = mix(col, topColor, smoothstep(0.22, 0.85, h));
+            // Halo solar sutil e disco solar
+            float sunDot = max(dot(dir, sunDir), 0.0);
+            col += vec3(1.0, 0.90, 0.72) * pow(sunDot, 22.0) * 0.28;
+            col += vec3(1.0, 0.96, 0.86) * smoothstep(0.9982, 0.9994, sunDot) * 1.1;
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `
+      });
+      this.skyMesh = new THREE.Mesh(skyGeo, skyMat);
+      this.scene.add(this.skyMesh);
+    }
+
+    _initLights() {
+      // Luz solar principal motivada pelo sol da cena
+      this.sunLight = new THREE.DirectionalLight('#fff2da', 2.05);
+      this.sunLight.position.set(85, 56, -72);
+      this.sunLight.castShadow = true;
+      this.sunLight.shadow.camera.near = 15;
+      this.sunLight.shadow.camera.far = 260;
+      const d = 88;
+      this.sunLight.shadow.camera.left = -d;
+      this.sunLight.shadow.camera.right = d;
+      this.sunLight.shadow.camera.top = d;
+      this.sunLight.shadow.camera.bottom = -d;
+      this.sunLight.shadow.bias = -0.0005;
+      this.scene.add(this.sunLight);
+
+      // Luz hemisférica: céu azul claro + rebote quente da areia ocre
+      this.hemiLight = new THREE.HemisphereLight('#b9d6eb', '#b68a58', 0.85);
+      this.scene.add(this.hemiLight);
+
+      // Luz de preenchimento suave do lado do oceano
+      this.fillLight = new THREE.DirectionalLight('#b7d5e8', 0.38);
+      this.fillLight.position.set(-70, 22, 45);
+      this.scene.add(this.fillLight);
+    }
+
+    _initTerrain() {
+      const N = this.sim.gridN;
+      const geo = new THREE.PlaneGeometry(this.sim.worldSize, this.sim.worldSize, N - 1, N - 1);
+      geo.rotateX(-Math.PI / 2);
+
+      const count = N * N;
+      const colors = new Float32Array(count * 3);
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+      this.sandTextures = createSandTextures();
+      this.terrainMat = new THREE.MeshStandardMaterial({
+        map: this.sandTextures.albedoMap,
+        normalMap: this.sandTextures.normalMap,
+        normalScale: new THREE.Vector2(0.72, 0.72),
+        roughnessMap: this.sandTextures.roughnessMap,
+        roughness: 0.90,
+        metalness: 0.02,
+        vertexColors: true
+      });
+
+      this.terrainGeo = geo;
+      this.terrainMesh = new THREE.Mesh(geo, this.terrainMat);
+      this.terrainMesh.receiveShadow = true;
+      this.terrainMesh.castShadow = false;
+      this.scene.add(this.terrainMesh);
+
+      this.syncTerrainGeometry(true);
+    }
+
+    syncTerrainGeometry(forceFull) {
+      if (!this.sim.dirtyTerrain && !forceFull) return;
+
+      const N = this.sim.gridN;
+      const posAttr = this.terrainGeo.attributes.position;
+      const colAttr = this.terrainGeo.attributes.color;
+      const bounds = forceFull
+        ? { minI: 0, maxI: N - 1, minJ: 0, maxJ: N - 1 }
+        : this.sim.dirtyBounds;
+
+      const tmpCol = new THREE.Color();
+
+      for (let j = bounds.minJ; j <= bounds.maxJ; j++) {
+        for (let i = bounds.minI; i <= bounds.maxI; i++) {
+          const idx = j * N + i;
+          const h = this.sim.baseHeight[idx] + this.sim.deform[idx];
+          posAttr.setY(idx, h);
+
+          const m = this.sim.moisture[idx];
+          const dist = this.sim.disturbance[idx];
+          const elevT = Math.min(1, Math.max(0, (h - 1.0) / 14.0));
+
+          // Cor base: dunas altas bege claro na crista, ocre nas encostas, marrom mais escuro na areia úmida
+          tmpCol.copy(this.colDrySlope).lerp(this.colDryCrest, elevT * 0.85);
+          if (m > 0.02) {
+            tmpCol.lerp(this.colWetSand, Math.min(1, m * 1.15));
+          }
+          // Contraste tátil em pegadas e faixas de deslizamento
+          if (dist > 0.01) {
+            tmpCol.lerp(this.colDisturbed, Math.min(0.68, dist * 0.65));
+          }
+
+          colAttr.setXYZ(idx, tmpCol.r, tmpCol.g, tmpCol.b);
+        }
+      }
+
+      posAttr.needsUpdate = true;
+      colAttr.needsUpdate = true;
+      this.terrainGeo.computeVertexNormals();
+      this.sim.dirtyTerrain = false;
+    }
+
+    _initOcean() {
+      const waterGeo = new THREE.PlaneGeometry(180, 260, 48, 64);
+      waterGeo.rotateX(-Math.PI / 2);
+      this.waterGeo = waterGeo;
+      this.waterBaseY = new Float32Array(waterGeo.attributes.position.count);
+
+      this.waterMat = new THREE.MeshStandardMaterial({
+        color: '#2e6f85',
+        roughness: 0.22,
+        metalness: 0.18,
+        transparent: true,
+        opacity: 0.88
+      });
+
+      this.waterMesh = new THREE.Mesh(waterGeo, this.waterMat);
+      this.waterMesh.position.set(-125, -0.08, 0);
+      this.waterMesh.receiveShadow = true;
+      this.scene.add(this.waterMesh);
+    }
+
+    _initEnvironmentProps() {
+      // Rochas costeiras escassas com geometria real esculpida e instancing
+      const rockGeo = new THREE.IcosahedronGeometry(1.0, 2);
+      const rPos = rockGeo.attributes.position;
+      for (let k = 0; k < rPos.count; k++) {
+        const vx = rPos.getX(k);
+        const vy = rPos.getY(k);
+        const vz = rPos.getZ(k);
+        const n = 1 + 0.22 * Math.sin(vx * 3.1 + vz * 2.7) + 0.14 * Math.cos(vy * 4.2);
+        rPos.setXYZ(k, vx * n * 1.25, vy * n * 0.68, vz * n * 1.05);
+      }
+      rockGeo.computeVertexNormals();
+      this.rockGeo = rockGeo;
+      this.rockTex = createRockTexture();
+      this.rockMat = new THREE.MeshStandardMaterial({
+        map: this.rockTex,
+        color: '#a89278',
+        roughness: 0.92,
+        metalness: 0.04
+      });
+
+      const maxRocks = QUALITY_PROFILES.high.rockCount;
+      this.rockInstanced = new THREE.InstancedMesh(rockGeo, this.rockMat, maxRocks);
+      this.rockInstanced.castShadow = true;
+      this.rockInstanced.receiveShadow = true;
+
+      const dummy = new THREE.Object3D();
+      let placedRocks = 0;
+      for (let seed = 1; seed < 400 && placedRocks < maxRocks; seed++) {
+        const rx = -55 + ((Math.sin(seed * 41.7) * 0.5 + 0.5) * 122);
+        const rz = -74 + ((Math.cos(seed * 67.3) * 0.5 + 0.5) * 148);
+        const h = this.sim.getHeightAt(rx, rz);
+        const m = this.sim.getMoistureAt(rx, rz);
+        // Concentra rochas perto da faixa costeira e bases de dunas, longe dos pontos de escuta
+        const nearPoint = this.sim.listeningPoints.some(lp => Math.hypot(rx - lp.x, rz - lp.z) < 7);
+        if (h < 0.05 || h > 9.5 || nearPoint) continue;
+        if (m < 0.15 && (seed % 3 !== 0)) continue;
+
+        const scale = 0.55 + ((seed * 19) % 10) * 0.16;
+        dummy.position.set(rx, h - scale * 0.18, rz);
+        dummy.rotation.set(0.1 * Math.sin(seed), seed * 1.1, 0.08 * Math.cos(seed));
+        dummy.scale.set(scale * 1.2, scale * 0.75, scale);
+        dummy.updateMatrix();
+        this.rockInstanced.setMatrixAt(placedRocks, dummy.matrix);
+        placedRocks++;
+      }
+      this.rockTotalPlaced = placedRocks;
+      this.rockInstanced.count = placedRocks;
+      this.rockInstanced.instanceMatrix.needsUpdate = true;
+      this.scene.add(this.rockInstanced);
+
+      // Vegetação costeira discreta (tufos de capim-da-praia / restinga em geometria de lâminas)
+      const grassGeo = new THREE.ConeGeometry(0.06, 0.82, 4, 1, true);
+      grassGeo.translate(0, 0.41, 0);
+      this.grassGeo = grassGeo;
+      this.grassMat = new THREE.MeshStandardMaterial({
+        color: '#889460',
+        roughness: 0.86,
+        metalness: 0.0,
+        side: THREE.DoubleSide
+      });
+
+      const maxGrass = QUALITY_PROFILES.high.grassCount;
+      this.grassInstanced = new THREE.InstancedMesh(grassGeo, this.grassMat, maxGrass);
+      this.grassInstanced.castShadow = false;
+      this.grassInstanced.receiveShadow = true;
+
+      let placedGrass = 0;
+      for (let t = 1; t < 260 && placedGrass < maxGrass; t++) {
+        const cx = -42 + ((Math.sin(t * 91.3) * 0.5 + 0.5) * 95);
+        const cz = -66 + ((Math.cos(t * 53.1) * 0.5 + 0.5) * 132);
+        const h = this.sim.getHeightAt(cx, cz);
+        const slope = this.sim.getSlopeAt(cx, cz).slopeDeg;
+        if (h < 0.6 || h > 7.5 || slope > 16) continue;
+
+        const blades = 5;
+        for (let b = 0; b < blades && placedGrass < maxGrass; b++) {
+          const ang = (b / blades) * Math.PI * 2 + t;
+          const bx = cx + Math.cos(ang) * 0.25;
+          const bz = cz + Math.sin(ang) * 0.25;
+          const bh = this.sim.getHeightAt(bx, bz);
+          const sc = 0.65 + ((b * 7 + t) % 5) * 0.14;
+          dummy.position.set(bx, bh - 0.04, bz);
+          dummy.rotation.set(0.24 * Math.sin(ang), ang, 0.28 * Math.cos(ang));
+          dummy.scale.set(sc, sc, sc);
+          dummy.updateMatrix();
+          this.grassInstanced.setMatrixAt(placedGrass, dummy.matrix);
+          placedGrass++;
+        }
+      }
+      this.grassTotalPlaced = placedGrass;
+      this.grassInstanced.count = placedGrass;
+      this.grassInstanced.instanceMatrix.needsUpdate = true;
+      this.scene.add(this.grassInstanced);
+
+      // Balizas discretas de madeira ao longo da trilha segura (comunicam rota sem deslizamento obrigatório)
+      const stakeGeo = new THREE.CylinderGeometry(0.055, 0.075, 1.05, 6);
+      stakeGeo.translate(0, 0.52, 0);
+      this.stakeGeo = stakeGeo;
+      this.stakeMat = new THREE.MeshStandardMaterial({
+        color: '#8c6e52',
+        roughness: 0.92,
+        metalness: 0.02
+      });
+      this.stakeGroup = new THREE.Group();
+      for (let i = 0; i < this.sim.safeTrail.length - 1; i++) {
+        const wp = this.sim.safeTrail[i];
+        // Não coloca estaca simples exatamente onde já existe um marco de escuta
+        const isLP = this.sim.listeningPoints.some(lp => Math.hypot(lp.x - wp.x, lp.z - wp.z) < 3.0);
+        if (isLP) continue;
+        const stake = new THREE.Mesh(stakeGeo, this.stakeMat);
+        stake.position.set(wp.x, this.sim.getHeightAt(wp.x, wp.z) - 0.08, wp.z);
+        stake.rotation.z = (i % 2 === 0 ? 1 : -1) * 0.06;
+        stake.castShadow = true;
+        stake.receiveShadow = true;
+        this.stakeGroup.add(stake);
+      }
+      this.scene.add(this.stakeGroup);
+    }
+
+    _initListeningMarkers() {
+      this.markerMeshes = [];
+      const baseGeo = new THREE.CylinderGeometry(0.32, 0.48, 0.45, 7);
+      const postGeo = new THREE.CylinderGeometry(0.06, 0.09, 2.35, 8);
+      const ringGeo = new THREE.TorusGeometry(0.42, 0.045, 10, 24);
+      const pennantGeo = new THREE.PlaneGeometry(0.85, 0.28, 6, 1);
+      pennantGeo.translate(0.425, 0, 0);
+
+      this.markerGeos = [baseGeo, postGeo, ringGeo, pennantGeo];
+
+      for (const lp of this.sim.listeningPoints) {
+        const group = new THREE.Group();
+        const y = this.sim.getHeightAt(lp.x, lp.z);
+        group.position.set(lp.x, y, lp.z);
+
+        const stoneMat = new THREE.MeshStandardMaterial({
+          color: '#9e886e',
+          roughness: 0.9,
+          metalness: 0.04
+        });
+        const woodMat = new THREE.MeshStandardMaterial({
+          color: '#6e523a',
+          roughness: 0.88,
+          metalness: 0.04
+        });
+        const accentMat = new THREE.MeshStandardMaterial({
+          color: lp.sandKind === 'wet' ? '#4f8ea3' : '#d68a38',
+          emissive: lp.sandKind === 'wet' ? '#1c4452' : '#5e340c',
+          emissiveIntensity: 0.35,
+          roughness: 0.42,
+          metalness: 0.45
+        });
+        const clothMat = new THREE.MeshStandardMaterial({
+          color: lp.sandKind === 'wet' ? '#d9e8ec' : '#f2dfc2',
+          roughness: 0.85,
+          side: THREE.DoubleSide
+        });
+
+        const base = new THREE.Mesh(baseGeo, stoneMat);
+        base.position.y = 0.18;
+        base.castShadow = true;
+        base.receiveShadow = true;
+
+        const post = new THREE.Mesh(postGeo, woodMat);
+        post.position.y = 1.25;
+        post.castShadow = true;
+
+        const ring = new THREE.Mesh(ringGeo, accentMat);
+        ring.position.y = 2.45;
+        ring.castShadow = true;
+
+        const pennant = new THREE.Mesh(pennantGeo, clothMat);
+        pennant.position.set(0, 2.02, 0);
+        pennant.rotation.y = Math.atan2(-this.sim.windDir.z, this.sim.windDir.x);
+
+        group.add(base, post, ring, pennant);
+        this.scene.add(group);
+        this.markerMeshes.push({ lp, group, ring, pennant, accentMat });
+      }
+    }
+
+    _initWalkerAvatar() {
+      // Silhueta discreta do caminhante para modo 3ª pessoa (permite observar pegadas atrás do corpo)
+      this.walkerGroup = new THREE.Group();
+      const cloakMat = new THREE.MeshStandardMaterial({
+        color: '#5a6b75',
+        roughness: 0.88,
+        metalness: 0.02
+      });
+      const scarfMat = new THREE.MeshStandardMaterial({
+        color: '#c77d48',
+        roughness: 0.84
+      });
+      const bodyGeo = new THREE.CylinderGeometry(0.18, 0.30, 1.18, 10);
+      bodyGeo.translate(0, 0.72, 0);
+      const headGeo = new THREE.SphereGeometry(0.16, 12, 10);
+      headGeo.translate(0, 1.48, 0);
+      const hatGeo = new THREE.ConeGeometry(0.28, 0.14, 12);
+      hatGeo.translate(0, 1.62, 0);
+
+      this.walkerGeos = [bodyGeo, headGeo, hatGeo];
+      this.walkerMats = [cloakMat, scarfMat];
+
+      const body = new THREE.Mesh(bodyGeo, cloakMat);
+      body.castShadow = true;
+      const head = new THREE.Mesh(headGeo, scarfMat);
+      head.castShadow = true;
+      const hat = new THREE.Mesh(hatGeo, cloakMat);
+      hat.castShadow = true;
+
+      this.walkerGroup.add(body, head, hat);
+      this.walkerGroup.visible = false;
+      this.scene.add(this.walkerGroup);
+    }
+
+    _initParticles() {
+      // Pool limitado de grãos de areia transportados rente à superfície pelo vento
+      const maxWind = QUALITY_PROFILES.high.windParticles;
+      const windPos = new Float32Array(maxWind * 3);
+      this.windVel = new Float32Array(maxWind * 3);
+      this.windGeo = new THREE.BufferGeometry();
+      this.windGeo.setAttribute('position', new THREE.BufferAttribute(windPos, 3));
+      this.windMat = new THREE.PointsMaterial({
+        color: '#ecd6ad',
+        size: 0.16,
+        transparent: true,
+        opacity: 0.58,
+        depthWrite: false
+      });
+      this.windPoints = new THREE.Points(this.windGeo, this.windMat);
+      this.windPoints.frustumCulled = false;
+      this.scene.add(this.windPoints);
+
+      for (let i = 0; i < maxWind; i++) {
+        this._respawnWindParticle(i, true);
+      }
+
+      // Pool limitado de partículas de deslizamento de areia
+      const maxSlide = QUALITY_PROFILES.high.slideParticles;
+      const slidePos = new Float32Array(maxSlide * 3);
+      this.slideVel = new Float32Array(maxSlide * 3);
+      this.slideLife = new Float32Array(maxSlide);
+      this.slideGeo = new THREE.BufferGeometry();
+      this.slideGeo.setAttribute('position', new THREE.BufferAttribute(slidePos, 3));
+      this.slideMat = new THREE.PointsMaterial({
+        color: '#d9ae74',
+        size: 0.22,
+        transparent: true,
+        opacity: 0.72,
+        depthWrite: false
+      });
+      this.slidePoints = new THREE.Points(this.slideGeo, this.slideMat);
+      this.slidePoints.frustumCulled = false;
+      this.scene.add(this.slidePoints);
+      this.slideCursor = 0;
+    }
+
+    _respawnWindParticle(i, randomSpread) {
+      const p = this.sim.player;
+      const spread = 24;
+      const px = p.x + (Math.random() - 0.5) * spread * 2;
+      const pz = p.z + (Math.random() - 0.5) * spread * 2;
+      const py = this.sim.getHeightAt(px, pz) + 0.08 + Math.random() * (randomSpread ? 1.1 : 0.45);
+      const pos = this.windGeo.attributes.position.array;
+      pos[i * 3] = px;
+      pos[i * 3 + 1] = py;
+      pos[i * 3 + 2] = pz;
+      const spd = 2.6 + Math.random() * 2.4;
+      this.windVel[i * 3] = this.sim.windDir.x * spd;
+      this.windVel[i * 3 + 1] = (Math.random() - 0.35) * 0.25;
+      this.windVel[i * 3 + 2] = this.sim.windDir.z * spd;
+    }
+
+    applyQuality(profileKey) {
+      const key = QUALITY_PROFILES[profileKey] ? profileKey : 'medium';
+      this.qualityKey = key;
+      const q = QUALITY_PROFILES[key];
+
+      const dpr = Math.min(window.devicePixelRatio || 1, q.maxDpr);
+      this.renderer.setPixelRatio(dpr);
+      this.renderer.shadowMap.enabled = q.shadowsEnabled;
+      this.sunLight.castShadow = q.shadowsEnabled;
+      if (q.shadowsEnabled && this.sunLight.shadow.mapSize.width !== q.shadowMapSize) {
+        this.sunLight.shadow.mapSize.set(q.shadowMapSize, q.shadowMapSize);
+        if (this.sunLight.shadow.map) {
+          this.sunLight.shadow.map.dispose();
+          this.sunLight.shadow.map = null;
+        }
+      }
+
+      this.windGeo.setDrawRange(0, q.windParticles);
+      this.slideGeo.setDrawRange(0, q.slideParticles);
+      this.grassInstanced.count = Math.min(this.grassTotalPlaced, q.grassCount);
+      this.rockInstanced.count = Math.min(this.rockTotalPlaced, q.rockCount);
+      this.resize();
+    }
+
+    setReducedMotion(enabled) {
+      this.reducedMotion = Boolean(enabled);
+    }
+
+    resize() {
+      if (this.disposed) return;
+      const w = this.container.clientWidth || window.innerWidth;
+      const h = this.container.clientHeight || window.innerHeight;
+      this.camera.aspect = w / Math.max(1, h);
+      this.camera.updateProjectionMatrix();
+      this.renderer.setSize(w, h, false);
+    }
+
+    updateAndRender(dt) {
+      if (this.disposed) return;
+      const safeDt = Math.min(dt, 0.05);
+      this.time += safeDt;
+
+      // Sincroniza deformações de pegadas e deslizamento no terreno
+      this.syncTerrainGeometry(false);
+
+      const p = this.sim.player;
+      const eyeH = this.sim.getEyeHeight();
+
+      // Atualiza câmera (1ª pessoa ou 3ª pessoa para observar pegadas atrás do caminhante)
+      const fwdX = -Math.sin(p.yaw);
+      const fwdZ = -Math.cos(p.yaw);
+
+      if (p.cameraMode === 'third') {
+        this.walkerGroup.visible = true;
+        this.walkerGroup.position.set(p.x, p.y, p.z);
+        this.walkerGroup.rotation.y = p.yaw;
+
+        const camDist = 4.2;
+        const camX = p.x - fwdX * camDist;
+        const camZ = p.z - fwdZ * camDist;
+        const groundAtCam = this.sim.getHeightAt(camX, camZ);
+        const camY = Math.max(groundAtCam + 0.9, p.y + 2.35 - Math.sin(p.pitch) * 1.4);
+        this.camera.position.set(camX, camY, camZ);
+        this.camera.lookAt(p.x + fwdX * 2.2, p.y + 1.15, p.z + fwdZ * 2.2);
+      } else {
+        this.walkerGroup.visible = false;
+        const crouchOffset = p.isSliding ? -0.34 : 0;
+        this.camera.position.set(p.x, p.y + eyeH + crouchOffset + p.bobOffset, p.z);
+        this.camera.rotation.order = 'YXZ';
+        this.camera.rotation.y = p.yaw;
+        this.camera.rotation.x = p.pitch;
+        this.camera.rotation.z = 0;
+      }
+
+      // Mantém cúpula celeste centrada na câmera
+      this.skyMesh.position.copy(this.camera.position);
+
+      // Ondulação sutil na água costeira
+      if (!this.reducedMotion) {
+        const wPos = this.waterGeo.attributes.position;
+        for (let i = 0; i < wPos.count; i++) {
+          const wx = wPos.getX(i);
+          const wz = wPos.getZ(i);
+          const wave = Math.sin(wx * 0.14 + this.time * 1.35) * 0.09 + Math.cos(wz * 0.09 + this.time * 0.9) * 0.06;
+          wPos.setY(i, wave);
+        }
+        wPos.needsUpdate = true;
+      }
+
+      // Animação suave dos marcos dos 3 pontos de escuta
+      for (const m of this.markerMeshes) {
+        if (!this.reducedMotion) {
+          m.ring.rotation.y = this.time * (m.lp.discovered ? 0.85 : 0.4);
+          m.pennant.rotation.z = Math.sin(this.time * 3.8 + m.lp.x) * 0.08;
+        }
+        m.accentMat.emissiveIntensity = m.lp.discovered ? 0.65 : 0.25;
+      }
+
+      // Atualiza partículas de areia transportada rente à superfície
+      const q = QUALITY_PROFILES[this.qualityKey];
+      const windSpeedScale = this.reducedMotion ? 0.22 : 1.0;
+      const wArr = this.windGeo.attributes.position.array;
+      for (let i = 0; i < q.windParticles; i++) {
+        const i3 = i * 3;
+        wArr[i3] += this.windVel[i3] * safeDt * windSpeedScale;
+        wArr[i3 + 2] += this.windVel[i3 + 2] * safeDt * windSpeedScale;
+        const gH = this.sim.getHeightAt(wArr[i3], wArr[i3 + 2]);
+        wArr[i3 + 1] = gH + 0.07 + Math.abs(Math.sin(this.time * 2.2 + i)) * 0.28;
+
+        if (Math.hypot(wArr[i3] - p.x, wArr[i3 + 2] - p.z) > 28) {
+          this._respawnWindParticle(i, false);
+        }
+      }
+      this.windGeo.attributes.position.needsUpdate = true;
+
+      // Atualiza partículas de deslizamento em encostas
+      const sArr = this.slideGeo.attributes.position.array;
+      if (p.isSliding && p.slideSpeed > 0.8 && !this.reducedMotion) {
+        const spawnCount = Math.min(6, Math.ceil(p.slideSpeed));
+        for (let s = 0; s < spawnCount; s++) {
+          const idx = this.slideCursor % q.slideParticles;
+          this.slideCursor++;
+          const i3 = idx * 3;
+          sArr[i3] = p.x + (Math.random() - 0.5) * 0.85;
+          sArr[i3 + 1] = p.y + 0.14;
+          sArr[i3 + 2] = p.z + (Math.random() - 0.5) * 0.85;
+          this.slideVel[i3] = -p.vx * 0.35 + (Math.random() - 0.5) * 1.4;
+          this.slideVel[i3 + 1] = 0.9 + Math.random() * 0.9;
+          this.slideVel[i3 + 2] = -p.vz * 0.35 + (Math.random() - 0.5) * 1.4;
+          this.slideLife[idx] = 0.65 + Math.random() * 0.45;
+        }
+      }
+      for (let i = 0; i < q.slideParticles; i++) {
+        const i3 = i * 3;
+        if (this.slideLife[i] > 0) {
+          this.slideLife[i] -= safeDt;
+          this.slideVel[i3 + 1] -= 3.8 * safeDt;
+          sArr[i3] += this.slideVel[i3] * safeDt;
+          sArr[i3 + 1] += this.slideVel[i3 + 1] * safeDt;
+          sArr[i3 + 2] += this.slideVel[i3 + 2] * safeDt;
+        } else {
+          sArr[i3 + 1] = -999;
+        }
+      }
+      this.slideGeo.attributes.position.needsUpdate = true;
+
+      this.renderer.render(this.scene, this.camera);
+    }
+
+    getStats() {
+      const info = this.renderer.info;
+      return {
+        drawCalls: info.render.calls,
+        triangles: info.render.triangles,
+        geometries: info.memory.geometries,
+        textures: info.memory.textures
+      };
+    }
+
+    dispose() {
+      if (this.disposed) return;
+      this.disposed = true;
+      this.terrainGeo.dispose();
+      this.terrainMat.dispose();
+      this.sandTextures.albedoMap.dispose();
+      this.sandTextures.normalMap.dispose();
+      this.sandTextures.roughnessMap.dispose();
+      this.waterGeo.dispose();
+      this.waterMat.dispose();
+      this.rockGeo.dispose();
+      this.rockMat.dispose();
+      this.rockTex.dispose();
+      this.grassGeo.dispose();
+      this.grassMat.dispose();
+      this.stakeGeo.dispose();
+      this.stakeMat.dispose();
+      this.windGeo.dispose();
+      this.windMat.dispose();
+      this.slideGeo.dispose();
+      this.slideMat.dispose();
+      this.skyMesh.geometry.dispose();
+      this.skyMesh.material.dispose();
+      for (const g of this.markerGeos) g.dispose();
+      for (const g of this.walkerGeos) g.dispose();
+      for (const m of this.walkerMats) m.dispose();
+      this.renderer.dispose();
+      if (this.renderer.domElement && this.renderer.domElement.parentNode) {
+        this.renderer.domElement.parentNode.removeChild(this.renderer.domElement);
+      }
+    }
+  }
+
+  global.SangiDunas = global.SangiDunas || {};
+  global.SangiDunas.DuneScene = DuneScene;
+  global.SangiDunas.QUALITY_PROFILES = QUALITY_PROFILES;
+})(window);
+
+</script>
+  <script>
+/* === src/audio.js === */
+/**
+ * audio.js — Síntese procedural Web Audio API (vento direcional, passos em areia seca/úmida,
+ * ondas costeiras e grave de duna cantante ilustrativo apenas em encostas secas elegíveis)
+ * + Gravador de paisagem sonora sintética da sessão.
+ */
+(function (global) {
+  'use strict';
+
+  class DuneAudioEngine {
+    constructor() {
+      this.ctx = null;
+      this.unlocked = false;
+      this.muted = false;
+      this.disposed = false;
+
+      this.volumes = {
+        master: 0.78,
+        wind: 0.65,
+        steps: 0.75,
+        singing: 0.85
+      };
+
+      // Estado do gravador de paisagem
+      this.isRecording = false;
+      this.recorder = null;
+      this.recordChunks = [];
+      this.recordStartTime = 0;
+      this.recordMeta = null;
+      this.recordings = []; // { id, label, surface, slopeDeg, durationSec, createdAt, url, blob, fallback }
+      this.playingAudio = null;
+    }
+
+    unlock() {
+      if (this.disposed) return false;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return false;
+
+      if (!this.ctx) {
+        this.ctx = new AudioCtx();
+        this._buildGraph();
+      }
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      this.unlocked = true;
+      this._applyVolumes();
+      return true;
+    }
+
+    _createNoiseBuffer(seconds) {
+      const rate = this.ctx.sampleRate;
+      const len = Math.floor(rate * seconds);
+      const buf = this.ctx.createBuffer(1, len, rate);
+      const data = buf.getChannelData(0);
+      // Ruído rosa aproximado (mais orgânico que ruído branco)
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.997 * b0 + white * 0.029;
+        b1 = 0.985 * b1 + white * 0.032;
+        b2 = 0.950 * b2 + white * 0.048;
+        data[i] = Math.max(-1, Math.min(1, (b0 + b1 + b2 + white * 0.08) * 1.8));
+      }
+      return buf;
+    }
+
+    _buildGraph() {
+      const ctx = this.ctx;
+      this.noiseBuffer = this._createNoiseBuffer(4.0);
+
+      // Master bus + destino para gravação
+      this.masterGain = ctx.createGain();
+      this.masterGain.gain.value = this.volumes.master;
+      this.masterGain.connect(ctx.destination);
+
+      try {
+        this.recordDest = ctx.createMediaStreamDestination();
+        this.masterGain.connect(this.recordDest);
+      } catch (e) {
+        this.recordDest = null;
+      }
+
+      // 1. Vento direcional (ruído filtrado + StereoPanner)
+      this.windSource = ctx.createBufferSource();
+      this.windSource.buffer = this.noiseBuffer;
+      this.windSource.loop = true;
+
+      this.windFilter = ctx.createBiquadFilter();
+      this.windFilter.type = 'bandpass';
+      this.windFilter.frequency.value = 340;
+      this.windFilter.Q.value = 1.4;
+
+      this.windGain = ctx.createGain();
+      this.windGain.gain.value = 0.12;
+
+      this.windPanner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+      this.windSource.connect(this.windFilter);
+      this.windFilter.connect(this.windGain);
+      if (this.windPanner) {
+        this.windGain.connect(this.windPanner);
+        this.windPanner.connect(this.masterGain);
+      } else {
+        this.windGain.connect(this.masterGain);
+      }
+      this.windSource.start();
+
+      // 2. Brisa/maré costeira próxima à areia úmida
+      this.surfSource = ctx.createBufferSource();
+      this.surfSource.buffer = this.noiseBuffer;
+      this.surfSource.loop = true;
+
+      this.surfFilter = ctx.createBiquadFilter();
+      this.surfFilter.type = 'lowpass';
+      this.surfFilter.frequency.value = 260;
+
+      this.surfGain = ctx.createGain();
+      this.surfGain.gain.value = 0.0;
+
+      this.surfSource.connect(this.surfFilter);
+      this.surfFilter.connect(this.surfGain);
+      this.surfGain.connect(this.masterGain);
+      this.surfSource.start();
+
+      // 3. Duna Cantante (grave ilustrativo: fundamental + harmônico + fricção granular)
+      this.singOsc1 = ctx.createOscillator();
+      this.singOsc1.type = 'triangle';
+      this.singOsc1.frequency.value = 82;
+
+      this.singOsc2 = ctx.createOscillator();
+      this.singOsc2.type = 'sine';
+      this.singOsc2.frequency.value = 163.5;
+
+      this.singOsc2Gain = ctx.createGain();
+      this.singOsc2Gain.gain.value = 0.28;
+
+      this.singFilter = ctx.createBiquadFilter();
+      this.singFilter.type = 'lowpass';
+      this.singFilter.frequency.value = 210;
+      this.singFilter.Q.value = 2.4;
+
+      this.singGain = ctx.createGain();
+      this.singGain.gain.value = 0.0;
+
+      this.singOsc1.connect(this.singFilter);
+      this.singOsc2.connect(this.singOsc2Gain);
+      this.singOsc2Gain.connect(this.singFilter);
+      this.singFilter.connect(this.singGain);
+      this.singGain.connect(this.masterGain);
+
+      this.singOsc1.start();
+      this.singOsc2.start();
+
+      // Camada granular de deslizamento de areia seca
+      this.slideNoise = ctx.createBufferSource();
+      this.slideNoise.buffer = this.noiseBuffer;
+      this.slideNoise.loop = true;
+
+      this.slideFilter = ctx.createBiquadFilter();
+      this.slideFilter.type = 'bandpass';
+      this.slideFilter.frequency.value = 1150;
+      this.slideFilter.Q.value = 0.9;
+
+      this.slideNoiseGain = ctx.createGain();
+      this.slideNoiseGain.gain.value = 0.0;
+
+      this.slideNoise.connect(this.slideFilter);
+      this.slideFilter.connect(this.slideNoiseGain);
+      this.slideNoiseGain.connect(this.masterGain);
+      this.slideNoise.start();
+    }
+
+    setVolume(channel, value) {
+      const v = Math.max(0, Math.min(1, Number(value) || 0));
+      if (channel in this.volumes) {
+        this.volumes[channel] = v;
+        this._applyVolumes();
+      }
+    }
+
+    setMuted(muted) {
+      this.muted = Boolean(muted);
+      this._applyVolumes();
+    }
+
+    _applyVolumes() {
+      if (!this.ctx || !this.masterGain) return;
+      const now = this.ctx.currentTime;
+      const targetMaster = this.muted ? 0 : this.volumes.master;
+      this.masterGain.gain.setTargetAtTime(targetMaster, now, 0.04);
+    }
+
+    triggerFootstep(moisture, strength) {
+      if (!this.unlocked || !this.ctx || this.muted || this.disposed) return;
+      const vol = this.volumes.steps * (strength || 0.7);
+      if (vol <= 0.01) return;
+
+      const now = this.ctx.currentTime;
+      const isWet = moisture >= 0.28;
+
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      // Areia seca: chiado granular abafado (~950Hz); areia úmida: batida mais fechada (~420Hz)
+      filter.frequency.value = isWet ? (360 + Math.random() * 90) : (820 + Math.random() * 240);
+      filter.Q.value = isWet ? 2.2 : 1.1;
+
+      const gain = this.ctx.createGain();
+      const peak = (isWet ? 0.26 : 0.20) * vol;
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(peak, now + 0.018);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + (isWet ? 0.13 : 0.17));
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.masterGain);
+
+      const offset = Math.random() * 2.5;
+      src.start(now, offset, 0.22);
+    }
+
+    update(sim, timeSec) {
+      if (!this.unlocked || !this.ctx || this.disposed) return;
+      const now = this.ctx.currentTime;
+      const p = sim.player;
+
+      // 1. Vento direcional: panorâmica conforme direção do olhar vs. vento
+      const rightX = Math.cos(p.yaw);
+      const rightZ = -Math.sin(p.yaw);
+      const windPan = -(rightX * sim.windDir.x + rightZ * sim.windDir.z);
+      if (this.windPanner) {
+        this.windPanner.pan.setTargetAtTime(Math.max(-0.85, Math.min(0.85, windPan * 0.75)), now, 0.08);
+      }
+      const elevFactor = Math.max(0, Math.min(1, p.y / 14));
+      const gust = 0.8 + Math.sin(timeSec * 0.45) * 0.2;
+      const targetWindGain = (0.07 + elevFactor * 0.12) * gust * this.volumes.wind;
+      this.windGain.gain.setTargetAtTime(targetWindGain, now, 0.12);
+      this.windFilter.frequency.setTargetAtTime(240 + elevFactor * 260 + Math.sin(timeSec * 0.7) * 55, now, 0.12);
+
+      // 2. Som da maré perto da faixa costeira úmida
+      const coastProx = Math.max(0, Math.min(1, p.moisture * 1.25));
+      const waveCycle = 0.65 + 0.35 * Math.sin(timeSec * 0.75);
+      this.surfGain.gain.setTargetAtTime(coastProx * 0.16 * waveCycle * this.volumes.wind, now, 0.15);
+
+      // 3. Duna Cantante: ESTRITAMENTE silenciada em areia úmida
+      const singLevel = (p.surfaceType === 'wet') ? 0 : p.singingIntensity;
+      const targetSingGain = singLevel * 0.34 * this.volumes.singing;
+      this.singGain.gain.setTargetAtTime(targetSingGain, now, 0.08);
+      if (singLevel > 0.01) {
+        const pitch = p.singingPitchHz || 82;
+        this.singOsc1.frequency.setTargetAtTime(pitch, now, 0.08);
+        this.singOsc2.frequency.setTargetAtTime(pitch * 1.98, now, 0.08);
+      }
+
+      // Fricção granular de deslizamento (areia seca mais aguda, úmida bem discreta)
+      const slideNoiseTarget = p.isSliding
+        ? Math.min(1, p.slideSpeed / 5.5) * (p.surfaceType === 'wet' ? 0.05 : 0.18) * this.volumes.steps
+        : 0;
+      this.slideNoiseGain.gain.setTargetAtTime(slideNoiseTarget, now, 0.06);
+    }
+
+    startRecording(sim) {
+      if (this.isRecording) return { ok: false, reason: 'Já está gravando.' };
+      this.unlock();
+
+      const p = sim.player;
+      const nearest = sim.listeningPoints.reduce((acc, lp) => {
+        const d = Math.hypot(lp.x - p.x, lp.z - p.z);
+        return d < acc.dist ? { lp, dist: d } : acc;
+      }, { lp: null, dist: Infinity });
+
+      const locName = nearest.dist < 14 ? nearest.lp.name : (p.surfaceType === 'wet' ? 'Faixa Costeira' : 'Dunas Abertas');
+      this.recordMeta = {
+        label: locName,
+        surface: p.surfaceType === 'wet' ? 'Areia Úmida' : (p.surfaceType === 'singing' ? 'Encosta Cantante' : 'Areia Seca Fina'),
+        slopeDeg: Math.round(p.slopeDeg),
+        singing: p.singingIntensity > 0.08
+      };
+      this.recordStartTime = performance.now();
+      this.recordChunks = [];
+
+      if (this.recordDest && typeof window.MediaRecorder !== 'undefined') {
+        try {
+          this.recorder = new MediaRecorder(this.recordDest.stream);
+          this.recorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) this.recordChunks.push(ev.data);
+          };
+          this.recorder.start();
+          this.isRecording = true;
+          return { ok: true, mode: 'media-recorder' };
+        } catch (e) {
+          this.recorder = null;
+        }
+      }
+
+      // Fallback leve caso MediaRecorder não esteja disponível
+      this.isRecording = true;
+      return { ok: true, mode: 'snapshot' };
+    }
+
+    stopRecording() {
+      return new Promise((resolve) => {
+        if (!this.isRecording) {
+          resolve(null);
+          return;
+        }
+        this.isRecording = false;
+        const durationSec = Math.max(0.5, (performance.now() - this.recordStartTime) / 1000);
+        const meta = this.recordMeta || { label: 'Dunas', surface: 'Areia Seca', slopeDeg: 0, singing: false };
+
+        const finalize = (blob, fallback) => {
+          const url = blob ? URL.createObjectURL(blob) : null;
+          const item = {
+            id: 'rec-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+            label: meta.label,
+            surface: meta.surface,
+            slopeDeg: meta.slopeDeg,
+            singing: meta.singing,
+            durationSec: Number(durationSec.toFixed(1)),
+            createdAt: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+            url,
+            blob,
+            fallback
+          };
+          this.recordings.unshift(item);
+          if (this.recordings.length > 12) {
+            const removed = this.recordings.pop();
+            if (removed && removed.url) URL.revokeObjectURL(removed.url);
+          }
+          resolve(item);
+        };
+
+        if (this.recorder && this.recorder.state !== 'inactive') {
+          this.recorder.onstop = () => {
+            const blob = new Blob(this.recordChunks, { type: this.recorder.mimeType || 'audio/webm' });
+            this.recorder = null;
+            finalize(blob, false);
+          };
+          try {
+            this.recorder.stop();
+          } catch (e) {
+            this.recorder = null;
+            finalize(null, true);
+          }
+        } else {
+          finalize(null, true);
+        }
+      });
+    }
+
+    playRecording(id) {
+      const rec = this.recordings.find(r => r.id === id);
+      if (!rec) return false;
+      if (this.playingAudio) {
+        this.playingAudio.pause();
+        this.playingAudio = null;
+      }
+      if (rec.url) {
+        const audio = new Audio(rec.url);
+        this.playingAudio = audio;
+        audio.play().catch(() => {});
+        return true;
+      }
+      // Fallback: pequena síntese demonstrativa se não houve MediaRecorder
+      this.unlock();
+      if (this.ctx) {
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = rec.singing ? 84 : 180;
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.14, now + 0.15);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 1.4);
+        osc.connect(g);
+        g.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 1.45);
+      }
+      return true;
+    }
+
+    deleteRecording(id) {
+      const idx = this.recordings.findIndex(r => r.id === id);
+      if (idx === -1) return;
+      const [removed] = this.recordings.splice(idx, 1);
+      if (removed && removed.url) URL.revokeObjectURL(removed.url);
+    }
+
+    clearRecordings() {
+      for (const r of this.recordings) {
+        if (r.url) URL.revokeObjectURL(r.url);
+      }
+      this.recordings = [];
+    }
+
+    suspend() {
+      if (this.ctx && this.ctx.state === 'running') {
+        this.ctx.suspend().catch(() => {});
+      }
+    }
+
+    resume() {
+      if (this.ctx && this.ctx.state === 'suspended' && this.unlocked) {
+        this.ctx.resume().catch(() => {});
+      }
+    }
+
+    dispose() {
+      if (this.disposed) return;
+      this.disposed = true;
+      this.clearRecordings();
+      if (this.playingAudio) {
+        this.playingAudio.pause();
+        this.playingAudio = null;
+      }
+      if (this.ctx) {
+        this.ctx.close().catch(() => {});
+        this.ctx = null;
+      }
+    }
+  }
+
+  global.SangiDunas = global.SangiDunas || {};
+  global.SangiDunas.DuneAudioEngine = DuneAudioEngine;
+})(window);
+
+</script>
+  <script>
+/* === src/input.js === */
+/**
+ * input.js — Controles unificados de desktop (teclado + arraste de mouse)
+ * e mobile (joystick virtual >=44px + arraste tátil na tela sem conflito).
+ */
+(function (global) {
+  'use strict';
+
+  class InputManager {
+    constructor(canvasEl, joyBaseEl, joyKnobEl, callbacks) {
+      this.canvasEl = canvasEl;
+      this.joyBaseEl = joyBaseEl;
+      this.joyKnobEl = joyKnobEl;
+      this.callbacks = callbacks || {};
+      this.enabled = true;
+
+      this.keys = new Set();
+      this.lookDeltaX = 0;
+      this.lookDeltaY = 0;
+
+      // Arraste de câmera (mouse e touch)
+      this.draggingLook = false;
+      this.lookPointerId = null;
+      this.lastLookX = 0;
+      this.lastLookY = 0;
+
+      // Joystick virtual mobile
+      this.joyPointerId = null;
+      this.joyX = 0; // -1..1
+      this.joyY = 0; // -1..1
+
+      // Estado de deslize via botão tátil/tela
+      this.virtualSlide = false;
+
+      this._bindEvents();
+    }
+
+    _bindEvents() {
+      this._onKeyDown = (e) => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) {
+          return;
+        }
+        const code = e.code;
+        this.keys.add(code);
+
+        if (code === 'Escape' || code === 'KeyP') {
+          if (this.callbacks.onTogglePause) this.callbacks.onTogglePause();
+        } else if (code === 'KeyM') {
+          if (this.callbacks.onToggleMap) this.callbacks.onToggleMap();
+        } else if (code === 'KeyH') {
+          if (this.callbacks.onToggleHelp) this.callbacks.onToggleHelp();
+        } else if (code === 'KeyR') {
+          if (this.callbacks.onToggleRecord) this.callbacks.onToggleRecord();
+        } else if (code === 'KeyC') {
+          if (this.callbacks.onToggleCamera) this.callbacks.onToggleCamera();
+        } else if (code === 'KeyG') {
+          if (this.callbacks.onToggleAssisted) this.callbacks.onToggleAssisted();
+        }
+
+        if (this.callbacks.onUserGesture) this.callbacks.onUserGesture();
+      };
+
+      this._onKeyUp = (e) => {
+        this.keys.delete(e.code);
+      };
+
+      this._onBlur = () => {
+        this.keys.clear();
+        this.draggingLook = false;
+        this.lookPointerId = null;
+        this._resetJoy();
+      };
+
+      this._onCanvasPointerDown = (e) => {
+        if (!this.enabled) return;
+        if (this.callbacks.onUserGesture) this.callbacks.onUserGesture();
+        if (this.lookPointerId !== null) return;
+        this.draggingLook = true;
+        this.lookPointerId = e.pointerId;
+        this.lastLookX = e.clientX;
+        this.lastLookY = e.clientY;
+        try {
+          this.canvasEl.setPointerCapture(e.pointerId);
+        } catch (err) {}
+      };
+
+      this._onCanvasPointerMove = (e) => {
+        if (!this.enabled || !this.draggingLook || e.pointerId !== this.lookPointerId) return;
+        const dx = e.clientX - this.lastLookX;
+        const dy = e.clientY - this.lastLookY;
+        this.lastLookX = e.clientX;
+        this.lastLookY = e.clientY;
+        const sens = e.pointerType === 'touch' ? 0.0048 : 0.0034;
+        this.lookDeltaX -= dx * sens;
+        this.lookDeltaY -= dy * sens;
+      };
+
+      this._onCanvasPointerUp = (e) => {
+        if (e.pointerId === this.lookPointerId) {
+          this.draggingLook = false;
+          this.lookPointerId = null;
+        }
+      };
+
+      this._onJoyPointerDown = (e) => {
+        if (!this.enabled) return;
+        e.stopPropagation();
+        if (this.callbacks.onUserGesture) this.callbacks.onUserGesture();
+        this.joyPointerId = e.pointerId;
+        try {
+          this.joyBaseEl.setPointerCapture(e.pointerId);
+        } catch (err) {}
+        this._updateJoyFromPoint(e.clientX, e.clientY);
+      };
+
+      this._onJoyPointerMove = (e) => {
+        if (e.pointerId !== this.joyPointerId) return;
+        e.stopPropagation();
+        this._updateJoyFromPoint(e.clientX, e.clientY);
+      };
+
+      this._onJoyPointerUp = (e) => {
+        if (e.pointerId !== this.joyPointerId) return;
+        e.stopPropagation();
+        this._resetJoy();
+      };
+
+      window.addEventListener('keydown', this._onKeyDown);
+      window.addEventListener('keyup', this._onKeyUp);
+      window.addEventListener('blur', this._onBlur);
+
+      this.canvasEl.addEventListener('pointerdown', this._onCanvasPointerDown);
+      this.canvasEl.addEventListener('pointermove', this._onCanvasPointerMove);
+      this.canvasEl.addEventListener('pointerup', this._onCanvasPointerUp);
+      this.canvasEl.addEventListener('pointercancel', this._onCanvasPointerUp);
+
+      if (this.joyBaseEl) {
+        this.joyBaseEl.addEventListener('pointerdown', this._onJoyPointerDown);
+        this.joyBaseEl.addEventListener('pointermove', this._onJoyPointerMove);
+        this.joyBaseEl.addEventListener('pointerup', this._onJoyPointerUp);
+        this.joyBaseEl.addEventListener('pointercancel', this._onJoyPointerUp);
+      }
+    }
+
+    _updateJoyFromPoint(clientX, clientY) {
+      if (!this.joyBaseEl) return;
+      const rect = this.joyBaseEl.getBoundingClientRect();
+      const cx = rect.left + rect.width * 0.5;
+      const cy = rect.top + rect.height * 0.5;
+      const maxR = rect.width * 0.38;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+      this.joyX = dx / maxR;
+      this.joyY = -dy / maxR; // para cima = avançar
+      if (this.joyKnobEl) {
+        this.joyKnobEl.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+      }
+    }
+
+    _resetJoy() {
+      this.joyPointerId = null;
+      this.joyX = 0;
+      this.joyY = 0;
+      if (this.joyKnobEl) {
+        this.joyKnobEl.style.transform = 'translate(0px, 0px)';
+      }
+    }
+
+    setVirtualSlide(active) {
+      this.virtualSlide = Boolean(active);
+    }
+
+    sampleAndConsume(dt) {
+      if (!this.enabled) {
+        this.lookDeltaX = 0;
+        this.lookDeltaY = 0;
+        return { moveForward: 0, moveRight: 0, lookDeltaX: 0, lookDeltaY: 0, slide: false };
+      }
+
+      let fwd = 0;
+      let right = 0;
+      if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) fwd += 1;
+      if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) fwd -= 1;
+      if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) right += 1;
+      if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) right -= 1;
+
+      // Rotação acessível por teclado (Q / E)
+      let keyLookX = 0;
+      if (this.keys.has('KeyQ')) keyLookX += 1.65 * dt;
+      if (this.keys.has('KeyE')) keyLookX -= 1.65 * dt;
+
+      const moveForward = Math.max(-1, Math.min(1, fwd + this.joyY));
+      const moveRight = Math.max(-1, Math.min(1, right + this.joyX));
+      const slide = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.keys.has('Space') || this.virtualSlide;
+
+      const out = {
+        moveForward,
+        moveRight,
+        lookDeltaX: this.lookDeltaX + keyLookX,
+        lookDeltaY: this.lookDeltaY,
+        slide
+      };
+      this.lookDeltaX = 0;
+      this.lookDeltaY = 0;
+      return out;
+    }
+
+    dispose() {
+      window.removeEventListener('keydown', this._onKeyDown);
+      window.removeEventListener('keyup', this._onKeyUp);
+      window.removeEventListener('blur', this._onBlur);
+      this.canvasEl.removeEventListener('pointerdown', this._onCanvasPointerDown);
+      this.canvasEl.removeEventListener('pointermove', this._onCanvasPointerMove);
+      this.canvasEl.removeEventListener('pointerup', this._onCanvasPointerUp);
+      this.canvasEl.removeEventListener('pointercancel', this._onCanvasPointerUp);
+      if (this.joyBaseEl) {
+        this.joyBaseEl.removeEventListener('pointerdown', this._onJoyPointerDown);
+        this.joyBaseEl.removeEventListener('pointermove', this._onJoyPointerMove);
+        this.joyBaseEl.removeEventListener('pointerup', this._onJoyPointerUp);
+        this.joyBaseEl.removeEventListener('pointercancel', this._onJoyPointerUp);
+      }
+    }
+  }
+
+  global.SangiDunas = global.SangiDunas || {};
+  global.SangiDunas.InputManager = InputManager;
+})(window);
+
+</script>
+  <script>
+/* === src/ui.js === */
+/**
+ * ui.js — HUD mínimo (bússola, mapa de relevo topográfico, indicador de inclinação),
+ * painéis secundários recolhíveis (gravações, configurações, ajuda), pausa,
+ * modal de reinício confirmado e salvamento/exportação da travessia.
+ */
+(function (global) {
+  'use strict';
+
+  class UIController {
+    constructor(sim, audio, scene, actions) {
+      this.sim = sim;
+      this.audio = audio;
+      this.scene = scene;
+      this.actions = actions;
+
+      this.els = {
+        compassHeading: document.getElementById('compass-heading'),
+        compassCardinal: document.getElementById('compass-cardinal'),
+        compassTrack: document.getElementById('compass-track'),
+        slopeValue: document.getElementById('slope-value'),
+        slopeNeedle: document.getElementById('slope-needle'),
+        surfaceBadge: document.getElementById('surface-badge'),
+        singingBar: document.getElementById('singing-bar'),
+        singingState: document.getElementById('singing-state'),
+        pointsProgress: document.getElementById('points-progress'),
+        mapCanvas: document.getElementById('relief-map-canvas'),
+        mapCard: document.getElementById('relief-map-card'),
+        btnToggleMap: document.getElementById('btn-toggle-map'),
+        btnAssisted: document.getElementById('btn-assisted'),
+        btnCamera: document.getElementById('btn-camera'),
+        btnRecord: document.getElementById('btn-record'),
+        btnSlide: document.getElementById('btn-slide'),
+        btnSafeTrail: document.getElementById('btn-safe-trail'),
+        btnPause: document.getElementById('btn-pause'),
+        btnMute: document.getElementById('btn-mute'),
+        btnOpenRecorder: document.getElementById('btn-open-recorder'),
+        btnOpenSettings: document.getElementById('btn-open-settings'),
+        btnOpenHelp: document.getElementById('btn-open-help'),
+        drawerRecorder: document.getElementById('drawer-recorder'),
+        drawerSettings: document.getElementById('drawer-settings'),
+        drawerHelp: document.getElementById('drawer-help'),
+        recordingsList: document.getElementById('recordings-list'),
+        pointsList: document.getElementById('points-list'),
+        modalPause: document.getElementById('modal-pause'),
+        modalReset: document.getElementById('modal-reset'),
+        toast: document.getElementById('hud-toast'),
+        firstHint: document.getElementById('first-gesture-hint'),
+        // Sliders & selects
+        volMaster: document.getElementById('vol-master'),
+        volWind: document.getElementById('vol-wind'),
+        volSteps: document.getElementById('vol-steps'),
+        volSinging: document.getElementById('vol-singing'),
+        qualitySelect: document.getElementById('quality-select'),
+        reducedMotionCheck: document.getElementById('reduced-motion-check'),
+        perfReadout: document.getElementById('perf-readout')
+      };
+
+      this.toastTimer = null;
+      this.mapBaseCanvas = null;
+      this._buildStaticReliefMap();
+      this._bindControls();
+      this.renderPointsList();
+      this.renderRecordingsList();
+    }
+
+    _buildStaticReliefMap() {
+      const size = 180;
+      const off = document.createElement('canvas');
+      off.width = size;
+      off.height = size;
+      const ctx = off.getContext('2d');
+      const img = ctx.createImageData(size, size);
+
+      for (let py = 0; py < size; py++) {
+        const wz = ((py / (size - 1)) - 0.5) * this.sim.worldSize;
+        for (let px = 0; px < size; px++) {
+          const wx = ((px / (size - 1)) - 0.5) * this.sim.worldSize;
+          const h = this.sim.getHeightAt(wx, wz);
+          const m = this.sim.getMoistureAt(wx, wz);
+          const idx = (py * size + px) * 4;
+
+          let r, g, b;
+          if (h < -0.15) {
+            // Mar costeiro
+            r = 56; g = 112; b = 132;
+          } else if (m >= 0.28) {
+            // Faixa de areia úmida
+            r = 138; g = 114; b = 88;
+          } else {
+            // Dunas secas com curvas de nível a cada 2.5m
+            const t = Math.min(1, Math.max(0, h / 15));
+            r = Math.round(186 + t * 52);
+            g = Math.round(145 + t * 58);
+            b = Math.round(96 + t * 48);
+            const contour = Math.abs((h % 2.5) - 1.25);
+            if (contour < 0.09) {
+              r -= 24; g -= 22; b -= 18;
+            }
+          }
+          img.data[idx] = Math.max(0, Math.min(255, r));
+          img.data[idx + 1] = Math.max(0, Math.min(255, g));
+          img.data[idx + 2] = Math.max(0, Math.min(255, b));
+          img.data[idx + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+
+      // Desenha a trilha segura (sem deslizamento obrigatório) em linha tracejada clara
+      ctx.strokeStyle = 'rgba(255, 250, 240, 0.72)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      for (let i = 0; i < this.sim.safeTrail.length; i++) {
+        const wp = this.sim.safeTrail[i];
+        const mx = ((wp.x + this.sim.halfWorld) / this.sim.worldSize) * size;
+        const my = ((wp.z + this.sim.halfWorld) / this.sim.worldSize) * size;
+        if (i === 0) ctx.moveTo(mx, my);
+        else ctx.lineTo(mx, my);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      this.mapBaseCanvas = off;
+    }
+
+    _bindControls() {
+      const bindClick = (id, fn) => {
+        const el = typeof id === 'string' ? document.getElementById(id) : id;
+        if (el) el.addEventListener('click', fn);
+      };
+
+      bindClick(this.els.btnToggleMap, () => this.toggleReliefMap());
+      bindClick(this.els.btnAssisted, () => this.actions.toggleAssisted());
+      bindClick(this.els.btnCamera, () => this.actions.toggleCamera());
+      bindClick(this.els.btnRecord, () => this.actions.toggleRecord());
+      bindClick(this.els.btnSafeTrail, () => this.actions.returnToSafeTrail());
+      bindClick(this.els.btnPause, () => this.actions.togglePause());
+      bindClick(this.els.btnMute, () => this.actions.toggleMute());
+
+      // Botão de deslize (segurar para deslizar em encostas)
+      if (this.els.btnSlide) {
+        this.els.btnSlide.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          this.actions.setVirtualSlide(true);
+          this.els.btnSlide.classList.add('is-active');
+        });
+        const endSlide = () => {
+          this.actions.setVirtualSlide(false);
+          this.els.btnSlide.classList.remove('is-active');
+        };
+        this.els.btnSlide.addEventListener('pointerup', endSlide);
+        this.els.btnSlide.addEventListener('pointerleave', endSlide);
+        this.els.btnSlide.addEventListener('pointercancel', endSlide);
+      }
+
+      // Drawers recolhíveis (exclusivos para manter o canvas limpo)
+      bindClick(this.els.btnOpenRecorder, () => this.toggleDrawer('recorder'));
+      bindClick(this.els.btnOpenSettings, () => this.toggleDrawer('settings'));
+      bindClick(this.els.btnOpenHelp, () => this.toggleDrawer('help'));
+
+      document.querySelectorAll('[data-close-drawer]').forEach(btn => {
+        btn.addEventListener('click', () => this.closeAllDrawers());
+      });
+
+      // Modal de pausa
+      bindClick('btn-resume', () => this.actions.setPaused(false));
+      bindClick('btn-save-session', () => this.actions.exportSession());
+      bindClick('btn-request-reset', () => this.openResetModal());
+
+      // Modal de reinício confirmado
+      bindClick('btn-cancel-reset', () => this.closeResetModal());
+      bindClick('btn-confirm-reset', () => {
+        this.closeResetModal();
+        this.actions.confirmReset();
+      });
+
+      // Botão de salvar dentro do painel de gravações/diário
+      bindClick('btn-export-journal', () => this.actions.exportSession());
+
+      // Controles de áudio e qualidade
+      if (this.els.volMaster) {
+        this.els.volMaster.addEventListener('input', (e) => this.audio.setVolume('master', Number(e.target.value) / 100));
+      }
+      if (this.els.volWind) {
+        this.els.volWind.addEventListener('input', (e) => this.audio.setVolume('wind', Number(e.target.value) / 100));
+      }
+      if (this.els.volSteps) {
+        this.els.volSteps.addEventListener('input', (e) => this.audio.setVolume('steps', Number(e.target.value) / 100));
+      }
+      if (this.els.volSinging) {
+        this.els.volSinging.addEventListener('input', (e) => this.audio.setVolume('singing', Number(e.target.value) / 100));
+      }
+      if (this.els.qualitySelect) {
+        this.els.qualitySelect.addEventListener('change', (e) => this.actions.setQuality(e.target.value));
+      }
+      if (this.els.reducedMotionCheck) {
+        this.els.reducedMotionCheck.addEventListener('change', (e) => this.actions.setReducedMotion(e.target.checked));
+      }
+    }
+
+    hideFirstHint() {
+      if (this.els.firstHint && !this.els.firstHint.classList.contains('is-hidden')) {
+        this.els.firstHint.classList.add('is-hidden');
+      }
+    }
+
+    showToast(msg, durationMs) {
+      if (!this.els.toast) return;
+      this.els.toast.textContent = msg;
+      this.els.toast.classList.add('is-visible');
+      clearTimeout(this.toastTimer);
+      this.toastTimer = setTimeout(() => {
+        this.els.toast.classList.remove('is-visible');
+      }, durationMs || 3800);
+    }
+
+    toggleReliefMap() {
+      if (!this.els.mapCard) return;
+      const collapsed = this.els.mapCard.classList.toggle('is-collapsed');
+      if (this.els.btnToggleMap) {
+        this.els.btnToggleMap.setAttribute('aria-expanded', String(!collapsed));
+      }
+    }
+
+    toggleDrawer(name) {
+      const map = {
+        recorder: this.els.drawerRecorder,
+        settings: this.els.drawerSettings,
+        help: this.els.drawerHelp
+      };
+      const target = map[name];
+      const willOpen = target && !target.classList.contains('is-open');
+      this.closeAllDrawers();
+      if (willOpen && target) {
+        target.classList.add('is-open');
+        target.setAttribute('aria-hidden', 'false');
+      }
+    }
+
+    closeAllDrawers() {
+      [this.els.drawerRecorder, this.els.drawerSettings, this.els.drawerHelp].forEach(d => {
+        if (d) {
+          d.classList.remove('is-open');
+          d.setAttribute('aria-hidden', 'true');
+        }
+      });
+    }
+
+    setPauseModalVisible(visible) {
+      if (!this.els.modalPause) return;
+      this.els.modalPause.classList.toggle('is-open', Boolean(visible));
+      this.els.modalPause.setAttribute('aria-hidden', String(!visible));
+    }
+
+    openResetModal() {
+      if (!this.els.modalReset) return;
+      this.els.modalReset.classList.add('is-open');
+      this.els.modalReset.setAttribute('aria-hidden', 'false');
+    }
+
+    closeResetModal() {
+      if (!this.els.modalReset) return;
+      this.els.modalReset.classList.remove('is-open');
+      this.els.modalReset.setAttribute('aria-hidden', 'true');
+    }
+
+    syncToggleButtons(state) {
+      if (this.els.btnAssisted) {
+        this.els.btnAssisted.classList.toggle('is-active', Boolean(state.assistedWalk));
+        this.els.btnAssisted.setAttribute('aria-pressed', String(Boolean(state.assistedWalk)));
+      }
+      if (this.els.btnCamera) {
+        this.els.btnCamera.textContent = state.cameraMode === 'third' ? 'Visão: 3ª Pessoa' : 'Visão: 1ª Pessoa';
+      }
+      if (this.els.btnRecord) {
+        this.els.btnRecord.classList.toggle('is-recording', Boolean(state.isRecording));
+        this.els.btnRecord.textContent = state.isRecording ? 'Parar Gravação' : 'Gravar Som';
+      }
+      if (this.els.btnMute) {
+        this.els.btnMute.textContent = state.muted ? 'Som: Mudo' : 'Som: Ativo';
+        this.els.btnMute.setAttribute('aria-pressed', String(Boolean(state.muted)));
+      }
+    }
+
+    renderPointsList() {
+      const discovered = this.sim.listeningPoints.filter(p => p.discovered).length;
+      if (this.els.pointsProgress) {
+        this.els.pointsProgress.textContent = `${discovered}/3 Pontos de Escuta`;
+      }
+      if (!this.els.pointsList) return;
+      this.els.pointsList.innerHTML = '';
+      for (const lp of this.sim.listeningPoints) {
+        const li = document.createElement('li');
+        li.className = 'point-item' + (lp.discovered ? ' is-found' : '');
+        li.innerHTML = `
+          <div class="point-head">
+            <span class="point-dot ${lp.sandKind}"></span>
+            <strong>${lp.name}</strong>
+            <span class="point-status">${lp.discovered ? 'Descoberto' : 'A explorar'}</span>
+          </div>
+          <p class="point-desc">${lp.discovered ? lp.note : lp.subtitle}</p>
+        `;
+        this.els.pointsList.appendChild(li);
+      }
+    }
+
+    renderRecordingsList() {
+      if (!this.els.recordingsList) return;
+      const list = this.audio.recordings;
+      this.els.recordingsList.innerHTML = '';
+      if (list.length === 0) {
+        const empty = document.createElement('p');
+        empty.className = 'muted-note';
+        empty.textContent = 'Nenhuma gravação ainda. Use "Gravar Som" (ou tecla R) ao caminhar ou deslizar nas dunas.';
+        this.els.recordingsList.appendChild(empty);
+        return;
+      }
+
+      for (const rec of list) {
+        const row = document.createElement('div');
+        row.className = 'rec-item';
+        const info = document.createElement('div');
+        info.className = 'rec-info';
+        info.innerHTML = `
+          <strong>${rec.label}</strong>
+          <span>${rec.surface} · ${rec.slopeDeg}° · ${rec.durationSec}s · ${rec.createdAt}</span>
+        `;
+        const actions = document.createElement('div');
+        actions.className = 'rec-actions';
+
+        const btnPlay = document.createElement('button');
+        btnPlay.type = 'button';
+        btnPlay.className = 'mini-btn';
+        btnPlay.textContent = 'Ouvir';
+        btnPlay.addEventListener('click', () => this.audio.playRecording(rec.id));
+
+        const btnDel = document.createElement('button');
+        btnDel.type = 'button';
+        btnDel.className = 'mini-btn danger';
+        btnDel.textContent = 'Apagar';
+        btnDel.addEventListener('click', () => {
+          this.audio.deleteRecording(rec.id);
+          this.renderRecordingsList();
+        });
+
+        actions.append(btnPlay, btnDel);
+        if (rec.url) {
+          const link = document.createElement('a');
+          link.className = 'mini-btn';
+          link.href = rec.url;
+          link.download = `dunas-${rec.id}.webm`;
+          link.textContent = 'Baixar';
+          actions.appendChild(link);
+        }
+
+        row.append(info, actions);
+        this.els.recordingsList.appendChild(row);
+      }
+    }
+
+    updateHUD(perfStats) {
+      const p = this.sim.player;
+
+      // 1. Bússola (0° = Norte = -Z)
+      const headingRad = Math.atan2(-Math.sin(p.yaw), -Math.cos(p.yaw));
+      let headingDeg = (-headingRad * 180 / Math.PI + 360) % 360;
+      headingDeg = Math.round(headingDeg) % 360;
+      const cardinals = ['N', 'NE', 'L', 'SE', 'S', 'SO', 'O', 'NO'];
+      const card = cardinals[Math.round(headingDeg / 45) % 8];
+
+      if (this.els.compassHeading) this.els.compassHeading.textContent = `${String(headingDeg).padStart(3, '0')}°`;
+      if (this.els.compassCardinal) this.els.compassCardinal.textContent = card;
+
+      // Indicador direcional do próximo ponto de escuta não descoberto na faixa da bússola
+      if (this.els.compassTrack) {
+        const nextLP = this.sim.listeningPoints.find(lp => !lp.discovered) || this.sim.listeningPoints[0];
+        const dx = nextLP.x - p.x;
+        const dz = nextLP.z - p.z;
+        const targetYaw = Math.atan2(-dx, -dz);
+        let rel = targetYaw - p.yaw;
+        while (rel > Math.PI) rel -= Math.PI * 2;
+        while (rel < -Math.PI) rel += Math.PI * 2;
+        // Mapeia [-PI/2, PI/2] -> [8%, 92%]
+        const pct = Math.max(6, Math.min(94, 50 - (rel / (Math.PI * 0.65)) * 44));
+        const dist = Math.round(Math.hypot(dx, dz));
+        this.els.compassTrack.style.setProperty('--marker-x', pct.toFixed(1) + '%');
+        this.els.compassTrack.setAttribute('data-target', `${nextLP.name} (${dist}m)`);
+      }
+
+      // 2. Indicador de inclinação e superfície
+      const slopeRounded = Math.round(p.slopeDeg);
+      if (this.els.slopeValue) this.els.slopeValue.textContent = `${slopeRounded}°`;
+      if (this.els.slopeNeedle) {
+        const clampedAngle = Math.max(-35, Math.min(35, p.slopeDeg));
+        this.els.slopeNeedle.style.transform = `rotate(${-clampedAngle}deg)`;
+      }
+      if (this.els.surfaceBadge) {
+        if (p.surfaceType === 'wet') {
+          this.els.surfaceBadge.textContent = 'Areia Úmida Costeira';
+          this.els.surfaceBadge.dataset.kind = 'wet';
+        } else if (p.surfaceType === 'singing') {
+          this.els.surfaceBadge.textContent = p.isSliding ? 'Deslizando · Encosta Cantante' : 'Encosta Seca Elegível';
+          this.els.surfaceBadge.dataset.kind = 'singing';
+        } else {
+          this.els.surfaceBadge.textContent = 'Areia Seca Fina';
+          this.els.surfaceBadge.dataset.kind = 'dry';
+        }
+      }
+
+      // Barra de ressonância acústica ilustrativa
+      const singPct = Math.round(p.singingIntensity * 100);
+      if (this.els.singingBar) this.els.singingBar.style.width = `${singPct}%`;
+      if (this.els.singingState) {
+        if (p.surfaceType === 'wet') {
+          this.els.singingState.textContent = 'Úmida (sem ressonância)';
+        } else if (singPct > 8) {
+          this.els.singingState.textContent = `Grave ativo (${Math.round(p.singingPitchHz)} Hz)`;
+        } else {
+          this.els.singingState.textContent = 'Silenciosa';
+        }
+      }
+
+      // 3. Mapa de relevo topográfico
+      this._drawReliefMap();
+
+      // 4. Métricas no painel de configurações (quando aberto)
+      if (this.els.perfReadout && perfStats) {
+        this.els.perfReadout.textContent =
+          `${perfStats.fps} FPS · ${perfStats.frameMs} ms · ${perfStats.drawCalls} draw calls · ${this.sim.footprints.length} pegadas`;
+      }
+    }
+
+    _drawReliefMap() {
+      const canvas = this.els.mapCanvas;
+      if (!canvas || !this.mapBaseCanvas) return;
+      if (this.els.mapCard && this.els.mapCard.classList.contains('is-collapsed')) return;
+
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.drawImage(this.mapBaseCanvas, 0, 0, w, h);
+
+      const toMap = (wx, wz) => ({
+        x: ((wx + this.sim.halfWorld) / this.sim.worldSize) * w,
+        y: ((wz + this.sim.halfWorld) / this.sim.worldSize) * h
+      });
+
+      // Rastro percorrido pelo usuário
+      if (this.sim.trailHistory.length > 1) {
+        ctx.lineWidth = 1.6;
+        for (let i = 1; i < this.sim.trailHistory.length; i++) {
+          const prev = toMap(this.sim.trailHistory[i - 1].x, this.sim.trailHistory[i - 1].z);
+          const cur = toMap(this.sim.trailHistory[i].x, this.sim.trailHistory[i].z);
+          ctx.strokeStyle = this.sim.trailHistory[i].sliding ? '#f59e0b' : 'rgba(42, 30, 18, 0.55)';
+          ctx.beginPath();
+          ctx.moveTo(prev.x, prev.y);
+          ctx.lineTo(cur.x, cur.y);
+          ctx.stroke();
+        }
+      }
+
+      // 3 Pontos de escuta
+      for (const lp of this.sim.listeningPoints) {
+        const pt = toMap(lp.x, lp.z);
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, lp.discovered ? 4.2 : 5.0, 0, Math.PI * 2);
+        ctx.fillStyle = lp.discovered ? '#22c55e' : (lp.sandKind === 'wet' ? '#38bdf8' : '#f59e0b');
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#1f160d';
+        ctx.stroke();
+      }
+
+      // Posição e direção do caminhante
+      const p = this.sim.player;
+      const pp = toMap(p.x, p.z);
+      const fwdX = -Math.sin(p.yaw);
+      const fwdZ = -Math.cos(p.yaw);
+
+      ctx.save();
+      ctx.translate(pp.x, pp.y);
+      ctx.rotate(Math.atan2(fwdZ, fwdX));
+      ctx.beginPath();
+      ctx.moveTo(6.5, 0);
+      ctx.lineTo(-4.5, -4);
+      ctx.lineTo(-2.5, 0);
+      ctx.lineTo(-4.5, 4);
+      ctx.closePath();
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = '#1c1917';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  global.SangiDunas = global.SangiDunas || {};
+  global.SangiDunas.UIController = UIController;
+})(window);
+
+</script>
+  <script>
+/* === src/main.js === */
+/**
+ * main.js — Orquestração do ciclo de vida, loop único de renderização com passo fixo,
+ * pausa automática em aba oculta, persistência local versionada e contrato Sangi3D.
+ */
+(function (global) {
+  'use strict';
+
+  const STORAGE_KEY = 'sangi3d_dunas_cantantes_v1';
+
+  class TravessiaDunasApp {
+    constructor() {
+      this.sim = null;
+      this.scene = null;
+      this.audio = null;
+      this.input = null;
+      this.ui = null;
+
+      this.rafId = null;
+      this.activeLoopToken = 0;
+      this.paused = false;
+      this.hidden = false;
+      this.reducedMotion = false;
+      this.lastFrameTime = 0;
+      this.accumulator = 0;
+
+      // Métricas reais de FPS e frame time
+      this.fpsFrames = 0;
+      this.fpsAccum = 0;
+      this.perfStats = { fps: 60, frameMs: 16.7, drawCalls: 0 };
+      this.hudTick = 0;
+      this.saveTimer = 0;
+    }
+
+    init() {
+      const loadingEl = document.getElementById('loading-overlay');
+      const loadingFill = document.getElementById('loading-fill');
+      const loadingText = document.getElementById('loading-text');
+      const errorBox = document.getElementById('error-overlay');
+      const canvasHost = document.getElementById('canvas-host');
+
+      const setProgress = (pct, label) => {
+        if (loadingFill) loadingFill.style.width = pct + '%';
+        if (loadingText) loadingText.textContent = label;
+      };
+
+      try {
+        if (typeof window.THREE === 'undefined') {
+          throw new Error('Biblioteca Three.js não pôde ser carregada. Verifique sua conexão e recarregue a página.');
+        }
+
+        // Detecta preferência de movimento reduzido do sistema
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          this.reducedMotion = true;
+        }
+
+        // Perfil inicial adaptativo simples (mobile -> médio/baixo, desktop -> médio)
+        const isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '') || window.innerWidth < 720;
+        const initialQuality = isMobile ? 'low' : 'medium';
+
+        setProgress(25, 'Esculpindo dunas costeiras e curvas de relevo...');
+        this.sim = new global.SangiDunas.DuneSimulation();
+        this._restoreLocalProgress();
+
+        setProgress(55, 'Gerando materiais PBR de areia seca e úmida...');
+        this.scene = new global.SangiDunas.DuneScene(canvasHost, this.sim, initialQuality);
+        this.scene.setReducedMotion(this.reducedMotion);
+
+        setProgress(78, 'Preparando síntese de vento e dunas cantantes...');
+        this.audio = new global.SangiDunas.DuneAudioEngine();
+
+        const actions = {
+          toggleAssisted: () => this.toggleAssisted(),
+          toggleCamera: () => this.toggleCamera(),
+          toggleRecord: () => this.toggleRecord(),
+          setVirtualSlide: (active) => this.input && this.input.setVirtualSlide(active),
+          returnToSafeTrail: () => this.returnToSafeTrail(),
+          togglePause: () => this.setPaused(!this.paused),
+          setPaused: (v) => this.setPaused(v),
+          toggleMute: () => this.toggleMute(),
+          setQuality: (q) => this.setQuality(q),
+          setReducedMotion: (v) => this.setReducedMotion(v),
+          confirmReset: () => this.resetSession(),
+          exportSession: () => this.exportSession()
+        };
+
+        this.ui = new global.SangiDunas.UIController(this.sim, this.audio, this.scene, actions);
+        if (this.ui.els.qualitySelect) this.ui.els.qualitySelect.value = initialQuality;
+        if (this.ui.els.reducedMotionCheck) this.ui.els.reducedMotionCheck.checked = this.reducedMotion;
+
+        const joyBase = document.getElementById('touch-joystick');
+        const joyKnob = document.getElementById('touch-joystick-knob');
+        this.input = new global.SangiDunas.InputManager(this.scene.renderer.domElement, joyBase, joyKnob, {
+          onUserGesture: () => {
+            this.audio.unlock();
+            this.ui.hideFirstHint();
+          },
+          onTogglePause: () => this.setPaused(!this.paused),
+          onToggleMap: () => this.ui.toggleReliefMap(),
+          onToggleHelp: () => this.ui.toggleDrawer('help'),
+          onToggleRecord: () => this.toggleRecord(),
+          onToggleCamera: () => this.toggleCamera(),
+          onToggleAssisted: () => this.toggleAssisted()
+        });
+
+        this._bindSystemEvents();
+        this._syncUI();
+        setProgress(100, 'Pronto para a travessia.');
+
+        setTimeout(() => {
+          if (loadingEl) loadingEl.classList.add('is-hidden');
+        }, 220);
+
+        this._startSingleLoop();
+      } catch (err) {
+        if (loadingEl) loadingEl.classList.add('is-hidden');
+        if (errorBox) {
+          errorBox.classList.add('is-open');
+          const msgEl = document.getElementById('error-message');
+          if (msgEl) msgEl.textContent = err && err.message ? err.message : 'Não foi possível inicializar o ambiente 3D WebGL.';
+        }
+      }
+    }
+
+    _bindSystemEvents() {
+      this._onResize = () => {
+        if (this.scene) this.scene.resize();
+      };
+      this._onVisibility = () => {
+        this.hidden = document.hidden;
+        if (this.hidden) {
+          if (this.audio) this.audio.suspend();
+        } else {
+          this.lastFrameTime = performance.now();
+          if (!this.paused && this.audio) this.audio.resume();
+        }
+      };
+      this._onContextLost = (e) => {
+        e.preventDefault();
+        this.setPaused(true);
+        if (this.ui) this.ui.showToast('Contexto gráfico WebGL pausado. Recarregue se não restaurar automaticamente.', 5000);
+      };
+      this._onContextRestored = () => {
+        if (this.scene) this.scene.resize();
+        this.setPaused(false);
+        if (this.ui) this.ui.showToast('Contexto gráfico restaurado.');
+      };
+
+      window.addEventListener('resize', this._onResize);
+      document.addEventListener('visibilitychange', this._onVisibility);
+      if (this.scene && this.scene.renderer && this.scene.renderer.domElement) {
+        this.scene.renderer.domElement.addEventListener('webglcontextlost', this._onContextLost);
+        this.scene.renderer.domElement.addEventListener('webglcontextrestored', this._onContextRestored);
+      }
+    }
+
+    _startSingleLoop() {
+      // Garante estritamente um único loop RAF mesmo após múltiplos reinícios
+      if (this.rafId !== null) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+      this.activeLoopToken++;
+      const token = this.activeLoopToken;
+      this.lastFrameTime = performance.now();
+      this.accumulator = 0;
+
+      const tick = (now) => {
+        if (token !== this.activeLoopToken) return;
+        this.rafId = requestAnimationFrame(tick);
+
+        if (this.hidden) return;
+
+        const rawDt = (now - this.lastFrameTime) / 1000;
+        this.lastFrameTime = now;
+        const dt = Math.min(Math.max(rawDt, 0), 0.05);
+
+        // Mede FPS real
+        this.fpsFrames++;
+        this.fpsAccum += rawDt;
+        if (this.fpsAccum >= 0.5) {
+          const fps = Math.round(this.fpsFrames / this.fpsAccum);
+          const frameMs = Number(((this.fpsAccum / Math.max(1, this.fpsFrames)) * 1000).toFixed(1));
+          const stats = this.scene ? this.scene.getStats() : { drawCalls: 0 };
+          this.perfStats = { fps, frameMs, drawCalls: stats.drawCalls };
+          this.fpsFrames = 0;
+          this.fpsAccum = 0;
+        }
+
+        if (!this.paused) {
+          const FIXED_DT = global.SangiDunas.FIXED_DT;
+          this.accumulator = Math.min(this.accumulator + dt, FIXED_DT * 4);
+          while (this.accumulator >= FIXED_DT) {
+            const sampled = this.input.sampleAndConsume(FIXED_DT);
+            this.sim.step(FIXED_DT, sampled, this.reducedMotion);
+            if (this.sim.events.footstep) {
+              this.audio.triggerFootstep(this.sim.events.footstep.moisture, this.sim.events.footstep.strength);
+            }
+            if (this.sim.events.discoveredPoint) {
+              const lp = this.sim.events.discoveredPoint;
+              this.ui.renderPointsList();
+              this.ui.showToast(`Ponto de escuta descoberto: ${lp.name}`, 4500);
+              this._saveLocalProgress();
+            }
+            this.accumulator -= FIXED_DT;
+          }
+
+          this.audio.update(this.sim, this.sim.elapsedTime);
+          this.scene.updateAndRender(dt);
+
+          this.hudTick += dt;
+          if (this.hudTick >= 0.08) {
+            this.hudTick = 0;
+            this.ui.updateHUD(this.perfStats);
+            this._syncUI();
+          }
+
+          this.saveTimer += dt;
+          if (this.saveTimer >= 6.0) {
+            this.saveTimer = 0;
+            this._saveLocalProgress();
+          }
+        }
+      };
+
+      this.rafId = requestAnimationFrame(tick);
+    }
+
+    _syncUI() {
+      if (!this.ui || !this.sim || !this.audio) return;
+      this.ui.syncToggleButtons({
+        assistedWalk: this.sim.player.assistedWalk,
+        cameraMode: this.sim.player.cameraMode,
+        isRecording: this.audio.isRecording,
+        muted: this.audio.muted
+      });
+    }
+
+    toggleAssisted() {
+      this.audio.unlock();
+      this.ui.hideFirstHint();
+      this.sim.player.assistedWalk = !this.sim.player.assistedWalk;
+      this._syncUI();
+      this.ui.showToast(
+        this.sim.player.assistedWalk
+          ? 'Passeio assistido ativado pela trilha segura. Mova-se para retomar o controle.'
+          : 'Passeio assistido pausado.'
+      );
+    }
+
+    toggleCamera() {
+      this.sim.player.cameraMode = this.sim.player.cameraMode === 'first' ? 'third' : 'first';
+      this._syncUI();
+      this.ui.showToast(
+        this.sim.player.cameraMode === 'third'
+          ? 'Câmera em 3ª pessoa: observe suas pegadas atrás do caminhante.'
+          : 'Câmera em 1ª pessoa.'
+      );
+    }
+
+    async toggleRecord() {
+      this.audio.unlock();
+      this.ui.hideFirstHint();
+      if (!this.audio.isRecording) {
+        const res = this.audio.startRecording(this.sim);
+        if (res.ok) {
+          this._syncUI();
+          this.ui.showToast('Gravando paisagem sonora sintética... clique novamente para parar.');
+        }
+      } else {
+        const item = await this.audio.stopRecording();
+        this._syncUI();
+        if (item) {
+          this.ui.renderRecordingsList();
+          this.ui.showToast(`Gravação salva: ${item.label} (${item.durationSec}s).`);
+        }
+      }
+    }
+
+    returnToSafeTrail() {
+      this.sim.returnToSafeTrail();
+      this.ui.showToast('Você voltou ao trecho mais próximo da trilha segura.');
+    }
+
+    setPaused(paused) {
+      this.paused = Boolean(paused);
+      if (this.input) this.input.enabled = !this.paused;
+      if (this.ui) this.ui.setPauseModalVisible(this.paused);
+      if (this.audio) {
+        if (this.paused) this.audio.suspend();
+        else this.audio.resume();
+      }
+      if (!this.paused) {
+        this.lastFrameTime = performance.now();
+      }
+    }
+
+    toggleMute() {
+      this.audio.unlock();
+      this.audio.setMuted(!this.audio.muted);
+      this._syncUI();
+    }
+
+    setQuality(profileKey) {
+      if (!this.scene) return;
+      this.scene.applyQuality(profileKey);
+      this.ui.showToast(`Perfil gráfico ajustado para ${global.SangiDunas.QUALITY_PROFILES[profileKey].label}.`);
+    }
+
+    setReducedMotion(enabled) {
+      this.reducedMotion = Boolean(enabled);
+      if (this.scene) this.scene.setReducedMotion(this.reducedMotion);
+      this.ui.showToast(this.reducedMotion ? 'Movimento reduzido ativado.' : 'Movimento padrão restaurado.');
+    }
+
+    resetSession() {
+      if (this.audio && this.audio.isRecording) {
+        this.audio.stopRecording();
+      }
+      if (this.audio) this.audio.clearRecordings();
+      this.sim.resetAll();
+      this.scene.syncTerrainGeometry(true);
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (e) {}
+      this.setPaused(false);
+      this.ui.renderPointsList();
+      this.ui.renderRecordingsList();
+      this.ui.updateHUD(this.perfStats);
+      this._syncUI();
+      this.ui.showToast('Travessia reiniciada com dunas limpas.');
+    }
+
+    _saveLocalProgress() {
+      try {
+        const data = this.sim.getSerializableState();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {}
+    }
+
+    _restoreLocalProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        this.sim.restoreState(parsed);
+      } catch (e) {}
+    }
+
+    exportSession() {
+      const payload = {
+        experience: 'A Travessia das Dunas Cantantes (Sangi3D)',
+        state: this.sim.getSerializableState(),
+        recordingsMeta: this.audio.recordings.map(r => ({
+          label: r.label,
+          surface: r.surface,
+          slopeDeg: r.slopeDeg,
+          durationSec: r.durationSec,
+          singing: r.singing,
+          createdAt: r.createdAt
+        }))
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'travessia-dunas-cantantes-diario.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      this.ui.showToast('Diário da travessia exportado em JSON.');
+    }
+
+    getDebugSnapshot() {
+      return {
+        paused: this.paused,
+        loopToken: this.activeLoopToken,
+        quality: this.scene ? this.scene.qualityKey : null,
+        perf: this.perfStats,
+        player: Object.assign({}, this.sim.player),
+        footprints: this.sim.footprints.length,
+        slideTracks: this.sim.slideTracks.length,
+        discoveredPoints: this.sim.listeningPoints.filter(p => p.discovered).length
+      };
+    }
+
+    dispose() {
+      this.activeLoopToken++;
+      if (this.rafId !== null) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+      window.removeEventListener('resize', this._onResize);
+      document.removeEventListener('visibilitychange', this._onVisibility);
+      if (this.input) this.input.dispose();
+      if (this.audio) this.audio.dispose();
+      if (this.scene) this.scene.dispose();
+    }
+  }
+
+  const appInstance = new TravessiaDunasApp();
+  global.SangiDunasApp = appInstance;
+
+  window.addEventListener('load', () => {
+    appInstance.init();
+  });
+  window.addEventListener('beforeunload', () => {
+    appInstance.dispose();
+  });
+})(window);
+
+</script>
+</body>
+</html>

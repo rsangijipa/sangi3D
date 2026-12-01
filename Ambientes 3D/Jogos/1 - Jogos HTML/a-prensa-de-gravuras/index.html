@@ -1,0 +1,3722 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <title>A Prensa de Gravuras — Oficina 3D | Sangi3D</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg-workshop: #171310;
+      --surface: rgba(24, 19, 16, 0.84);
+      --surface-solid: #1c1714;
+      --surface-elevated: rgba(36, 29, 24, 0.92);
+      --border: rgba(236, 222, 200, 0.14);
+      --border-strong: rgba(236, 222, 200, 0.28);
+      --text-primary: #f4ece1;
+      --text-muted: #bfb2a1;
+      --accent: #d48c46;
+      --accent-soft: rgba(212, 140, 70, 0.2);
+      --danger: #c95240;
+      --success: #6ba074;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-workshop);
+      color: var(--text-primary);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+      user-select: none;
+    }
+
+    #canvas-host {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: default;
+    }
+
+    #canvas-host.mode-carve { cursor: crosshair; }
+    #canvas-host.mode-restore { cursor: cell; }
+    #canvas-host.mode-ink { cursor: grab; }
+    #canvas-host.mode-orbit { cursor: move; }
+
+    /* Loading Overlay */
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 42%, #2a211b 0%, #15110e 100%);
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    #loading-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loading-card {
+      width: min(380px, 90vw);
+      padding: 28px 24px;
+      border-radius: 18px;
+      background: rgba(28, 23, 20, 0.9);
+      border: 1px solid var(--border);
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+
+    .loading-card h1 {
+      margin: 0 0 6px;
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .loading-card p {
+      margin: 0 0 18px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .progress-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(244, 236, 225, 0.12);
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 10%;
+      background: linear-gradient(90deg, #b53726, #d48c46);
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    #loading-status {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    #error-fallback {
+      display: none;
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(201, 82, 64, 0.16);
+      border: 1px solid rgba(201, 82, 64, 0.4);
+      color: #ffd7d0;
+      font-size: 13px;
+    }
+
+    /* HUD Layout */
+    .hud-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(12px + var(--safe-top)) calc(14px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(14px + var(--safe-left));
+    }
+
+    .hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-bar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      max-width: min(460px, calc(100vw - 28px));
+    }
+
+    .brand-title {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 16px;
+      font-weight: 600;
+      white-space: nowrap;
+      color: var(--text-primary);
+    }
+
+    .step-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      border-left: 1px solid var(--border);
+      padding-left: 10px;
+      line-height: 1.3;
+    }
+
+    .step-hint strong {
+      color: #f3c892;
+      font-weight: 600;
+    }
+
+    .top-actions {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    button, select, input[type="range"] {
+      font-family: inherit;
+    }
+
+    .btn {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-elevated);
+      border-color: var(--border-strong);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #ffe2bd;
+    }
+
+    .btn.primary {
+      background: linear-gradient(180deg, #c97b38, #a95f22);
+      border-color: rgba(255, 224, 184, 0.35);
+      color: #fff9f2;
+      font-weight: 600;
+    }
+
+    .btn.primary:hover:not(:disabled) {
+      background: linear-gradient(180deg, #d78742, #b96a29);
+    }
+
+    .btn.danger {
+      background: rgba(181, 55, 38, 0.25);
+      border-color: rgba(201, 82, 64, 0.55);
+      color: #ffd7d0;
+    }
+
+    .btn-icon {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    /* Edition strip (right floating) */
+    .hud-middle {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      pointer-events: none;
+      margin: auto 0;
+    }
+
+    .side-drawer {
+      pointer-events: auto;
+      width: min(296px, calc(100vw - 28px));
+      max-height: calc(100vh - 190px);
+      overflow-y: auto;
+      padding: 14px;
+      border-radius: var(--radius);
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .side-drawer.open {
+      display: flex;
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .drawer-title {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .drawer-close {
+      min-width: 36px;
+      min-height: 36px;
+      padding: 0;
+      border-radius: 8px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .control-label strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+      height: 24px;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 3px;
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--border);
+    }
+
+    .segmented button {
+      min-height: 36px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .segmented button.active {
+      background: var(--accent-soft);
+      color: #ffe2bd;
+      border: 1px solid rgba(212, 140, 70, 0.5);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 0;
+    }
+
+    .switch {
+      position: relative;
+      width: 44px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .switch-track {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .switch-track::after {
+      content: '';
+      position: absolute;
+      left: 3px;
+      top: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--text-primary);
+      transition: transform 0.2s ease;
+    }
+
+    .switch input:checked + .switch-track {
+      background: var(--accent);
+    }
+
+    .switch input:checked + .switch-track::after {
+      transform: translateX(18px);
+    }
+
+    /* Bottom Dock */
+    .hud-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .sub-strip {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 8px 12px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: var(--shadow);
+      max-width: min(820px, calc(100vw - 24px));
+    }
+
+    .ink-palette {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .swatch {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .swatch:hover {
+      transform: scale(1.08);
+    }
+
+    .swatch.active {
+      border-color: #fff6ea;
+      box-shadow: 0 0 0 2px var(--accent);
+      transform: scale(1.1);
+    }
+
+    .divider-v {
+      width: 1px;
+      height: 24px;
+      background: var(--border);
+    }
+
+    .inline-metric {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .inline-metric input[type="range"] {
+      width: 96px;
+    }
+
+    .dock {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: var(--shadow);
+      overflow-x: auto;
+      max-width: calc(100vw - 24px);
+    }
+
+    .dock .btn {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Proofs & Registration Cards */
+    .proofs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .proof-card {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 6px;
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      text-align: left;
+      color: var(--text-primary);
+    }
+
+    .proof-card.active {
+      border-color: var(--accent);
+      background: rgba(212, 140, 70, 0.14);
+    }
+
+    .proof-thumb {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 6px;
+      background: #f3ecdf;
+      object-fit: cover;
+      border: 1px solid rgba(0, 0, 0, 0.25);
+    }
+
+    .proof-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(12, 9, 7, 0.72);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(560px, 94vw);
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 20px;
+      border-radius: 18px;
+      background: var(--surface-solid);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-card h2 {
+      margin: 0;
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 20px;
+      font-weight: 600;
+    }
+
+    .modal-card p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .proof-preview-canvas {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 10px;
+      background: #f3ecdf;
+      border: 1px solid var(--border);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .layer-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .layer-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--text-primary);
+    }
+
+    .layer-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .kbd-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .kbd-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+    }
+
+    kbd {
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(244, 236, 225, 0.14);
+      border: 1px solid var(--border-strong);
+      font-size: 11px;
+      font-family: ui-monospace, monospace;
+      color: var(--text-primary);
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      top: calc(74px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 60;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(28, 23, 20, 0.94);
+      border: 1px solid var(--accent);
+      color: #ffe7c9;
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      box-shadow: var(--shadow);
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    #toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Pause banner */
+    #pause-banner {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 11, 9, 0.56);
+      backdrop-filter: blur(4px);
+    }
+
+    #pause-banner.open {
+      display: flex;
+    }
+
+    .pause-box {
+      padding: 22px 26px;
+      border-radius: 16px;
+      background: var(--surface-solid);
+      border: 1px solid var(--border-strong);
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+
+    .pause-box h2 {
+      margin: 0 0 8px;
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 20px;
+    }
+
+    .pause-box p {
+      margin: 0 0 14px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .telemetry-chip {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: ui-monospace, monospace;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--border);
+    }
+
+    @media (max-width: 760px) {
+      .brand-bar {
+        padding: 6px 10px;
+      }
+      .step-hint {
+        display: none;
+      }
+      .btn .btn-label-desktop {
+        display: none;
+      }
+      .sub-strip {
+        padding: 6px 10px;
+        gap: 8px;
+      }
+      .swatch {
+        width: 30px;
+        height: 30px;
+      }
+      .inline-metric input[type="range"] {
+        width: 74px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-host" role="application" aria-label="Oficina 3D de gravura manual A Prensa de Gravuras"></div>
+
+  <!-- Loading Overlay -->
+  <div id="loading-screen" aria-live="polite">
+    <div class="loading-card">
+      <h1>A Prensa de Gravuras</h1>
+      <p>Preparando a bancada, matriz de linóleo, tintas e prensa de ferro…</p>
+      <div class="progress-track">
+        <div class="progress-fill" id="loading-bar"></div>
+      </div>
+      <div id="loading-status">Inicializando oficina 3D…</div>
+      <div id="error-fallback"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Pause Overlay -->
+  <div id="pause-banner" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+    <div class="pause-box">
+      <h2 id="pause-title">Oficina em pausa</h2>
+      <p>A simulação e a renderização estão suspensas para economizar energia.</p>
+      <button type="button" class="btn primary" id="btn-resume">Retomar oficina</button>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div class="hud-layer">
+    <header class="hud-top">
+      <div class="brand-bar">
+        <span class="brand-title">A Prensa de Gravuras</span>
+        <span class="step-hint" id="step-hint"><strong>1. Matriz pronta:</strong> escave ou passe o rolo de tinta.</span>
+      </div>
+
+      <div class="top-actions">
+        <button type="button" class="btn" id="btn-camera-mode" title="Alternar entre Bancada 3D e Modo Superior Preciso (T)">
+          <span id="camera-mode-label">Modo Topo</span>
+        </button>
+        <button type="button" class="btn" id="btn-orbit-toggle" title="Alternar entre interagir na matriz e girar a câmera (C)">
+          <span id="orbit-toggle-label">Câmera</span>
+        </button>
+        <button type="button" class="btn" id="btn-undo" title="Desfazer última ação (Ctrl+Z)" disabled>
+          <span>Desfazer</span>
+        </button>
+        <button type="button" class="btn" id="btn-proofs" title="Ver edição de 3 provas e exportar PNG (P)">
+          <span>Provas (<span id="proof-counter">0/3</span>)</span>
+        </button>
+        <button type="button" class="btn" id="btn-register-drawer" title="Ajuste fino de registro e modelos de matriz (R)">
+          <span>Registro</span>
+        </button>
+        <button type="button" class="btn" id="btn-help" title="Ajuda e atalhos (H)">
+          <span>?</span>
+        </button>
+        <button type="button" class="btn" id="btn-settings" title="Configurações de qualidade, áudio e reinício">
+          <span>Ajustes</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Collapsible Side Drawers -->
+    <div class="hud-middle">
+      <!-- Registration & Matrix Preset Drawer -->
+      <aside class="side-drawer" id="drawer-register" aria-label="Registro e matrizes">
+        <div class="drawer-header">
+          <span class="drawer-title">Registro &amp; Matriz</span>
+          <button type="button" class="btn drawer-close" data-close-drawer="drawer-register" aria-label="Fechar painel de registro">✕</button>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Registro Horizontal (X)</span>
+            <strong id="reg-x-val">0,0 mm</strong>
+          </div>
+          <input type="range" id="reg-x" min="-12" max="12" step="0.5" value="0" aria-label="Registro horizontal em milímetros" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Registro Vertical (Y)</span>
+            <strong id="reg-y-val">0,0 mm</strong>
+          </div>
+          <input type="range" id="reg-y" min="-12" max="12" step="0.5" value="0" aria-label="Registro vertical em milímetros" />
+        </div>
+
+        <button type="button" class="btn" id="btn-reg-zero">Centralizar registro (0, 0)</button>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Matriz de Linóleo</span>
+            <strong id="matrix-preset-label">Sol Botânico</strong>
+          </div>
+          <div class="segmented" role="group" aria-label="Escolher matriz inicial">
+            <button type="button" class="active" data-preset="botanical">Sol</button>
+            <button type="button" data-preset="bird">Pássaro</button>
+            <button type="button" data-preset="blank">Virgem</button>
+          </div>
+        </div>
+
+        <button type="button" class="btn" id="btn-clean-ink">Limpar tinta da matriz</button>
+      </aside>
+
+      <!-- Proofs / Edition Drawer -->
+      <aside class="side-drawer" id="drawer-proofs" aria-label="Edição de 3 provas">
+        <div class="drawer-header">
+          <span class="drawer-title">Edição (3 Provas)</span>
+          <button type="button" class="btn drawer-close" data-close-drawer="drawer-proofs" aria-label="Fechar painel de provas">✕</button>
+        </div>
+
+        <p style="margin:0;font-size:12px;color:var(--text-muted);">
+          Selecione a folha ativa para sobrepor novas cores ou inspecione e exporte em PNG.
+        </p>
+
+        <div class="proofs-grid" id="proofs-grid"></div>
+
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn primary" id="btn-inspect-proof" style="flex:1;">Ampliar prova</button>
+          <button type="button" class="btn" id="btn-export-png" style="flex:1;">Exportar PNG</button>
+        </div>
+      </aside>
+
+      <!-- Settings Drawer -->
+      <aside class="side-drawer" id="drawer-settings" aria-label="Configurações da oficina">
+        <div class="drawer-header">
+          <span class="drawer-title">Configurações</span>
+          <button type="button" class="btn drawer-close" data-close-drawer="drawer-settings" aria-label="Fechar configurações">✕</button>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label"><span>Perfil Gráfico</span><strong id="quality-label">Alto</strong></div>
+          <div class="segmented" id="quality-segmented" role="group" aria-label="Perfil gráfico">
+            <button type="button" data-quality="low">Baixo</button>
+            <button type="button" data-quality="medium">Médio</button>
+            <button type="button" data-quality="high" class="active">Alto</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Volume do Áudio</span>
+            <strong id="volume-val">65%</strong>
+          </div>
+          <input type="range" id="audio-volume" min="0" max="100" step="5" value="65" aria-label="Volume do áudio" />
+        </div>
+
+        <div class="toggle-row">
+          <label for="toggle-reduced-motion" style="font-size:13px;">Movimento reduzido</label>
+          <label class="switch">
+            <input type="checkbox" id="toggle-reduced-motion" />
+            <span class="switch-track"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <label for="toggle-pause" style="font-size:13px;">Pausar simulação</label>
+          <button type="button" class="btn" id="btn-pause" style="min-height:36px;">Pausar</button>
+        </div>
+
+        <div class="telemetry-chip" id="telemetry-readout">FPS: -- | Draw calls: --</div>
+
+        <button type="button" class="btn danger" id="btn-reset-request">Reiniciar oficina…</button>
+      </aside>
+    </div>
+
+    <!-- Bottom Controls -->
+    <footer class="hud-bottom">
+      <div class="sub-strip" id="context-strip">
+        <div class="ink-palette" id="ink-palette" role="radiogroup" aria-label="Paleta de tintas"></div>
+        <div class="divider-v" aria-hidden="true"></div>
+        <div class="inline-metric" id="brush-control">
+          <span>Ponta</span>
+          <div class="segmented" style="width:146px;" id="brush-segmented">
+            <button type="button" data-size="5">Fina</button>
+            <button type="button" data-size="11" class="active">Média</button>
+            <button type="button" data-size="21">Larga</button>
+          </div>
+        </div>
+        <div class="inline-metric" id="pressure-control">
+          <span>Pressão</span>
+          <input type="range" id="press-pressure" min="20" max="100" step="5" value="75" aria-label="Pressão da prensa em porcentagem" />
+          <strong id="pressure-val" style="color:var(--text-primary);min-width:34px;">75%</strong>
+        </div>
+      </div>
+
+      <nav class="dock" aria-label="Ferramentas da oficina de gravura">
+        <button type="button" class="btn active" data-tool="carve" title="Escavar relevo na matriz com goiva (1)">
+          <span>1. Goiva</span>
+        </button>
+        <button type="button" class="btn" data-tool="restore" title="Restaurar/desenhar relevo no linóleo (2)">
+          <span>2. Relevo</span>
+        </button>
+        <button type="button" class="btn" data-tool="ink" title="Aplicar tinta no relevo com o rolo de borracha (3)">
+          <span>3. Rolo</span>
+        </button>
+        <button type="button" class="btn" id="btn-place-paper" title="Posicionar folha de papel de algodão sobre a matriz (4)">
+          <span>4. Papel</span>
+        </button>
+        <button type="button" class="btn primary" id="btn-press" title="Acionar a alavanca da prensa para transferir tinta (5)">
+          <span>5. Prensar</span>
+        </button>
+        <button type="button" class="btn" id="btn-reveal" title="Revelar a impressão espelhada (6)" disabled>
+          <span>6. Revelar</span>
+        </button>
+      </nav>
+    </footer>
+  </div>
+
+  <!-- Proof Inspection Modal -->
+  <div class="modal-backdrop" id="modal-proof" role="dialog" aria-modal="true" aria-labelledby="modal-proof-title">
+    <div class="modal-card">
+      <h2 id="modal-proof-title">Prova 1/3 — Papel de Algodão</h2>
+      <canvas id="proof-preview-canvas" class="proof-preview-canvas" width="512" height="384"></canvas>
+      <div class="layer-badges" id="proof-layers-list"></div>
+      <p id="proof-details-text">A impressão reproduz a matriz de forma espelhada horizontalmente.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="btn-modal-clear-proof">Nova folha limpa</button>
+        <button type="button" class="btn primary" id="btn-modal-export-png">Exportar PNG</button>
+        <button type="button" class="btn" data-close-modal="modal-proof">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help Modal -->
+  <div class="modal-backdrop" id="modal-help" role="dialog" aria-modal="true" aria-labelledby="modal-help-title">
+    <div class="modal-card">
+      <h2 id="modal-help-title">Como usar a Prensa de Gravuras</h2>
+      <p>
+        Nesta oficina de linoleogravura, as áreas elevadas da matriz recebem tinta do rolo e transferem a imagem <strong>espelhada</strong> para o papel de algodão. Áreas escavadas com a goiva ficam rebaixadas e preservam o branco do papel.
+      </p>
+      <p>
+        <strong>Sobreposição de cores:</strong> após revelar uma impressão, limpe ou escave mais a matriz, escolha outra cor no pote, ajuste o <strong>Registro X/Y</strong> se quiser e prense novamente sobre a mesma prova.
+      </p>
+      <div class="kbd-grid">
+        <div class="kbd-item"><span>Goiva (escavar)</span><kbd>1</kbd></div>
+        <div class="kbd-item"><span>Relevo (desenhar)</span><kbd>2</kbd></div>
+        <div class="kbd-item"><span>Rolo (entintar)</span><kbd>3</kbd></div>
+        <div class="kbd-item"><span>Posicionar papel</span><kbd>4</kbd></div>
+        <div class="kbd-item"><span>Acionar prensa</span><kbd>5</kbd></div>
+        <div class="kbd-item"><span>Revelar prova</span><kbd>6</kbd></div>
+        <div class="kbd-item"><span>Bancada / Topo</span><kbd>T</kbd></div>
+        <div class="kbd-item"><span>Girar câmera</span><kbd>C / Botão Dir.</kbd></div>
+        <div class="kbd-item"><span>Desfazer</span><kbd>Ctrl + Z</kbd></div>
+        <div class="kbd-item"><span>Pausar</span><kbd>Espaço</kbd></div>
+      </div>
+      <p style="font-size:12px;">
+        <strong>Limites da simulação:</strong> transferência de tinta por contato e granulação de papel são aproximações determinísticas em grade 512×384 para resposta em tempo real (sem solver fluido de Navier-Stokes).
+      </p>
+      <div class="modal-actions">
+        <button type="button" class="btn primary" data-close-modal="modal-help">Entendi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmed Reset Modal -->
+  <div class="modal-backdrop" id="modal-reset" role="dialog" aria-modal="true" aria-labelledby="modal-reset-title">
+    <div class="modal-card" style="width:min(420px, 92vw);">
+      <h2 id="modal-reset-title">Reiniciar oficina?</h2>
+      <p>
+        Isso apagará a escavação atual, a tinta sobre a matriz e todas as 3 provas da edição atual. Essa ação não pode ser desfeita.
+      </p>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close-modal="modal-reset">Cancelar</button>
+        <button type="button" class="btn danger" id="btn-confirm-reset">Sim, reiniciar tudo</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    /* =========================================================================
+       1. ASSET MANIFEST & CONSTANTS (Sangi3D Standard)
+       ========================================================================= */
+    const ASSET_MANIFEST = {
+      appId: 'sangi3d-16-prensa-de-gravuras',
+      version: '1.0.0',
+      license: 'CC0 / Procedural Original Sangi3D',
+      assets: [
+        { id: 'workbench_table', type: 'procedural_geometry_pbr', desc: 'Mesa de oficina manchada de tinta com veios e roughness variado' },
+        { id: 'linoleum_matrix', type: 'procedural_dynamic_mesh', desc: 'Matriz de linóleo com displacement e bump dinâmicos em bloco de madeira' },
+        { id: 'cast_iron_press', type: 'procedural_mechanical_rig', desc: 'Prensa de ferro fundido com pintura descascada, fuso rosqueado e alavanca articulada' },
+        { id: 'rubber_brayer', type: 'procedural_interactive_tool', desc: 'Rolo de borracha com cabo torneado e película dinâmica de tinta' },
+        { id: 'ink_jars_palette', type: 'procedural_set_6', desc: 'Seis potes de tintas terrosas e saturadas com tampas abertas' },
+        { id: 'cotton_paper_deckle', type: 'procedural_deformable_mesh', desc: 'Papel de algodão 300g com borda fibrosa e animação de revelação' },
+        { id: 'workshop_audio', type: 'procedural_webaudio', desc: 'Síntese Web Audio de goiva, rolo viscoso, papel e prensa mecânica' }
+      ]
+    };
+
+    const INK_PALETTE = [
+      { id: 'carbon', name: 'Preto Carbono', hex: '#1c1a18', rgb: [28, 26, 24] },
+      { id: 'vermilion', name: 'Vermelhão Terra', hex: '#b53726', rgb: [181, 55, 38] },
+      { id: 'indigo', name: 'Azul Índigo', hex: '#1f3e6b', rgb: [31, 62, 107] },
+      { id: 'ochre', name: 'Ocre Dourado', hex: '#c2872a', rgb: [194, 135, 42] },
+      { id: 'verdigris', name: 'Verde Verdigris', hex: '#285e4d', rgb: [40, 94, 77] },
+      { id: 'sienna', name: 'Siena Queimada', hex: '#8c4223', rgb: [140, 66, 35] }
+    ];
+
+    const QUALITY_PROFILES = {
+      low:    { label: 'Baixo', dpr: 1.0, shadowSize: 512,  matrixSegX: 40, matrixSegY: 30, shadows: false },
+      medium: { label: 'Médio', dpr: 1.5, shadowSize: 1024, matrixSegX: 64, matrixSegY: 48, shadows: true },
+      high:   { label: 'Alto',  dpr: 2.0, shadowSize: 2048, matrixSegX: 96, matrixSegY: 72, shadows: true }
+    };
+
+    const GRID_W = 512;
+    const GRID_H = 384;
+    const STORAGE_KEY = 'sangi3d_prensa_gravuras_prefs_v1';
+
+    /* =========================================================================
+       2. UTILITY HELPERS (Deterministic Noise & Math)
+       ========================================================================= */
+    function clamp(v, min, max) {
+      return v < min ? min : (v > max ? max : v);
+    }
+
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    function hash2D(x, y, seed) {
+      let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1442695041);
+      n = (n ^ (n >>> 13)) * 1274126177;
+      return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+    }
+
+    function smoothNoise2D(x, y, seed) {
+      const xi = Math.floor(x);
+      const yi = Math.floor(y);
+      const xf = x - xi;
+      const yf = y - yi;
+      const u = xf * xf * (3 - 2 * xf);
+      const v = yf * yf * (3 - 2 * yf);
+      const a = hash2D(xi, yi, seed);
+      const b = hash2D(xi + 1, yi, seed);
+      const c = hash2D(xi, yi + 1, seed);
+      const d = hash2D(xi + 1, yi + 1, seed);
+      return lerp(lerp(a, b, u), lerp(c, d, u), v);
+    }
+
+    /* =========================================================================
+       3. PROCEDURAL AUDIO ENGINE (Web Audio API — Gesture Unlocked)
+       ========================================================================= */
+    class WorkshopAudio {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.noiseBuffer = null;
+        this.volume = 0.65;
+        this.lastStrokeTime = 0;
+        this.disposed = false;
+      }
+
+      unlock() {
+        if (this.disposed) return;
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          try {
+            this.ctx = new AudioCtx();
+            this.masterGain = this.ctx.createGain();
+            this.masterGain.gain.value = this.volume;
+            this.masterGain.connect(this.ctx.destination);
+            this._buildNoiseBuffer();
+          } catch (_) {
+            this.ctx = null;
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+
+      _buildNoiseBuffer() {
+        if (!this.ctx) return;
+        const length = this.ctx.sampleRate * 1.5;
+        const buffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < length; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        this.noiseBuffer = buffer;
+      }
+
+      setVolume(norm) {
+        this.volume = clamp(norm, 0, 1);
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.03);
+        }
+      }
+
+      playCarve(speed = 1) {
+        if (!this.ctx || !this.noiseBuffer || this.volume <= 0.01) return;
+        const now = this.ctx.currentTime;
+        if (now - this.lastStrokeTime < 0.065) return;
+        this.lastStrokeTime = now;
+
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 1400 + clamp(speed, 0, 2) * 550;
+        filter.Q.value = 2.6;
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.08, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.masterGain);
+        src.start(now, Math.random() * 0.8, 0.09);
+      }
+
+      playRoller(speed = 1) {
+        if (!this.ctx || !this.noiseBuffer || this.volume <= 0.01) return;
+        const now = this.ctx.currentTime;
+        if (now - this.lastStrokeTime < 0.09) return;
+        this.lastStrokeTime = now;
+
+        // Viscous sticky tacky sound
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(620 + clamp(speed, 0, 2) * 260, now);
+        filter.frequency.exponentialRampToValueAtTime(240, now + 0.11);
+        filter.Q.value = 1.8;
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.11, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.masterGain);
+        src.start(now, Math.random() * 0.8, 0.13);
+      }
+
+      playPaper(isPeel = false) {
+        if (!this.ctx || !this.noiseBuffer || this.volume <= 0.01) return;
+        const now = this.ctx.currentTime;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'highpass';
+        filter.frequency.setValueAtTime(isPeel ? 1100 : 1600, now);
+        filter.frequency.linearRampToValueAtTime(isPeel ? 2600 : 900, now + 0.28);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.13, now + 0.06);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.masterGain);
+        src.start(now, Math.random() * 0.5, 0.36);
+      }
+
+      playPress(pressure = 0.75) {
+        if (!this.ctx || this.volume <= 0.01) return;
+        const now = this.ctx.currentTime;
+
+        // Cast-iron lever creak + heavy thump
+        const osc = this.ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(145, now);
+        osc.frequency.exponentialRampToValueAtTime(58, now + 0.45);
+
+        const lpf = this.ctx.createBiquadFilter();
+        lpf.type = 'lowpass';
+        lpf.frequency.value = 340 + pressure * 240;
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.12 * (0.5 + pressure * 0.5), now + 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.52);
+
+        osc.connect(lpf);
+        lpf.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.55);
+
+        // Mechanical clunk at peak compression
+        const thump = this.ctx.createOscillator();
+        thump.type = 'sine';
+        thump.frequency.setValueAtTime(95, now + 0.32);
+        thump.frequency.exponentialRampToValueAtTime(36, now + 0.52);
+
+        const tGain = this.ctx.createGain();
+        tGain.gain.setValueAtTime(0.0001, now + 0.31);
+        tGain.gain.linearRampToValueAtTime(0.22 * pressure, now + 0.34);
+        tGain.gain.exponentialRampToValueAtTime(0.001, now + 0.56);
+
+        thump.connect(tGain);
+        tGain.connect(this.masterGain);
+        thump.start(now + 0.31);
+        thump.stop(now + 0.58);
+      }
+
+      playJarClick() {
+        if (!this.ctx || this.volume <= 0.01) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(760, now);
+        osc.frequency.exponentialRampToValueAtTime(420, now + 0.07);
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.09, now + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      }
+
+      dispose() {
+        this.disposed = true;
+        if (this.ctx) {
+          this.ctx.close().catch(() => {});
+          this.ctx = null;
+        }
+      }
+    }
+
+    /* =========================================================================
+       4. PRINTMAKING SIMULATION ENGINE (Decoupled State & Physics)
+       ========================================================================= */
+    class PrintSimulation {
+      constructor() {
+        this.w = GRID_W;
+        this.h = GRID_H;
+        const size = this.w * this.h;
+
+        // Relief heightfield: 1.0 = intact linoleum surface, 0.0 = carved recess
+        this.relief = new Float32Array(size);
+        // Ink coverage on matrix: 0.0..1.0
+        this.inkCoverage = new Float32Array(size);
+        // Ink RGB per pixel on matrix
+        this.inkR = new Uint8Array(size);
+        this.inkG = new Uint8Array(size);
+        this.inkB = new Uint8Array(size);
+
+        // Precomputed cotton paper grain (0..1)
+        this.paperGrain = new Float32Array(size);
+        this._generatePaperGrain();
+
+        // Offscreen canvases for GPU texture upload & export
+        this.matrixColorCanvas = document.createElement('canvas');
+        this.matrixColorCanvas.width = this.w;
+        this.matrixColorCanvas.height = this.h;
+        this.matrixColorCtx = this.matrixColorCanvas.getContext('2d');
+
+        this.matrixHeightCanvas = document.createElement('canvas');
+        this.matrixHeightCanvas.width = this.w;
+        this.matrixHeightCanvas.height = this.h;
+        this.matrixHeightCtx = this.matrixHeightCanvas.getContext('2d');
+
+        this.matrixRoughCanvas = document.createElement('canvas');
+        this.matrixRoughCanvas.width = this.w;
+        this.matrixRoughCanvas.height = this.h;
+        this.matrixRoughCtx = this.matrixRoughCanvas.getContext('2d');
+
+        // Edition of 3 proofs
+        this.proofs = [0, 1, 2].map((index) => this._createProof(index));
+        this.activeProofIndex = 0;
+
+        // Tool & print parameters
+        this.selectedInk = INK_PALETTE[0];
+        this.pressure = 0.75; // Normalized 0.2..1.0
+        this.regXmm = 0;      // -12..+12 mm
+        this.regYmm = 0;      // -12..+12 mm
+        this.preset = 'botanical';
+
+        // Undo stack (max 22 snapshots)
+        this.undoStack = [];
+        this.maxUndo = 22;
+
+        // Initialize with carved preset ready to ink and print
+        this.loadPreset('botanical', false);
+      }
+
+      _generatePaperGrain() {
+        for (let y = 0; y < this.h; y++) {
+          for (let x = 0; x < this.w; x++) {
+            const n1 = smoothNoise2D(x * 0.14, y * 0.14, 17);
+            const n2 = smoothNoise2D(x * 0.45, y * 0.45, 53);
+            const fiber = smoothNoise2D(x * 0.06, y * 0.38, 91);
+            this.paperGrain[y * this.w + x] = clamp(n1 * 0.45 + n2 * 0.35 + fiber * 0.2, 0, 1);
+          }
+        }
+      }
+
+      _createProof(index) {
+        const canvas = document.createElement('canvas');
+        canvas.width = this.w;
+        canvas.height = this.h;
+        const ctx = canvas.getContext('2d');
+        const proof = {
+          index,
+          label: `${index + 1}/3`,
+          canvas,
+          ctx,
+          layers: []
+        };
+        this._paintCottonPaperBase(proof);
+        return proof;
+      }
+
+      _paintCottonPaperBase(proof) {
+        const { ctx } = proof;
+        const img = ctx.createImageData(this.w, this.h);
+        const d = img.data;
+        for (let i = 0; i < this.w * this.h; i++) {
+          const g = this.paperGrain[i];
+          const tone = 240 + (g - 0.5) * 14;
+          const idx = i * 4;
+          d[idx]     = clamp(Math.round(tone + 3), 0, 255);
+          d[idx + 1] = clamp(Math.round(tone - 3), 0, 255);
+          d[idx + 2] = clamp(Math.round(tone - 15), 0, 255);
+          d[idx + 3] = 255;
+        }
+        ctx.putImageData(img, 0, 0);
+
+        // Subtle cotton deckle margin shading
+        ctx.save();
+        ctx.strokeStyle = 'rgba(130, 112, 92, 0.16)';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(2, 2, this.w - 4, this.h - 4);
+        ctx.restore();
+      }
+
+      getActiveProof() {
+        return this.proofs[this.activeProofIndex];
+      }
+
+      pushUndo() {
+        const activeProof = this.getActiveProof();
+        const proofData = activeProof.ctx.getImageData(0, 0, this.w, this.h);
+        this.undoStack.push({
+          relief: new Float32Array(this.relief),
+          inkCoverage: new Float32Array(this.inkCoverage),
+          inkR: new Uint8Array(this.inkR),
+          inkG: new Uint8Array(this.inkG),
+          inkB: new Uint8Array(this.inkB),
+          proofIndex: this.activeProofIndex,
+          proofImage: proofData,
+          proofLayers: activeProof.layers.map((l) => ({ ...l }))
+        });
+        if (this.undoStack.length > this.maxUndo) {
+          this.undoStack.shift();
+        }
+      }
+
+      undo() {
+        if (this.undoStack.length === 0) return false;
+        const snap = this.undoStack.pop();
+        this.relief.set(snap.relief);
+        this.inkCoverage.set(snap.inkCoverage);
+        this.inkR.set(snap.inkR);
+        this.inkG.set(snap.inkG);
+        this.inkB.set(snap.inkB);
+        this.activeProofIndex = snap.proofIndex;
+        const proof = this.proofs[snap.proofIndex];
+        proof.ctx.putImageData(snap.proofImage, 0, 0);
+        proof.layers = snap.proofLayers;
+        this.rebuildMatrixTextures();
+        return true;
+      }
+
+      loadPreset(name, recordUndo = true) {
+        if (recordUndo) this.pushUndo();
+        this.preset = name;
+        this.relief.fill(1.0);
+        this.inkCoverage.fill(0.0);
+
+        if (name === 'botanical') {
+          // Draw a classic linocut motif (sun + botanical leaves + asymmetric "S3D" mark to clearly show mirroring!)
+          const tmp = document.createElement('canvas');
+          tmp.width = this.w;
+          tmp.height = this.h;
+          const c = tmp.getContext('2d');
+          // White = intact relief (1.0), Black = carved recess (0.0)
+          c.fillStyle = '#000000';
+          c.fillRect(0, 0, this.w, this.h);
+
+          // Decorative border frame
+          c.strokeStyle = '#ffffff';
+          c.lineWidth = 14;
+          c.strokeRect(24, 24, this.w - 48, this.h - 48);
+
+          // Sun on the left-upper side (asymmetric so mirror inversion is unmistakable!)
+          c.fillStyle = '#ffffff';
+          c.beginPath();
+          c.arc(138, 122, 46, 0, Math.PI * 2);
+          c.fill();
+
+          // Carved inner sun ring
+          c.fillStyle = '#000000';
+          c.beginPath();
+          c.arc(138, 122, 20, 0, Math.PI * 2);
+          c.fill();
+          c.fillStyle = '#ffffff';
+          c.beginPath();
+          c.arc(138, 122, 9, 0, Math.PI * 2);
+          c.fill();
+
+          // Sun rays
+          c.strokeStyle = '#ffffff';
+          c.lineWidth = 6;
+          c.lineCap = 'round';
+          for (let i = 0; i < 12; i++) {
+            const a = (i / 12) * Math.PI * 2;
+            c.beginPath();
+            c.moveTo(138 + Math.cos(a) * 58, 122 + Math.sin(a) * 58);
+            c.lineTo(138 + Math.cos(a) * 84, 122 + Math.sin(a) * 84);
+            c.stroke();
+          }
+
+          // Botanical stem & leaves curving to the right
+          c.strokeStyle = '#ffffff';
+          c.lineWidth = 10;
+          c.beginPath();
+          c.moveTo(210, 336);
+          c.quadraticCurveTo(265, 225, 378, 108);
+          c.stroke();
+
+          const leaves = [
+            { x: 265, y: 268, rx: 44, ry: 18, rot: -0.65 },
+            { x: 235, y: 235, rx: 40, ry: 16, rot: 2.35 },
+            { x: 318, y: 210, rx: 48, ry: 19, rot: -0.55 },
+            { x: 286, y: 175, rx: 42, ry: 17, rot: 2.45 },
+            { x: 365, y: 152, rx: 44, ry: 17, rot: -0.45 },
+            { x: 394, y: 98,  rx: 38, ry: 15, rot: -0.85 }
+          ];
+          leaves.forEach((lf) => {
+            c.save();
+            c.translate(lf.x, lf.y);
+            c.rotate(lf.rot);
+            c.fillStyle = '#ffffff';
+            c.beginPath();
+            c.ellipse(0, 0, lf.rx, lf.ry, 0, 0, Math.PI * 2);
+            c.fill();
+            // Carved leaf vein
+            c.strokeStyle = '#000000';
+            c.lineWidth = 4;
+            c.beginPath();
+            c.moveTo(-lf.rx * 0.72, 0);
+            c.lineTo(lf.rx * 0.65, 0);
+            c.stroke();
+            c.restore();
+          });
+
+          // Rolling hills at bottom
+          c.fillStyle = '#ffffff';
+          c.beginPath();
+          c.moveTo(36, 344);
+          c.quadraticCurveTo(140, 272, 260, 316);
+          c.quadraticCurveTo(375, 355, 476, 286);
+          c.lineTo(476, 352);
+          c.lineTo(36, 352);
+          c.closePath();
+          c.fill();
+
+          // Carved contour lines on hill
+          c.strokeStyle = '#000000';
+          c.lineWidth = 5;
+          c.beginPath();
+          c.moveTo(64, 336);
+          c.quadraticCurveTo(155, 294, 244, 326);
+          c.stroke();
+
+          this._applyCanvasToRelief(tmp);
+        } else if (name === 'bird') {
+          const tmp = document.createElement('canvas');
+          tmp.width = this.w;
+          tmp.height = this.h;
+          const c = tmp.getContext('2d');
+          c.fillStyle = '#000000';
+          c.fillRect(0, 0, this.w, this.h);
+
+          c.strokeStyle = '#ffffff';
+          c.lineWidth = 12;
+          c.strokeRect(24, 24, this.w - 48, this.h - 48);
+
+          // Stylized woodcut bird facing right on matrix (will face left when printed!)
+          c.fillStyle = '#ffffff';
+          c.beginPath();
+          c.ellipse(245, 200, 96, 54, -0.18, 0, Math.PI * 2);
+          c.fill();
+
+          // Head & beak
+          c.beginPath();
+          c.arc(348, 146, 34, 0, Math.PI * 2);
+          c.fill();
+          c.beginPath();
+          c.moveTo(376, 138);
+          c.lineTo(426, 152);
+          c.lineTo(374, 162);
+          c.closePath();
+          c.fill();
+
+          // Tail feathers
+          c.beginPath();
+          c.moveTo(158, 212);
+          c.lineTo(74, 250);
+          c.lineTo(94, 276);
+          c.lineTo(176, 232);
+          c.closePath();
+          c.fill();
+
+          // Carved wing feathers & eye
+          c.fillStyle = '#000000';
+          c.beginPath();
+          c.arc(356, 140, 7, 0, Math.PI * 2);
+          c.fill();
+          c.strokeStyle = '#000000';
+          c.lineWidth = 6;
+          for (let i = 0; i < 4; i++) {
+            c.beginPath();
+            c.moveTo(205 + i * 24, 182 + i * 5);
+            c.lineTo(275 + i * 16, 214 + i * 4);
+            c.stroke();
+          }
+
+          // Branch
+          c.strokeStyle = '#ffffff';
+          c.lineWidth = 10;
+          c.beginPath();
+          c.moveTo(46, 305);
+          c.quadraticCurveTo(250, 265, 466, 290);
+          c.stroke();
+
+          this._applyCanvasToRelief(tmp);
+        } else {
+          // Blank intact linoleum block ready to carve freely
+          this.relief.fill(1.0);
+        }
+
+        this.rebuildMatrixTextures();
+      }
+
+      _applyCanvasToRelief(srcCanvas) {
+        const ctx = srcCanvas.getContext('2d');
+        const d = ctx.getImageData(0, 0, this.w, this.h).data;
+        for (let i = 0; i < this.w * this.h; i++) {
+          this.relief[i] = d[i * 4] / 255;
+        }
+      }
+
+      applyToolStroke(tool, u0, v0, u1, v1, radiusPx) {
+        const x0 = clamp(u0, 0, 1) * (this.w - 1);
+        const y0 = clamp(1 - v0, 0, 1) * (this.h - 1);
+        const x1 = clamp(u1, 0, 1) * (this.w - 1);
+        const y1 = clamp(1 - v1, 0, 1) * (this.h - 1);
+
+        const dx = x1 - x0;
+        const dy = y1 - y0;
+        const dist = Math.hypot(dx, dy);
+        const step = Math.max(1.5, radiusPx * 0.28);
+        const steps = Math.max(1, Math.ceil(dist / step));
+
+        for (let s = 0; s <= steps; s++) {
+          const t = s / steps;
+          const cx = x0 + dx * t;
+          const cy = y0 + dy * t;
+          if (tool === 'carve') {
+            this._stampRelief(cx, cy, radiusPx, 0.0);
+          } else if (tool === 'restore') {
+            this._stampRelief(cx, cy, radiusPx, 1.0);
+          } else if (tool === 'ink') {
+            this._stampInk(cx, cy, radiusPx * 2.8);
+          }
+        }
+        this.rebuildMatrixTextures();
+      }
+
+      _stampRelief(cx, cy, radius, targetVal) {
+        const r = Math.max(2, radius);
+        const minX = Math.max(0, Math.floor(cx - r - 2));
+        const maxX = Math.min(this.w - 1, Math.ceil(cx + r + 2));
+        const minY = Math.max(0, Math.floor(cy - r - 2));
+        const maxY = Math.min(this.h - 1, Math.ceil(cy + r + 2));
+
+        for (let y = minY; y <= maxY; y++) {
+          const dy = y - cy;
+          const row = y * this.w;
+          for (let x = minX; x <= maxX; x++) {
+            const dx = x - cx;
+            const d = Math.hypot(dx, dy);
+            if (d > r + 1.5) continue;
+            // Crisp gouge bevel edge
+            const falloff = clamp(1 - (d - r * 0.72) / (r * 0.35 + 1.2), 0, 1);
+            const idx = row + x;
+            if (targetVal < 0.5) {
+              this.relief[idx] = Math.min(this.relief[idx], 1 - falloff);
+              // Carving removes any ink sitting on that carved area
+              if (this.relief[idx] < 0.35) {
+                this.inkCoverage[idx] = 0;
+              }
+            } else {
+              this.relief[idx] = Math.max(this.relief[idx], falloff);
+            }
+          }
+        }
+      }
+
+      _stampInk(cx, cy, radius) {
+        const r = Math.max(14, radius);
+        const minX = Math.max(0, Math.floor(cx - r));
+        const maxX = Math.min(this.w - 1, Math.ceil(cx + r));
+        const minY = Math.max(0, Math.floor(cy - r));
+        const maxY = Math.min(this.h - 1, Math.ceil(cy + r));
+        const [ir, ig, ib] = this.selectedInk.rgb;
+
+        for (let y = minY; y <= maxY; y++) {
+          const dy = y - cy;
+          const row = y * this.w;
+          for (let x = minX; x <= maxX; x++) {
+            const dx = x - cx;
+            // Roller has a wider rectangular-oval contact patch
+            const normDist = Math.hypot(dx / (r * 1.15), dy / (r * 0.72));
+            if (normDist > 1) continue;
+
+            const idx = row + x;
+            const rel = this.relief[idx];
+            // STRICT RULE: Carved recesses (relief < 0.45) do NOT receive ink like relief
+            if (rel < 0.45) continue;
+
+            const reliefWeight = clamp((rel - 0.45) / 0.35, 0, 1);
+            const rollerTex = 0.75 + 0.25 * smoothNoise2D(x * 0.22, y * 0.22, 31);
+            const deposit = (1 - normDist * normDist) * 0.36 * reliefWeight * rollerTex;
+
+            const prevCov = this.inkCoverage[idx];
+            const nextCov = clamp(prevCov + deposit * (1 - prevCov * 0.35), 0, 1);
+            if (nextCov > 0.001) {
+              const blend = clamp(deposit / (prevCov + deposit + 0.001), 0, 1);
+              this.inkR[idx] = Math.round(lerp(this.inkR[idx] || ir, ir, blend));
+              this.inkG[idx] = Math.round(lerp(this.inkG[idx] || ig, ig, blend));
+              this.inkB[idx] = Math.round(lerp(this.inkB[idx] || ib, ib, blend));
+              this.inkCoverage[idx] = nextCov;
+            }
+          }
+        }
+      }
+
+      autoInkAll() {
+        this.pushUndo();
+        const [ir, ig, ib] = this.selectedInk.rgb;
+        for (let y = 0; y < this.h; y++) {
+          const row = y * this.w;
+          for (let x = 0; x < this.w; x++) {
+            const idx = row + x;
+            const rel = this.relief[idx];
+            if (rel < 0.45) continue;
+            const reliefWeight = clamp((rel - 0.45) / 0.35, 0, 1);
+            const tex = 0.82 + 0.18 * smoothNoise2D(x * 0.15, y * 0.15, 77);
+            this.inkCoverage[idx] = clamp(0.86 * reliefWeight * tex, 0, 1);
+            this.inkR[idx] = ir;
+            this.inkG[idx] = ig;
+            this.inkB[idx] = ib;
+          }
+        }
+        this.rebuildMatrixTextures();
+      }
+
+      cleanMatrixInk() {
+        this.pushUndo();
+        this.inkCoverage.fill(0);
+        this.rebuildMatrixTextures();
+      }
+
+      getAverageInkCoverage() {
+        let sum = 0;
+        let reliefPixels = 0;
+        for (let i = 0; i < this.w * this.h; i++) {
+          if (this.relief[i] >= 0.45) {
+            reliefPixels++;
+            sum += this.inkCoverage[i];
+          }
+        }
+        return reliefPixels > 0 ? sum / reliefPixels : 0;
+      }
+
+      /**
+       * Transfers ink from matrix to active proof paper.
+       * - Horizontally mirrored (xPaper = W - 1 - xMatrix + regOffset)
+       * - Carved areas (relief < 0.45) transfer zero ink
+       * - Normalized pressure (0.2..1.0) governs coverage & paper-grain dropouts
+       * - Preserves existing layers via subtractive multiply/pigment compositing
+       */
+      executePressTransfer() {
+        this.pushUndo();
+        const proof = this.getActiveProof();
+        const img = proof.ctx.getImageData(0, 0, this.w, this.h);
+        const pd = img.data;
+
+        const pressure = clamp(this.pressure, 0.2, 1.0);
+        // Registration offset in pixels (~3.2 px per mm)
+        const offsetX = Math.round(this.regXmm * 3.2);
+        const offsetY = Math.round(-this.regYmm * 3.2);
+
+        let transferredPixels = 0;
+
+        for (let y = 0; y < this.h; y++) {
+          const py = y + offsetY;
+          if (py < 0 || py >= this.h) continue;
+          const mRow = y * this.w;
+          const pRow = py * this.w;
+
+          for (let x = 0; x < this.w; x++) {
+            const mIdx = mRow + x;
+            const rel = this.relief[mIdx];
+            if (rel < 0.45) continue;
+
+            const cov = this.inkCoverage[mIdx];
+            if (cov < 0.02) continue;
+
+            // MIRRORED X coordinate (essential printmaking physics)
+            const px = (this.w - 1 - x) + offsetX;
+            if (px < 0 || px >= this.w) continue;
+
+            const pIdx = pRow + px;
+            const grain = this.paperGrain[pIdx];
+
+            // Pressure-dependent transfer curve with organic micro-dropouts
+            // At low pressure (0.25), only high paper grain peaks & rich ink contact;
+            // At high pressure (0.95), almost full dense transfer.
+            const contactThreshold = (1.0 - pressure) * 0.72;
+            const effectiveContact = clamp((cov * 0.72 + grain * 0.45 - contactThreshold) / (0.48 + pressure * 0.28), 0, 1);
+            const alpha = clamp(effectiveContact * (0.28 + pressure * 0.72) * clamp((rel - 0.45) / 0.35, 0, 1), 0, 0.96);
+
+            if (alpha < 0.015) continue;
+            transferredPixels++;
+
+            const ir = this.inkR[mIdx];
+            const ig = this.inkG[mIdx];
+            const ib = this.inkB[mIdx];
+
+            const dIdx = pIdx * 4;
+            const bgR = pd[dIdx];
+            const bgG = pd[dIdx + 1];
+            const bgB = pd[dIdx + 2];
+
+            // Subtractive-inspired printmaking ink overprint:
+            // Preserves underlying layer (e.g. dark ink underneath remains visible through lighter/translucent overprint)
+            const mulR = (bgR * ir) / 255;
+            const mulG = (bgG * ig) / 255;
+            const mulB = (bgB * ib) / 255;
+
+            // Blend between multiply (72%) and opaque pigment (28%) for authentic linocut ink body
+            const targetR = lerp(mulR, ir, 0.28);
+            const targetG = lerp(mulG, ig, 0.28);
+            const targetB = lerp(mulB, ib, 0.28);
+
+            pd[dIdx]     = clamp(Math.round(lerp(bgR, targetR, alpha)), 0, 255);
+            pd[dIdx + 1] = clamp(Math.round(lerp(bgG, targetG, alpha)), 0, 255);
+            pd[dIdx + 2] = clamp(Math.round(lerp(bgB, targetB, alpha)), 0, 255);
+            pd[dIdx + 3] = 255;
+
+            // Deplete ink on matrix proportionally to transfer
+            this.inkCoverage[mIdx] = clamp(cov * (1 - alpha * 0.48), 0, 1);
+          }
+        }
+
+        proof.ctx.putImageData(img, 0, 0);
+        proof.layers.push({
+          inkName: this.selectedInk.name,
+          inkHex: this.selectedInk.hex,
+          pressure: Math.round(pressure * 100),
+          regX: this.regXmm,
+          regY: this.regYmm
+        });
+
+        this.rebuildMatrixTextures();
+        return { transferredPixels, layerCount: proof.layers.length };
+      }
+
+      clearActiveProof() {
+        this.pushUndo();
+        const proof = this.getActiveProof();
+        proof.layers = [];
+        this._paintCottonPaperBase(proof);
+      }
+
+      resetAll() {
+        this.undoStack = [];
+        this.activeProofIndex = 0;
+        this.regXmm = 0;
+        this.regYmm = 0;
+        this.pressure = 0.75;
+        this.selectedInk = INK_PALETTE[0];
+        this.proofs.forEach((p) => {
+          p.layers = [];
+          this._paintCottonPaperBase(p);
+        });
+        this.loadPreset('botanical', false);
+      }
+
+      rebuildMatrixTextures() {
+        const cImg = this.matrixColorCtx.createImageData(this.w, this.h);
+        const hImg = this.matrixHeightCtx.createImageData(this.w, this.h);
+        const rImg = this.matrixRoughCtx.createImageData(this.w, this.h);
+
+        const cd = cImg.data;
+        const hd = hImg.data;
+        const rd = rImg.data;
+
+        for (let y = 0; y < this.h; y++) {
+          const row = y * this.w;
+          for (let x = 0; x < this.w; x++) {
+            const i = row + x;
+            const rel = this.relief[i];
+            const cov = this.inkCoverage[i];
+            const grain = this.paperGrain[i];
+
+            // Linoleum surface color (warm olive-grey intact vs pale sandy carved interior)
+            const baseR = lerp(196, 134, rel) + (grain - 0.5) * 14;
+            const baseG = lerp(178, 121, rel) + (grain - 0.5) * 12;
+            const baseB = lerp(148, 105, rel) + (grain - 0.5) * 10;
+
+            // Subtle ambient occlusion along carved bevel edges
+            const edgeAO = (rel > 0.08 && rel < 0.92) ? 0.84 : 1.0;
+
+            const outR = lerp(baseR * edgeAO, this.inkR[i], cov);
+            const outG = lerp(baseG * edgeAO, this.inkG[i], cov);
+            const outB = lerp(baseB * edgeAO, this.inkB[i], cov);
+
+            const idx = i * 4;
+            cd[idx]     = clamp(Math.round(outR), 0, 255);
+            cd[idx + 1] = clamp(Math.round(outG), 0, 255);
+            cd[idx + 2] = clamp(Math.round(outB), 0, 255);
+            cd[idx + 3] = 255;
+
+            const hVal = clamp(Math.round(rel * 255), 0, 255);
+            hd[idx] = hd[idx + 1] = hd[idx + 2] = hVal;
+            hd[idx + 3] = 255;
+
+            // Roughness: carved linoleum very matte (~0.90), intact linoleum (~0.68), wet ink glossy (~0.20)
+            const rough = lerp(lerp(0.90, 0.68, rel), 0.20, cov);
+            const rVal = clamp(Math.round(rough * 255), 0, 255);
+            rd[idx] = rd[idx + 1] = rd[idx + 2] = rVal;
+            rd[idx + 3] = 255;
+          }
+        }
+
+        this.matrixColorCtx.putImageData(cImg, 0, 0);
+        this.matrixHeightCtx.putImageData(hImg, 0, 0);
+        this.matrixRoughCtx.putImageData(rImg, 0, 0);
+      }
+
+      exportProofDataURL(index = this.activeProofIndex) {
+        return this.proofs[index].canvas.toDataURL('image/png');
+      }
+    }
+
+    /* =========================================================================
+       5. PROCEDURAL PBR TEXTURE GENERATOR (sRGB Albedo / Linear Data Maps)
+       ========================================================================= */
+    function createWorkbenchTextures() {
+      const size = 512;
+      const colorCanvas = document.createElement('canvas');
+      const roughCanvas = document.createElement('canvas');
+      const bumpCanvas  = document.createElement('canvas');
+      colorCanvas.width = roughCanvas.width = bumpCanvas.width = size;
+      colorCanvas.height = roughCanvas.height = bumpCanvas.height = size;
+
+      const cc = colorCanvas.getContext('2d');
+      const rc = roughCanvas.getContext('2d');
+      const bc = bumpCanvas.getContext('2d');
+
+      // Base aged oak wood planks
+      cc.fillStyle = '#4e3827';
+      cc.fillRect(0, 0, size, size);
+      rc.fillStyle = '#c8c8c8'; // ~0.78 roughness
+      rc.fillRect(0, 0, size, size);
+      bc.fillStyle = '#808080';
+      bc.fillRect(0, 0, size, size);
+
+      // Wood grain lines & plank seams
+      for (let y = 0; y < size; y++) {
+        const plank = Math.floor(y / 128);
+        const grain = smoothNoise2D(y * 0.18 + plank * 17, y * 0.03, 12);
+        const shade = Math.round(lerp(-18, 16, grain));
+        cc.fillStyle = `rgb(${78 + shade}, ${56 + Math.round(shade * 0.8)}, ${39 + Math.round(shade * 0.6)})`;
+        cc.fillRect(0, y, size, 1);
+
+        const bVal = 128 + shade * 2;
+        bc.fillStyle = `rgb(${bVal},${bVal},${bVal})`;
+        bc.fillRect(0, y, size, 1);
+
+        if (y % 128 < 2) {
+          cc.fillStyle = 'rgba(20,12,8,0.55)';
+          cc.fillRect(0, y, size, 2);
+          bc.fillStyle = '#202020';
+          bc.fillRect(0, y, size, 2);
+        }
+      }
+
+      // Dried printmaking ink stains on workbench
+      const stains = [
+        { x: 110, y: 145, r: 46, color: 'rgba(31, 62, 107, 0.38)' },
+        { x: 390, y: 110, r: 58, color: 'rgba(181, 55, 38, 0.32)' },
+        { x: 260, y: 390, r: 64, color: 'rgba(22, 20, 18, 0.42)' },
+        { x: 430, y: 340, r: 38, color: 'rgba(194, 135, 42, 0.30)' },
+        { x: 85,  y: 360, r: 42, color: 'rgba(40, 94, 77, 0.28)' }
+      ];
+      stains.forEach((s) => {
+        const grad = cc.createRadialGradient(s.x, s.y, s.r * 0.15, s.x, s.y, s.r);
+        grad.addColorStop(0, s.color);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        cc.fillStyle = grad;
+        cc.beginPath();
+        cc.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        cc.fill();
+
+        // Dried ink is slightly smoother than raw wood
+        const rGrad = rc.createRadialGradient(s.x, s.y, s.r * 0.1, s.x, s.y, s.r);
+        rGrad.addColorStop(0, 'rgba(95,95,95,0.65)');
+        rGrad.addColorStop(1, 'rgba(200,200,200,0)');
+        rc.fillStyle = rGrad;
+        rc.beginPath();
+        rc.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        rc.fill();
+      });
+
+      // Gouge scratches on bench
+      cc.strokeStyle = 'rgba(165, 130, 95, 0.22)';
+      bc.strokeStyle = '#383838';
+      for (let i = 0; i < 24; i++) {
+        const sx = hash2D(i, 1, 99) * size;
+        const sy = hash2D(i, 2, 99) * size;
+        const ang = hash2D(i, 3, 99) * Math.PI;
+        const len = 18 + hash2D(i, 4, 99) * 44;
+        cc.beginPath();
+        cc.moveTo(sx, sy);
+        cc.lineTo(sx + Math.cos(ang) * len, sy + Math.sin(ang) * len);
+        cc.stroke();
+        bc.beginPath();
+        bc.moveTo(sx, sy);
+        bc.lineTo(sx + Math.cos(ang) * len, sy + Math.sin(ang) * len);
+        bc.stroke();
+      }
+
+      const map = new THREE.CanvasTexture(colorCanvas);
+      map.encoding = THREE.sRGBEncoding;
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.repeat.set(2, 1.5);
+
+      const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+      roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
+      roughnessMap.repeat.set(2, 1.5);
+
+      const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+      bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+      bumpMap.repeat.set(2, 1.5);
+
+      return { map, roughnessMap, bumpMap };
+    }
+
+    function createChippedIronTextures() {
+      const size = 256;
+      const col = document.createElement('canvas');
+      const rgh = document.createElement('canvas');
+      const met = document.createElement('canvas');
+      const bmp = document.createElement('canvas');
+      col.width = rgh.width = met.width = bmp.width = size;
+      col.height = rgh.height = met.height = bmp.height = size;
+
+      const cc = col.getContext('2d');
+      const rc = rgh.getContext('2d');
+      const mc = met.getContext('2d');
+      const bc = bmp.getContext('2d');
+
+      const cImg = cc.createImageData(size, size);
+      const rImg = rc.createImageData(size, size);
+      const mImg = mc.createImageData(size, size);
+      const bImg = bc.createImageData(size, size);
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const n1 = smoothNoise2D(x * 0.055, y * 0.055, 7);
+          const n2 = smoothNoise2D(x * 0.19, y * 0.19, 23);
+          const chipField = n1 * 0.72 + n2 * 0.28;
+          const rustField = smoothNoise2D(x * 0.12, y * 0.12, 41);
+
+          const idx = (y * size + x) * 4;
+          if (chipField > 0.69) {
+            // Chipped paint exposing raw cast iron + subtle warm rust
+            const isRust = rustField > 0.62;
+            cImg.data[idx]     = isRust ? 104 : 78;
+            cImg.data[idx + 1] = isRust ? 58  : 82;
+            cImg.data[idx + 2] = isRust ? 36  : 86;
+            rImg.data[idx] = rImg.data[idx + 1] = rImg.data[idx + 2] = isRust ? 215 : 138;
+            mImg.data[idx] = mImg.data[idx + 1] = mImg.data[idx + 2] = isRust ? 50 : 225;
+            bImg.data[idx] = bImg.data[idx + 1] = bImg.data[idx + 2] = 70;
+          } else {
+            // Aged teal-charcoal cast-iron enamel paint
+            const pebble = (n2 - 0.5) * 18;
+            cImg.data[idx]     = clamp(34 + pebble, 0, 255);
+            cImg.data[idx + 1] = clamp(50 + pebble, 0, 255);
+            cImg.data[idx + 2] = clamp(54 + pebble, 0, 255);
+            rImg.data[idx] = rImg.data[idx + 1] = rImg.data[idx + 2] = 112;
+            mImg.data[idx] = mImg.data[idx + 1] = mImg.data[idx + 2] = 75;
+            bImg.data[idx] = bImg.data[idx + 1] = bImg.data[idx + 2] = 165 + Math.round(pebble);
+          }
+          cImg.data[idx + 3] = rImg.data[idx + 3] = mImg.data[idx + 3] = bImg.data[idx + 3] = 255;
+        }
+      }
+
+      cc.putImageData(cImg, 0, 0);
+      rc.putImageData(rImg, 0, 0);
+      mc.putImageData(mImg, 0, 0);
+      bc.putImageData(bImg, 0, 0);
+
+      const map = new THREE.CanvasTexture(col);
+      map.encoding = THREE.sRGBEncoding;
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+
+      const roughnessMap = new THREE.CanvasTexture(rgh);
+      roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
+
+      const metalnessMap = new THREE.CanvasTexture(met);
+      metalnessMap.wrapS = metalnessMap.wrapT = THREE.RepeatWrapping;
+
+      const bumpMap = new THREE.CanvasTexture(bmp);
+      bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+
+      return { map, roughnessMap, metalnessMap, bumpMap };
+    }
+
+    function createStudioEnvMap(renderer) {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0x1f1914);
+
+      const warmPanel = new THREE.Mesh(
+        new THREE.PlaneGeometry(8, 5),
+        new THREE.MeshBasicMaterial({ color: 0xffdfba, side: THREE.DoubleSide })
+      );
+      warmPanel.position.set(2.5, 5.5, 2.0);
+      warmPanel.lookAt(0, 0, 0);
+      envScene.add(warmPanel);
+
+      const coolWindow = new THREE.Mesh(
+        new THREE.PlaneGeometry(6, 7),
+        new THREE.MeshBasicMaterial({ color: 0x9ab8d8, side: THREE.DoubleSide })
+      );
+      coolWindow.position.set(-7, 3.2, 1.5);
+      coolWindow.lookAt(0, 0, 0);
+      envScene.add(coolWindow);
+
+      const rt = pmrem.fromScene(envScene, 0.04);
+      pmrem.dispose();
+      return rt.texture;
+    }
+
+    /* =========================================================================
+       6. 3D WORKSHOP SCENE (Three.js PBR, Press Rig, Brayer, Paper, Jars)
+       ========================================================================= */
+    class WorkshopScene {
+      constructor(container, sim, audio, callbacks) {
+        this.container = container;
+        this.sim = sim;
+        this.audio = audio;
+        this.callbacks = callbacks;
+
+        this.quality = 'high';
+        this.reducedMotion = false;
+        this.paused = false;
+        this.disposed = false;
+
+        // Interactive state
+        this.tool = 'carve'; // 'carve' | 'restore' | 'ink'
+        this.brushSize = 11;
+        this.cameraMode = 'bench'; // 'bench' | 'top'
+        this.orbitMode = false;
+
+        // Paper & press state
+        this.paperState = 'off'; // 'off' | 'placed' | 'pressing' | 'pressed' | 'revealing'
+        this.pressAnimT = 0;
+        this.revealAnimT = 0;
+
+        // Camera spherical orbit state
+        this.camTarget = new THREE.Vector3(0.0, 0.12, 0.05);
+        this.camTargetGoal = new THREE.Vector3(0.0, 0.12, 0.05);
+        this.camTheta = 0.38;
+        this.camPhi = 0.88;
+        this.camRadius = 5.4;
+        this.camThetaGoal = 0.38;
+        this.camPhiGoal = 0.88;
+        this.camRadiusGoal = 5.4;
+
+        // Pointer state
+        this.raycaster = new THREE.Raycaster();
+        this.pointer = new THREE.Vector2();
+        this.isDraggingMatrix = false;
+        this.isOrbiting = false;
+        this.lastUV = null;
+        this.lastPointer = { x: 0, y: 0 };
+
+        // Telemetry
+        this.rafId = null;
+        this.lastTime = 0;
+        this.fpsFrames = 0;
+        this.fpsAccum = 0;
+        this.currentFps = 60;
+
+        // Disposable tracking
+        this.textures = [];
+        this.geometries = [];
+        this.materials = [];
+
+        this._initRenderer();
+        this._initSceneAndLights();
+        this._buildWorkbench();
+        this._buildMatrixAssembly();
+        this._buildCastIronPress();
+        this._buildInkJarsAndSlab();
+        this._buildBrayer();
+        this._buildActivePaper();
+        this._buildProofRack();
+        this._bindEvents();
+
+        this.applyQualityProfile('high');
+      }
+
+      _initRenderer() {
+        this.renderer = new THREE.WebGLRenderer({
+          antialias: true,
+          powerPreference: 'high-performance',
+          preserveDrawingBuffer: false
+        });
+        this.renderer.outputEncoding = THREE.sRGBEncoding;
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 1.08;
+        this.renderer.physicallyCorrectLights = true;
+        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        this.renderer.setSize(this.container.clientWidth || window.innerWidth, this.container.clientHeight || window.innerHeight);
+        this.container.appendChild(this.renderer.domElement);
+
+        this.camera = new THREE.PerspectiveCamera(
+          38,
+          (this.container.clientWidth || window.innerWidth) / Math.max(1, this.container.clientHeight || window.innerHeight),
+          0.1,
+          45
+        );
+      }
+
+      _initSceneAndLights() {
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0x191411);
+        this.scene.fog = new THREE.Fog(0x191411, 12, 26);
+
+        const envTex = createStudioEnvMap(this.renderer);
+        this.scene.environment = envTex;
+        this.textures.push(envTex);
+
+        // Soft studio ambient fill (hemisphere)
+        const hemi = new THREE.HemisphereLight(0xd9e4f5, 0x3b2a1e, 0.72);
+        this.scene.add(hemi);
+
+        // Motivated warm overhead workshop lamp (key light)
+        this.keyLight = new THREE.SpotLight(0xffe1b8, 28, 18, Math.PI * 0.36, 0.55, 1.5);
+        this.keyLight.position.set(1.2, 4.6, 1.3);
+        this.keyLight.target.position.set(0, 0.1, 0);
+        this.keyLight.castShadow = true;
+        this.keyLight.shadow.bias = -0.0004;
+        this.keyLight.shadow.normalBias = 0.015;
+        this.keyLight.shadow.camera.near = 1.2;
+        this.keyLight.shadow.camera.far = 12;
+        this.scene.add(this.keyLight);
+        this.scene.add(this.keyLight.target);
+
+        // Cool north-window directional fill
+        const fillLight = new THREE.DirectionalLight(0xc2d8f2, 1.35);
+        fillLight.position.set(-4.5, 3.4, 2.2);
+        this.scene.add(fillLight);
+
+        // Warm rim light behind the press to separate cast iron silhouette
+        const rimLight = new THREE.DirectionalLight(0xffc994, 0.9);
+        rimLight.position.set(2.8, 2.4, -4.2);
+        this.scene.add(rimLight);
+
+        // Visible hanging workshop lamp shade (motivated light source)
+        const lampGroup = new THREE.Group();
+        lampGroup.position.set(1.2, 4.75, 1.3);
+        const shade = new THREE.Mesh(
+          new THREE.ConeGeometry(0.42, 0.32, 24, 1, true),
+          new THREE.MeshStandardMaterial({ color: 0x22322d, roughness: 0.42, metalness: 0.6, side: THREE.DoubleSide })
+        );
+        const bulb = new THREE.Mesh(
+          new THREE.SphereGeometry(0.08, 12, 12),
+          new THREE.MeshBasicMaterial({ color: 0xfff0d4 })
+        );
+        bulb.position.y = -0.06;
+        lampGroup.add(shade, bulb);
+        this.scene.add(lampGroup);
+      }
+
+      _buildWorkbench() {
+        const tex = createWorkbenchTextures();
+        this.textures.push(tex.map, tex.roughnessMap, tex.bumpMap);
+
+        const benchMat = new THREE.MeshStandardMaterial({
+          map: tex.map,
+          roughnessMap: tex.roughnessMap,
+          bumpMap: tex.bumpMap,
+          bumpScale: 0.015,
+          roughness: 0.85,
+          metalness: 0.04
+        });
+        this.materials.push(benchMat);
+
+        const tableGeo = new THREE.BoxGeometry(11.5, 0.32, 7.2);
+        this.geometries.push(tableGeo);
+        const table = new THREE.Mesh(tableGeo, benchMat);
+        table.position.set(0, -0.16, 0);
+        table.receiveShadow = true;
+        this.scene.add(table);
+
+        // Back wall of workshop (warm aged plaster)
+        const wallMat = new THREE.MeshStandardMaterial({ color: 0x261f1b, roughness: 0.94, metalness: 0.0 });
+        this.materials.push(wallMat);
+        const wall = new THREE.Mesh(new THREE.PlaneGeometry(18, 9), wallMat);
+        wall.position.set(0, 3.8, -3.55);
+        this.scene.add(wall);
+
+        // Wooden gouge tools resting on bench (left foreground)
+        const toolRack = new THREE.Group();
+        toolRack.position.set(-2.35, 0.03, 1.25);
+        const handleMat = new THREE.MeshStandardMaterial({ color: 0x7b4c29, roughness: 0.58, metalness: 0.05 });
+        const steelMat = new THREE.MeshStandardMaterial({ color: 0xc9cdd2, roughness: 0.25, metalness: 0.92 });
+        this.materials.push(handleMat, steelMat);
+
+        for (let i = 0; i < 3; i++) {
+          const g = new THREE.Group();
+          const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.05, 0.44, 14), handleMat);
+          handle.rotation.z = Math.PI / 2;
+          const ferrule = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.06, 12), steelMat);
+          ferrule.rotation.z = Math.PI / 2;
+          ferrule.position.x = 0.24;
+          const blade = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.014, 0.026 + i * 0.008), steelMat);
+          blade.position.x = 0.42;
+          g.add(handle, ferrule, blade);
+          g.position.set(0, 0.03, i * 0.16);
+          g.rotation.y = 0.18 + i * 0.06;
+          g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+          toolRack.add(g);
+        }
+        this.scene.add(toolRack);
+      }
+
+      _buildMatrixAssembly() {
+        // Movable press carriage bed that holds the linoleum matrix & registration guides
+        this.carriageGroup = new THREE.Group();
+        this.carriageGroup.position.set(0, 0.02, 0.28);
+        this.scene.add(this.carriageGroup);
+
+        // Steel bed plate
+        const bedMat = new THREE.MeshStandardMaterial({ color: 0x35393d, roughness: 0.48, metalness: 0.78 });
+        this.materials.push(bedMat);
+        const bed = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.06, 2.02), bedMat);
+        bed.position.y = 0.03;
+        bed.castShadow = true;
+        bed.receiveShadow = true;
+        this.carriageGroup.add(bed);
+
+        // Registration L-brackets (brass)
+        const brassMat = new THREE.MeshStandardMaterial({ color: 0xb98d44, roughness: 0.34, metalness: 0.85 });
+        this.materials.push(brassMat);
+        this.regGuideGroup = new THREE.Group();
+        const barH = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.035, 0.05), brassMat);
+        barH.position.set(0, 0.075, -0.88);
+        const barV = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.035, 1.72), brassMat);
+        barV.position.set(-1.12, 0.075, 0);
+        this.regGuideGroup.add(barH, barV);
+        this.carriageGroup.add(this.regGuideGroup);
+
+        // Wooden mounting block under linoleum
+        const mdfMat = new THREE.MeshStandardMaterial({ color: 0x7c5a3c, roughness: 0.82, metalness: 0.02 });
+        this.materials.push(mdfMat);
+        const woodBlock = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.09, 1.59), mdfMat);
+        woodBlock.position.y = 0.105;
+        woodBlock.castShadow = true;
+        woodBlock.receiveShadow = true;
+        this.carriageGroup.add(woodBlock);
+
+        // Dynamic canvas textures from simulation
+        this.matrixColorTex = new THREE.CanvasTexture(this.sim.matrixColorCanvas);
+        this.matrixColorTex.encoding = THREE.sRGBEncoding;
+        this.matrixColorTex.anisotropy = 4;
+
+        this.matrixHeightTex = new THREE.CanvasTexture(this.sim.matrixHeightCanvas);
+        this.matrixRoughTex = new THREE.CanvasTexture(this.sim.matrixRoughCanvas);
+        this.textures.push(this.matrixColorTex, this.matrixHeightTex, this.matrixRoughTex);
+
+        this.matrixMat = new THREE.MeshStandardMaterial({
+          map: this.matrixColorTex,
+          displacementMap: this.matrixHeightTex,
+          displacementScale: 0.032,
+          bumpMap: this.matrixHeightTex,
+          bumpScale: 0.024,
+          roughnessMap: this.matrixRoughTex,
+          roughness: 1.0,
+          metalness: 0.06
+        });
+        this.materials.push(this.matrixMat);
+
+        this.matrixMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.12, 1.59, 96, 72),
+          this.matrixMat
+        );
+        this.matrixMesh.rotation.x = -Math.PI / 2;
+        this.matrixMesh.position.y = 0.152;
+        this.matrixMesh.receiveShadow = true;
+        this.matrixMesh.castShadow = true;
+        this.matrixMesh.name = 'linoleum_matrix';
+        this.carriageGroup.add(this.matrixMesh);
+
+        // Crisp linoleum slab sides (frame around top mesh)
+        const linoSideMat = new THREE.MeshStandardMaterial({ color: 0x867461, roughness: 0.78 });
+        this.materials.push(linoSideMat);
+        const linoSide = new THREE.Mesh(new THREE.BoxGeometry(2.125, 0.026, 1.595), linoSideMat);
+        linoSide.position.y = 0.146;
+        this.carriageGroup.add(linoSide);
+      }
+
+      _buildCastIronPress() {
+        const ironTex = createChippedIronTextures();
+        this.textures.push(ironTex.map, ironTex.roughnessMap, ironTex.metalnessMap, ironTex.bumpMap);
+
+        const ironMat = new THREE.MeshStandardMaterial({
+          map: ironTex.map,
+          roughnessMap: ironTex.roughnessMap,
+          metalnessMap: ironTex.metalnessMap,
+          bumpMap: ironTex.bumpMap,
+          bumpScale: 0.02,
+          roughness: 0.85,
+          metalness: 0.85
+        });
+        const steelMat = new THREE.MeshStandardMaterial({ color: 0xb7bcc2, roughness: 0.28, metalness: 0.92 });
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0x6b3f22, roughness: 0.5, metalness: 0.05 });
+        this.materials.push(ironMat, steelMat, woodMat);
+
+        this.pressGroup = new THREE.Group();
+        this.pressGroup.position.set(0, 0, -1.35);
+        this.scene.add(this.pressGroup);
+
+        // Rails extending forward so carriage slides smoothly under press
+        for (const sx of [-1.05, 1.05]) {
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.04, 3.7), steelMat);
+          rail.position.set(sx, 0.02, 0.82);
+          rail.receiveShadow = true;
+          rail.castShadow = true;
+          this.pressGroup.add(rail);
+        }
+
+        // Heavy cast-iron base frame
+        const base = new THREE.Mesh(new THREE.BoxGeometry(3.25, 0.16, 1.65), ironMat);
+        base.position.set(0, 0.08, 0);
+        base.castShadow = true;
+        base.receiveShadow = true;
+        this.pressGroup.add(base);
+
+        // Two arched side pillars
+        for (const sx of [-1.42, 1.42]) {
+          const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.72, 0.44), ironMat);
+          pillar.position.set(sx, 0.98, 0);
+          pillar.castShadow = true;
+          pillar.receiveShadow = true;
+          this.pressGroup.add(pillar);
+
+          // Decorative cast-iron flange foot
+          const foot = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.14, 0.88), ironMat);
+          foot.position.set(sx, 0.19, 0);
+          foot.castShadow = true;
+          this.pressGroup.add(foot);
+        }
+
+        // Heavy top cross-beam arch
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(3.22, 0.34, 0.54), ironMat);
+        beam.position.set(0, 1.84, 0);
+        beam.castShadow = true;
+        beam.receiveShadow = true;
+        this.pressGroup.add(beam);
+
+        // Central threaded spindle housing
+        const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.42, 18), ironMat);
+        collar.position.set(0, 1.92, 0);
+        collar.castShadow = true;
+        this.pressGroup.add(collar);
+
+        // Moving platen assembly (goes down during pressing)
+        this.platenGroup = new THREE.Group();
+        this.platenGroup.position.set(0, 1.15, 0);
+        this.pressGroup.add(this.platenGroup);
+
+        const platen = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.11, 1.74), ironMat);
+        platen.castShadow = true;
+        platen.receiveShadow = true;
+        this.platenGroup.add(platen);
+
+        // Reinforcement ribs on top of platen
+        const rib1 = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.12, 0.12), ironMat);
+        rib1.position.y = 0.09;
+        const rib2 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 1.56), ironMat);
+        rib2.position.y = 0.09;
+        this.platenGroup.add(rib1, rib2);
+
+        // Wool felt blanket underneath platen
+        const feltMat = new THREE.MeshStandardMaterial({ color: 0xcfc4b0, roughness: 0.96, metalness: 0.0 });
+        this.materials.push(feltMat);
+        const felt = new THREE.Mesh(new THREE.BoxGeometry(2.32, 0.035, 1.68), feltMat);
+        felt.position.y = -0.07;
+        this.platenGroup.add(felt);
+
+        // Central steel screw spindle
+        const spindle = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 1.25, 18), steelMat);
+        spindle.position.y = 0.62;
+        spindle.castShadow = true;
+        this.platenGroup.add(spindle);
+
+        // Articulated heavy lever arm (pivots down when pressing)
+        this.leverPivot = new THREE.Group();
+        this.leverPivot.position.set(0.12, 2.08, 0);
+        this.pressGroup.add(this.leverPivot);
+
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.24, 16), ironMat);
+        hub.rotation.x = Math.PI / 2;
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.055, 1.75, 12), steelMat);
+        arm.rotation.z = -Math.PI / 2;
+        arm.position.set(0.88, 0.06, 0);
+        arm.castShadow = true;
+
+        const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.058, 0.42, 16), woodMat);
+        grip.rotation.z = -Math.PI / 2;
+        grip.position.set(1.82, 0.06, 0);
+        grip.castShadow = true;
+
+        this.leverPivot.add(hub, arm, grip);
+        this.leverPivot.rotation.z = 0.42; // Resting upward angle
+      }
+
+      _buildInkJarsAndSlab() {
+        // Glass/marble inking slab on the right
+        const slabMat = new THREE.MeshPhysicalMaterial({
+          color: 0xd9d5cc,
+          roughness: 0.14,
+          metalness: 0.05,
+          clearcoat: 0.7,
+          clearcoatRoughness: 0.12
+        });
+        this.materials.push(slabMat);
+        const slab = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.05, 1.05), slabMat);
+        slab.position.set(2.38, 0.025, 0.25);
+        slab.receiveShadow = true;
+        slab.castShadow = true;
+        this.scene.add(slab);
+
+        // Wet ink sheen patch on the slab (updates color with selected ink)
+        this.slabInkMat = new THREE.MeshStandardMaterial({
+          color: new THREE.Color(this.sim.selectedInk.hex),
+          roughness: 0.16,
+          metalness: 0.08
+        });
+        this.materials.push(this.slabInkMat);
+        const slabInk = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 0.68), this.slabInkMat);
+        slabInk.rotation.x = -Math.PI / 2;
+        slabInk.position.set(2.38, 0.052, 0.25);
+        this.scene.add(slabInk);
+
+        // 6 ink jars arranged behind/beside slab (clickable via raycasting)
+        this.inkJarMeshes = [];
+        const glassMat = new THREE.MeshPhysicalMaterial({
+          color: 0xeae6df,
+          roughness: 0.12,
+          metalness: 0.05,
+          transparent: true,
+          opacity: 0.45
+        });
+        const labelMat = new THREE.MeshStandardMaterial({ color: 0xdfd2bc, roughness: 0.88 });
+        this.materials.push(glassMat, labelMat);
+
+        INK_PALETTE.forEach((ink, idx) => {
+          const jarGroup = new THREE.Group();
+          const col = idx % 3;
+          const row = Math.floor(idx / 3);
+          jarGroup.position.set(1.98 + col * 0.42, 0, -0.78 - row * 0.42);
+
+          const inkFillMat = new THREE.MeshStandardMaterial({
+            color: new THREE.Color(ink.hex),
+            roughness: 0.18,
+            metalness: 0.06
+          });
+          this.materials.push(inkFillMat);
+
+          const inkCore = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.20, 18), inkFillMat);
+          inkCore.position.y = 0.11;
+          inkCore.castShadow = true;
+          inkCore.userData = { inkId: ink.id };
+
+          const jarGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.25, 18), glassMat);
+          jarGlass.position.y = 0.125;
+          jarGlass.userData = { inkId: ink.id };
+
+          const label = new THREE.Mesh(new THREE.CylinderGeometry(0.138, 0.138, 0.10, 18, 1, true, -0.8, 1.6), labelMat);
+          label.position.y = 0.11;
+
+          // Selection ring underneath active jar
+          const ring = new THREE.Mesh(
+            new THREE.RingGeometry(0.15, 0.185, 24),
+            new THREE.MeshBasicMaterial({ color: 0xd48c46, side: THREE.DoubleSide })
+          );
+          ring.rotation.x = -Math.PI / 2;
+          ring.position.y = 0.005;
+          ring.visible = idx === 0;
+
+          jarGroup.add(inkCore, jarGlass, label, ring);
+          this.scene.add(jarGroup);
+          this.inkJarMeshes.push({ inkId: ink.id, group: jarGroup, ring, hitMeshes: [inkCore, jarGlass] });
+        });
+      }
+
+      _buildBrayer() {
+        this.brayerGroup = new THREE.Group();
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0x7c4926, roughness: 0.46, metalness: 0.05 });
+        const metalMat = new THREE.MeshStandardMaterial({ color: 0xbcc1c7, roughness: 0.3, metalness: 0.9 });
+        this.brayerRollerMat = new THREE.MeshStandardMaterial({
+          color: new THREE.Color(this.sim.selectedInk.hex),
+          roughness: 0.24,
+          metalness: 0.06
+        });
+        this.materials.push(woodMat, metalMat, this.brayerRollerMat);
+
+        // Roller cylinder
+        this.brayerCylinder = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.56, 22), this.brayerRollerMat);
+        this.brayerCylinder.rotation.z = Math.PI / 2;
+        this.brayerCylinder.position.set(0, 0.095, 0);
+        this.brayerCylinder.castShadow = true;
+
+        // Metal fork arms
+        const forkL = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.03, 0.22), metalMat);
+        forkL.position.set(-0.30, 0.12, 0.10);
+        const forkR = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.03, 0.22), metalMat);
+        forkR.position.set(0.30, 0.12, 0.10);
+        const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.03, 0.04), metalMat);
+        bridge.position.set(0, 0.13, 0.20);
+
+        // Turned wooden handle
+        const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.052, 0.44, 14), woodMat);
+        handle.rotation.x = Math.PI / 2;
+        handle.position.set(0, 0.15, 0.42);
+        handle.castShadow = true;
+
+        this.brayerGroup.add(this.brayerCylinder, forkL, forkR, bridge, handle);
+        this.brayerRestPos = new THREE.Vector3(2.38, 0.055, 0.38);
+        this.brayerGroup.position.copy(this.brayerRestPos);
+        this.brayerGroup.rotation.y = -0.35;
+        this.scene.add(this.brayerGroup);
+      }
+
+      _buildActivePaper() {
+        // Deformable cotton paper sheet with organic deckle edges
+        const segX = 28, segY = 20;
+        const geo = new THREE.PlaneGeometry(2.12, 1.59, segX, segY);
+        const pos = geo.attributes.position;
+        this.paperBasePos = new Float32Array(pos.array.length);
+
+        for (let i = 0; i < pos.count; i++) {
+          let x = pos.getX(i);
+          let y = pos.getY(i);
+          const isEdgeX = Math.abs(Math.abs(x) - 1.06) < 0.005;
+          const isEdgeY = Math.abs(Math.abs(y) - 0.795) < 0.005;
+          if (isEdgeX) x += (hash2D(i, 1, 19) - 0.5) * 0.022;
+          if (isEdgeY) y += (hash2D(i, 2, 19) - 0.5) * 0.022;
+          pos.setXYZ(i, x, y, 0);
+        }
+        pos.needsUpdate = true;
+        this.paperBasePos.set(pos.array);
+
+        this.activePaperTex = new THREE.CanvasTexture(this.sim.getActiveProof().canvas);
+        this.activePaperTex.encoding = THREE.sRGBEncoding;
+        this.textures.push(this.activePaperTex);
+
+        // Front side shows printed image (faces matrix when placed down, turns upward on reveal)
+        this.paperFrontMat = new THREE.MeshStandardMaterial({
+          map: this.activePaperTex,
+          roughness: 0.92,
+          metalness: 0.0,
+          side: THREE.FrontSide
+        });
+        // Back side of cotton sheet (visible while lying face-down on matrix before reveal)
+        const paperBackMat = new THREE.MeshStandardMaterial({
+          color: 0xf1e9db,
+          roughness: 0.94,
+          metalness: 0.0,
+          side: THREE.BackSide
+        });
+        this.materials.push(this.paperFrontMat, paperBackMat);
+
+        this.activePaperGroup = new THREE.Group();
+        this.paperFrontMesh = new THREE.Mesh(geo, this.paperFrontMat);
+        this.paperBackMesh = new THREE.Mesh(geo, paperBackMat);
+        this.paperFrontMesh.castShadow = true;
+        this.paperFrontMesh.receiveShadow = true;
+        this.paperBackMesh.castShadow = true;
+        this.paperBackMesh.receiveShadow = true;
+
+        this.activePaperGroup.add(this.paperFrontMesh, this.paperBackMesh);
+        this.activePaperGroup.visible = false;
+        this.carriageGroup.add(this.activePaperGroup);
+      }
+
+      _buildProofRack() {
+        // Left drying board holding the 3 cotton proofs of the edition
+        this.proofRackGroup = new THREE.Group();
+        this.proofRackGroup.position.set(-2.65, 0.015, -0.25);
+        this.proofRackGroup.rotation.y = 0.22;
+        this.scene.add(this.proofRackGroup);
+
+        const boardMat = new THREE.MeshStandardMaterial({ color: 0x3b2c22, roughness: 0.84 });
+        this.materials.push(boardMat);
+        const board = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.03, 2.55), boardMat);
+        board.receiveShadow = true;
+        board.castShadow = true;
+        this.proofRackGroup.add(board);
+
+        this.proofMeshes = [];
+        this.proofTextures = [];
+
+        this.sim.proofs.forEach((proof, idx) => {
+          const tex = new THREE.CanvasTexture(proof.canvas);
+          tex.encoding = THREE.sRGBEncoding;
+          this.textures.push(tex);
+          this.proofTextures.push(tex);
+
+          const mat = new THREE.MeshStandardMaterial({
+            map: tex,
+            roughness: 0.92,
+            metalness: 0.0
+          });
+          this.materials.push(mat);
+
+          const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.69), mat);
+          sheet.rotation.x = -Math.PI / 2;
+          sheet.position.set(0, 0.022, -0.82 + idx * 0.82);
+          sheet.receiveShadow = true;
+          sheet.userData = { proofIndex: idx };
+          this.proofRackGroup.add(sheet);
+          this.proofMeshes.push(sheet);
+        });
+      }
+
+      syncMatrixTextures() {
+        this.matrixColorTex.needsUpdate = true;
+        this.matrixHeightTex.needsUpdate = true;
+        this.matrixRoughTex.needsUpdate = true;
+      }
+
+      syncProofTextures() {
+        const activeProof = this.sim.getActiveProof();
+        this.activePaperTex.image = activeProof.canvas;
+        this.activePaperTex.needsUpdate = true;
+        this.proofTextures.forEach((tex) => {
+          tex.needsUpdate = true;
+        });
+      }
+
+      setSelectedInk(ink) {
+        this.sim.selectedInk = ink;
+        this.slabInkMat.color.set(ink.hex);
+        this.brayerRollerMat.color.set(ink.hex);
+        this.inkJarMeshes.forEach((j) => {
+          j.ring.visible = j.inkId === ink.id;
+        });
+      }
+
+      setRegistration(regXmm, regYmm) {
+        this.sim.regXmm = clamp(regXmm, -12, 12);
+        this.sim.regYmm = clamp(regYmm, -12, 12);
+        // Move brass registration guides visually on carriage
+        this.regGuideGroup.position.set(this.sim.regXmm * 0.008, 0, -this.sim.regYmm * 0.008);
+      }
+
+      setCameraMode(mode) {
+        this.cameraMode = mode;
+        if (mode === 'top') {
+          this.camTargetGoal.set(0, 0.16, 0.28);
+          this.camThetaGoal = 0.0;
+          this.camPhiGoal = 0.06;
+          this.camRadiusGoal = 3.25;
+        } else {
+          this.camTargetGoal.set(0.0, 0.12, 0.05);
+          this.camThetaGoal = 0.38;
+          this.camPhiGoal = 0.88;
+          this.camRadiusGoal = 5.4;
+        }
+      }
+
+      placePaper() {
+        if (this.paperState === 'pressing' || this.paperState === 'revealing') return false;
+        this.paperState = 'placed';
+        this.syncProofTextures();
+        this._resetPaperMeshFlat();
+        this.activePaperGroup.visible = true;
+        // Face-down over matrix so printed face touches linoleum
+        this.activePaperGroup.position.set(this.sim.regXmm * 0.008, 0.185, -this.sim.regYmm * 0.008);
+        this.activePaperGroup.rotation.set(Math.PI / 2, 0, 0);
+        this.audio.playPaper(false);
+        return true;
+      }
+
+      startPressing() {
+        if (this.paperState === 'pressing' || this.paperState === 'revealing') return false;
+        if (this.paperState === 'off') {
+          this.placePaper();
+        }
+        this.paperState = 'pressing';
+        this.pressAnimT = 0;
+        this.audio.playPress(this.sim.pressure);
+        return true;
+      }
+
+      startReveal() {
+        if (this.paperState !== 'pressed') return false;
+        this.paperState = 'revealing';
+        this.revealAnimT = 0;
+        this.audio.playPaper(true);
+        return true;
+      }
+
+      removePaperInstant() {
+        this.paperState = 'off';
+        this.activePaperGroup.visible = false;
+        this.carriageGroup.position.z = 0.28;
+        this.platenGroup.position.y = 1.15;
+        this.leverPivot.rotation.z = 0.42;
+      }
+
+      _resetPaperMeshFlat() {
+        const pos = this.paperFrontMesh.geometry.attributes.position;
+        pos.array.set(this.paperBasePos);
+        pos.needsUpdate = true;
+        this.paperFrontMesh.geometry.computeVertexNormals();
+      }
+
+      _deformPaperPeel(t) {
+        // Smooth organic peel curl from right corner to left
+        const pos = this.paperFrontMesh.geometry.attributes.position;
+        const base = this.paperBasePos;
+        for (let i = 0; i < pos.count; i++) {
+          const bx = base[i * 3];
+          const by = base[i * 3 + 1];
+          const normX = (bx + 1.06) / 2.12; // 0 left .. 1 right
+          const peel = Math.max(0, normX - (1 - t * 1.35));
+          const lift = Math.sin(clamp(peel * 1.6, 0, 1) * Math.PI * 0.5) * 0.32 * Math.sin(t * Math.PI);
+          pos.setXYZ(i, bx, by, lift);
+        }
+        pos.needsUpdate = true;
+        this.paperFrontMesh.geometry.computeVertexNormals();
+      }
+
+      applyQualityProfile(profileKey) {
+        const p = QUALITY_PROFILES[profileKey] || QUALITY_PROFILES.high;
+        this.quality = profileKey;
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, p.dpr));
+        this.renderer.shadowMap.enabled = p.shadows;
+        this.keyLight.castShadow = p.shadows;
+        if (this.keyLight.shadow.mapSize.width !== p.shadowSize) {
+          this.keyLight.shadow.mapSize.set(p.shadowSize, p.shadowSize);
+          if (this.keyLight.shadow.map) {
+            this.keyLight.shadow.map.dispose();
+            this.keyLight.shadow.map = null;
+          }
+        }
+        // Rebuild matrix mesh subdivision for LOD
+        if (this.matrixMesh) {
+          const oldGeo = this.matrixMesh.geometry;
+          this.matrixMesh.geometry = new THREE.PlaneGeometry(2.12, 1.59, p.matrixSegX, p.matrixSegY);
+          oldGeo.dispose();
+        }
+      }
+
+      _bindEvents() {
+        const el = this.renderer.domElement;
+
+        this._onPointerDown = (e) => {
+          this.audio.unlock();
+          if (this.paused) return;
+
+          const isRightOrMiddle = e.button === 2 || e.button === 1;
+          this.lastPointer = { x: e.clientX, y: e.clientY };
+
+          if (isRightOrMiddle || this.orbitMode) {
+            this.isOrbiting = true;
+            return;
+          }
+
+          this._updatePointerNDC(e);
+          this.raycaster.setFromCamera(this.pointer, this.camera);
+
+          // 1. Check ink jars click
+          const jarHits = this.raycaster.intersectObjects(
+            this.inkJarMeshes.flatMap((j) => j.hitMeshes),
+            false
+          );
+          if (jarHits.length > 0) {
+            const inkId = jarHits[0].object.userData.inkId;
+            const ink = INK_PALETTE.find((i) => i.id === inkId);
+            if (ink) {
+              this.setSelectedInk(ink);
+              this.audio.playJarClick();
+              this.callbacks.onInkPicked(ink);
+              return;
+            }
+          }
+
+          // 2. Check proof rack click
+          const proofHits = this.raycaster.intersectObjects(this.proofMeshes, false);
+          if (proofHits.length > 0) {
+            const idx = proofHits[0].object.userData.proofIndex;
+            this.callbacks.onProofPicked(idx);
+            return;
+          }
+
+          // 3. Check linoleum matrix interaction (only when paper is off)
+          if (this.paperState === 'off') {
+            const matHits = this.raycaster.intersectObject(this.matrixMesh, false);
+            if (matHits.length > 0 && matHits[0].uv) {
+              this.sim.pushUndo();
+              this.isDraggingMatrix = true;
+              const uv = matHits[0].uv;
+              this.lastUV = { x: uv.x, y: uv.y };
+              this.sim.applyToolStroke(this.tool, uv.x, uv.y, uv.x, uv.y, this.brushSize);
+              this.syncMatrixTextures();
+              this._moveBrayerToHit(matHits[0].point);
+              this.callbacks.onMatrixEdited();
+              return;
+            }
+          }
+
+          // Otherwise, allow smooth orbit dragging on empty workshop space
+          this.isOrbiting = true;
+        };
+
+        this._onPointerMove = (e) => {
+          if (this.paused) return;
+          if (this.isOrbiting) {
+            const dx = e.clientX - this.lastPointer.x;
+            const dy = e.clientY - this.lastPointer.y;
+            this.lastPointer = { x: e.clientX, y: e.clientY };
+            this.camThetaGoal -= dx * 0.006;
+            this.camPhiGoal = clamp(this.camPhiGoal - dy * 0.006, 0.06, 1.32);
+            return;
+          }
+
+          if (this.isDraggingMatrix && this.paperState === 'off') {
+            this._updatePointerNDC(e);
+            this.raycaster.setFromCamera(this.pointer, this.camera);
+            const matHits = this.raycaster.intersectObject(this.matrixMesh, false);
+            if (matHits.length > 0 && matHits[0].uv) {
+              const uv = matHits[0].uv;
+              const prev = this.lastUV || uv;
+              const speed = Math.hypot(uv.x - prev.x, uv.y - prev.y) * 40;
+              this.sim.applyToolStroke(this.tool, prev.x, prev.y, uv.x, uv.y, this.brushSize);
+              this.syncMatrixTextures();
+              this.lastUV = { x: uv.x, y: uv.y };
+
+              if (this.tool === 'ink') {
+                this._moveBrayerToHit(matHits[0].point, speed);
+                this.audio.playRoller(speed);
+              } else {
+                this.audio.playCarve(speed);
+              }
+              this.callbacks.onMatrixEdited();
+            }
+          }
+        };
+
+        this._onPointerUp = () => {
+          this.isDraggingMatrix = false;
+          this.isOrbiting = false;
+          this.lastUV = null;
+        };
+
+        this._onWheel = (e) => {
+          if (this.paused) return;
+          e.preventDefault();
+          this.camRadiusGoal = clamp(this.camRadiusGoal + e.deltaY * 0.0028, 2.3, 8.2);
+        };
+
+        this._onContextMenu = (e) => e.preventDefault();
+        this._onResize = () => this.resize();
+
+        el.addEventListener('pointerdown', this._onPointerDown);
+        window.addEventListener('pointermove', this._onPointerMove);
+        window.addEventListener('pointerup', this._onPointerUp);
+        el.addEventListener('wheel', this._onWheel, { passive: false });
+        el.addEventListener('contextmenu', this._onContextMenu);
+        window.addEventListener('resize', this._onResize);
+      }
+
+      _moveBrayerToHit(point, speed = 0) {
+        if (this.tool !== 'ink') return;
+        this.brayerGroup.position.set(point.x, point.y + 0.02, point.z);
+        this.brayerGroup.rotation.y = 0;
+        this.brayerCylinder.rotation.x += speed * 0.45;
+      }
+
+      _updatePointerNDC(e) {
+        const rect = this.renderer.domElement.getBoundingClientRect();
+        this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      }
+
+      resize() {
+        if (this.disposed) return;
+        const w = this.container.clientWidth || window.innerWidth;
+        const h = Math.max(1, this.container.clientHeight || window.innerHeight);
+        this.camera.aspect = w / h;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(w, h);
+      }
+
+      start() {
+        if (this.rafId !== null || this.disposed) return;
+        this.lastTime = performance.now();
+        const tick = (now) => {
+          if (this.disposed) return;
+          this.rafId = requestAnimationFrame(tick);
+          if (this.paused) return;
+
+          const dt = Math.min(0.05, (now - this.lastTime) / 1000);
+          this.lastTime = now;
+          this._update(dt);
+          this.renderer.render(this.scene, this.camera);
+
+          this.fpsFrames++;
+          this.fpsAccum += dt;
+          if (this.fpsAccum >= 0.5) {
+            this.currentFps = Math.round(this.fpsFrames / this.fpsAccum);
+            this.fpsFrames = 0;
+            this.fpsAccum = 0;
+            this.callbacks.onTelemetry({
+              fps: this.currentFps,
+              drawCalls: this.renderer.info.render.calls
+            });
+          }
+        };
+        this.rafId = requestAnimationFrame(tick);
+      }
+
+      stop() {
+        if (this.rafId !== null) {
+          cancelAnimationFrame(this.rafId);
+          this.rafId = null;
+        }
+      }
+
+      _update(dt) {
+        const damp = this.reducedMotion ? 1.0 : Math.min(1, dt * 8.5);
+        this.camTheta = lerp(this.camTheta, this.camThetaGoal, damp);
+        this.camPhi = lerp(this.camPhi, this.camPhiGoal, damp);
+        this.camRadius = lerp(this.camRadius, this.camRadiusGoal, damp);
+        this.camTarget.lerp(this.camTargetGoal, damp);
+
+        const sinPhi = Math.sin(this.camPhi);
+        this.camera.position.set(
+          this.camTarget.x + this.camRadius * sinPhi * Math.sin(this.camTheta),
+          this.camTarget.y + this.camRadius * Math.cos(this.camPhi),
+          this.camTarget.z + this.camRadius * sinPhi * Math.cos(this.camTheta)
+        );
+        this.camera.lookAt(this.camTarget);
+
+        // Return brayer smoothly to ink slab when not rolling
+        if (!this.isDraggingMatrix || this.tool !== 'ink') {
+          this.brayerGroup.position.lerp(this.brayerRestPos, Math.min(1, dt * 6));
+          this.brayerGroup.rotation.y = lerp(this.brayerGroup.rotation.y, -0.35, Math.min(1, dt * 6));
+        }
+
+        // Pressing mechanical animation (carriage slides in -> lever lowers platen -> transfer -> returns)
+        if (this.paperState === 'pressing') {
+          const speed = this.reducedMotion ? 3.2 : 0.72;
+          const prevT = this.pressAnimT;
+          this.pressAnimT = Math.min(1, this.pressAnimT + dt * speed);
+          const t = this.pressAnimT;
+
+          if (t < 0.32) {
+            const p = t / 0.32;
+            const ease = p * p * (3 - 2 * p);
+            this.carriageGroup.position.z = lerp(0.28, -1.35, ease);
+          } else if (t < 0.68) {
+            this.carriageGroup.position.z = -1.35;
+            const p = (t - 0.32) / 0.36;
+            const pressDepth = Math.sin(p * Math.PI);
+            const maxStroke = 0.64 + this.sim.pressure * 0.24;
+            this.platenGroup.position.y = 1.15 - pressDepth * maxStroke;
+            this.leverPivot.rotation.z = 0.42 - pressDepth * (0.65 + this.sim.pressure * 0.45);
+
+            // Trigger physical ink transfer at peak compression
+            if (prevT < 0.5 && t >= 0.5) {
+              const result = this.sim.executePressTransfer();
+              this.syncMatrixTextures();
+              this.syncProofTextures();
+              this.callbacks.onPressTransferred(result);
+            }
+          } else {
+            this.platenGroup.position.y = 1.15;
+            this.leverPivot.rotation.z = 0.42;
+            const p = (t - 0.68) / 0.32;
+            const ease = p * p * (3 - 2 * p);
+            this.carriageGroup.position.z = lerp(-1.35, 0.28, ease);
+          }
+
+          if (this.pressAnimT >= 1) {
+            this.carriageGroup.position.z = 0.28;
+            this.paperState = 'pressed';
+            this.callbacks.onPressFinished();
+          }
+        }
+
+        // Paper reveal peel-off animation (flips sheet upward so user sees mirrored print!)
+        if (this.paperState === 'revealing') {
+          const speed = this.reducedMotion ? 3.0 : 0.95;
+          this.revealAnimT = Math.min(1, this.revealAnimT + dt * speed);
+          const t = this.revealAnimT;
+          const ease = t * t * (3 - 2 * t);
+
+          this._deformPaperPeel(ease);
+          this.activePaperGroup.position.y = 0.185 + Math.sin(ease * Math.PI) * 0.62 + ease * 0.18;
+          // Flip from face-down (+PI/2) to face-up (-PI/2) to reveal printed image
+          this.activePaperGroup.rotation.x = lerp(Math.PI / 2, -Math.PI / 2, ease);
+
+          if (this.revealAnimT >= 1) {
+            this._resetPaperMeshFlat();
+            this.paperState = 'off';
+            this.activePaperGroup.visible = false;
+            this.callbacks.onRevealFinished();
+          }
+        }
+      }
+
+      dispose() {
+        this.stop();
+        this.disposed = true;
+        const el = this.renderer.domElement;
+        el.removeEventListener('pointerdown', this._onPointerDown);
+        window.removeEventListener('pointermove', this._onPointerMove);
+        window.removeEventListener('pointerup', this._onPointerUp);
+        el.removeEventListener('wheel', this._onWheel);
+        el.removeEventListener('contextmenu', this._onContextMenu);
+        window.removeEventListener('resize', this._onResize);
+
+        this.textures.forEach((t) => t && t.dispose());
+        this.geometries.forEach((g) => g && g.dispose());
+        this.materials.forEach((m) => m && m.dispose());
+        this.renderer.dispose();
+        if (el.parentNode) el.parentNode.removeChild(el);
+      }
+    }
+
+    /* =========================================================================
+       7. APP CONTROLLER & DOM UI ORCHESTRATION
+       ========================================================================= */
+    const App = {
+      sim: null,
+      audio: null,
+      scene3d: null,
+      toastTimer: null,
+
+      init() {
+        const bar = document.getElementById('loading-bar');
+        const status = document.getElementById('loading-status');
+
+        try {
+          if (typeof THREE === 'undefined') {
+            throw new Error('Biblioteca Three.js não pôde ser carregada.');
+          }
+
+          bar.style.width = '30%';
+          status.textContent = 'Montando matriz de linóleo e simulação…';
+          this.sim = new PrintSimulation();
+          this.audio = new WorkshopAudio();
+
+          bar.style.width = '65%';
+          status.textContent = 'Construindo prensa de ferro e bancada PBR…';
+          const host = document.getElementById('canvas-host');
+          this.scene3d = new WorkshopScene(host, this.sim, this.audio, {
+            onInkPicked: (ink) => {
+              this.renderPalette();
+              this.showToast(`Tinta selecionada: ${ink.name}`);
+            },
+            onProofPicked: (idx) => {
+              this.selectProof(idx);
+              this.openProofModal();
+            },
+            onMatrixEdited: () => {
+              this.updateButtonsState();
+            },
+            onPressTransferred: (res) => {
+              this.renderProofCards();
+              this.updateButtonsState();
+              if (res.transferredPixels < 100) {
+                this.showToast('Pouca tinta na matriz — passe o rolo antes de prensar novamente.');
+              }
+            },
+            onPressFinished: () => {
+              this.updateStepHint();
+              this.updateButtonsState();
+              this.showToast('Impressão concluída! Clique em "6. Revelar" para levantar o papel.');
+            },
+            onRevealFinished: () => {
+              this.renderProofCards();
+              this.updateStepHint();
+              this.updateButtonsState();
+              this.openProofModal();
+            },
+            onTelemetry: ({ fps, drawCalls }) => {
+              const el = document.getElementById('telemetry-readout');
+              if (el) el.textContent = `FPS: ${fps} | Draw calls: ${drawCalls}`;
+            }
+          });
+
+          bar.style.width = '90%';
+          status.textContent = 'Configurando controles e acessibilidade…';
+          this.renderPalette();
+          this.renderProofCards();
+          this.bindUI();
+          this.loadPreferences();
+          this.updateCursorClass();
+          this.updateStepHint();
+          this.updateButtonsState();
+
+          this.scene3d.start();
+          bar.style.width = '100%';
+          status.textContent = 'Oficina pronta.';
+          setTimeout(() => {
+            document.getElementById('loading-screen').classList.add('hidden');
+          }, 220);
+
+          this.exposeDebugAPI();
+        } catch (err) {
+          const fb = document.getElementById('error-fallback');
+          fb.style.display = 'block';
+          fb.textContent = `Não foi possível iniciar o WebGL 3D: ${err.message}. Verifique se a aceleração gráfica está ativa no navegador.`;
+          status.textContent = 'Erro ao inicializar.';
+        }
+      },
+
+      renderPalette() {
+        const host = document.getElementById('ink-palette');
+        host.innerHTML = '';
+        INK_PALETTE.forEach((ink) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'swatch' + (this.sim.selectedInk.id === ink.id ? ' active' : '');
+          btn.style.background = ink.hex;
+          btn.title = ink.name;
+          btn.setAttribute('aria-label', `Selecionar tinta ${ink.name}`);
+          btn.setAttribute('aria-checked', String(this.sim.selectedInk.id === ink.id));
+          btn.addEventListener('click', () => {
+            this.audio.unlock();
+            this.scene3d.setSelectedInk(ink);
+            this.audio.playJarClick();
+            this.renderPalette();
+            this.showToast(`Tinta: ${ink.name}`);
+          });
+          host.appendChild(btn);
+        });
+      },
+
+      renderProofCards() {
+        const grid = document.getElementById('proofs-grid');
+        grid.innerHTML = '';
+        let printedCount = 0;
+
+        this.sim.proofs.forEach((proof, idx) => {
+          if (proof.layers.length > 0) printedCount++;
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'proof-card' + (idx === this.sim.activeProofIndex ? ' active' : '');
+
+          const img = document.createElement('img');
+          img.className = 'proof-thumb';
+          img.src = proof.canvas.toDataURL('image/png');
+          img.alt = `Prova ${proof.label}`;
+
+          const meta = document.createElement('div');
+          meta.className = 'proof-meta';
+          meta.innerHTML = `<strong>${proof.label}</strong><span>${proof.layers.length} cam.</span>`;
+
+          card.append(img, meta);
+          card.addEventListener('click', () => {
+            this.selectProof(idx);
+          });
+          grid.appendChild(card);
+        });
+
+        document.getElementById('proof-counter').textContent = `${printedCount}/3`;
+      },
+
+      selectProof(idx) {
+        this.sim.activeProofIndex = clamp(idx, 0, 2);
+        this.scene3d.syncProofTextures();
+        this.renderProofCards();
+        this.showToast(`Folha ativa: Prova ${this.sim.getActiveProof().label}`);
+      },
+
+      setTool(tool) {
+        this.scene3d.tool = tool;
+        this.scene3d.orbitMode = false;
+        document.getElementById('btn-orbit-toggle').classList.remove('active');
+        document.querySelectorAll('.dock [data-tool]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.tool === tool);
+        });
+        this.updateCursorClass();
+        this.updateStepHint();
+      },
+
+      updateCursorClass() {
+        const host = document.getElementById('canvas-host');
+        host.classList.remove('mode-carve', 'mode-restore', 'mode-ink', 'mode-orbit');
+        if (this.scene3d.orbitMode) {
+          host.classList.add('mode-orbit');
+        } else {
+          host.classList.add(`mode-${this.scene3d.tool}`);
+        }
+      },
+
+      updateStepHint() {
+        const hint = document.getElementById('step-hint');
+        if (this.scene3d.paperState === 'placed') {
+          hint.innerHTML = '<strong>Papel posicionado:</strong> ajuste a pressão e clique em <strong>5. Prensar</strong>.';
+        } else if (this.scene3d.paperState === 'pressing') {
+          hint.innerHTML = '<strong>Prensando:</strong> transferindo tinta para o papel de algodão…';
+        } else if (this.scene3d.paperState === 'pressed') {
+          hint.innerHTML = '<strong>Prensa concluída:</strong> clique em <strong>6. Revelar</strong> para ver a gravura.';
+        } else if (this.sim.getAverageInkCoverage() > 0.08) {
+          hint.innerHTML = '<strong>Matriz entintada:</strong> posicione o <strong>Papel (4)</strong> ou continue passando o rolo.';
+        } else if (this.scene3d.tool === 'ink') {
+          hint.innerHTML = '<strong>Rolo ativo:</strong> arraste sobre a matriz para entintar o relevo.';
+        } else {
+          hint.innerHTML = '<strong>1. Matriz pronta:</strong> escave com a goiva ou passe o <strong>Rolo (3)</strong>.';
+        }
+      },
+
+      updateButtonsState() {
+        document.getElementById('btn-undo').disabled = this.sim.undoStack.length === 0;
+        const busy = this.scene3d.paperState === 'pressing' || this.scene3d.paperState === 'revealing';
+        document.getElementById('btn-place-paper').disabled = busy;
+        document.getElementById('btn-press').disabled = busy;
+        document.getElementById('btn-reveal').disabled = this.scene3d.paperState !== 'pressed';
+      },
+
+      toggleDrawer(id) {
+        const drawers = document.querySelectorAll('.side-drawer');
+        drawers.forEach((d) => {
+          if (d.id === id) {
+            d.classList.toggle('open');
+          } else {
+            d.classList.remove('open');
+          }
+        });
+      },
+
+      openProofModal() {
+        const proof = this.sim.getActiveProof();
+        document.getElementById('modal-proof-title').textContent = `Prova ${proof.label} — Papel de Algodão`;
+        const preview = document.getElementById('proof-preview-canvas');
+        const pctx = preview.getContext('2d');
+        pctx.clearRect(0, 0, preview.width, preview.height);
+        pctx.drawImage(proof.canvas, 0, 0);
+
+        const list = document.getElementById('proof-layers-list');
+        list.innerHTML = '';
+        if (proof.layers.length === 0) {
+          list.innerHTML = '<span class="layer-badge">Folha virgem — nenhuma camada impressa ainda</span>';
+        } else {
+          proof.layers.forEach((l, i) => {
+            const badge = document.createElement('span');
+            badge.className = 'layer-badge';
+            badge.innerHTML = `<span class="layer-dot" style="background:${l.inkHex}"></span>Camada ${i + 1}: ${l.inkName} · ${l.pressure}% · (${l.regX}, ${l.regY} mm)`;
+            list.appendChild(badge);
+          });
+        }
+        document.getElementById('modal-proof').classList.add('open');
+      },
+
+      exportCurrentProofPNG() {
+        const proof = this.sim.getActiveProof();
+        const url = this.sim.exportProofDataURL(this.sim.activeProofIndex);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `gravura-prova-${proof.index + 1}-de-3.png`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        this.showToast(`PNG exportado: Prova ${proof.label}`);
+      },
+
+      showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('visible');
+        clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => el.classList.remove('visible'), 2600);
+      },
+
+      setPaused(flag) {
+        this.scene3d.paused = flag;
+        document.getElementById('pause-banner').classList.toggle('open', flag);
+      },
+
+      savePreferences() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            version: 1,
+            quality: this.scene3d.quality,
+            volume: Math.round(this.audio.volume * 100),
+            reducedMotion: this.scene3d.reducedMotion
+          }));
+        } catch (_) {}
+      },
+
+      loadPreferences() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const prefs = JSON.parse(raw);
+          if (prefs.quality && QUALITY_PROFILES[prefs.quality]) {
+            this.setQuality(prefs.quality, false);
+          }
+          if (typeof prefs.volume === 'number') {
+            document.getElementById('audio-volume').value = prefs.volume;
+            document.getElementById('volume-val').textContent = `${prefs.volume}%`;
+            this.audio.setVolume(prefs.volume / 100);
+          }
+          if (typeof prefs.reducedMotion === 'boolean') {
+            this.scene3d.reducedMotion = prefs.reducedMotion;
+            document.getElementById('toggle-reduced-motion').checked = prefs.reducedMotion;
+          }
+        } catch (_) {}
+      },
+
+      setQuality(q, persist = true) {
+        this.scene3d.applyQualityProfile(q);
+        document.getElementById('quality-label').textContent = QUALITY_PROFILES[q].label;
+        document.querySelectorAll('#quality-segmented button').forEach((b) => {
+          b.classList.toggle('active', b.dataset.quality === q);
+        });
+        if (persist) this.savePreferences();
+      },
+
+      bindUI() {
+        // Tool dock
+        document.querySelectorAll('.dock [data-tool]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            this.audio.unlock();
+            this.setTool(btn.dataset.tool);
+          });
+        });
+
+        // Brush size
+        document.querySelectorAll('#brush-segmented button').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            this.scene3d.brushSize = Number(btn.dataset.size);
+            document.querySelectorAll('#brush-segmented button').forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+          });
+        });
+
+        // Pressure slider
+        const pressureInput = document.getElementById('press-pressure');
+        pressureInput.addEventListener('input', () => {
+          const val = Number(pressureInput.value);
+          this.sim.pressure = val / 100;
+          document.getElementById('pressure-val').textContent = `${val}%`;
+        });
+
+        // Paper, Press, Reveal buttons
+        document.getElementById('btn-place-paper').addEventListener('click', () => {
+          this.audio.unlock();
+          if (this.scene3d.placePaper()) {
+            this.updateStepHint();
+            this.updateButtonsState();
+            this.showToast(`Papel posicionado (Prova ${this.sim.getActiveProof().label}).`);
+          }
+        });
+
+        document.getElementById('btn-press').addEventListener('click', () => {
+          this.audio.unlock();
+          if (this.sim.getAverageInkCoverage() < 0.015) {
+            this.showToast('A matriz está sem tinta — passe o Rolo (3) antes de prensar.');
+            this.setTool('ink');
+            return;
+          }
+          if (this.scene3d.startPressing()) {
+            this.updateStepHint();
+            this.updateButtonsState();
+          }
+        });
+
+        document.getElementById('btn-reveal').addEventListener('click', () => {
+          this.audio.unlock();
+          if (this.scene3d.startReveal()) {
+            this.updateStepHint();
+            this.updateButtonsState();
+          }
+        });
+
+        // Camera mode & Orbit toggle
+        document.getElementById('btn-camera-mode').addEventListener('click', () => {
+          const next = this.scene3d.cameraMode === 'bench' ? 'top' : 'bench';
+          this.scene3d.setCameraMode(next);
+          document.getElementById('camera-mode-label').textContent = next === 'top' ? 'Bancada 3D' : 'Modo Topo';
+          document.getElementById('btn-camera-mode').classList.toggle('active', next === 'top');
+        });
+
+        document.getElementById('btn-orbit-toggle').addEventListener('click', () => {
+          this.scene3d.orbitMode = !this.scene3d.orbitMode;
+          document.getElementById('btn-orbit-toggle').classList.toggle('active', this.scene3d.orbitMode);
+          this.updateCursorClass();
+        });
+
+        // Undo
+        document.getElementById('btn-undo').addEventListener('click', () => {
+          if (this.sim.undo()) {
+            this.scene3d.syncMatrixTextures();
+            this.scene3d.syncProofTextures();
+            this.renderProofCards();
+            this.updateButtonsState();
+            this.showToast('Última ação desfeita.');
+          }
+        });
+
+        // Drawers
+        document.getElementById('btn-proofs').addEventListener('click', () => this.toggleDrawer('drawer-proofs'));
+        document.getElementById('btn-register-drawer').addEventListener('click', () => this.toggleDrawer('drawer-register'));
+        document.getElementById('btn-settings').addEventListener('click', () => this.toggleDrawer('drawer-settings'));
+
+        document.querySelectorAll('[data-close-drawer]').forEach((b) => {
+          b.addEventListener('click', () => {
+            document.getElementById(b.dataset.closeDrawer).classList.remove('open');
+          });
+        });
+
+        // Registration sliders
+        const regX = document.getElementById('reg-x');
+        const regY = document.getElementById('reg-y');
+        const updateReg = () => {
+          const x = Number(regX.value);
+          const y = Number(regY.value);
+          this.scene3d.setRegistration(x, y);
+          document.getElementById('reg-x-val').textContent = `${x.toFixed(1).replace('.', ',')} mm`;
+          document.getElementById('reg-y-val').textContent = `${y.toFixed(1).replace('.', ',')} mm`;
+        };
+        regX.addEventListener('input', updateReg);
+        regY.addEventListener('input', updateReg);
+
+        document.getElementById('btn-reg-zero').addEventListener('click', () => {
+          regX.value = 0;
+          regY.value = 0;
+          updateReg();
+        });
+
+        // Matrix presets
+        document.querySelectorAll('[data-preset]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const p = btn.dataset.preset;
+            this.scene3d.removePaperInstant();
+            this.sim.loadPreset(p, true);
+            this.scene3d.syncMatrixTextures();
+            document.querySelectorAll('[data-preset]').forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+            const names = { botanical: 'Sol Botânico', bird: 'Pássaro', blank: 'Linóleo Virgem' };
+            document.getElementById('matrix-preset-label').textContent = names[p];
+            this.updateButtonsState();
+            this.updateStepHint();
+            this.showToast(`Matriz carregada: ${names[p]}`);
+          });
+        });
+
+        document.getElementById('btn-clean-ink').addEventListener('click', () => {
+          this.sim.cleanMatrixInk();
+          this.scene3d.syncMatrixTextures();
+          this.updateButtonsState();
+          this.updateStepHint();
+          this.showToast('Tinta removida da matriz.');
+        });
+
+        // Proofs actions
+        document.getElementById('btn-inspect-proof').addEventListener('click', () => this.openProofModal());
+        document.getElementById('btn-export-png').addEventListener('click', () => this.exportCurrentProofPNG());
+        document.getElementById('btn-modal-export-png').addEventListener('click', () => this.exportCurrentProofPNG());
+        document.getElementById('btn-modal-clear-proof').addEventListener('click', () => {
+          this.sim.clearActiveProof();
+          this.scene3d.syncProofTextures();
+          this.renderProofCards();
+          this.openProofModal();
+          this.updateButtonsState();
+          this.showToast(`Prova ${this.sim.getActiveProof().label} limpa.`);
+        });
+
+        // Settings
+        document.querySelectorAll('#quality-segmented button').forEach((btn) => {
+          btn.addEventListener('click', () => this.setQuality(btn.dataset.quality, true));
+        });
+
+        const volSlider = document.getElementById('audio-volume');
+        volSlider.addEventListener('input', () => {
+          this.audio.unlock();
+          const v = Number(volSlider.value);
+          this.audio.setVolume(v / 100);
+          document.getElementById('volume-val').textContent = `${v}%`;
+          this.savePreferences();
+        });
+
+        const rmCheck = document.getElementById('toggle-reduced-motion');
+        rmCheck.addEventListener('change', () => {
+          this.scene3d.reducedMotion = rmCheck.checked;
+          this.savePreferences();
+        });
+
+        document.getElementById('btn-pause').addEventListener('click', () => this.setPaused(true));
+        document.getElementById('btn-resume').addEventListener('click', () => this.setPaused(false));
+
+        // Help & Reset Modals
+        document.getElementById('btn-help').addEventListener('click', () => {
+          document.getElementById('modal-help').classList.add('open');
+        });
+        document.getElementById('btn-reset-request').addEventListener('click', () => {
+          document.getElementById('modal-reset').classList.add('open');
+        });
+        document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+          this.scene3d.removePaperInstant();
+          this.sim.resetAll();
+          this.scene3d.setSelectedInk(INK_PALETTE[0]);
+          this.scene3d.setRegistration(0, 0);
+          this.scene3d.syncMatrixTextures();
+          this.scene3d.syncProofTextures();
+          regX.value = 0;
+          regY.value = 0;
+          updateReg();
+          pressureInput.value = 75;
+          document.getElementById('pressure-val').textContent = '75%';
+          this.renderPalette();
+          this.renderProofCards();
+          this.updateButtonsState();
+          this.updateStepHint();
+          document.getElementById('modal-reset').classList.remove('open');
+          this.showToast('Oficina reiniciada.');
+        });
+
+        document.querySelectorAll('[data-close-modal]').forEach((b) => {
+          b.addEventListener('click', () => {
+            document.getElementById(b.dataset.closeModal).classList.remove('open');
+          });
+        });
+
+        // Keyboard shortcuts
+        window.addEventListener('keydown', (e) => {
+          if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+            e.preventDefault();
+            document.getElementById('btn-undo').click();
+            return;
+          }
+          const k = e.key.toLowerCase();
+          if (k === '1') this.setTool('carve');
+          else if (k === '2') this.setTool('restore');
+          else if (k === '3') this.setTool('ink');
+          else if (k === '4') document.getElementById('btn-place-paper').click();
+          else if (k === '5') document.getElementById('btn-press').click();
+          else if (k === '6') document.getElementById('btn-reveal').click();
+          else if (k === 't') document.getElementById('btn-camera-mode').click();
+          else if (k === 'c') document.getElementById('btn-orbit-toggle').click();
+          else if (k === 'p') this.toggleDrawer('drawer-proofs');
+          else if (k === 'r') this.toggleDrawer('drawer-register');
+          else if (k === 'h') document.getElementById('modal-help').classList.toggle('open');
+          else if (e.code === 'Space') {
+            e.preventDefault();
+            this.setPaused(!this.scene3d.paused);
+          } else if (e.key === 'Escape') {
+            document.querySelectorAll('.modal-backdrop.open').forEach((m) => m.classList.remove('open'));
+            document.querySelectorAll('.side-drawer.open').forEach((d) => d.classList.remove('open'));
+          }
+        });
+
+        // Pause loop automatically when tab is hidden
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) {
+            this.scene3d.stop();
+          } else if (!this.scene3d.disposed) {
+            this.scene3d.start();
+          }
+        });
+
+        window.addEventListener('beforeunload', () => {
+          if (this.scene3d) this.scene3d.dispose();
+          if (this.audio) this.audio.dispose();
+        });
+      },
+
+      exposeDebugAPI() {
+        window.__PRENSA_APP__ = {
+          manifest: ASSET_MANIFEST,
+          sim: this.sim,
+          scene3d: this.scene3d,
+          setQuality: (q) => this.setQuality(q, false),
+          setTool: (t) => this.setTool(t),
+          setInk: (idx) => {
+            const ink = INK_PALETTE[idx] || INK_PALETTE[0];
+            this.scene3d.setSelectedInk(ink);
+            this.renderPalette();
+          },
+          resetAll: () => document.getElementById('btn-confirm-reset').click(),
+          getMetrics: () => ({
+            fps: this.scene3d.currentFps,
+            drawCalls: this.scene3d.renderer.info.render.calls,
+            geometries: this.scene3d.renderer.info.memory.geometries,
+            textures: this.scene3d.renderer.info.memory.textures,
+            rafActive: this.scene3d.rafId !== null,
+            quality: this.scene3d.quality
+          })
+        };
+      }
+    };
+
+    window.addEventListener('load', () => App.init());
+  })();
+  </script>
+</body>
+</html>
