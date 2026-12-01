@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Galeria do Beco — Arte Urbana a Céu Aberto</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Big+Shoulders+Stencil+Display:wght@800;900&display=swap">
+<style>
+/*CSS*/
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js","three/webgpu":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js","three/tsl":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head>
+<body class="panel-open">
+<canvas id="view" tabindex="0" aria-label="Cena 3D do beco. Escolha um mural na barra de câmeras para pintar."></canvas>
+
+<header id="top">
+  <div class="brand"><strong>Galeria do Beco</strong><span id="wallName">Parede D</span><span id="saveState" role="status"></span></div>
+  <div class="actions">
+    <button type="button" id="undo" data-icon="undo" aria-label="Desfazer" title="Desfazer (Ctrl+Z)"></button>
+    <button type="button" id="redo" data-icon="redo" aria-label="Refazer" title="Refazer (Ctrl+Shift+Z)"></button>
+    <button type="button" id="exportBtn" class="primary" data-icon="save" aria-label="Exportar imagem"><span>Exportar</span></button>
+    <button type="button" id="photoBtn" data-icon="photo" aria-label="Modo fotográfico" title="Modo fotográfico (P)"></button>
+    <button type="button" id="fullBtn" data-icon="full" aria-label="Tela cheia" title="Tela cheia (F)"></button>
+    <button type="button" id="panelBtn" data-icon="panel" aria-label="Mostrar ou ocultar painel" title="Painel (U)" aria-controls="panel"></button>
+  </div>
+</header>
+
+<nav id="tools" aria-label="Ferramentas de pintura"></nav>
+
+<aside id="panel" aria-label="Painel de ajustes">
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" data-tab="cor">Tinta</button><button type="button" role="tab" data-tab="camadas">Camadas</button><button type="button" role="tab" data-tab="hist">Histórico</button><button type="button" role="tab" data-tab="amb">Ambiente</button>
+    <button type="button" id="panelClose" aria-label="Fechar painel">×</button>
+  </div>
+  <section id="tab-cor" role="tabpanel">
+    <div class="current"><label class="chip" id="chip"><input type="color" id="colorInput" aria-label="Escolher qualquer cor"></label><div><b id="hex">#E8462F</b><small>toque na amostra para misturar</small></div></div>
+    <div id="swatches" class="swatches"></div>
+    <div id="recent" class="swatches recent" aria-label="Cores recentes"></div>
+    <label class="row">Largura do traço <output for="size"></output><input type="range" id="size" min="2" max="60" value="14"></label>
+    <label class="row">Fluxo de tinta <output for="flow"></output><input type="range" id="flow" min="10" max="100" value="70"></label>
+    <label class="check"><input type="checkbox" id="drip" checked> Escorrimento da tinta</label>
+    <label class="row">Quanto escorre <output for="dripAmount"></output><input type="range" id="dripAmount" min="0" max="100" value="55"></label>
+    <div class="stencil-box">
+      <h3>Estênceis originais · <span id="stName"></span></h3>
+      <div id="stencils"></div>
+      <label class="row">Texto do estêncil<input type="text" id="stText" maxlength="18" value="FLORESTA" autocomplete="off"></label>
+      <label class="row">Tamanho <output for="stScale"></output><input type="range" id="stScale" min="20" max="200" value="80"></label>
+      <label class="row">Rotação (R) <output for="stAngle"></output><input type="range" id="stAngle" min="-180" max="180" step="5" value="0"></label>
+    </div>
+  </section>
+  <section id="tab-camadas" role="tabpanel">
+    <p class="note">As três camadas de pigmento valem para os quatro murais. A de cima cobre as de baixo.</p>
+    <div id="layers"></div>
+    <button type="button" id="clearWall" class="danger"></button>
+  </section>
+  <section id="tab-hist" role="tabpanel">
+    <p class="note" id="histEmpty">Cada gesto vira um item aqui. Pinte um mural para começar.</p>
+    <ol id="history"></ol>
+    <p class="note">O desenho é salvo neste navegador. A lista de histórico vale só para esta visita.</p>
+  </section>
+  <section id="tab-amb" role="tabpanel">
+    <label class="row">Hora do dia <output for="hour"></output><input type="range" id="hour" min="55" max="200" value="154"></label>
+    <label class="row">Vento <output for="wind"></output><input type="range" id="wind" min="0" max="100" value="45"></label>
+    <label class="check"><input type="checkbox" id="rain"> Chuva (molha o piso)</label>
+    <label class="check"><input type="checkbox" id="calm"> Reduzir movimento</label>
+    <h3>Som</h3>
+    <label class="check"><input type="checkbox" id="sound"> Ligar áudio do beco</label>
+    <label class="row">Vento e trânsito distante <output for="vol-ambiente"></output><input type="range" id="vol-ambiente" min="0" max="100"></label>
+    <label class="row">Pássaros e grilos <output for="vol-passaros"></output><input type="range" id="vol-passaros" min="0" max="100"></label>
+    <label class="row">Chuva <output for="vol-chuva"></output><input type="range" id="vol-chuva" min="0" max="100"></label>
+    <label class="row">Ferramentas <output for="vol-ferramentas"></output><input type="range" id="vol-ferramentas" min="0" max="100"></label>
+    <h3>Gráficos</h3>
+    <label class="row">Qualidade<select id="quality"><option value="auto">Automática</option><option value="baixa">Baixa</option><option value="media">Média</option><option value="alta">Alta</option></select></label>
+  </section>
+</aside>
+
+<nav id="cams" aria-label="Câmeras">
+  <button type="button" data-cam="walk">Caminhar</button>
+  <span class="sep">Murais</span>
+  <button type="button" data-cam="wall:cal" aria-label="Mural A de frente">A</button><button type="button" data-cam="wall:tijolo" aria-label="Mural B de frente">B</button><button type="button" data-cam="wall:concreto" aria-label="Mural C de frente">C</button><button type="button" data-cam="wall:atrio" aria-label="Mural D de frente">D</button>
+  <button type="button" data-cam="aerial">Aérea</button><button type="button" data-cam="maquete">Maquete</button><button type="button" data-cam="cine">Cinema</button>
+</nav>
+<p id="hint"></p>
+<div id="joy" aria-hidden="true"><i></i></div>
+
+<div id="photobar">
+  <label>Campo de visão <output for="pFov"></output><input type="range" id="pFov" min="30" max="85" value="68"></label>
+  <label>Exposição <output for="pExp"></output><input type="range" id="pExp" min="50" max="200" value="105"></label>
+  <button type="button" id="photoShot" class="primary">Fotografar</button><button type="button" id="photoExit">Sair</button>
+</div>
+
+<dialog id="exportDlg" aria-label="Exportar imagem">
+  <h2>Exportar imagem</h2>
+  <div class="opts"><label><input type="radio" name="exp" value="obra"> Obra no mural</label><label><input type="radio" name="exp" value="pigmento"> Só a tinta (fundo transparente)</label><label><input type="radio" name="exp" value="foto"> Foto da câmera atual</label></div>
+  <label id="expWallRow">Mural <select id="expWall"></select></label>
+  <img id="expImg" alt="">
+  <p id="expInfo" role="status"></p>
+  <div class="dlg-actions"><button type="button" id="expClose">Fechar</button><button type="button" id="expSave" class="primary">Baixar PNG</button></div>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div id="intro">
+  <div class="poster">
+    <p class="kicker">Rondônia · arte urbana a céu aberto</p>
+    <h1>Galeria<br>do Beco</h1>
+    <p>Quatro murais com cantos amarelos aceitam tinta. O resto do beco é de quem mora nele.</p>
+    <div id="loadWrap"><div class="load"><i id="loadBar"></i></div></div>
+    <p id="loadText" role="status">Carregando a biblioteca 3D…</p>
+    <p id="restored" hidden>Sua pintura anterior foi recuperada.</p>
+    <button type="button" id="enter" class="primary" hidden>Entrar no beco</button>
+  </div>
+</div>
+
+<script type="module">
+/*JS*/
+</script>
+</body>
+</html>
