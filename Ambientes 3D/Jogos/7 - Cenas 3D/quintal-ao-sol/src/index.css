@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Fraunces', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  }
+
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100dvh;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    touch-action: none;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Custom accessible range slider */
+input[type='range'].cozy-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  border-radius: 9999px;
+  background: rgba(58, 43, 30, 0.16);
+  outline: none;
+}
+
+input[type='range'].cozy-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #c76b30;
+  border: 2px solid #fffdf8;
+  box-shadow: 0 2px 6px rgba(36, 28, 21, 0.28);
+  cursor: pointer;
+}
+
+input[type='range'].cozy-slider:focus-visible::-webkit-slider-thumb {
+  outline: 3px solid #2b6b8a;
+  outline-offset: 2px;
+}
+
+/* Hide scrollbars cleanly in horizontal tool strips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

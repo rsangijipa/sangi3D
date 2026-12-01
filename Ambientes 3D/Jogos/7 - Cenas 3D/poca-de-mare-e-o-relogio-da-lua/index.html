@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Poça de Maré e o Relógio da Lua</title>
+<meta name="description" content="Poça de maré interativa: mova a fase da Lua e a hora (48 h) e observe quem fica exposto.">
+<style>
+:root{
+  --ink:#f0e9d8; --dim:#b3ab97; --panel:rgba(19,23,20,.88); --panel2:rgba(19,23,20,.72);
+  --line:rgba(226,208,170,.2); --brass:#cfa968; --water:#8fc3c9; --accent:#e2764b;
+  --serif:'Iowan Old Style',Palatino,'Palatino Linotype',Georgia,serif;
+  --sans:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --r:8px; --sp:10px; --tap:44px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:#0b0f0d;color:var(--ink);font:14px/1.45 var(--sans);color-scheme:dark}
+#stage{position:fixed;inset:0;height:100dvh}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#stage canvas:active{cursor:grabbing}
+button,select,input[type=range]{font:inherit;color:var(--ink)}
+button{background:rgba(255,246,225,.05);border:1px solid var(--line);border-radius:var(--r);min-height:var(--tap);min-width:var(--tap);padding:8px 12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:border-color .15s,background .15s}
+button:hover{border-color:rgba(226,208,170,.5)}
+button:disabled{opacity:.4;cursor:default}
+button[aria-pressed=true]{background:var(--brass);border-color:var(--brass);color:#201709;font-weight:600}
+:focus-visible{outline:2px solid var(--water);outline-offset:2px}
+input[type=range]{accent-color:var(--brass);height:var(--tap);background:transparent;touch-action:none}
+svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+h1,h2{font-family:var(--serif);font-weight:400}
+small,.fine{color:var(--dim);font-size:12px}
+
+/* ── masthead ── */
+#masthead{position:fixed;top:16px;left:20px;max-width:min(480px,46vw);pointer-events:none;text-shadow:0 1px 10px rgba(0,0,0,.8);z-index:5}
+#masthead h1{font-size:clamp(18px,2vw,26px);line-height:1.12}
+#masthead p{color:var(--dim);font-size:12.5px;margin-top:2px}
+#topright{position:fixed;top:14px;right:14px;display:flex;gap:8px;z-index:6}
+#topright button{background:var(--panel);backdrop-filter:blur(10px)}
+
+/* ── honesty badge ── */
+#honesty{position:fixed;right:14px;bottom:76px;background:var(--panel2);border:1px solid var(--line);border-radius:var(--r);padding:6px 10px;font-size:12px;color:var(--dim);display:flex;gap:10px;backdrop-filter:blur(10px);z-index:5}
+#honesty b{color:var(--ink);font-weight:600}
+#honestyBtn{cursor:pointer}
+dialog#honestyDialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;max-width:420px;padding:18px 20px;backdrop-filter:blur(14px)}
+dialog::backdrop{background:rgba(4,6,5,.55)}
+dialog h2{font-size:18px;margin-bottom:8px}
+dialog ul{list-style:none;display:grid;gap:8px;font-size:13px;margin:10px 0}
+dialog li b{font-family:var(--serif);color:var(--brass);margin-right:6px}
+dialog .fine{margin-top:6px}
+
+/* ── bottom bar ── */
+#bottombar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:stretch;background:var(--panel);border:1px solid var(--line);border-radius:10px;backdrop-filter:blur(12px);z-index:6;max-width:calc(100vw - 16px)}
+#bottombar>div{display:flex;align-items:center;gap:6px;padding:6px 10px}
+#bottombar>div+div{border-left:1px solid var(--line)}
+.pill{min-height:40px;min-width:74px}
+.ctl{display:flex;flex-direction:column;gap:0;min-width:110px}
+.ctl label{font-size:11px;color:var(--dim);display:flex;justify-content:space-between;pointer-events:none}
+.ctl input[type=range]{height:30px;width:130px}
+#pausedFlag{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);font:italic 15px var(--serif);color:var(--water);text-shadow:0 1px 8px #000;pointer-events:none;z-index:5}
+
+/* ── popovers / drawers ── */
+.pop{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;z-index:7;backdrop-filter:blur(14px);box-shadow:0 12px 40px rgba(0,0,0,.5);max-width:calc(100vw - 20px)}
+.pop h2{font-size:16px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.pop h2 .close{margin-left:auto;min-height:32px;min-width:32px;padding:4px}
+#lunaPop .phases{display:flex;gap:6px;margin-bottom:10px}
+#lunaPop .phases button{flex:1;flex-direction:column;gap:2px;min-height:56px;font-size:11.5px}
+#lunaPop .phases .mdisk{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#e8e2d2,#8b8574)}
+#moonFine{width:100%}
+#moonNote{font-size:12px;color:var(--dim);margin-top:8px}
+#hourPop{width:min(560px,calc(100vw - 20px))}
+#chart{width:100%;height:132px;display:block;border-radius:6px;background:rgba(255,255,255,.03);touch-action:none;cursor:ew-resize}
+#hourRow{display:flex;gap:6px;margin-top:10px;align-items:center;flex-wrap:wrap}
+#hourRow .grow{flex:1}
+#speeds{display:flex;gap:4px}
+#speeds button{min-width:52px;min-height:36px;font-size:12px;padding:4px 8px}
+#tideRead{font-variant-numeric:tabular-nums;font-size:13px;text-align:right;min-width:210px;color:var(--dim)}
+#tideRead b{color:var(--ink);font-weight:600}
+
+/* settings drawer */
+#settingsPop{width:min(420px,calc(100vw - 20px))}
+.set{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid rgba(226,208,170,.09)}
+.set:last-child{border-bottom:0}
+.set label{font-size:13px}
+.set .in{display:flex;gap:6px;align-items:center}
+.set input[type=range]{width:120px;height:34px}
+#profiles{display:flex;gap:4px}
+#profiles button{min-width:52px;min-height:36px;font-size:12px;padding:4px 8px}
+
+/* missions */
+#missionsPop{width:min(440px,calc(100vw - 20px))}
+.mission{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid rgba(226,208,170,.09);align-items:flex-start}
+.mission:last-of-type{border-bottom:0}
+.mission .mk{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:13px;color:var(--dim)}
+.mission.done .mk{background:var(--brass);border-color:var(--brass);color:#201709}
+.mission p{font-size:13px}
+.mission small{display:block;margin-top:2px}
+.mission button{margin-top:6px;min-height:34px;font-size:12.5px;padding:4px 10px}
+
+/* tutorial card */
+#tutorial{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--brass);border-radius:12px;padding:12px 16px;max-width:min(420px,90vw);z-index:8;text-align:center;box-shadow:0 10px 34px rgba(0,0,0,.55)}
+#tutorial p{font-size:13.5px}
+#tutorial .row{display:flex;gap:8px;justify-content:center;margin-top:8px}
+#tutorial .row button{min-height:36px;font-size:12.5px;padding:4px 12px}
+#tutStep{color:var(--dim);font-size:11.5px}
+
+/* toast */
+#toast{position:fixed;top:64px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:9px 14px;font-size:13px;z-index:9;max-width:min(480px,92vw);text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s}
+#toast.show{opacity:1}
+
+/* gate screens */
+.screen{position:fixed;inset:0;z-index:20;background:radial-gradient(120% 100% at 50% 0%,#17211d,#0a0d0b);display:grid;place-items:center;padding:24px}
+.screen .card{max-width:520px;text-align:center;display:grid;gap:14px;justify-items:center}
+.screen h1{font-size:26px}
+.screen p{color:var(--dim);font-size:14px;line-height:1.6}
+.screen .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.screen svg{width:180px;height:auto}
+#loadScreen .spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--brass);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* mobile */
+#drawerBtn{display:none}
+@media (max-width:760px){
+  #masthead{max-width:56vw}
+  #bottombar{left:8px;right:8px;transform:none;justify-content:space-between;bottom:8px}
+  #bottombar .ctl{display:none}
+  #bottombar .optional{display:none}
+  #drawerBtn{display:inline-flex}
+  #honesty{right:8px;bottom:66px}
+  .pop{bottom:64px;width:calc(100vw - 16px)}
+  #hourPop{width:calc(100vw - 16px)}
+}
+@media (prefers-reduced-motion:reduce){ #loadScreen .spin{animation-duration:3s} }
+</style>
+</head>
+<body>
+
+<div id="stage" aria-label="Cena 3D: poça de maré entre rochas com relógio astronômico de latão"></div>
+
+<header id="masthead">
+  <h1>Poça de Maré <em>e o Relógio da Lua</em></h1>
+  <p id="subtitle">Mova a Lua e a hora — observe quem fica submerso.</p>
+</header>
+
+<div id="topright">
+  <button id="missionsBtn" aria-haspopup="dialog" title="Missões de observação (modo guiado)"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/></svg>Missões</button>
+  <button id="settingsBtn" aria-haspopup="dialog" title="Ajustes"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>Ajustes</button>
+  <button id="exitBtn" title="Sair"><svg class="i" viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h9"/></svg>Sair</button>
+</div>
+
+<div id="honesty">
+  <button id="honestyBtn" aria-haspopup="dialog" title="O que é real aqui">● real&nbsp;&nbsp;◐ aproximado&nbsp;&nbsp;✦ ficção</button>
+</div>
+
+<div id="pausedFlag" hidden>⏸ pausado</div>
+
+<nav id="bottombar" aria-label="Controles principais">
+  <div>
+    <button id="drawerBtn" aria-expanded="false" title="Mais controles"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <button id="lunaBtn" class="pill" aria-haspopup="dialog" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="M20 13.5A8 8 0 1 1 10.5 4 6.5 6.5 0 0 0 20 13.5z"/></svg>Lua</button>
+    <button id="hourBtn" class="pill" aria-haspopup="dialog" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Hora</button>
+  </div>
+  <div class="ctl">
+    <label><span>Lente</span> <output id="lensOut">geral</output></label>
+    <input id="lens" type="range" min="0" max="100" value="0" step="1" aria-label="Lente: aproximação da câmera">
+  </div>
+  <div class="ctl">
+    <label><span>Corte</span> <output id="cutOut">desligado</output></label>
+    <input id="cut" type="range" min="0" max="100" value="0" step="1" aria-label="Corte lateral do terreno">
+  </div>
+  <div class="optional">
+    <button id="rulerBtn" aria-pressed="false" title="Régua e linha da maré"><svg class="i" viewBox="0 0 24 24"><path d="M3 17h18M7 17v-4M12 17v-6M17 17v-4"/></svg>Linha da maré</button>
+  </div>
+  <div>
+    <button id="pauseBtn" aria-pressed="false" title="Pausar/continuar (espaço)"><svg class="i" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg><span>Pausar</span></button>
+    <button id="resetBtn" title="Reiniciar: estado inicial exato"><svg class="i" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 6M4 10V4m0 6h6"/></svg><span>Reiniciar</span></button>
+    <button id="photoBtn" title="Salvar foto da cena"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l2-2h6l2 2h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/></svg><span>Foto</span></button>
+  </div>
+</nav>
+
+<!-- Lua -->
+<div id="lunaPop" class="pop" role="dialog" aria-label="Fase da Lua" hidden>
+  <h2>Fase da Lua <button class="close" data-close="lunaPop" aria-label="Fechar">✕</button></h2>
+  <div class="phases" role="group" aria-label="Fases">
+    <button data-phase="0"><span class="mdisk" style="clip-path:inset(0 50% 0 0)"></span>Nova</button>
+    <button data-phase="0.25"><span class="mdisk" style="clip-path:inset(0 25% 0 0)"></span>Crescente</button>
+    <button data-phase="0.5"><span class="mdisk"></span>Cheia</button>
+    <button data-phase="0.75"><span class="mdisk" style="clip-path:inset(0 0 0 25%)"></span>Minguante</button>
+  </div>
+  <input id="moonFine" type="range" min="0" max="0.999" step="0.001" value="0" aria-label="Ajuste fino da fase lunar">
+  <p id="moonNote">◐ Nas sizígias (nova e cheia) os componentes lunar e solar se somam: maré de maior amplitude. Nos quartos, opostos: maré menor.</p>
+</div>
+
+<!-- Hora -->
+<div id="hourPop" class="pop" role="dialog" aria-label="Relógio de 48 horas" hidden>
+  <h2>Maré em 48 h <button class="close" data-close="hourPop" aria-label="Fechar">✕</button></h2>
+  <canvas id="chart" width="1080" height="264" aria-label="Gráfico do nível do mar e da poça em 48 horas. Arraste para percorrer o tempo."></canvas>
+  <div id="hourRow">
+    <button id="stepBack" title="Voltar 15 min (←)">−15 min</button>
+    <button id="playBtn" aria-pressed="true" title="Reproduzir/pausar"><span>Reproduzir</span></button>
+    <button id="stepFwd" title="Avançar 15 min (→)">+15 min</button>
+    <div id="speeds" role="group" aria-label="Velocidade do tempo">
+      <button data-speed="60">1 min/s</button><button data-speed="900" aria-pressed="true">15 min/s</button><button data-speed="3600">1 h/s</button>
+    </div>
+    <div id="tideRead" class="grow"></div>
+  </div>
+  <p class="fine">Maré idealizada (◐ soma de dois termos semidiurnos). Não é previsão local: maré real depende do lugar, tem atraso e variações. Não use para navegação ou passeio costeiro.</p>
+</div>
+
+<!-- Ajustes -->
+<div id="settingsPop" class="pop" role="dialog" aria-label="Ajustes" hidden>
+  <h2>Ajustes <button class="close" data-close="settingsPop" aria-label="Fechar">✕</button></h2>
+  <div class="set"><label for="profiles">Desempenho</label>
+    <div id="profiles" role="group"><button data-q="auto" aria-pressed="true">Auto</button><button data-q="baixa">Baixa</button><button data-q="media">Média</button><button data-q="alta">Alta</button></div>
+  </div>
+  <div class="set"><label for="volMaster">Volume geral</label><input id="volMaster" type="range" min="0" max="100" value="70"></div>
+  <div class="set"><label for="volAmb">Ambiente (ondas, vento)</label><input id="volAmb" type="range" min="0" max="100" value="60"></div>
+  <div class="set"><label for="volFx">Efeitos (pingos)</label><input id="volFx" type="range" min="0" max="100" value="60"></div>
+  <div class="set"><label for="bright">Brilho</label><input id="bright" type="range" min="60" max="150" value="100"></div>
+  <div class="set"><label for="sprayAmt">Intensidade de respingos</label><input id="sprayAmt" type="range" min="0" max="100" value="70"></div>
+  <div class="set"><label for="audioOn">Som</label><button id="audioOn" aria-pressed="false">Desligado</button></div>
+  <div class="set"><label for="reducedBtn">Movimento reduzido</label><button id="reducedBtn" aria-pressed="false">Desligado</button></div>
+  <div class="set"><label>Tutorial</label><button id="tutReplay">Rever tutorial</button></div>
+  <div class="set"><label>Dados salvos</label><button id="wipeBtn">Apagar</button></div>
+</div>
+
+<!-- Missões -->
+<div id="missionsPop" class="pop" role="dialog" aria-label="Missões de observação" hidden>
+  <h2>Missões de observação <button class="close" data-close="missionsPop" aria-label="Fechar">✕</button></h2>
+  <p class="fine" style="margin-bottom:6px">Observar sem coletar ou machucar. Sempre repetíveis.</p>
+  <div class="mission" id="m1">
+    <span class="mk" aria-hidden="true">1</span>
+    <div><p><b>Sizígia vs. quadratura:</b> compare a amplitude nas duas fases da Lua.</p>
+    <small id="m1h"></small><button data-reg="1">Registrar comparação</button></div>
+  </div>
+  <div class="mission" id="m2">
+    <span class="mk" aria-hidden="true">2</span>
+    <div><p><b>Quem fica exposto:</b> encontre um momento em que a estrela-do-mar esteja exposta e a anêmona fechada.</p>
+    <small id="m2h"></small><button data-reg="2">Registrar observação</button></div>
+  </div>
+  <div class="mission" id="m3">
+    <span class="mk" aria-hidden="true">3</span>
+    <div><p><b>Poça retida:</b> encontre o instante em que o mar está abaixo da soleira, mas a poça ainda guarda água.</p>
+    <small id="m3h"></small><button data-reg="3">Registrar observação</button></div>
+  </div>
+</div>
+
+<!-- Tutorial -->
+<div id="tutorial" role="status" hidden>
+  <p id="tutText"></p>
+  <div class="row"><button id="tutNext">Próximo</button><button id="tutSkip">Pular tutorial</button></div>
+  <p id="tutStep"></p>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- Honestidade -->
+<dialog id="honestyDialog">
+  <h2>O que é real aqui</h2>
+  <ul>
+    <li><b>●</b> A escala é real (metros); a poça tem ~2,2 m de largura. Números exibidos vêm da simulação.</li>
+    <li><b>●</b> As respostas dos organismos seguem grupos taxonômicos (◐): exposição e refúgio por altura real e histerese; tempos de transição são aproximações ilustrativas, não dados de espécie conferidos.</li>
+    <li><b>◐</b> Maré = soma idealizada de dois termos semidiurnos (lunar 12,42 h / 0,8 m; solar 12 h / 0,3 m). Maré real depende do local, tem defasagem e constituintes extras — <strong>não é previsão</strong>; não use para navegação ou passeio.</li>
+    <li><b>◐</b> Rocha molhada, cáusticas, absorsão da água e sombra de contato são aproximações visuais coerentes com o nível, não óptica completa.</li>
+    <li><b>✦</b> Relógio astronômico: instrumento didático de latão, separado do habitat — não altera fisicamente o oceano. Corte lateral e respingos são licenças visuais; o corte não fecha as superfícies internas.</li>
+    <li><b>✦</b> Tempo acelerado: velocidades de 1 min/s a 1 h/s; a rotação mostrada no relógio acompanha o tempo simulado.</li>
+  </ul>
+  <p class="fine">Fases lunares e período lunar (24,84 h) são fatos astronômicos padrão (●). Amplitudes e defasagens deste modelo: escolha didática declarada (◐).</p>
+  <div style="text-align:right;margin-top:10px"><button data-close="honestyDialog">Fechar</button></div>
+</dialog>
+
+<!-- Carregando -->
+<div id="loadScreen" class="screen" role="status">
+  <div class="card">
+    <svg viewBox="0 0 120 60" aria-hidden="true"><path d="M8 34c8-6 16-6 24 0s16 6 24 0 16-6 24 0 16 6 24 0" fill="none" stroke="#8fc3c9" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="60" cy="46" rx="26" ry="5" fill="none" stroke="#cfa968" stroke-width="2"/><path d="M46 46c2-8 6-12 14-12s12 4 14 12" fill="none" stroke="#cfa968" stroke-width="2"/></svg>
+    <h1>Poça de Maré e o Relógio da Lua</h1>
+    <div class="spin" aria-hidden="true"></div>
+    <p id="loadMsg">Preparando a cena…</p>
+  </div>
+</div>
+
+<!-- Sem WebGPU -->
+<div id="gate" class="screen" role="dialog" aria-modal="true" aria-labelledby="gateTitle" hidden>
+  <div class="card">
+    <svg viewBox="0 0 120 60" aria-hidden="true"><path d="M8 34c8-6 16-6 24 0s16 6 24 0 16-6 24 0 16 6 24 0" fill="none" stroke="#8fc3c9" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="60" cy="46" rx="26" ry="5" fill="none" stroke="#cfa968" stroke-width="2"/><circle cx="60" cy="20" r="9" fill="none" stroke="#cfa968" stroke-width="2"/></svg>
+    <h1 id="gateTitle">Este app precisa de WebGPU</h1>
+    <p id="gateReason">Seu navegador não expôs WebGPU. Use Chrome ou Edge recentes (≥ 113) em desktop, ou ative a aceleração de hardware. A qualidade pode ser reduzida se optar por continuar com WebGL2.</p>
+    <div class="row">
+      <button id="gateRetry">Tentar novamente</button>
+      <button id="gateWebgl">Continuar com WebGL2 (escolha explícita)</button>
+      <button id="gateBack">Voltar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Erro recuperável -->
+<div id="errScreen" class="screen" role="dialog" aria-modal="true" aria-labelledby="errTitle" hidden>
+  <div class="card">
+    <h1 id="errTitle">Algo parou no meio da maré</h1>
+    <p id="errMsg">Ocorreu um erro na cena. Você pode tentar de novo ou voltar — seu progresso de preferências está salvo.</p>
+    <div class="row"><button id="errRetry">Tentar novamente</button><button id="errBack">Voltar</button></div>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
+    "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
+    "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three/webgpu';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import {
+  uniform, float, vec2, vec3, vec4, color, uv, mix, clamp, smoothstep, step,
+  max, min, pow, abs, sin, cos, fract, floor, exp, length, normalize, dot, PI,
+  positionWorld, positionLocal, normalWorld, cameraPosition, time, attribute,
+  mx_noise_float,
+} from 'three/tsl';
+import { MeshStandardNodeMaterial } from 'three/webgpu';
+import { SIM, seaLevel, poolLevel, recentExtremes, exposedState, anemoneOpen, crabHidden, tideRange, solarPhaseOffset, rockWetness, smoothstep01, clamp01, tideSeries } from './sim.mjs';
+
+/* ══════════════════════ 1. CONFIG ══════════════════════ */
+const APP = { id: 'sangi3d.cenas.poca-de-mare', title: 'Poça de Maré e o Relógio da Lua', v: 1 };
+const QUALITY = {
+  baixa: { dpr: 1,    shadow: 1024, waves: 1, caustics: 0,  spray: 0,   rulerTicks: 1 },
+  media: { dpr: 1.5,  shadow: 2048, waves: 2, caustics: 1,  spray: 0.5, rulerTicks: 1 },
+  alta:  { dpr: 2,    shadow: 2048, waves: 3, caustics: 1,  spray: 1,   rulerTicks: 1 },
+};
+const SPEEDS = [60, 900, 3600]; // segundos simulados por segundo real
+const MOON_SYNODIC_H = 29.53 * 24; // ciclo lunar sinódico (fato astronômico ●)
+const START = { t: 7.2, phase: 0.0, lens: 0, cut: 0, speed: 900 };
+
+/* ══════════════════════ 2. ESTADO ══════════════════════ */
+const S = {
+  t: START.t, phase: START.phase, speed: START.speed, playing: true,
+  pausedByUser: false, lens: 0, cut: 0, ruler: false,
+  missions: { 1: null, 2: null, 3: null }, tutStep: 0, tutDone: false,
+  quality: 'auto', profile: 'media', audioOn: false, volMaster: .7, volAmb: .6, volFx: .6,
+  brightness: 1, sprayAmt: .7, reducedMotion: false,
+  pool: 0, sea: 0, recentMax: 0, recentMin: 0, connected: false, wet: 0,
+  waveLfo: 0, // 0..1 (visual)
+};
+let disposed = false, booted = false, forceWebGL = false, captureFlag = false;
+let errorRetried = false;
+
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('poca-mare:' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('poca-mare:' + k, JSON.stringify(v)); } catch { /* privacy */ } },
+  clear() { try { Object.keys(localStorage).filter(k => k.startsWith('poca-mare:')).forEach(k => localStorage.removeItem(k)); } catch { /* privacy */ } },
+};
+function loadPrefs() {
+  S.volMaster = store.get('volMaster', .7); S.volAmb = store.get('volAmb', .6); S.volFx = store.get('volFx', .6);
+  S.brightness = store.get('brightness', 1); S.sprayAmt = store.get('sprayAmt', .7);
+  S.quality = store.get('quality', 'auto'); S.tutDone = store.get('tutDone', false);
+  S.reducedMotion = store.get('reducedMotion', false) || matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+function savePrefs() {
+  store.set('volMaster', S.volMaster); store.set('volAmb', S.volAmb); store.set('volFx', S.volFx);
+  store.set('brightness', S.brightness); store.set('sprayAmt', S.sprayAmt);
+  store.set('quality', S.quality); store.set('tutDone', S.tutDone); store.set('reducedMotion', S.reducedMotion);
+}
+
+/* ══════════════════════ ponte (launcher) ══════════════════════ */
+const Bridge = (() => {
+  const isIframe = window.parent && window.parent !== window;
+  const trusted = (e) => { if (!e) return false; const o = location.origin; return !o || o === 'null' || !e.origin || e.origin === o; };
+  function post(type, extra) {
+    if (!isIframe) return;
+    try { const o = location.origin !== 'null' ? location.origin : '*'; window.parent.postMessage({ type, app: APP.id, v: APP.v, ...extra }, o); } catch { /* iframe */ }
+  }
+  window.addEventListener('message', (e) => {
+    if (!trusted(e)) return;
+    const d = e.data; if (!d || typeof d.type !== 'string') return;
+    const cmd = d.type === 'SANGI_COMMAND' ? String(d.command || '').toUpperCase() : d.type.startsWith('SANGI_APP_') ? d.type.slice(9).toUpperCase() : '';
+    switch (cmd) {
+      case 'PAUSE': setPaused(true, true); break;
+      case 'RESUME': setPaused(false, true); break;
+      case 'MUTE': setAudio(d.payload && d.payload.muted !== false ? false : true); break;
+      case 'UNMUTE': setAudio(true); break;
+      case 'RESET': doReset(); break;
+      case 'DISPOSE': dispose(); break;
+    }
+  }, { passive: true });
+  return { post };
+})();
+function postEvent(ev, extra = {}) { Bridge.post('SANGI_APP_EVENT', { event: ev, ...extra }); }
+
+/* ══════════════════════ 3. UI util ══════════════════════ */
+let toastTimer = 0;
+function toast(msg, ms = 2600) { const el = $('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), ms); }
+function openPop(id) { ['lunaPop', 'hourPop', 'settingsPop', 'missionsPop'].forEach(p => { const el = $(p); if (el) el.hidden = p !== id; }); $(id)?.querySelector('input,button')?.focus?.(); }
+function closePops() { ['lunaPop', 'hourPop', 'settingsPop', 'missionsPop'].forEach(p => { $(p).hidden = true; }); }
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => { const id = b.dataset.close; if (id === 'honestyDialog') $('honestyDialog').close(); else $(id).hidden = true; }));
+$('lunaBtn').onclick = () => openPop('lunaPop');
+$('hourBtn').onclick = () => { S.chartTouched = true; openPop('hourPop'); };
+$('settingsBtn').onclick = () => openPop('settingsPop');
+$('missionsBtn').onclick = () => { renderMissions(); openPop('missionsPop'); };
+$('honestyBtn').onclick = () => $('honestyDialog').showModal();
+$('exitBtn').onclick = doExit;
+function doExit() { postEvent('EXIT'); toast('Você pode fechar esta aba.'); setTimeout(() => { try { window.close(); } catch { } try { history.length > 1 ? history.back() : 0; } catch { } }, 350); }
+
+/* ══════════════════════ 4. ÁUDIO (procedural, pós-gesto) ══════════════════════ */
+const Audio_ = (() => {
+  let ctx = null, master = null, amb = null, fx = null, waves = null, wind = null, ready = false, nextDrip = 0;
+  function init() {
+    if (ready || !S.audioOn) return;
+    try {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      master = ctx.createGain(); master.gain.value = S.volMaster;
+      const comp = ctx.createDynamicsCompressor();
+      master.connect(comp); comp.connect(ctx.destination);
+      amb = ctx.createGain(); amb.gain.value = S.volAmb * .5; amb.connect(master);
+      fx = ctx.createGain(); fx.gain.value = S.volFx; fx.connect(master);
+      // ruído marrom compartilhado
+      const len = ctx.sampleRate * 3, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+      let last = 0; for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; d[i] = (last + .02 * w) / 1.02; last = d[i]; d[i] *= 3.2; }
+      waves = ctx.createBufferSource(); waves.buffer = buf; waves.loop = true;
+      const wf = ctx.createBiquadFilter(); wf.type = 'lowpass'; wf.frequency.value = 420; wf.Q.value = .4;
+      const wg = ctx.createGain(); wg.gain.value = 0;
+      waves.connect(wf); wf.connect(wg); wg.connect(amb); waves.start();
+      wind = ctx.createBufferSource(); wind.buffer = buf; wind.loop = true; wind.playbackRate.value = .6;
+      const nf = ctx.createBiquadFilter(); nf.type = 'lowpass'; nf.frequency.value = 220;
+      const ng = ctx.createGain(); ng.gain.value = .12;
+      wind.connect(nf); nf.connect(ng); ng.connect(amb); wind.start();
+      waves.gainNode = wg; wind.gainNode = ng;
+      ready = true;
+    } catch { S.audioOn = false; }
+  }
+  function update(dt, sea, lfo, wet, exposed) {
+    if (!ready || ctx.state === 'suspended') return;
+    const base = clamp01((sea + 1.4) / 2.3);
+    const swell = .35 + .65 * lfo * base;
+    waves.gainNode.gain.setTargetAtTime(.08 + .5 * base * swell, ctx.currentTime, .25);
+    wind.gainNode.gain.setTargetAtTime(.05 + .1 * base, ctx.currentTime, .5);
+    if (exposed && wet > .25 && S.playing && !S.pausedByUser && tNow > nextDrip) {
+      drip(); nextDrip = tNow + .6 + Math.random() * 2.2 / Math.max(.3, wet);
+    }
+  }
+  function drip() {
+    if (fx._voices > 4) return; fx._voices = (fx._voices || 0) + 1;
+    const t0 = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(900 + Math.random() * 500, t0);
+    o.frequency.exponentialRampToValueAtTime(320, t0 + .13);
+    g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.5, t0 + .008); g.gain.exponentialRampToValueAtTime(.0001, t0 + .16);
+    o.connect(g); g.connect(fx); o.start(t0); o.stop(t0 + .2); o.onended = () => fx._voices--;
+  }
+  function setVol() { if (!ready) return; master.gain.setTargetAtTime(S.volMaster, ctx.currentTime, .1); amb.gain.setTargetAtTime(S.volAmb * .5, ctx.currentTime, .1); fx.gain.setTargetAtTime(S.volFx, ctx.currentTime, .1); }
+  function suspend() { ready && ctx.suspend?.(); }
+  function resume() { ready && S.audioOn && ctx.resume?.(); }
+  return { init, update, setVol, suspend, resume, get ready() { return ready; } };
+})();
+function setAudio(on) {
+  S.audioOn = on; const b = $('audioOn'); b.textContent = on ? 'Ligado' : 'Desligado'; b.setAttribute('aria-pressed', on);
+  if (on) Audio_.init(); Audio_.setVol(); if (!on) Audio_.suspend(); else Audio_.resume();
+}
+
+/* ══════════════════════ 5. RUÍDO procedural determinístico ══════════════════════ */
+function mulberry(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function makeNoise2D(seed) {
+  const r = mulberry(seed), P = new Uint8Array(512), vals = new Float32Array(256);
+  for (let i = 0; i < 256; i++) { P[i] = P[i + 256] = i; vals[i] = r(); }
+  for (let i = 255; i > 0; i--) { const j = (r() * (i + 1)) | 0; [P[i], P[j]] = [P[j], P[i]]; [P[i + 256], P[j + 256]] = [P[j + 256], P[i + 256]]; }
+  const h = (x, y) => vals[P[(P[x & 255] + (y & 255)) & 255]];
+  return (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    return h(xi, yi) * (1 - u) * (1 - v) + h(xi + 1, yi) * u * (1 - v) + h(xi, yi + 1) * (1 - u) * v + h(xi + 1, yi + 1) * u * v;
+  };
+}
+const noise = makeNoise2D(1337), noise2 = makeNoise2D(9021);
+function fbm(x, y, oct = 4) { let a = .5, f = 1, s = 0; for (let i = 0; i < oct; i++) { s += a * noise(x * f, y * f); f *= 2.07; a *= .5; } return s; }
+
+/* ══════════════════════ 6. GEOMETRIA — terreno ══════════════════════ */
+const POOL = { cx: .15, cz: 0, floor: -.55, rim: .95, sill: SIM.sillZ };
+function terrainH(x, z) {
+  const dx = x - POOL.cx, dz = z, r = Math.hypot(dx, dz);
+  // corpo rochoso base: platô irregular
+  let h = .5 + .18 * (fbm(x * .5 + 3, z * .5 + 7, 4) - .5) * 2 + .035 * fbm(x * 2.2, z * 2.2, 3);
+  // bacia da poça
+  const pit = Math.exp(-(r * r) / (2 * .78 * .78));
+  h -= (h - POOL.floor) * pit * smoothstep01((1.75 - r) / .8);
+  // anel de borda (rim) com topo irregular
+  const ring = Math.exp(-Math.pow((r - 1.42) / .5, 2));
+  h += .42 * ring * (0.55 + .45 * fbm(x * 1.1 + 11, z * 1.1 + 5, 3));
+  // fraturas suaves (sem degraus visíveis)
+  h += .02 * Math.sin(x * 1.7 + z * 1.1 + 3 * fbm(x * .8, z * .8, 2));
+  // canal para o mar (leste, direção +x) — desce abaixo do mínimo da maré
+  const chan = Math.exp(-Math.pow((z - .05) / .62, 2)) * smoothstep01((r - 1.15) / .8);
+  const chanFloor = -.95 - .25 * fbm(x * .9, z * .9, 2);
+  h = mixNum(h, chanFloor, chan * smoothstep01((x - .4) / 1.1));
+  // queda externa: bordas do mundo caem para o mar/fundo
+  const d = Math.max(Math.abs(x), Math.abs(z));
+  if (x > 2.1) { const f = smoothstep01((x - 2.1) / 1.6); h = mixNum(h, -1.35, f * (1 - .35 * chan)); }
+  const edge = smoothstep01((d - 3.6) / 1.2); h = mixNum(h, -1.5, edge);
+  // refúgio do caranguejo: fenda na borda interna sudoeste
+  const cav = Math.exp(-(Math.pow(x + .62, 2) / .022 + Math.pow(z - .52, 2) / .05));
+  h -= .5 * cav;
+  // pedestal do relógio: plataforma plana a oeste
+  const pad = Math.exp(-(Math.pow(x + 1.42, 2) / .16 + Math.pow(z - .95, 2) / .16));
+  h = mixNum(h, .16, Math.min(1, pad * 1.6));
+  return h;
+}
+function mixNum(a, b, t) { return a + (b - a) * clamp01(t); }
+function buildTerrain() {
+  const N = 190, size = 9, half = size / 2;
+  const g = new THREE.PlaneGeometry(size, size, N, N); g.rotateX(-Math.PI / 2);
+  const pos = g.attributes.position, n = pos.count, floorY = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = pos.getX(i), z = pos.getZ(i), h = terrainH(x, z);
+    pos.setY(i, h); floorY[i] = h;
+  }
+  g.setAttribute('aFloorY', new THREE.BufferAttribute(floorY, 1));
+  g.computeVertexNormals();
+  return g;
+}
+
+/* ══════════════════════ 7. GEOMETRIA — água ══════════════════════ */
+function buildPoolWater() {
+  // disco plano que cobre a bacia; bordas entram na rocha (ocultas pelo relevo)
+  const g = new THREE.CircleGeometry(1.62, 72); g.rotateX(-Math.PI / 2); g.translate(POOL.cx, 0, 0);
+  const pos = g.attributes.position, n = pos.count, floorY = new Float32Array(n);
+  for (let i = 0; i < n; i++) floorY[i] = terrainH(pos.getX(i), pos.getZ(i));
+  g.setAttribute('aFloorY', new THREE.BufferAttribute(floorY, 1));
+  g.computeVertexNormals();
+  return g;
+}
+function buildSeaWater() {
+  const g = new THREE.PlaneGeometry(30, 22, 72, 48); g.rotateX(-Math.PI / 2); g.translate(12, 0, 0);
+  const pos = g.attributes.position, n = pos.count, floorY = new Float32Array(n);
+  for (let i = 0; i < n; i++) floorY[i] = terrainH(pos.getX(i), pos.getZ(i));
+  g.setAttribute('aFloorY', new THREE.BufferAttribute(floorY, 1));
+  return g;
+}
+
+/* ══════════════════════ 8. MATERIAIS (TSL) ══════════════════════ */
+const U = {
+  levelPool: uniform(-.2), levelSea: uniform(-.2), recentMax: uniform(0),
+  causticAmt: uniform(1), waveAmt: uniform(1), wetAmt: uniform(1), lineGlow: uniform(0),
+  sunI: uniform(1), clip: null,
+};
+function perturbNormal(p, t, amp) { // normal analítica aproximada para brilho/ondulação
+  const e = .06;
+  return p;
+}
+function rockMaterial({ floor = false } = {}) {
+  const m = new MeshStandardNodeMaterial();
+  const p = positionWorld;
+  const y = p.y;
+  // variação macro (manchas de mineral), meso (fraturas), micro (granulação)
+  const nMacro = mx_noise_float(p.mul(vec3(.6, .35, .6)));
+  const nMeso = mx_noise_float(p.mul(vec3(2.6, 1.8, 2.6)));
+  const nMicro = mx_noise_float(p.mul(vec3(11, 8, 11)));
+  // umidade: faixa abaixo do máx. recente + linha de água viva
+  const wet = clamp(U.recentMax.sub(y).div(.35), 0, 1).mul(U.wetAmt);
+  const nearLine = float(1).sub(smoothstep(0, .045, abs(y.sub(U.levelPool))));
+  const liveLine = nearLine.mul(U.lineGlow).mul(floor ? 1.4 : 1);
+  // paleta: arenito claro → cinza-quente; molhado escurece muito
+  const dryCol = mix(color(0xb3a68c), color(0x8a7d66), smoothstep(.25, .8, nMacro));
+  const dryCol2 = mix(dryCol, color(0x9a8f78), smoothstep(.3, .7, nMeso).mul(.5));
+  const wetCol = mix(color(0x55503f), color(0x3b372c), smoothstep(.2, .75, nMacro));
+  let col = mix(dryCol2, wetCol, wet);
+  col = col.mul(float(1).sub(nMicro.mul(.08)));
+  col = col.add(vec3(liveLine.mul(.4).mul(vec3(.3, .8, .85))));
+  m.colorNode = col;
+  m.roughnessNode = clamp(mix(float(.95), float(.22), wet).add(nMicro.mul(.05)), .12, 1);
+  m.metalnessNode = float(0);
+  if (floor) {
+    // cáusticas contidas no fundo: profundidade sobre o vértice
+    const depth = U.levelPool.sub(attribute('aFloorY')).max(0);
+    const d01 = clamp(depth.div(.9), 0, 1);
+    const c1 = sin(p.x.mul(21).add(time.mul(.9))).mul(sin(p.z.mul(18).sub(time.mul(.75))));
+    const c2 = mx_noise_float(vec3(p.x.mul(9), time.mul(.35), p.z.mul(9)));
+    const pattern = pow(abs(c1.mul(.55).add(c2.mul(.75))), 2.2);
+    const caustic = pattern.mul(smoothstep(.04, .25, depth)).mul(d01).mul(U.causticAmt);
+    m.emissiveNode = vec3(caustic.mul(.5), caustic.mul(.75), caustic.mul(.7));
+  }
+  return m;
+}
+function waterMaterial({ sea = false } = {}) {
+  const m = new MeshStandardNodeMaterial({ transparent: true });
+  const p = positionWorld, t = time;
+  const level = sea ? U.levelSea : U.levelPool;
+  const depth = level.sub(attribute('aFloorY')).max(0);
+  const d01 = clamp(depth.div(1.1), 0, 1);
+  // onulação: fase por posição
+  const k = sea ? 2.6 : 4.2, amp = sea ? .9 : .5;
+  const w1 = sin(p.x.mul(k).add(t.mul(1.4))), w2 = sin(p.z.mul(k * .83).sub(t.mul(1.1)));
+  const shimmer = mx_noise_float(vec3(p.x.mul(3), t.mul(.5), p.z.mul(3)));
+  const glint = pow(abs(w1.mul(w2).mul(.5).add(shimmer.mul(.5))), 3).mul(U.waveAmt).mul(amp);
+  // Fresnel manual
+  const V = normalize(cameraPosition.sub(p));
+  const up = vec3(0, 1, 0);
+  const fres = pow(clamp(float(1).sub(dot(V, up)), 0, 1), 3);
+  const shallow = color(0x6f9a94), deep = color(0x0d3640);
+  let col = mix(shallow, deep, pow(d01, .7));
+  col = col.add(vec3(fres.mul(vec3(.5, .6, .62))));
+  col = col.add(vec3(glint.mul(vec3(1.2, 1.05, .8)).mul(.5)));
+  m.colorNode = col;
+  m.roughnessNode = float(.06);
+  m.metalnessNode = float(0);
+  m.opacityNode = clamp(mix(float(.34), float(.93), pow(d01, .8)).add(fres.mul(.25)), 0, 1);
+  return m;
+}
+
+/* ══════════════════════ 9. ORGANISMOS (geometria autoral) ══════════════════════ */
+function makeAnemone(scale = 1, tint = 0x9a9271) {
+  const grp = new THREE.Group();
+  const bodyMat = new MeshStandardNodeMaterial({ color: tint, roughness: .55, transparent: true, opacity: .92 });
+  bodyMat.colorNode = mix(color(tint), color(0x6d6852), mx_noise_float(positionLocal.mul(6)));
+  const profile = [];
+  for (let i = 0; i <= 10; i++) { const t = i / 10; profile.push(new THREE.Vector2((.09 + .07 * Math.sin(t * 2.6) * (1 - t * .4) + .05 * t * t) * scale, t * .14 * scale)); }
+  const body = new THREE.Mesh(new THREE.LatheGeometry(profile, 20), bodyMat);
+  grp.add(body);
+  // tentáculos: afilados, correlacionados à correnteza
+  const tentMat = new MeshStandardNodeMaterial({ color: 0xcfc7a6, roughness: .4, transparent: true, opacity: .8 });
+  const tents = [];
+  const TN = 22, rng = mulberry(42 + TN);
+  for (let i = 0; i < TN; i++) {
+    const a = (i / TN) * Math.PI * 2 + rng() * .3, rr = (.045 + rng() * .05) * scale;
+    const g2 = new THREE.ConeGeometry(.013 * scale, .13 * scale, 6); g2.translate(0, .065 * scale, 0);
+    const m = new THREE.Mesh(g2, tentMat);
+    m.position.set(Math.cos(a) * rr, .12 * scale, Math.sin(a) * rr);
+    m.rotation.z = Math.cos(a) * .5; m.rotation.x = -Math.sin(a) * .5;
+    m.userData = { a, phase: rng() * 6.28 };
+    grp.add(m); tents.push(m);
+  }
+  const mouth = new THREE.Mesh(new THREE.SphereGeometry(.035 * scale, 12, 10), new MeshStandardNodeMaterial({ color: 0xb0855e, roughness: .35 }));
+  mouth.position.y = .13 * scale; grp.add(mouth);
+  grp.userData = { tents, mouth, baseY: .12 * scale };
+  return grp;
+}
+function makeStarfish() {
+  const grp = new THREE.Group();
+  const mat = new MeshStandardNodeMaterial({ color: 0xd4562e, roughness: .8 });
+  mat.colorNode = mix(color(0xd4562e), color(0xa93d1f), mx_noise_float(positionLocal.mul(14)));
+  mat.roughnessNode = clamp(float(.8).add(mx_noise_float(positionLocal.mul(30)).mul(.15)), .5, 1);
+  const core = new THREE.Mesh(new THREE.SphereGeometry(.085, 14, 10), mat); core.scale.set(1, .45, 1); grp.add(core);
+  for (let i = 0; i < 5; i++) {
+    const a = i * Math.PI * 2 / 5;
+    const arm = new THREE.Mesh(new THREE.SphereGeometry(.05, 10, 8), mat);
+    arm.scale.set(1, .32, 2.2);
+    arm.position.set(Math.cos(a) * .085, 0, Math.sin(a) * .085);
+    arm.rotation.y = -a + Math.PI / 2;
+    grp.add(arm);
+  }
+  grp.userData.retract = 0;
+  return grp;
+}
+function makeBarnacleInstances(count, placements) {
+  const plateG = new THREE.ConeGeometry(.032, .05, 7, 3);
+  { const p = plateG.attributes.position; const r = mulberry(7); // bordas irregulares
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y > 0) { const s = 1 + (r() - .5) * .3; p.setX(i, p.getX(i) * s); p.setZ(i, p.getZ(i) * s); } } }
+  plateG.computeVertexNormals();
+  const plateM = new MeshStandardNodeMaterial({ color: 0xcfc4b2, roughness: .75 });
+  plateM.colorNode = mix(color(0xcfc4b2), color(0x97907f), mx_noise_float(positionLocal.mul(18)));
+  const opM = new MeshStandardNodeMaterial({ color: 0x2a2620, roughness: .9 });
+  const plates = new THREE.InstancedMesh(plateG, plateM, count);
+  const ops = new THREE.InstancedMesh(new THREE.CircleGeometry(.012, 8).rotateX(-Math.PI / 2), opM, count);
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), SC = new THREE.Vector3();
+  placements.forEach((pl, i) => {
+    V.set(pl.x, pl.y + .022 * pl.s, pl.z);
+    Q.setFromEuler(new THREE.Euler(pl.tx || 0, pl.ry, pl.tz || 0));
+    SC.setScalar(pl.s);
+    M.compose(V, Q, SC); plates.setMatrixAt(i, M);
+    V.y += .026 * pl.s; M.compose(V, Q, SC); ops.setMatrixAt(i, M);
+  });
+  plates.instanceMatrix.needsUpdate = true; ops.instanceMatrix.needsUpdate = true;
+  return { plates, ops };
+}
+function makeSeaweed(count, placements) {
+  const g = new THREE.PlaneGeometry(.09, .52, 1, 6); g.translate(0, .26, 0);
+  { const p = g.attributes.position; // lâmina orgânica: afinar topo e torcer
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i) / .52; p.setX(i, p.getX(i) * (1 - y * .75 + Math.sin(y * 5) * .1)); p.setZ(i, p.getZ(i) + Math.sin(y * 4.2) * .045); } }
+  g.computeVertexNormals();
+  const mat = new MeshStandardNodeMaterial({ color: 0x8f9448, roughness: .55, side: THREE.DoubleSide, transparent: true, opacity: .95 });
+  mat.colorNode = mix(color(0x77803a), color(0xb0b254), uv().y.mul(.6).add(mx_noise_float(positionLocal.mul(9)).mul(.4)));
+  const mesh = new THREE.InstancedMesh(g, mat, count);
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), SC = new THREE.Vector3(), V = new THREE.Vector3(), E = new THREE.Euler();
+  placements.forEach((pl, i) => {
+    V.set(pl.x, pl.y, pl.z); E.set(0, pl.ry, 0); Q.setFromEuler(E); SC.set(pl.sx, pl.sy, 1);
+    M.compose(V, Q, SC); mesh.setMatrixAt(i, M);
+  });
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.userData.base = placements.map(pl => ({ x: pl.x, y: pl.y, z: pl.z, ry: pl.ry, sx: pl.sx, sy: pl.sy, phase: pl.phase }));
+  return mesh;
+}
+function makeCrab() {
+  const grp = new THREE.Group();
+  const mat = new MeshStandardNodeMaterial({ color: 0x5e3d2c, roughness: .7 });
+  mat.colorNode = mix(color(0x5e3d2c), color(0x3c2418), mx_noise_float(positionLocal.mul(16)));
+  const body = new THREE.Mesh(new THREE.SphereGeometry(.055, 12, 9), mat); body.scale.set(1.25, .6, .95); grp.add(body);
+  const legG = new THREE.CylinderGeometry(.005, .003, .07, 5);
+  for (let i = 0; i < 6; i++) {
+    const side = i < 3 ? 1 : -1, k = i % 3;
+    const leg = new THREE.Mesh(legG, mat);
+    leg.position.set(side * .05, -.01, (k - 1) * .03);
+    leg.rotation.z = side * (0.9 - k * .18); leg.rotation.y = (k - 1) * .35;
+    grp.add(leg);
+  }
+  const clawG = new THREE.ConeGeometry(.016, .05, 6);
+  const cl = new THREE.Mesh(clawG, mat); cl.position.set(.08, .005, .028); cl.rotation.z = -.9; grp.add(cl);
+  const cr = new THREE.Mesh(clawG, mat); cr.position.set(.08, .005, -.028); cr.rotation.z = -.9; grp.add(cr);
+  const eyeG = new THREE.SphereGeometry(.007, 6, 5), eyeM = new MeshStandardNodeMaterial({ color: 0x14100c, roughness: .3 });
+  const e1 = new THREE.Mesh(eyeG, eyeM); e1.position.set(.045, .04, .014); grp.add(e1);
+  const e2 = new THREE.Mesh(eyeG, eyeM); e2.position.set(.045, .04, -.014); grp.add(e2);
+  return grp;
+}
+
+/* ══════════════════════ 10. RELÓGIO ASTRONÔMICO (latão, didático) ══════════════════════ */
+function gearShape(teeth, rOut, rIn) {
+  const s = new THREE.Shape();
+  for (let i = 0; i < teeth; i++) {
+    const a0 = (i / teeth) * Math.PI * 2, a1 = ((i + .32) / teeth) * Math.PI * 2, a2 = ((i + .5) / teeth) * Math.PI * 2, a3 = ((i + .82) / teeth) * Math.PI * 2;
+    const p = (a, r) => [Math.cos(a) * r, Math.sin(a) * r];
+    if (i === 0) s.moveTo(...p(a0, rIn)); else s.lineTo(...p(a0, rIn));
+    s.lineTo(...p(a1, rOut)); s.lineTo(...p(a2, rOut)); s.lineTo(...p(a3, rIn));
+  }
+  s.closePath();
+  s.holes.push(new THREE.Path().absarc(0, 0, rIn * .3, 0, Math.PI * 2, true));
+  return s;
+}
+function brassMat(opts = {}) {
+  const { plain, ...rest } = opts;
+  const m = new MeshStandardNodeMaterial({ color: 0xcfa968, roughness: .32, metalness: 1, ...rest });
+  if (!plain) {
+    const n = mx_noise_float(positionLocal.mul(22));
+    m.roughnessNode = clamp(float(.3).add(n.mul(.12)), .15, .6);
+    m.colorNode = mix(color(0xcfa968), color(0x8a6a38), smoothstep(.35, .75, mx_noise_float(positionLocal.mul(7))));
+  }
+  return m;
+}
+function makeOrrery() {
+  const grp = new THREE.Group(); grp.name = 'orrery';
+  const brass = brassMat(), brassDark = brassMat({ color: 0x6d5326 }), brassPlain = brassMat({ plain: true });
+  // base + mostrador com sulcos
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(.4, .43, .1, 40), brass); base.position.y = .05; grp.add(base);
+  const groove = brassMat(); groove.colorNode = mix(color(0xb9974f), color(0x6d5326), smoothstep(.4, .6, fract(positionLocal.y.mul(60)))); groove.roughnessNode = float(.35);
+  const dial = new THREE.Mesh(new THREE.CylinderGeometry(.37, .37, .022, 48), groove); dial.position.y = .111; grp.add(dial);
+  // escala de maré no mostrador: marcas + setor da soleira
+  const tickM = new MeshStandardNodeMaterial({ color: 0x3d3222, roughness: .5 });
+  const ticks = new THREE.Group();
+  for (let i = 0; i <= 16; i++) {
+    const h = -1.35 + (i / 16) * 2.2, a = (i / 16) * 2.4 - 1.2;
+    const tk = new THREE.Mesh(new THREE.BoxGeometry(.004, .004, .028), tickM);
+    tk.position.set(Math.sin(a) * .33, .124, -Math.cos(a) * .33); tk.rotation.y = a;
+    ticks.add(tk);
+  }
+  grp.add(ticks);
+  // ponteiro de maré
+  const needle = new THREE.Group(); needle.position.y = .125;
+  const nd = new THREE.Mesh(new THREE.BoxGeometry(.012, .004, .3), brassDark); nd.position.z = -.13; needle.add(nd);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, .012, 12), brassPlain); needle.add(hub);
+  grp.add(needle);
+  // trem de engrenagens
+  const gears = new THREE.Group(); gears.position.set(0, .135, -.18);
+  const g1 = new THREE.Mesh(new THREE.ExtrudeGeometry(gearShape(14, .1, .085), { depth: .02, bevelEnabled: false }), brassDark);
+  const g2 = new THREE.Mesh(new THREE.ExtrudeGeometry(gearShape(9, .062, .05), { depth: .02, bevelEnabled: false }), brassDark); g2.position.set(.152, .032, 0);
+  const g3 = new THREE.Mesh(new THREE.ExtrudeGeometry(gearShape(11, .08, .068), { depth: .02, bevelEnabled: false }), brassDark); g3.position.set(.05, .152, 0);
+  gears.add(g1, g2, g3); grp.add(gears);
+  // esferas: Sol ( haste fixa ), Terra (centro), Lua (braço)
+  const sun = new THREE.Mesh(new THREE.SphereGeometry(.055, 18, 14), new MeshStandardNodeMaterial({ color: 0xe8b453, roughness: .3, emissive: 0x7a4c12, emissiveIntensity: .8 }));
+  sun.position.set(0, .34, .27); grp.add(sun);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, .26, 8), brassPlain); stem.position.set(0, .21, .27); grp.add(stem);
+  const earth = new THREE.Mesh(new THREE.SphereGeometry(.06, 20, 16), new MeshStandardNodeMaterial({ roughness: .5 }));
+  earth.material.colorNode = mix(color(0x2e6b8f), color(0x3f7d4b), smoothstep(.3, .7, mx_noise_float(positionLocal.mul(6))));
+  earth.position.set(0, .2, 0); grp.add(earth);
+  const moonArm = new THREE.Group(); moonArm.position.set(0, .2, 0);
+  const armBar = new THREE.Mesh(new THREE.BoxGeometry(.21, .006, .008), brassPlain); armBar.position.x = .105; moonArm.add(armBar);
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(.032, 14, 10), new MeshStandardNodeMaterial({ color: 0xd8d2c4, roughness: .85 }));
+  moon.position.x = .21; moonArm.add(moon); grp.add(moonArm);
+  grp.userData = { needle, gears: [g1, g2, g3], moonArm, earth };
+  return grp;
+}
+
+/* ══════════════════════ 11. CENA ══════════════════════ */
+let renderer, scene, camera, controls, pmrem, skyScene;
+let terrain, poolWater, seaWater, orrery, ruler, rulerMark, starfish, crab, spray;
+let anemones = [], barnacles, seaweed;
+const clipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 999);
+const worldMats = [];
+function applyClip(m) { m.clippingPlanes = S.cut > 0.004 ? [clipPlane] : null; }
+function worldPos(x, z) { return terrainH(x, z); }
+
+function buildScene() {
+  scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0x9db4b6, 8, 26);
+  camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, .05, 120);
+  camera.position.set(2.0, 1.05, 2.35);
+
+  // ── terreno
+  terrain = new THREE.Mesh(buildTerrain(), rockMaterial());
+  worldMats.push(terrain.material);
+  terrain.receiveShadow = true; terrain.castShadow = true;
+  scene.add(terrain);
+
+  // ── águas
+  poolWater = new THREE.Mesh(buildPoolWater(), waterMaterial({ sea: false }));
+  worldMats.push(poolWater.material);
+  poolWater.position.y = -.2; poolWater.receiveShadow = true;
+  scene.add(poolWater);
+  seaWater = new THREE.Mesh(buildSeaWater(), waterMaterial({ sea: true }));
+  worldMats.push(seaWater.material);
+  seaWater.position.y = -.2; seaWater.receiveShadow = true;
+  scene.add(seaWater);
+
+  // ── relógio astronômico
+  orrery = makeOrrery();
+  orrery.position.set(-1.42, worldPos(-1.42, .95) - .005, .95);
+  orrery.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  scene.add(orrery);
+
+  // ── anêmonas
+  const aSpots = [[.72, .32, 1.6], [-.28, -.4, 1.35], [.12, .66, 1.05]];
+  aSpots.forEach(([x, z, s], i) => {
+    const a = makeAnemone(s, i === 1 ? 0x8f8a6b : 0x9a9271);
+    const elev = worldPos(x, z) + .012;
+    a.position.set(x, elev, z);
+    a.userData.spot = { x, z, elev };
+    scene.add(a); anemones.push(a);
+  });
+
+  // ── estrela-do-mar (caminho determinístico dentro da poça)
+  starfish = makeStarfish();
+  starfish.position.set(.32, worldPos(.32, -.12) + .03, -.12);
+  starfish.userData.path = [[.32, -.12], [-.05, .3], [.55, .05], [.05, -.35]].map(([x, z]) => ({ x, z, y: worldPos(x, z) + .028 }));
+  scene.add(starfish);
+
+  // ── cracas (grupos por zona)
+  const spots = [];
+  const rngB = mulberry(55);
+  const clusters = [[-.75, .12, .34, 14], [.85, -.3, .42, 12], [-.2, -.95, .55, 11], [.95, .6, .68, 10], [-1.05, -.55, .74, 8], [.2, 1.05, .8, 9], [-.62, .78, .3, 12]];
+  clusters.forEach(([cx, cz, el, n]) => {
+    for (let i = 0; i < n; i++) {
+      const x = cx + (rngB() - .5) * .3, z = cz + (rngB() - .5) * .3;
+      const y = worldPos(x, z);
+      if (y < .05) continue;
+      spots.push({ x, z, y, s: .7 + rngB() * .75, ry: rngB() * 6.28, tx: (rngB() - .5) * .5, tz: (rngB() - .5) * .5 });
+    }
+  });
+  barnacles = makeBarnacleInstances(spots.length, spots);
+  barnacles.plates.castShadow = true;
+  scene.add(barnacles.plates, barnacles.ops);
+
+  // ── algas (lâminas em taludes internos e canal)
+  const wSpots = [];
+  const rngW = mulberry(77);
+  const weedZones = [[.7, .45, -.25], [-.5, -.15, -.45], [.3, -.5, .3], [-.15, .5, -.2], [1.25, .05, -.6], [-.8, -.6, -.5], [1.0, -.75, -.55]];
+  weedZones.forEach(([x0, z0, el]) => {
+    for (let i = 0; i < 5; i++) {
+      const x = x0 + (rngW() - .5) * .4, z = z0 + (rngW() - .5) * .4, y = worldPos(x, z);
+      if (y > -.12) continue; // só em talude fundo, para não emergir da água
+      wSpots.push({ x, z, y: y - .015, ry: rngW() * 6.28, sx: .8 + rngW() * .5, sy: .4 + rngW() * .45, phase: rngW() * 6.28 });
+    }
+  });
+  seaweed = makeSeaweed(wSpots.length, wSpots);
+  scene.add(seaweed);
+
+  // ── caranguejo discreto na fenda
+  crab = makeCrab();
+  crab.position.set(-.62, worldPos(-.62, .52) + .015, .52);
+  crab.userData.home = { x: -.66, y: worldPos(-.66, .52) - .06, z: .52 };
+  crab.userData.out = { x: -.52, y: worldPos(-.52, .52) + .012, z: .52 };
+  crab.castShadow = true;
+  scene.add(crab);
+
+  // ── régua (Linha da maré)
+  ruler = new THREE.Group();
+  const rodM = brassMat({ plain: true });
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, 1.3, 8), rodM);
+  rod.rotation.z = Math.PI / 2; rod.position.y = .65 - .5; // escala −0.5..+0.8 m
+  ruler.add(rod);
+  const tickG = new THREE.BoxGeometry(.004, .004, .05), tickM2 = new MeshStandardNodeMaterial({ color: 0x2e2a20, roughness: .6 });
+  const tickI = new THREE.InstancedMesh(tickG, tickM2, 27);
+  const M = new THREE.Matrix4(); let ti = 0;
+  for (let v = -10; v <= 16; v += 1) { // marca a cada 5 cm (−0,5 .. +0,8)
+    M.makeTranslation(0, v * .05, (v % 5 === 0) ? .034 : .022); tickI.setMatrixAt(ti++, M);
+  }
+  tickI.count = ti; ruler.add(tickI);
+  rulerMark = new THREE.Mesh(new THREE.BoxGeometry(.02, .012, .02), new MeshStandardNodeMaterial({ color: 0x8fc3c9, emissive: 0x2b6a70, emissiveIntensity: 1.4 }));
+  ruler.add(rulerMark);
+  ruler.position.set(POOL.cx + .95, 0, -1.15);
+  ruler.position.y = 0; ruler.visible = false;
+  ruler.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  scene.add(ruler);
+
+  // ── respingos (pool de esferas instanciadas)
+  spray = new THREE.InstancedMesh(new THREE.SphereGeometry(.011, 6, 5), new MeshStandardNodeMaterial({ color: 0xcfe4e6, roughness: .2, transparent: true, opacity: .8 }), 40);
+  spray.frustumCulled = false; spray.visible = false;
+  scene.add(spray);
+
+  // ── luz: sol baixo e lateral (inverno litorâneo), sombras nítidas
+  const sun = new THREE.DirectionalLight(0xffd9a0, 3.8);
+  sun.position.set(-4.2, 1.7, 2.0);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.near = .5; sun.shadow.camera.far = 12;
+  sun.shadow.camera.left = -4; sun.shadow.camera.right = 4; sun.shadow.camera.top = 4; sun.shadow.camera.bottom = -4;
+  sun.shadow.bias = -.0006; sun.shadow.normalBias = .015;
+  scene.add(sun); scene.add(sun.target);
+  scene.userData.sun = sun;
+
+  // ── céu procedural + ambiente PMREM
+  skyScene = new THREE.Scene();
+  const skyMat = new MeshStandardNodeMaterial({ side: THREE.BackSide });
+  const dir = normalize(positionWorld);
+  const skyCol = mix(color(0xd8ecf2), color(0x77aec9), smoothstep(-.05, .5, dir.y));
+  const sunDir = normalize(vec3(-.8, .25, .35));
+  const warmAmt = float(1).sub(smoothstep(0, 1.2, length(dir.sub(sunDir))));
+  const warm = warmAmt.mul(vec3(1.2, .85, .55));
+  skyMat.colorNode = skyCol.add(warm);
+  skyScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 20), skyMat));
+  pmrem = new THREE.PMREMGenerator(renderer);
+  const env = pmrem.fromScene(skyScene, .04);
+  scene.environment = env.texture;
+  scene.environmentIntensity = .7;
+  skyScene.userData.envRT = env;
+
+  // ── controles de câmera (só no canvas)
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.set(-.45, -.15, .1);
+  controls.enableDamping = true; controls.dampingFactor = .08;
+  controls.minDistance = .55; controls.maxDistance = 7;
+  controls.maxPolarAngle = Math.PI * .49;
+  controls.update();
+
+  // todos os materiais do mundo participam do corte lateral (céu fica de fora)
+  scene.traverse(o => {
+    if (o.isMesh && o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (!worldMats.includes(m)) worldMats.push(m); });
+  });
+}
+
+/* ══════════════════════ 12. SIM → CENA (por quadro) ══════════════════════ */
+const simCache = { key: '', series: null };
+function getSeries() {
+  const anchor = Math.floor(S.t / 24) * 24;
+  const key = S.phase.toFixed(4) + '|' + anchor;
+  if (simCache.key !== key) { simCache.key = key; simCache.series = tideSeries(S.phase, anchor - 50, anchor + 70); }
+  return simCache.series;
+}
+function computeSim() {
+  const sr = getSeries().at(S.t);
+  const sea = sr.sea, pool = sr.pool;
+  const ex = recentExtremes(S.t, S.phase);
+  const connected = sea > SIM.sillZ + SIM.hyst ? true : sea < SIM.sillZ - SIM.hyst ? false : (pool > SIM.sillZ - SIM.hyst);
+  const d = {
+    sea, pool, connected,
+    recentMax: ex.max, recentMin: ex.min,
+    range: tideRange(S.phase),
+    anemones: anemones.map(a => anemoneOpen(S.t, S.phase, 0, a.userData.spot.elev)),
+    crab: crabHidden(S.t, S.phase, 0, worldPos(-.52, .52)),
+    starElev: starfish ? worldPos(starfish.position.x, starfish.position.z) : 0,
+  };
+  d.starExposed = exposedState(S.t, S.phase, 0, d.starElev);
+  return d;
+}
+const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpV = new THREE.Vector3(), tmpS = new THREE.Vector3(), tmpE = new THREE.Euler();
+function applySim(d) {
+  U.levelPool.value = d.pool; U.levelSea.value = d.sea;
+  U.recentMax.value = d.recentMax;
+  poolWater.position.y = d.pool; seaWater.position.y = d.sea;
+  // linha da maré (faixa viva) e régua
+  U.lineGlow.value = S.ruler ? 1 : 0;
+  ruler.visible = S.ruler;
+  if (S.ruler) {
+    const lv = Math.max(-.5, Math.min(.8, d.pool));
+    rulerMark.position.y = lv; rulerMark.position.z = .05;
+  }
+  // anêmonas: abertura gradual + tentáculos correlacionados à correnteza
+  const flow = .5 + .5 * Math.sin(S.t * 2.4);
+  anemones.forEach((a, i) => {
+    const open = d.anemones[i], target = open;
+    a.userData.open = a.userData.open === undefined ? target : a.userData.open + (target - a.userData.open) * .12;
+    const o = S.reducedMotion ? target : a.userData.open;
+    a.scale.setScalar(.7 + .3 * o);
+    const sway = S.reducedMotion ? 0 : (.05 + .1 * flow) * (0.3 + .7 * o);
+    a.userData.tents.forEach((tn, k) => {
+      const ph = tn.userData.phase;
+      tn.rotation.z = Math.cos(tn.userData.a) * (.5 - .42 * o) + Math.sin(ph + tNow * 1.7) * sway;
+      tn.rotation.x = -Math.sin(tn.userData.a) * (.5 - .42 * o) + Math.cos(ph * 1.3 + tNow * 1.3) * sway;
+      tn.scale.y = .3 + .8 * o;
+    });
+    a.userData.mouth.scale.setScalar(.4 + .7 * o);
+  });
+  // estrela: move quando submersa, retrai quando exposta
+  const sub = 1 - d.starExposed;
+  starfish.userData.retract += ((1 - sub) - starfish.userData.retract) * .05;
+  const r = starfish.userData.retract;
+  starfish.scale.setScalar(1 - .35 * r);
+  if (sub > .5 && !S.reducedMotion && S.playing && !S.pausedByUser) {
+    const path = starfish.userData.path, speed = .02; // m por hora simulada
+    const seg = Math.floor(S.t / 2.5) % path.length;
+    const next = path[(seg + 1) % path.length];
+    const f = (S.t % 2.5) / 2.5;
+    starfish.position.x += (next.x - starfish.position.x) * .004;
+    starfish.position.z += (next.z - starfish.position.z) * .004;
+    starfish.position.y = worldPos(starfish.position.x, starfish.position.z) + .028;
+    starfish.rotation.y += .0004;
+  }
+  // caranguejo: refúgio vs. visível
+  const hid = d.crab;
+  const hx = crab.userData.home, ox = crab.userData.out;
+  crab.position.x = hx.x + (ox.x - hx.x) * (1 - hid);
+  crab.position.y = hx.y + (ox.y - hx.y) * (1 - hid);
+  crab.position.z = ox.z;
+  crab.rotation.y = -.9 + hid * 1.2;
+  // algas: oscilar com a correnteza (correlacionada à maré)
+  if (!S.reducedMotion) {
+    const base = seaweed.userData.base;
+    const current = (.4 + .6 * Math.abs(Math.sin(S.t * 1.9))) * (d.connected ? 1 : .35);
+    for (let i = 0; i < base.length; i++) {
+      const b = base[i], tilt = Math.sin(tNow * 1.1 + b.phase) * .12 * current;
+      tmpE.set(tilt * .6, b.ry + Math.sin(tNow * .7 + b.phase) * .06, tilt); tmpQ.setFromEuler(tmpE);
+      tmpV.set(b.x, b.y, b.z); tmpS.set(b.sx, b.sy, 1);
+      tmpM.compose(tmpV, tmpQ, tmpS); seaweed.setMatrixAt(i, tmpM);
+    }
+    seaweed.instanceMatrix.needsUpdate = true;
+  }
+  // relógio: ponteiro de maré, engrenagens (1 volta/12,42 h), Lua (fase), Terra gira
+  const od = orrery.userData;
+  const tideN = clamp01((d.sea + 1.35) / 2.2);
+  od.needle.rotation.y = -(tideN * 2.4 - 1.2);
+  const gearT = S.t / SIM.Tm * Math.PI * 2;
+  od.gears[0].rotation.x = gearT; od.gears[1].rotation.x = -gearT * (14 / 9); od.gears[2].rotation.x = gearT * (14 / 11);
+  od.moonArm.rotation.y = S.phase * Math.PI * 2 + (S.t % 24.84) / 24.84 * Math.PI * 2;
+  od.earth.rotation.y = S.t * Math.PI / 12;
+  // respingos no canal
+  updateSpray(d);
+}
+/* respingos: pool de esferas ligado a crestas reais (visual ✦) */
+const sprayDrops = Array.from({ length: 40 }, () => ({ life: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 }));
+function updateSpray(d) {
+  const want = S.sprayAmt > 0.02 && !S.reducedMotion && QUALITY[S.profile].spray > 0 && d.sea > .1;
+  spray.visible = want;
+  if (!want) { if (spray.count) { spray.count = 0; } return; }
+  if (S.waveLfo > .93 && S.playing && !S.pausedByUser) { // emissão na cresta, limite por quadro
+    let emitted = 0;
+    for (const p of sprayDrops) {
+      if (p.life <= 0 && emitted < 3) {
+        p.life = .8; p.x = 2.3 + Math.random() * .8; p.y = d.sea + .05; p.z = .05 + (Math.random() - .5) * .9;
+        p.vx = -.35 - Math.random() * .3; p.vy = .9 + Math.random() * .7; p.vz = (Math.random() - .5) * .4;
+        emitted++;
+      }
+    }
+  }
+  const M = new THREE.Matrix4(); let n = 0;
+  for (const p of sprayDrops) {
+    if (p.life > 0) {
+      p.life -= frameDt; p.vy -= 2.6 * frameDt;
+      p.x += p.vx * frameDt; p.y += p.vy * frameDt; p.z += p.vz * frameDt;
+      M.makeTranslation(p.x, p.y, p.z); spray.setMatrixAt(n++, M);
+    }
+  }
+  spray.count = n; spray.instanceMatrix.needsUpdate = true;
+}
+
+/* ══════════════════════ 13. GRÁFICO 48 h ══════════════════════ */
+const chart = $('chart'), cctx = chart.getContext('2d');
+function drawChart(d) {
+  const W = chart.width, H = chart.height, pad = { l: 54, r: 14, t: 12, b: 26 };
+  const t0 = Math.max(0, Math.min(S.t - 8, 96)), span = 48;
+  const yMin = -1.5, yMax = 1.0;
+  const X = (t) => pad.l + (t - t0) / span * (W - pad.l - pad.r);
+  const Y = (h) => pad.t + (1 - (h - yMin) / (yMax - yMin)) * (H - pad.t - pad.b);
+  cctx.clearRect(0, 0, W, H);
+  cctx.font = '22px system-ui';
+  // grade
+  cctx.strokeStyle = 'rgba(226,208,170,.14)'; cctx.fillStyle = 'rgba(240,233,216,.55)'; cctx.lineWidth = 1.5;
+  for (let h = Math.ceil(t0 / 6) * 6; h <= t0 + span; h += 6) {
+    cctx.beginPath(); cctx.moveTo(X(h), pad.t); cctx.lineTo(X(h), H - pad.b); cctx.stroke();
+    if (h % 12 === 0) cctx.fillText(`${h % 24}h`, X(h) - 12, H - 6);
+  }
+  for (let h = -1; h <= 1; h += .5) {
+    cctx.beginPath(); cctx.moveTo(pad.l, Y(h)); cctx.lineTo(W - pad.r, Y(h)); cctx.stroke();
+    cctx.fillText(`${h >= 0 ? '+' : ''}${h.toFixed(1)} m`, 4, Y(h) + 7);
+  }
+  // soleira
+  cctx.strokeStyle = 'rgba(207,169,104,.8)'; cctx.setLineDash([8, 6]);
+  cctx.beginPath(); cctx.moveTo(pad.l, Y(SIM.sillZ)); cctx.lineTo(W - pad.r, Y(SIM.sillZ)); cctx.stroke(); cctx.setLineDash([]);
+  // curvas (da série O(n), interpolação barata)
+  const curve = (fn, style, w) => {
+    cctx.strokeStyle = style; cctx.lineWidth = w; cctx.beginPath();
+    for (let i = 0; i <= 240; i++) { const t = t0 + i / 240 * span, h = fn(t); i ? cctx.lineTo(X(t), Y(h)) : cctx.moveTo(X(t), Y(h)); }
+    cctx.stroke();
+  };
+  const sr = getSeries();
+  curve((t) => sr.seaAt(t), 'rgba(143,195,201,.95)', 3.5);
+  curve((t) => sr.poolAt(t), 'rgba(122,127,63,.9)', 3);
+  if (S.missions[1] === 'active' || S.missions[1] === null) { // quadratura de referência
+    cctx.strokeStyle = 'rgba(226,118,75,.5)'; cctx.setLineDash([4, 6]); cctx.lineWidth = 2; cctx.beginPath();
+    const Δ = Math.PI;
+    const A = Math.sqrt(SIM.Am ** 2 + SIM.As ** 2 + 2 * SIM.Am * SIM.As * Math.cos(Δ));
+    for (let i = 0; i <= 240; i++) { const t = t0 + i / 240 * span; const h = SIM.h0 + A * Math.cos(2 * Math.PI * t / SIM.Tm); i ? cctx.lineTo(X(t), Y(h)) : cctx.moveTo(X(t), Y(h)); }
+    cctx.stroke(); cctx.setLineDash([]);
+  }
+  // poça sombreada quando retida
+  cctx.fillStyle = 'rgba(122,127,63,.16)';
+  let inGap = false;
+  for (let i = 0; i <= 240; i++) {
+    const t = t0 + i / 240 * span, sea = sr.seaAt(t), pl = sr.poolAt(t);
+    const gap = pl > sea + .05;
+    if (gap && !inGap) { inGap = true; cctx.fillRect(X(t), pad.t, 2, H - pad.t - pad.b); }
+    if (!gap && inGap) { inGap = false; cctx.fillRect(X(t) - 2, pad.t, 2, H - pad.t - pad.b); }
+  }
+  // cursor
+  const cx = clamp(X(S.t), pad.l, W - pad.r);
+  cctx.strokeStyle = '#f0e9d8'; cctx.lineWidth = 2;
+  cctx.beginPath(); cctx.moveTo(cx, pad.t); cctx.lineTo(cx, H - pad.b); cctx.stroke();
+  cctx.fillStyle = '#f0e9d8'; cctx.beginPath(); cctx.arc(cx, Y(d.sea), 6, 0, 7); cctx.fill();
+  cctx.fillStyle = '#7a7f3f'; cctx.beginPath(); cctx.arc(cx, Y(d.pool), 6, 0, 7); cctx.fill();
+}
+/* scrub no gráfico */
+let chartDrag = false;
+chart.addEventListener('pointerdown', (e) => { chartDrag = true; chart.setPointerCapture(e.pointerId); scrub(e); });
+chart.addEventListener('pointermove', (e) => { if (chartDrag) scrub(e); });
+chart.addEventListener('pointerup', () => chartDrag = false);
+chart.addEventListener('pointercancel', () => chartDrag = false);
+function scrub(e) {
+  const r = chart.getBoundingClientRect(), scale = chart.width / r.width;
+  const padL = 54 / scale, padR = 14 / scale;
+  const f = clamp01((e.clientX - r.left - padL) / (r.width - padL - padR));
+  const t0 = Math.max(0, Math.min(S.t - 8, 96));
+  S.t = Math.max(0, f * 48 + t0);
+}
+$('stepFwd').onclick = () => { S.t += .25; };
+$('stepBack').onclick = () => { S.t = Math.max(0, S.t - .25); };
+$('playBtn').onclick = () => { S.playing = !S.playing; $('playBtn').setAttribute('aria-pressed', S.playing); $('playBtn').firstElementChild.textContent = S.playing ? 'Reproduzir' : 'Retomar'; };
+
+/* ══════════════════════ 14. LENTE / CORTE / CÂMERA ══════════════════════ */
+$('lens').addEventListener('input', () => { S.lens = $('lens').value / 100; $('lensOut').textContent = S.lens < .05 ? 'geral' : S.lens > .85 ? 'close' : '×' + (1 + S.lens * 3).toFixed(1); tutAdvance(2); });
+$('cut').addEventListener('input', () => { S.cut = $('cut').value / 100; $('cutOut').textContent = S.cut < .02 ? 'desligado' : Math.round(S.cut * 100) + '%'; });
+$('rulerBtn').onclick = () => { S.ruler = !S.ruler; $('rulerBtn').setAttribute('aria-pressed', S.ruler); };
+function updateCamera(d) {
+  // lente: interpola alvo/distância (gesto do usuário continua válido via OrbitControls)
+  const aPos = anemones[0] ? anemones[0].position : new THREE.Vector3();
+  const tgt = new THREE.Vector3(0, -.08, 0).lerp(new THREE.Vector3(aPos.x, aPos.y + .05, aPos.z), S.lens);
+  const dist = 4.1 * (1 - S.lens) + .8 * S.lens;
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  const want = tgt.clone().add(dir.multiplyScalar(dist));
+  camera.position.lerp(want, .06);
+  controls.target.lerp(tgt, .08);
+  controls.minDistance = S.lens > .5 ? .3 : .55;
+  controls.update();
+  // plano de corte: remove a parte próxima da câmera (lado −normal)
+  if (S.cut > .004) {
+    const n = new THREE.Vector3(-Math.SQRT1_2, 0, -Math.SQRT1_2);
+    const t = S.cut * 4.2;
+    clipPlane.normal.copy(n); clipPlane.constant = t;
+  }
+  worldMats.forEach(applyClip);
+}
+
+/* ══════════════════════ 15. MISSÕES (modo guiado) ══════════════════════ */
+function renderMissions() {
+  const d = computeSim();
+  for (const k of [1, 2, 3]) {
+    const el = $('m' + k), done = S.missions[k] === 'done', active = S.missions[k] === 'active' || !S.missions[k];
+    el.classList.toggle('done', done);
+    el.querySelector('button').disabled = done;
+    el.querySelector('button').textContent = done ? 'Registrada ✓' : 'Registrar';
+  }
+  $('m1h').textContent = `Agora: fase ${phaseName(S.phase)} — amplitude pico-a-pico ${(d.range).toFixed(2)} m (sizígia ${(2 * (SIM.Am + SIM.As)).toFixed(2)} m / quadratura ${(2 * Math.abs(SIM.Am - SIM.As)).toFixed(2)} m).`;
+  $('m2h').textContent = `Estrela ${pct(1 - d.starExposed)} submersa · anêmona ${pct(d.anemones[0])} aberta · caranguejo ${pct(d.crab)} escondido.`;
+  $('m3h').textContent = `Mar ${d.sea.toFixed(2)} m · poça ${d.pool.toFixed(2)} m · soleira +${SIM.sillZ.toFixed(2)} m · ${d.connected ? 'conectada' : 'retida'}.`;
+}
+const pct = (x) => Math.round(clamp01(x) * 100) + '%';
+function phaseName(p) { const i = Math.round(p * 4) % 4; return ['nova', 'crescente', 'cheia', 'minguante'][i]; }
+document.querySelectorAll('[data-reg]').forEach(b => b.addEventListener('click', () => {
+  const k = +b.dataset.reg, d = computeSim();
+  if (k === 1) { if (d.range > 2.0 || d.range < 1.1) { S.missions[1] = 'done'; toast('Comparação registrada: amplitude ' + d.range.toFixed(2) + ' m nesta fase.'); } else { toast('Ajuste a Lua para nova/cheia (sizígia) ou quarto (quadratura) e registre de novo.'); S.missions[1] = 'active'; } }
+  if (k === 2) { if (d.starExposed > .6 && d.anemones[0] < .25) { S.missions[2] = 'done'; toast('Observação registrada: organismos expostos na baixa.'); } else { toast('Ainda não: precisa de estrela exposta e anêmona fechada. Gire a hora para a baixa de maré.'); S.missions[2] = 'active'; } }
+  if (k === 3) { if (!d.connected && d.pool > d.sea + .1) { S.missions[3] = 'done'; toast('Registrado: poça retida com mar abaixo da soleira.'); } else { toast('Procure o momento em que o mar desce abaixo da soleira e a poça ainda guarda água.'); S.missions[3] = 'active'; } }
+  renderMissions();
+}));
+
+/* ══════════════════════ 16. TUTORIAL (3 passos com ação real) ══════════════════════ */
+const TUT = [
+  { text: 'Mude a fase da Lua e veja a amplitude mudar no gráfico.', check: () => S.phase !== START.phase },
+  { text: 'Abra a Hora e arraste o gráfico para percorrer a maré de 48 h.', check: () => S.chartTouched },
+  { text: 'Use a Lente para aproximar a anêmona e a Linha da maré para medir.', check: () => S.lens > .4 || S.ruler },
+];
+function tutStart() { S.tutStep = 0; S.tutDone = false; $('tutorial').hidden = false; tutShow(); }
+function tutShow() { const t = TUT[S.tutStep]; if (!t) { tutEnd(); return; } $('tutText').textContent = t.text; $('tutStep').textContent = `Passo ${S.tutStep + 1} de ${TUT.length}`; }
+function tutAdvance(stepIdx) { const t = TUT[S.tutStep]; if (t && stepIdx === S.tutStep && t.check()) { S.tutStep++; S.tutStep >= TUT.length ? tutEnd() : tutShow(); } }
+function tutEnd() { S.tutDone = true; $('tutorial').hidden = true; savePrefs(); toast('Tutorial concluído. Bom mergulho de olhos!'); }
+$('tutNext').onclick = () => { S.tutStep++; S.tutStep >= TUT.length ? tutEnd() : tutShow(); };
+$('tutSkip').onclick = tutEnd;
+$('tutReplay').onclick = () => { S.tutDone = false; tutStart(); };
+
+/* ══════════════════════ 17. LUNA ══════════════════════ */
+document.querySelectorAll('#lunaPop [data-phase]').forEach(b => b.addEventListener('click', () => setPhase(+b.dataset.phase)));
+$('moonFine').addEventListener('input', () => setPhase(+$('moonFine').value));
+function setPhase(p) { S.phase = p; document.querySelectorAll('#lunaPop [data-phase]').forEach(b => b.setAttribute('aria-pressed', Math.abs(+b.dataset.phase - p) < .01)); $('moonFine').value = p; tutAdvance(1); }
+
+/* ══════════════════════ 18. AJUSTES ══════════════════════ */
+document.querySelectorAll('#profiles [data-q]').forEach(b => b.addEventListener('click', () => { S.quality = b.dataset.q; document.querySelectorAll('#profiles [data-q]').forEach(x => x.setAttribute('aria-pressed', x === b)); store.set('quality', S.quality); applyQuality(); }));
+$('volMaster').addEventListener('input', () => { S.volMaster = $('volMaster').value / 100; Audio_.setVol(); savePrefs(); });
+$('volAmb').addEventListener('input', () => { S.volAmb = $('volAmb').value / 100; Audio_.setVol(); savePrefs(); });
+$('volFx').addEventListener('input', () => { S.volFx = $('volFx').value / 100; Audio_.setVol(); savePrefs(); });
+$('bright').addEventListener('input', () => { S.brightness = $('bright').value / 100; renderer.toneMappingExposure = .95 * S.brightness; savePrefs(); });
+$('sprayAmt').addEventListener('input', () => { S.sprayAmt = $('sprayAmt').value / 100; savePrefs(); });
+$('audioOn').onclick = () => setAudio(!S.audioOn);
+$('reducedBtn').onclick = () => { S.reducedMotion = !S.reducedMotion; $('reducedBtn').textContent = S.reducedMotion ? 'Ligado' : 'Desligado'; $('reducedBtn').setAttribute('aria-pressed', S.reducedMotion); savePrefs(); toast(S.reducedMotion ? 'Movimento reduzido: ondulação e câmera automáticas desligadas.' : 'Movimento completo restaurado.'); };
+$('wipeBtn').onclick = () => { store.clear(); toast('Preferências apagadas.'); };
+$('pauseBtn').onclick = () => setPaused(!S.pausedByUser);
+function setPaused(p, fromBridge = false) {
+  S.pausedByUser = p; $('pauseBtn').setAttribute('aria-pressed', p); $('pausedFlag').hidden = !p;
+  $('pauseBtn').querySelector('span').textContent = p ? 'Continuar' : 'Pausar';
+  S.playing = !p; if (!fromBridge) postEvent(p ? 'PAUSE' : 'RESUME');
+  if (p) Audio_.suspend(); else if (S.audioOn) Audio_.resume();
+}
+$('resetBtn').onclick = doReset;
+function doReset() {
+  S.t = START.t; S.phase = START.phase; S.lens = 0; S.cut = 0; S.ruler = false; S.speed = START.speed;
+  S.missions = { 1: null, 2: null, 3: null }; S.pausedByUser = false; S.playing = true;
+  $('lens').value = 0; $('cut').value = 0; $('lensOut').textContent = 'geral'; $('cutOut').textContent = 'desligado';
+  $('rulerBtn').setAttribute('aria-pressed', 'false'); setPhase(START.phase); setPaused(false);
+  camera.position.set(2.35, 1.55, 2.75); controls.target.set(0, -.1, 0);
+  starfish.position.set(.32, worldPos(.32, -.12) + .03, -.12);
+  toast('Estado inicial restaurado.');
+}
+
+/* ══════════════════════ 19. TECLADO ══════════════════════ */
+addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON' || e.target.tagName === 'SELECT') return;
+  if (e.code === 'Space') { e.preventDefault(); setPaused(!S.pausedByUser); }
+  if (e.code === 'ArrowRight') S.t += .25;
+  if (e.code === 'ArrowLeft') S.t = Math.max(0, S.t - .25);
+});
+
+/* ══════════════════════ 20. CICLO DE VIDA ══════════════════════ */
+let tNow = 0, frameDt = 0, lastFrame = performance.now(), acc = 0, perfHist = [], lastSwitch = 0, shadowTick = 0;
+const SIM_STEP = 1 / 60;
+function frame() {
+  if (disposed) return;
+  try {
+    const now = performance.now();
+    frameDt = Math.min(.1, (now - lastFrame) / 1000); lastFrame = now; tNow += frameDt;
+    // passo fixo: 60 passos/s reais; acumulador limitado a 5 passos por quadro
+    if (S.playing && !S.pausedByUser && !document.hidden) {
+      const step = S.speed / 60; // segundos simulados por passo
+      acc += frameDt * S.speed;
+      let steps = 0;
+      while (acc >= step && steps < 5) { S.t += step / 3600; acc -= step; steps++; }
+      if (acc > step * 5) acc = 0; // descarta atraso (aba em segundo plano)
+    }
+    S.t = Math.max(0, S.t);
+    const d = computeSim();
+    // ondulação visual (não simula física): lento e contínuo
+    S.waveLfo = S.reducedMotion ? .5 : .5 + .5 * Math.sin(tNow * 1.1) * Math.sin(tNow * .37 + 1.3);
+    applySim(d);
+    updateCamera(d);
+    Audio_.update(frameDt, d.sea, S.waveLfo, Math.max(0, d.recentMax - d.pool), !d.connected);
+    shadowTick = (shadowTick + 1) % 8;
+    controls.update();
+    // HUD
+    if (!$('hourPop').hidden) drawChart(d);
+    if (!$('missionsPop').hidden) renderMissions();
+    $('tideRead').innerHTML = `Hora <b>${fmtT(S.t)}</b> · Lua <b>${phaseName(S.phase)}</b> · Mar <b>${d.sea.toFixed(2)} m</b> · Poça <b>${d.pool.toFixed(2)} m</b> · ${d.connected ? 'conectada' : '<b>retida</b>'}`;
+    if (!$('tutorial').hidden) TUT[S.tutStep] && TUT[S.tutStep].check() && tutAdvance(S.tutStep);
+    renderer.render(scene, camera);
+    if (captureFlag) { captureFlag = false; doCapture(); }
+    // perfil Auto
+    perfHist.push(frameDt * 1000); if (perfHist.length > 60) perfHist.shift();
+    autoQuality(now);
+  } catch (err) { handleRuntimeError(err); }
+}
+function fmtT(t) { const h = Math.floor(t) % 24, m = Math.floor((t % 1) * 60); return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; }
+function autoQuality(now) {
+  if (S.quality !== 'auto' || now - lastSwitch < 8000 || perfHist.length < 50) return;
+  const avg = perfHist.reduce((a, b) => a + b, 0) / perfHist.length;
+  const order = ['baixa', 'media', 'alta'];
+  if (avg > 26 && S.profile !== 'baixa') { S.profile = order[Math.max(0, order.indexOf(S.profile) - 1)]; lastSwitch = now; applyQuality(); }
+  else if (avg < 14 && S.profile !== 'alta') { S.profile = order[Math.min(2, order.indexOf(S.profile) + 1)]; lastSwitch = now; applyQuality(); }
+}
+function applyQuality() {
+  const q = QUALITY[S.profile];
+  renderer.setPixelRatio(Math.min(devicePixelRatio, q.dpr));
+  if (scene.userData.sun) { scene.userData.sun.shadow.mapSize.set(q.shadow, q.shadow); scene.userData.sun.shadow.map?.dispose?.(); scene.userData.sun.shadow.map = null; }
+  U.causticAmt.value = q.caustics; U.waveAmt.value = q.waves / 2;
+}
+function doCapture() {
+  try {
+    const url = renderer.domElement.toDataURL('image/png');
+    if (url.length < 2000) throw new Error('blank');
+    const a = document.createElement('a'); a.href = url; a.download = `poca-de-mare-${fmtT(S.t).replace(':', 'h')}-${phaseName(S.phase)}.png`; a.click();
+    toast('Foto salva (só a imagem da cena).');
+  } catch { toast('Não foi possível capturar a foto neste navegador.'); }
+}
+$('photoBtn').onclick = () => { captureFlag = true; };
+
+/* erro recuperável */
+function handleRuntimeError(err) {
+  console.error(err);
+  if (!errorRetried) { errorRetried = true; toast('Falha momentânea — tentando retomar…'); lastFrame = performance.now(); return; }
+  $('errMsg').textContent = String(err && err.message || err).slice(0, 200);
+  $('errScreen').hidden = false; setPaused(true, true); postEvent('ERROR', { message: String(err).slice(0, 200) });
+}
+$('errRetry').onclick = () => { $('errScreen').hidden = true; errorRetried = false; lastFrame = performance.now(); setPaused(false, true); };
+$('errBack').onclick = doExit;
+
+/* arranque */
+async function boot() {
+  loadPrefs();
+  $('loadMsg').textContent = 'Verificando WebGPU…';
+  if (!forceWebGL && !('gpu' in navigator)) { showGate('Seu navegador não expôs WebGPU (navigator.gpu ausente).'); return; }
+  $('loadMsg').textContent = 'Compilando materiais…';
+  try {
+    renderer = new THREE.WebGPURenderer({ antialias: true, forceWebGL });
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = .95;
+    renderer.shadowMap.enabled = true;
+    renderer.localClippingEnabled = true;
+    renderer.setAnimationLoop(null);
+    await renderer.init();
+    const isWebGPU = renderer.backend?.isWebGPUBackend === true;
+    if (!isWebGPU && !forceWebGL) toast('WebGPU anunciado, mas o renderizador caiu em WebGL2 — qualidade pode ser menor.', 5000);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.domElement.style.touchAction = 'none';
+    $('stage').appendChild(renderer.domElement);
+    buildScene();
+    applyQuality();
+    setPhase(S.phase); // sincroniza UI
+    $('audioOn').textContent = S.audioOn ? 'Ligado' : 'Desligado'; $('audioOn').setAttribute('aria-pressed', S.audioOn);
+    $('reducedBtn').textContent = S.reducedMotion ? 'Ligado' : 'Desligado'; $('reducedBtn').setAttribute('aria-pressed', S.reducedMotion);
+    document.querySelectorAll('#profiles [data-q]').forEach(x => x.setAttribute('aria-pressed', x.dataset.q === S.quality));
+    $('bright').value = S.brightness * 100; $('volMaster').value = S.volMaster * 100; $('volAmb').value = S.volAmb * 100; $('volFx').value = S.volFx * 100; $('sprayAmt').value = S.sprayAmt * 100;
+    await renderer.compileAsync(scene, camera);
+    renderer.setAnimationLoop(frame);
+    booted = true;
+    $('loadScreen').hidden = true;
+    postEvent('READY', { webgpu: isWebGPU });
+    if (!S.tutDone) tutStart();
+    document.dispatchEvent(new CustomEvent('sangi:ready'));
+  } catch (err) {
+    console.error(err);
+    showGate('Falha ao iniciar o renderizador: ' + String(err && err.message || err).slice(0, 160));
+  }
+}
+function showGate(reason) {
+  $('loadScreen').hidden = true; $('gateReason').textContent = reason; $('gate').hidden = false;
+  $('gateRetry').focus();
+  postEvent('ERROR', { message: 'no-webgpu' });
+}
+$('gateRetry').onclick = () => { $('gate').hidden = true; forceWebGL = false; boot(); };
+$('gateWebgl').onclick = () => { $('gate').hidden = true; forceWebGL = true; toast('Rodando com WebGL2 por escolha explícita — reflexos e sombras podem ser mais simples.'); boot(); };
+$('gateBack').onclick = doExit;
+
+/* visibilidade / device lost / dispose */
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { Audio_.suspend(); postEvent('PAUSE'); }
+  else if (S.audioOn) { Audio_.resume(); if (!S.pausedByUser) postEvent('RESUME'); lastFrame = performance.now(); }
+});
+addEventListener('pagehide', () => dispose());
+addEventListener('resize', () => {
+  if (!camera || !renderer) return;
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+addEventListener('error', (e) => handleRuntimeError(e.error || e.message));
+addEventListener('unhandledrejection', (e) => handleRuntimeError(e.reason));
+function dispose() {
+  if (disposed) return; disposed = true;
+  try { renderer?.setAnimationLoop(null); } catch { }
+  try {
+    scene?.traverse(o => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.dispose?.(); }); }
+    });
+    skyScene?.userData?.envRT?.dispose?.(); pmrem?.dispose();
+    controls?.dispose();
+  } catch { }
+  postEvent('DISPOSE');
+}
+/* gaveta mobile */
+$('drawerBtn').onclick = () => {
+  const open = $('drawerBtn').getAttribute('aria-expanded') === 'true';
+  $('drawerBtn').setAttribute('aria-expanded', String(!open));
+  document.querySelectorAll('#bottombar .ctl, #bottombar .optional').forEach(el => el.style.display = open ? '' : 'flex');
+  document.querySelectorAll('#bottombar .ctl label').forEach(el => el.style.display = open ? '' : 'block');
+};
+boot();
+</script>
+</body>
+</html>
