@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Anatomia de um Deus Adormecido — Sangi3D</title>
+<style>
+:root{--paper:#1b1613;--paper2:#251d18;--ink:#eadfcb;--dim:#b3a590;--amber:#e0a455;--teal:#7fd6c4;--red:#c45a44;--line:#5a4a3a;--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);--safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#120d0b;color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;min-width:44px;padding:0 12px;background:rgba(27,22,19,.82);border:1px solid var(--line);border-radius:8px;cursor:pointer;backdrop-filter:blur(4px)}
+button:hover{border-color:var(--amber)}
+button[aria-pressed="true"]{background:rgba(224,164,85,.22);border-color:var(--amber)}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+[hidden]{display:none!important}
+.hud{position:fixed;z-index:5;pointer-events:none}
+.hud>*{pointer-events:auto}
+#topLeft{top:calc(10px + var(--safe-t));left:calc(10px + var(--safe-l));max-width:min(360px,56vw)}
+#topRight{top:calc(10px + var(--safe-t));right:calc(10px + var(--safe-r));display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:min(60vw,420px)}
+.card{background:rgba(27,22,19,.8);border:1px solid var(--line);border-radius:10px;padding:8px 10px;backdrop-filter:blur(4px)}
+#trail{font-size:12px;color:var(--dim);letter-spacing:.04em}
+#scaleName{font-weight:600;font-size:15px}
+#scaleSize{font-size:12px;color:var(--dim)}
+#scaleBar{display:flex;gap:4px;margin-top:6px}
+#scaleBar i{flex:1;height:5px;border-radius:3px;background:#3a2f26}
+#scaleBar i:nth-child(1){background:var(--amber)}
+body[data-scale=organ] #scaleBar i:nth-child(2),body[data-scale=cap] #scaleBar i:nth-child(2),body[data-scale=cap] #scaleBar i:nth-child(3){background:var(--amber)}
+#compass{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:var(--dim)}
+#compassDial{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);position:relative;flex:none}
+#compassNeedle{position:absolute;inset:3px;transition:none}
+#compassNeedle::before{content:"";position:absolute;left:50%;top:0;width:2px;height:50%;background:var(--amber);transform:translateX(-50%)}
+#compassNeedle::after{content:"";position:absolute;left:50%;bottom:0;width:2px;height:50%;background:#6a5a4a;transform:translateX(-50%)}
+#panel{position:fixed;z-index:6;left:calc(10px + var(--safe-l));bottom:calc(10px + var(--safe-b));width:min(340px,calc(100vw - 20px));max-height:56vh;overflow:auto;display:none;background:rgba(27,22,19,.92);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+#panel.open{display:block}
+#panel h2,.dialog h2{margin:0 0 6px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--amber);font-weight:600}
+.modes{display:flex;gap:6px;margin-bottom:8px}
+.modes button{flex:1;font-size:12px;padding:0 4px}
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;margin:6px 0}
+.row label{font-size:13px}
+.row output,.row span.v{font-variant-numeric:tabular-nums;color:var(--dim);font-size:12px;text-align:right}
+.row input[type=range]{grid-column:1/-1;width:100%;height:30px;accent-color:var(--amber)}
+.meter{height:6px;border-radius:3px;background:#3a2f26;overflow:hidden;margin:2px 0 6px}
+.meter>div{height:100%;background:var(--teal);width:0}
+#meterPulse{background:var(--red)}
+.sep{border:0;border-top:1px solid var(--line);margin:10px 0}
+.small{font-size:12px;color:var(--dim)}
+#vesselInfo{background:#2c221b;border-radius:8px;padding:6px 8px;margin:6px 0}
+#vBar{height:6px;background:var(--amber);border-radius:3px;width:0}
+#hypo button{margin:4px 4px 0 0;font-size:12px}
+#hint{position:fixed;z-index:6;left:50%;bottom:calc(86px + var(--safe-b));transform:translateX(-50%);padding:8px 14px;border-radius:999px;background:rgba(27,22,19,.88);border:1px solid var(--amber);color:var(--ink);pointer-events:none;max-width:90vw;text-align:center}
+#toast{position:fixed;z-index:9;left:50%;top:calc(70px + var(--safe-t));transform:translate(-50%,-8px);opacity:0;transition:opacity .25s,transform .25s;background:var(--paper2);border:1px solid var(--line);padding:10px 14px;border-radius:10px;max-width:min(520px,92vw);pointer-events:none;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#fade{position:fixed;inset:0;z-index:8;background:#0b0706;opacity:0;pointer-events:none;transition:opacity .4s;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
+#fade.on{opacity:1;pointer-events:auto}
+body.reduce #fade{transition-duration:.12s}
+#fadeMsg{max-width:520px;color:var(--dim);font-size:15px}
+.dialog{position:fixed;z-index:10;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 40px);overflow:auto;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 12px 40px #000a;background-image:linear-gradient(#ffffff05 1px,transparent 1px);background-size:100% 26px}
+.dialog .close{float:right}
+#diaryList{list-style:none;padding:0;margin:8px 0}
+#diaryList li{padding:8px 0;border-bottom:1px dashed var(--line)}
+#diaryList li b{display:block;color:var(--amber)}
+#diaryList li:not(.done) b{color:var(--dim)}
+#diaryList li span{color:var(--ink);font-size:13px}
+.rowflex{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0}
+.setrow select{min-height:44px;background:#2c221b;border:1px solid var(--line);border-radius:8px;padding:0 8px}
+.setrow input[type=checkbox]{width:26px;height:26px;accent-color:var(--amber)}
+#touch{position:fixed;inset:auto 0 0 0;z-index:5;pointer-events:none;height:200px;padding:0 calc(14px + var(--safe-r)) calc(14px + var(--safe-b)) calc(14px + var(--safe-l));display:none}
+@media (pointer:coarse){#touch{display:block}#panel{max-height:44vh;bottom:calc(210px + var(--safe-b))}#hint{bottom:calc(214px + var(--safe-b))}}
+#joy{position:absolute;left:calc(14px + var(--safe-l));bottom:calc(14px + var(--safe-b));width:128px;height:128px;border-radius:50%;background:rgba(27,22,19,.55);border:1px solid var(--line);pointer-events:auto;touch-action:none}
+#joyKnob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(224,164,85,.45);border:1px solid var(--amber)}
+#acts{position:absolute;right:calc(14px + var(--safe-r));bottom:calc(14px + var(--safe-b));display:grid;grid-template-columns:repeat(2,56px);gap:8px;pointer-events:auto}
+#acts button{width:56px;height:56px;padding:0;font-size:18px}
+#btnInspect{grid-column:1/-1;width:100%!important;font-size:14px!important}
+#btnReturn{position:fixed;z-index:6;right:calc(10px + var(--safe-r));top:calc(120px + var(--safe-t))}
+@media (min-width:720px){#btnReturn{top:calc(64px + var(--safe-t))}}
+#desktopKeys{position:fixed;z-index:4;right:calc(12px + var(--safe-r));bottom:calc(10px + var(--safe-b));font-size:12px;color:var(--dim);text-align:right;max-width:340px;pointer-events:none}
+@media (pointer:coarse){#desktopKeys{display:none}}
+#photoBar{position:fixed;z-index:7;left:50%;bottom:calc(16px + var(--safe-b));transform:translateX(-50%);display:none;gap:8px}
+body.photo #photoBar{display:flex}
+body.photo .hud,body.photo #panel,body.photo #touch,body.photo #hint,body.photo #btnReturn,body.photo #desktopKeys{display:none!important}
+body[data-mode=contemplativo] #panel,body[data-mode=contemplativo] #touch,body[data-mode=contemplativo] #btnReturn,body[data-mode=contemplativo] #desktopKeys,body[data-mode=contemplativo] #topLeft,body[data-mode=contemplativo] #btnPanel{display:none!important}
+body[data-mode=contemplativo] #topRight{opacity:.35}
+#vignette{position:fixed;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.35) 100%)}
+#loading,#nogl,#lost{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:#120d0b;text-align:center;padding:24px}
+#lost{background:#120d0bcc}
+a{color:var(--teal)}
+@media (max-width:560px){#topLeft{max-width:calc(100vw - 20px)}.card{padding:6px 8px}#scaleSize,#compass span{display:none}#compass{margin-top:4px}#topRight{top:calc(122px + var(--safe-t));left:calc(10px + var(--safe-l));right:calc(10px + var(--safe-r));justify-content:flex-start;max-width:none}#btnReturn{top:calc(10px + var(--safe-t))}}
+</style>
+</head>
+<body data-scale="surface" data-mode="expedicao">
+<canvas id="view" tabindex="0" aria-label="Cena 3D: anatomia-paisagem de um organismo colossal adormecido"></canvas>
+<div id="vignette"></div>
+
+<div class="hud" id="topLeft">
+  <div class="card">
+    <div id="trail">Superfície</div>
+    <div id="scaleName">Superfície continental</div>
+    <div id="scaleSize"></div>
+    <div id="scaleBar" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div id="compass"><div id="compassDial" aria-hidden="true"><div id="compassNeedle"></div></div><span>Bússola anatômica<br>agulha: cranial (−Z)</span></div>
+  </div>
+</div>
+<div class="hud" id="topRight" role="toolbar" aria-label="Ferramentas">
+  <button id="btnPanel" aria-expanded="false" aria-controls="panel">Painel</button>
+  <button id="btnDiary">Diário <span id="diaryCount">0/6</span></button>
+  <button id="btnPhoto" title="Modo fotografia (P)">Foto</button>
+  <button id="btnPause" aria-pressed="false" title="Espaço">⏸ Pausar</button>
+  <button id="btnMute" aria-pressed="false" aria-label="Som" title="M">🔊</button>
+  <button id="btnSettings" aria-label="Ajustes">⚙ Ajustes</button>
+</div>
+
+<button id="btnReturn" hidden title="Voltar ao nível anterior (R)">↩ Nível anterior</button>
+
+<aside id="panel" aria-label="Painel de instrumentos">
+  <h2>Modo</h2>
+  <div class="modes">
+    <button data-mode="expedicao" aria-pressed="true">Expedição</button>
+    <button data-mode="laboratorio" aria-pressed="false">Laboratório</button>
+    <button data-mode="contemplativo" aria-pressed="false">Contemplativo</button>
+  </div>
+  <h2>Sinais vitais (fictícios)</h2>
+  <div class="row"><label>Respiração</label><span class="v" id="rdResp"></span></div>
+  <div class="meter" aria-hidden="true"><div id="meterInsp"></div></div>
+  <div class="row"><label>Pulso</label><span class="v" id="rdPulse"></span></div>
+  <div class="meter" aria-hidden="true"><div id="meterPulse"></div></div>
+  <div class="row"><label>Temperatura</label><span class="v" id="rdTemp"></span></div>
+  <div class="row"><label>Fluxo no tronco</label><span class="v" id="rdFlow"></span></div>
+  <div class="row"><label>Ciclos respiratórios</label><span class="v" id="rdCycles"></span></div>
+  <div class="row"><label title="estoque + consumido − produzido − inicial">Balanço de nutrientes</label><span class="v" id="rdBal"></span></div>
+  <hr class="sep">
+  <h2>Laboratório</h2>
+  <div class="row"><label for="sl_breath">Frequência respiratória</label><span class="v">0,05–0,25 Hz</span><input id="sl_breath" type="range"></div>
+  <div class="row"><label for="sl_circ">Atividade circulatória</label><span class="v">× relativa</span><input id="sl_circ" type="range"></div>
+  <div class="row"><label for="sl_temp">Temperatura</label><span class="v">34–40 u.f.</span><input id="sl_temp" type="range"></div>
+  <p class="small">Cada ajuste altera relevo e membranas (respiração), pressão e vazão dos vasos e a velocidade das células.</p>
+  <hr class="sep">
+  <h2>Vasos</h2>
+  <button id="btnVessel">Próximo vaso (V)</button>
+  <div id="vesselInfo" hidden><b id="vName"></b><div class="small" id="vDir"></div><div class="small" id="vFlow"></div><div class="meter"><div id="vBar"></div></div></div>
+  <p class="small">Na cavidade, clique/toque um vaso ou mire e use F para ver sentido e vazão.</p>
+  <hr class="sep">
+  <h2>Hipótese</h2>
+  <div id="hypo">
+    <p class="small" id="hypoData"></p>
+    <div id="hypoBtns"><span class="small">Em qual fase o retorno venoso é maior?</span><br><button id="hypoIns">Na inspiração</button><button id="hypoExp">Na expiração</button></div>
+    <p id="hypoDone" hidden>✓ Relação identificada.</p>
+  </div>
+</aside>
+
+<div id="hint" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="fade" aria-hidden="true"><div id="fadeMsg"></div></div>
+
+<div id="touch">
+  <div id="joy" aria-label="Joystick de movimento"><div id="joyKnob"></div></div>
+  <div id="acts">
+    <button id="btnInspect">Inspecionar</button>
+    <button id="btnUp" aria-label="Subir">▲</button>
+    <button id="btnDown" aria-label="Descer">▼</button>
+  </div>
+</div>
+<div id="desktopKeys">WASD / setas mover · arraste para olhar · F inspecionar/entrar · Q/E descer/subir (interior) · V vaso · R voltar · P foto · Espaço pausa · M som · Esc sair</div>
+
+<div id="photoBar"><button id="btnShot">Capturar PNG</button><button id="btnPhotoExit">Sair da foto</button></div>
+
+<section class="dialog" id="diary" role="dialog" aria-modal="true" aria-label="Diário de campo" hidden>
+  <button class="close" data-close>Fechar</button>
+  <h2>Diário de campo</h2>
+  <ul id="diaryList"></ul>
+  <p id="diaryHypo" class="small"></p>
+  <p id="diaryRoute" class="small"></p>
+  <div class="rowflex"><button id="btnExport2">Exportar JSON</button></div>
+</section>
+
+<section class="dialog" id="settings" role="dialog" aria-modal="true" aria-label="Ajustes" hidden>
+  <button class="close" data-close>Fechar</button>
+  <h2>Ajustes</h2>
+  <div class="setrow"><label for="setQuality">Qualidade gráfica</label>
+    <select id="setQuality"><option value="auto">Automática</option><option value="economico">Econômico</option><option value="equilibrado">Equilibrado</option><option value="alto">Alto</option><option value="cinematografico">Cinematográfico</option></select></div>
+  <div class="setrow"><label for="setReduce">Movimento reduzido</label><input id="setReduce" type="checkbox"></div>
+  <div class="setrow"><label for="setBob">Balanço da câmera ao andar</label><input id="setBob" type="checkbox"></div>
+  <div class="setrow"><label for="setVol">Volume</label><input id="setVol" type="range" min="0" max="1" step="0.05"></div>
+  <div class="setrow"><label for="setMute">Silenciar</label><input id="setMute" type="checkbox"></div>
+  <div class="rowflex"><button id="btnExport">Exportar diário</button><button id="btnImport">Importar diário</button><input id="fileImport" type="file" accept="application/json,.json" hidden></div>
+  <div class="rowflex"><button id="btnReset">Reiniciar expedição…</button></div>
+  <p class="small">Ficção naturalista: anatomia, escalas e números são imaginários; não é uma simulação biológica.</p>
+</section>
+
+<div id="loading">Carregando o organismo adormecido…</div>
+<div id="nogl" hidden><div><h2>WebGL2 indisponível</h2><p>Ative a aceleração gráfica do navegador ou use Chrome, Edge ou Firefox atualizados.</p></div></div>
+<div id="lost" hidden><div><h2>Contexto gráfico perdido</h2><p>Aguardando o navegador restaurar o WebGL…</p></div></div>
+
+<script src="../../../Sistema/shared/sangi-bridge.js"></script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
