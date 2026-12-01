@@ -18,3 +18,9 @@ Não crie cópias completas e permanentes da plataforma para desenvolver funcion
 - Implementações paralelas do mesmo jogo: registre em `DISTINCT_ENTRY_IDS` / `CONSOLIDATION_VARIANTS` (`Sistema/scripts/lib/catalog.mjs`).
 - Sem `git reset --hard`, `git clean`, force push ou push sem autorização.
 - Histórico da consolidação: `Documentos/Consolidacao/`.
+
+## Economia de contexto (P0)
+- Não leia HTML de jogo inteiro: use `grep -n` ou leitura por intervalo (`offset`/`limit`). Vários jogos passam de 1 MB, e alguns têm assets em base64 embutido.
+- Não leia `*.backup.html`, `Documentos/Referencias/`, `*.glb`, `*.mp4` nem `vendor/` sem pedido explícito. As regras estão em `.claude/settings.json`.
+- Não crie cópias de three.js. Use `Sistema/shared/vendor/` por caminho relativo.
+- Antes de remover ou mover arquivos duplicados, confirme com o responsável; essas ações são de difícil reversão.

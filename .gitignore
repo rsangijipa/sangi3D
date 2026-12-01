@@ -5,3 +5,7 @@ Launcher/publicacao/
 .claude/
 .git-antigo/
 *.zip
+
+# Configuração compartilhada de economia de contexto (P0)
+!.claude/
+!.claude/settings.json
