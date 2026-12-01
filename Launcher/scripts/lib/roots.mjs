@@ -11,7 +11,8 @@ export const COVER_DIR = join(WEB, 'capas');
 export const CATALOG_FILE = join(LAUNCHER, 'api', 'apps.json');
 export const ONLINE_DIR = join(LAUNCHER, 'publicacao');
 // Pastas de conteúdo (ordem = ordem de varredura). Nova pasta? Basta incluir aqui.
-export const CONTENT_ROOTS = ['Ambientes 3D', 'Cenas 3D'];
+// 'Cenas 3D' removido após migração para 'Ambientes 3D/Jogos/7 - Cenas 3D' (fonte canônica).
+export const CONTENT_ROOTS = ['Ambientes 3D'];
 
 const enc = (folder) => '/' + encodeURIComponent(folder);
 const pre = (folder, url) => (typeof url === 'string' && url.startsWith('/') && !url.startsWith('/launcher/') && !url.startsWith('/play/') ? enc(folder) + url : url);

@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', 'Avenir Next', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace;
+  }
+
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100dvh;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: #121411;
+    color: #f4efe4;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    user-select: none;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom hairline scrollbars for internal drawers without layout clutter */
+.drawer-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(217, 165, 67, 0.35) transparent;
+}
+.drawer-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.drawer-scroll::-webkit-scrollbar-thumb {
+  background: rgba(217, 165, 67, 0.35);
+  border-radius: 3px;
+}
+
+/* Range input styled cleanly for wax/amber tactile feel */
+input[type='range'].wax-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(244, 239, 228, 0.14);
+  outline: none;
+}
+
+input[type='range'].wax-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #e0a63b;
+  border: 2px solid #161813;
+  cursor: pointer;
+}
+
+input[type='range'].wax-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #e0a63b;
+  border: 2px solid #161813;
+  cursor: pointer;
+}
+
+input[type='range'].wax-slider:focus-visible {
+  outline: 2px solid #f0bc58;
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
