@@ -33,3 +33,30 @@ Correções de defeitos aplicadas no commit anterior (13-ipe-rosa, 34-lago, ense
 ## Próximos lotes (ordem sugerida)
 - Lote 2: Máquina de Sonhar (análise do mundo + iluminação), 13-ipe-rosa e 34-lago (revisão visual antes/depois), enseada (areia molhada).
 - Lote 3: Cenas de natureza com maior peso visual (ex.: 04-santuario-zen, 39-jardim-zen).
+
+## Lote 2
+
+Capturas de estado anterior: `capturas/lote2-antes.png` (Máquina, Ipê-Rosa, Lago, Enseada; 1280×720).
+
+### 4. A Máquina de Sonhar Dimensões
+**Diagnóstico**: composição clara e legível, anéis procedurais com cor e profundidade razoáveis. Console limpo. Painel de controles funcional. Limitações: objeto central pequeno no enquadramento, sem sombra de contato entre anéis, e mundos ainda são visualizações orbitais (conforme o próprio README).
+**Mudança**: nenhuma. Não encontrei defeito objetivo que justificasse alteração de shader sem medição em GPU. Próximo passo: estudar enquadramento padrão e sombra de contato em lote próprio.
+
+### 5. Ipê-Rosa 3D (`Cenas 3D/13-ipe-rosa`)
+**Diagnóstico**: cena botânica madura — pétalas com variação, tronco texturizado, reflexo/luz coerentes; console limpo.
+**Mudança**: a correção de NaN do lote anterior foi mantida. Nenhuma alteração visual adicional: a cena já está acima da média do conjunto, e mexer agora traria risco sem ganho comprovado.
+
+### 6. Lago das Vitórias-Régias (`Cenas 3D/34-lago-das-vitorias-regias`)
+**Diagnóstico**: cena com controles de ciclo, clima e iluminação, sem erros.
+**Mudança**: favicon inline adicionado (removia 404 do navegador). Correções de NaN e Three.js local do lote anterior mantidas.
+**Testes**: console limpo após a mudança.
+
+### 7. Enseada Serena (`Cenas 3D/enseada-serena-praia-das-conchas`)
+**Diagnóstico**: areia, conchas e cores bem resolvidas; controles de ferramentas completos.
+**Mudança**: favicon inline no código-fonte e recompilação (removia 404). Correção do shader da areia molhada do lote anterior mantida.
+**Testes**: build OK; console limpo.
+**Pendente**: céu e horizonte ainda são simples; pode receber névoa atmosférica e variação de luz ao longo do dia.
+
+## Avaliação do lote 2
+- Mudanças reais: favicon em duas cenas (correção de console, não de qualidade visual) e nenhuma mudança visual de fundo.
+- Honestamente, este lote não elevou substancialmente a qualidade visual. As experiências já estão em bom patamar. A melhoria visual relevante exige medição em GPU real e trabalho de iluminação/materiais, que ficaram para lotes seguintes.
