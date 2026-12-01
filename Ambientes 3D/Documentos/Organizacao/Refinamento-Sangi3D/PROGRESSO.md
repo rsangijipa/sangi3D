@@ -60,3 +60,19 @@ Capturas de estado anterior: `capturas/lote2-antes.png` (Máquina, Ipê-Rosa, La
 ## Avaliação do lote 2
 - Mudanças reais: favicon em duas cenas (correção de console, não de qualidade visual) e nenhuma mudança visual de fundo.
 - Honestamente, este lote não elevou substancialmente a qualidade visual. As experiências já estão em bom patamar. A melhoria visual relevante exige medição em GPU real e trabalho de iluminação/materiais, que ficaram para lotes seguintes.
+
+## Lote 3 (em andamento)
+
+### 8. Jardim Zen (`Cenas 3D/39-jardim-zen`) — jardim de areia
+**Diagnóstico**: interface e rastelo funcionam; areia muito branca e uniforme; pedras e musgo com faceteamento visível (geometria de baixa resolução para material orgânico). Antes: `capturas/jardim-zen-antes-depois.png` (esquerda).
+**Mudança**:
+- Textura da areia: variação tonal de baixa frequência (±3,5%) para quebrar a uniformidade.
+- Relevo do grão: `bumpScale` de 0,018 para 0,03.
+- Favicon inline (sem 404).
+**Testes**: console limpo após a mudança. Captura comparativa gerada. A "mordida" vista numa pedra é uma folha translúcida em queda, não defeito de geometria.
+**Pendente**: pedras e musgo ainda faceteados — pede suavização de normais ou subdivisão, a fazer em lote próprio. Não medido em GPU real.
+
+### 9. Prédio das Janelas-Palco (`Jogos/4 - Kit 17 Jogos/18-predio-das-janelas-palco`)
+**Diagnóstico de build**: falhava por falta de dependências no nível do kit. `npm ci` na pasta do kit resolveu; build do projeto passou.
+**Estado em runtime**: com WebGPU (headless), a cena inicia. Avisos a tratar: `THREE.TSL: No stack defined for assign operation` (atribuição fora de `Fn()`) e um 404.
+**Mudança**: nenhuma ainda. Próximo passo: corrigir os avisos do TSL e o 404, depois revisar a cena.

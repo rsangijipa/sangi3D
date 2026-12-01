@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head>
+<head><link rel="icon" href="data:,">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Jardim Zen — Areia, Pedras e Silêncio</title>
@@ -746,11 +746,13 @@
             const n2 = hash2(x * 1.9 + 13.7, y * 1.9 + 5.1);
             const speckle = n2 > 0.955 ? -26 : (n2 < 0.045 ? 16 : 0);
             const grain = (n1 - 0.5) * 18 + speckle;
+            // Variação tonal de baixa frequência (manchas de umidade e cor natural da areia)
+            const tone = 1 + (hash2(Math.floor(x / 64) * 1.31 + 3.7, Math.floor(y / 64) * 1.17 + 9.1) - 0.5) * 0.07;
 
             // Shirakawa-suna warm silver-ivory granite sand
-            imgA.data[idx]     = Math.min(255, Math.max(0, 224 + grain));
-            imgA.data[idx + 1] = Math.min(255, Math.max(0, 217 + grain * 0.95));
-            imgA.data[idx + 2] = Math.min(255, Math.max(0, 204 + grain * 0.9));
+            imgA.data[idx]     = Math.min(255, Math.max(0, (216 + grain) * tone));
+            imgA.data[idx + 1] = Math.min(255, Math.max(0, (209 + grain * 0.95) * tone));
+            imgA.data[idx + 2] = Math.min(255, Math.max(0, (196 + grain * 0.9) * tone));
             imgA.data[idx + 3] = 255;
 
             const b = Math.min(255, Math.max(0, 128 + (n1 - 0.5) * 130 + speckle * 1.4));
@@ -1306,7 +1308,7 @@
       const sandMat = new THREE.MeshStandardMaterial({
         map: sandTex.map,
         bumpMap: sandTex.bumpMap,
-        bumpScale: 0.018,
+        bumpScale: 0.03,
         roughness: 0.94,
         metalness: 0.0,
         vertexColors: true
