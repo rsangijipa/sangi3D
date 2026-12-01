@@ -76,3 +76,14 @@ Capturas de estado anterior: `capturas/lote2-antes.png` (Máquina, Ipê-Rosa, La
 **Diagnóstico de build**: falhava por falta de dependências no nível do kit. `npm ci` na pasta do kit resolveu; build do projeto passou.
 **Estado em runtime**: com WebGPU (headless), a cena inicia. Avisos a tratar: `THREE.TSL: No stack defined for assign operation` (atribuição fora de `Fn()`) e um 404.
 **Mudança**: nenhuma ainda. Próximo passo: corrigir os avisos do TSL e o 404, depois revisar a cena.
+
+### 10. Casa Flutuante no Lago (`Jogos/1 - Jogos HTML/casa-flutuante`)
+**Diagnóstico**: cena já tem reflexo planar e Fresnel na água. Árvores eram cones de 7 lados, todos iguais.
+**Mudança**: cones com 12 lados e troncos com 9; variação de escala e inclinação por árvore com jitter determinístico (não consome o gerador aleatório, então a disposição da floresta não muda). Favicon inline.
+**Pendente**: verificar a comparação de copas em GPU real.
+
+### 11. Jardim das Escolhas (`Jogos/1 - Jogos HTML/jardim-das-escolhas`) — cena vazia
+**Causa**: o módulo `OrbitControls` do CDN importa `three` pelo nome, sem mapa de importação. O navegador não resolvia o módulo e a cena não era criada (tela sem canvas).
+**Correção**: `importmap` mapeando `three` para `three@0.169.0` (mesma versão já usada pela cena). Favicon inline.
+**Testes**: canvas 1280×720 criado, sem erros de página, cena renderizada (captura em `capturas/`).
+**Pendente**: a cena depende do CDN jsDelivr. A pasta `vendor` local (0.160.1) não contém `examples/jsm`, então `OrbitControls` não pode ser servido localmente sem vendorizar os addons.
