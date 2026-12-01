@@ -604,13 +604,16 @@ function leafMaterial(){
       fBase=mix(fBase,uColLesion,fLes*0.85*(1.0-fVein));
       float fProx=vVein*(1.0-fVein);
       fBase=mix(fBase,fBase*0.86+vec3(0.014,0.024,0.0),fProx*(1.0-fBot)*0.85);
-      vec2 fCid;float fF2;vec2 fLoc;
-      vec2 fQ=vec2(mod(fP.x*uCellScale,32.0),mod(fP.y*uCellScale,32.0));
-      voronoiCell(fQ,fCid,fF2,fLoc);
-      float fAA=max(length(dFdx(fQ)),length(dFdy(fQ)));
-      float fFade=1.0-smoothstep(0.12,0.34,fAA);
-      float fWall=1.0-smoothstep(0.0,0.12,fF2);
-      float fCellK=(0.30+0.70*uMicro)*fFade;
+      vec2 fCid=vec2(0.0);float fF2=1.0;vec2 fLoc=vec2(0.0);
+      float fWall=0.0,fCellK=0.0,fFade=1.0;
+      if(uMicro>0.01){
+        vec2 fQ=vec2(mod(fP.x*uCellScale,32.0),mod(fP.y*uCellScale,32.0));
+        voronoiCell(fQ,fCid,fF2,fLoc);
+        float fAA=max(length(dFdx(fQ)),length(dFdy(fQ)));
+        fFade=1.0-smoothstep(0.12,0.34,fAA);
+        fWall=1.0-smoothstep(0.0,0.12,fF2);
+        fCellK=(0.30+0.70*uMicro)*fFade;
+      }
       fBase*=1.0-fWall*0.30*fCellK*(0.5+0.5*fBot);
       fBase*=1.0+fFade*(0.12*h21(fCid*0.73+2.1)-0.06);
       float fH=fWall*0.6+fLes*0.4;
@@ -1075,7 +1078,8 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 if(reduced){uniforms.uWind.value=0.14;$('rVento').value=14;$('vVento').textContent='0.14';}
 let sway=0;
 function frame(now){
-  const dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
+  const dtRaw=Math.max(0,(now-lastT)/1000);
+  const dt=Math.min(0.05,dtRaw);lastT=now;
   uniforms.uTime.value=now/1000;
   /* envelhecimento suave */
   uniforms.uMature.value+=(matureTarget-uniforms.uMature.value)*Math.min(1,dt*2.2);
@@ -1097,7 +1101,7 @@ function frame(now){
   if(contem){sway+=dt;controls.autoRotate=true;controls.autoRotateSpeed=0.28;}else controls.autoRotate=false;
   /* transição de câmera */
   if(tween.t<1){
-    tween.t=Math.min(1,tween.t+dt/tween.dur);
+    tween.t=Math.min(1,tween.t+dtRaw/tween.dur);
     const e=1-Math.pow(1-tween.t,3);
     camera.position.lerpVectors(tween.from.p,tween.to.p,e);
     controls.target.lerpVectors(tween.from.t,tween.to.t,e);
@@ -1162,6 +1166,7 @@ window.__folha={
   get fps(){return fps;},
   get mag(){return currentMag;},
   get dist(){return camera.position.distanceTo(controls.target);},
+  get tweenT(){return {t:tween.t,dur:tween.dur,to:tween.to?tween.to.p.toArray():null};},
   get camPos(){return camera.position.toArray();},
   get camTarget(){return controls.target.toArray();},
   get micro(){return micro;},
