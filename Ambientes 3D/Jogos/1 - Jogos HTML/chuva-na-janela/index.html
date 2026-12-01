@@ -1,0 +1,2176 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Chuva na Janela — Experiência 3D Contemplativa</title>
+  <style>
+    :root {
+      --glass-bg: rgba(12, 16, 24, 0.36);
+      --glass-border: rgba(255, 255, 255, 0.11);
+      --glass-hover: rgba(255, 255, 255, 0.14);
+      --text-main: rgba(242, 246, 252, 0.9);
+      --text-muted: rgba(208, 218, 232, 0.58);
+      --accent: rgba(168, 208, 240, 0.92);
+      --accent-warm: rgba(245, 200, 140, 0.92);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #070a0f;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      color: var(--text-main);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    #canvas-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Subtle poetic hint */
+    #hint-overlay {
+      position: fixed;
+      top: 28px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(10, 14, 20, 0.38);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      color: rgba(235, 242, 250, 0.78);
+      pointer-events: none;
+      opacity: 1;
+      transition: opacity 1.4s ease, transform 1.4s ease;
+      white-space: nowrap;
+      z-index: 20;
+    }
+
+    #hint-overlay.hidden {
+      opacity: 0;
+      transform: translateX(-50%) translateY(-8px);
+    }
+
+    /* Top-right ultra-minimal floating actions */
+    #top-actions {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      display: flex;
+      gap: 8px;
+      z-index: 30;
+      opacity: 0.78;
+      transition: opacity 0.5s ease;
+    }
+
+    #top-actions.dormant {
+      opacity: 0.22;
+    }
+
+    #top-actions:hover,
+    #top-actions:focus-within {
+      opacity: 1;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.25s ease, border-color 0.25s ease, transform 0.2s ease, color 0.25s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--glass-hover);
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    .icon-btn.active {
+      color: var(--accent);
+      border-color: rgba(168, 208, 240, 0.38);
+      background: rgba(168, 208, 240, 0.14);
+    }
+
+    .icon-btn svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Almost-invisible bottom HUD */
+    #hud {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      width: min(740px, calc(100vw - 28px));
+      padding: 12px 18px;
+      border-radius: 20px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(18px) saturate(120%);
+      -webkit-backdrop-filter: blur(18px) saturate(120%);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.32);
+      transition: opacity 0.6s ease, transform 0.5s ease, background 0.35s ease;
+      opacity: 0.88;
+    }
+
+    #hud.dormant {
+      opacity: 0.16;
+    }
+
+    #hud:hover,
+    #hud:focus-within {
+      opacity: 0.98;
+      background: rgba(12, 16, 24, 0.54);
+    }
+
+    #hud.concealed {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-50%) translateY(18px);
+    }
+
+    .hud-grid {
+      display: grid;
+      grid-template-columns: auto 1fr 1fr 1fr;
+      gap: 14px 18px;
+      align-items: center;
+    }
+
+    .weather-group {
+      display: flex;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 3px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .weather-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      padding: 6px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background 0.25s ease, color 0.25s ease;
+      white-space: nowrap;
+    }
+
+    .weather-btn:hover {
+      color: var(--text-main);
+    }
+
+    .weather-btn.active {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    .slider-control {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 10.5px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .slider-value {
+      font-variant-numeric: tabular-nums;
+      color: var(--text-main);
+      font-weight: 500;
+      text-transform: none;
+      letter-spacing: 0.02em;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: rgba(235, 245, 255, 0.95);
+      box-shadow: 0 0 10px rgba(168, 208, 240, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.22);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: rgba(235, 245, 255, 0.95);
+      box-shadow: 0 0 10px rgba(168, 208, 240, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      transition: transform 0.15s ease;
+    }
+
+    /* Subtle toast notification */
+    #toast {
+      position: fixed;
+      bottom: 92px;
+      left: 50%;
+      transform: translateX(-50%) translateY(6px);
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(12, 16, 24, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font-size: 11.5px;
+      color: rgba(235, 244, 255, 0.85);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      z-index: 35;
+      white-space: nowrap;
+    }
+
+    #toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 680px) {
+      #hud {
+        bottom: 14px;
+        padding: 12px 14px;
+        border-radius: 18px;
+      }
+
+      .hud-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px 14px;
+      }
+
+      .weather-group {
+        grid-column: 1 / -1;
+        justify-content: space-between;
+      }
+
+      .weather-btn {
+        flex: 1;
+        text-align: center;
+      }
+
+      #hint-overlay {
+        font-size: 11px;
+        top: 18px;
+        max-width: calc(100vw - 110px);
+        white-space: normal;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container" aria-label="Janela 3D sob chuva intensa. Arraste sobre o vidro para desenhar na condensação."></div>
+
+  <div id="hint-overlay">Arraste no vidro embaçado para desenhar • Toque no som para imersão</div>
+
+  <div id="top-actions">
+    <button id="btn-audio" class="icon-btn" title="Áudio ambiente (chuva, vento e interior)" aria-label="Ativar ou silenciar áudio">
+      <svg id="icon-audio-off" viewBox="0 0 24 24">
+        <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+        <line x1="23" y1="9" x2="17" y2="15"></line>
+        <line x1="17" y1="9" x2="23" y2="15"></line>
+      </svg>
+      <svg id="icon-audio-on" viewBox="0 0 24 24" style="display:none;">
+        <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+      </svg>
+    </button>
+    <button id="btn-fog" class="icon-btn" title="Embaçar vidro novamente" aria-label="Embaçar vidro">
+      <svg viewBox="0 0 24 24">
+        <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"></path>
+        <path d="M8 19h8"></path>
+        <path d="M10 22h4"></path>
+      </svg>
+    </button>
+    <button id="btn-hide-ui" class="icon-btn" title="Ocultar ou mostrar controles (tecla H)" aria-label="Alternar interface">
+      <svg id="icon-eye-open" viewBox="0 0 24 24">
+        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path>
+        <circle cx="12" cy="12" r="3"></circle>
+      </svg>
+      <svg id="icon-eye-closed" viewBox="0 0 24 24" style="display:none;">
+        <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path>
+        <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path>
+        <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path>
+        <line x1="2" y1="2" x2="22" y2="22"></line>
+      </svg>
+    </button>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <aside id="hud" aria-label="Controles de atmosfera">
+    <div class="hud-grid">
+      <div class="weather-group" role="group" aria-label="Clima">
+        <button class="weather-btn" data-weather="drizzle" type="button">Garoa</button>
+        <button class="weather-btn active" data-weather="rain" type="button">Chuva</button>
+        <button class="weather-btn" data-weather="storm" type="button">Tempestade</button>
+      </div>
+
+      <div class="slider-control">
+        <div class="slider-header">
+          <label for="slider-intensity">Intensidade</label>
+          <span id="val-intensity" class="slider-value">72%</span>
+        </div>
+        <input id="slider-intensity" type="range" min="0" max="100" value="72" />
+      </div>
+
+      <div class="slider-control">
+        <div class="slider-header">
+          <label for="slider-focus">Foco</label>
+          <span id="val-focus" class="slider-value">Vidro</span>
+        </div>
+        <input id="slider-focus" type="range" min="0" max="100" value="18" />
+      </div>
+
+      <div class="slider-control">
+        <div class="slider-header">
+          <label for="slider-time">Horário</label>
+          <span id="val-time" class="slider-value">21:30</span>
+        </div>
+        <input id="slider-time" type="range" min="0" max="1439" value="1290" />
+      </div>
+    </div>
+  </aside>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      if (typeof THREE === 'undefined') {
+        document.body.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100vh;color:#cfd8e3;font-family:sans-serif;padding:24px;text-align:center;">Não foi possível carregar o motor 3D (Three.js). Verifique sua conexão e recarregue a página.</div>';
+        return;
+      }
+
+      /* =========================================================
+         STATE & WEATHER PRESETS
+         ========================================================= */
+      const WEATHER_PRESETS = {
+        drizzle: {
+          label: 'Garoa',
+          defaultIntensity: 0.32,
+          wind: 0.14,
+          fogRate: 0.022,
+          cloudDarkness: 0.25,
+          lightning: 0.0,
+          gustiness: 0.15
+        },
+        rain: {
+          label: 'Chuva',
+          defaultIntensity: 0.72,
+          wind: 0.42,
+          fogRate: 0.036,
+          cloudDarkness: 0.55,
+          lightning: 0.08,
+          gustiness: 0.45
+        },
+        storm: {
+          label: 'Tempestade',
+          defaultIntensity: 0.94,
+          wind: 0.88,
+          fogRate: 0.048,
+          cloudDarkness: 0.82,
+          lightning: 1.0,
+          gustiness: 0.92
+        }
+      };
+
+      const state = {
+        weather: 'rain',
+        intensity: 0.72,
+        focus: 0.18,         // 0 = focused on glass droplets, 1 = focused on distant landscape
+        timeMinutes: 1290,   // 21:30
+        targetWind: 0.42,
+        currentWind: 0.42,
+        lightningFlash: 0.0,
+        nextLightningIn: 6.0,
+        audioEnabled: false,
+        uiConcealed: false,
+        pointerX: 0,
+        pointerY: 0,
+        isDrawing: false,
+        lastDrawUV: null,
+        drawVelocity: 0
+      };
+
+      /* =========================================================
+         DOM REFERENCES & HUD INTERACTIVITY
+         ========================================================= */
+      const container = document.getElementById('canvas-container');
+      const hintOverlay = document.getElementById('hint-overlay');
+      const hud = document.getElementById('hud');
+      const topActions = document.getElementById('top-actions');
+      const toastEl = document.getElementById('toast');
+
+      const btnAudio = document.getElementById('btn-audio');
+      const iconAudioOff = document.getElementById('icon-audio-off');
+      const iconAudioOn = document.getElementById('icon-audio-on');
+      const btnFog = document.getElementById('btn-fog');
+      const btnHideUI = document.getElementById('btn-hide-ui');
+      const iconEyeOpen = document.getElementById('icon-eye-open');
+      const iconEyeClosed = document.getElementById('icon-eye-closed');
+
+      const weatherButtons = Array.from(document.querySelectorAll('.weather-btn'));
+      const sliderIntensity = document.getElementById('slider-intensity');
+      const valIntensity = document.getElementById('val-intensity');
+      const sliderFocus = document.getElementById('slider-focus');
+      const valFocus = document.getElementById('val-focus');
+      const sliderTime = document.getElementById('slider-time');
+      const valTime = document.getElementById('val-time');
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('visible');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('visible'), 2200);
+      }
+
+      let idleTimer = null;
+      function wakeHUD() {
+        hud.classList.remove('dormant');
+        topActions.classList.remove('dormant');
+        if (idleTimer) clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => {
+          hud.classList.add('dormant');
+          topActions.classList.add('dormant');
+        }, 4200);
+      }
+      wakeHUD();
+
+      setTimeout(() => {
+        hintOverlay.classList.add('hidden');
+      }, 6500);
+
+      function formatTime(totalMins) {
+        const m = Math.round(totalMins) % 1440;
+        const hh = Math.floor(m / 60);
+        const mm = m % 60;
+        return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+      }
+
+      function formatFocusLabel(val) {
+        if (val < 0.3) return 'Vidro';
+        if (val < 0.7) return 'Misto';
+        return 'Paisagem';
+      }
+
+      weatherButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const w = btn.getAttribute('data-weather');
+          if (!WEATHER_PRESETS[w]) return;
+          state.weather = w;
+          const preset = WEATHER_PRESETS[w];
+          state.intensity = preset.defaultIntensity;
+          state.targetWind = preset.wind;
+          sliderIntensity.value = Math.round(state.intensity * 100);
+          valIntensity.textContent = Math.round(state.intensity * 100) + '%';
+          weatherButtons.forEach((b) => b.classList.toggle('active', b === btn));
+          showToast('Clima: ' + preset.label);
+          wakeHUD();
+        });
+      });
+
+      sliderIntensity.addEventListener('input', () => {
+        state.intensity = Number(sliderIntensity.value) / 100;
+        valIntensity.textContent = sliderIntensity.value + '%';
+        wakeHUD();
+      });
+
+      sliderFocus.addEventListener('input', () => {
+        state.focus = Number(sliderFocus.value) / 100;
+        valFocus.textContent = formatFocusLabel(state.focus);
+        wakeHUD();
+      });
+
+      sliderTime.addEventListener('input', () => {
+        state.timeMinutes = Number(sliderTime.value);
+        valTime.textContent = formatTime(state.timeMinutes);
+        wakeHUD();
+      });
+
+      btnHideUI.addEventListener('click', () => {
+        state.uiConcealed = !state.uiConcealed;
+        hud.classList.toggle('concealed', state.uiConcealed);
+        iconEyeOpen.style.display = state.uiConcealed ? 'none' : 'block';
+        iconEyeClosed.style.display = state.uiConcealed ? 'block' : 'none';
+        wakeHUD();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'h' || e.key === 'H') {
+          btnHideUI.click();
+        } else if (e.key === 'm' || e.key === 'M') {
+          btnAudio.click();
+        }
+      });
+
+      /* =========================================================
+         PROCEDURAL WEB AUDIO ENGINE (Rain, Wind, Room, Wipe, Thunder)
+         ========================================================= */
+      class AmbienceAudio {
+        constructor() {
+          this.ctx = null;
+          this.master = null;
+          this.rainHeavyGain = null;
+          this.rainGlassGain = null;
+          this.windGain = null;
+          this.windFilter = null;
+          this.roomGain = null;
+          this.wipeGain = null;
+          this.noiseBuffer = null;
+          this.initialized = false;
+        }
+
+        init() {
+          if (this.initialized) return;
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+
+          this.ctx = new AudioCtx();
+          this.master = this.ctx.createGain();
+          this.master.gain.value = 0.0001;
+          this.master.connect(this.ctx.destination);
+
+          // Create 4-second looping pink-ish noise buffer
+          const sampleRate = this.ctx.sampleRate;
+          const length = sampleRate * 4;
+          this.noiseBuffer = this.ctx.createBuffer(2, length, sampleRate);
+          for (let ch = 0; ch < 2; ch++) {
+            const data = this.noiseBuffer.getChannelData(ch);
+            let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+            for (let i = 0; i < length; i++) {
+              const white = Math.random() * 2 - 1;
+              b0 = 0.99886 * b0 + white * 0.0555179;
+              b1 = 0.99332 * b1 + white * 0.0750759;
+              b2 = 0.96900 * b2 + white * 0.1538520;
+              b3 = 0.86650 * b3 + white * 0.3104856;
+              b4 = 0.55000 * b4 + white * 0.5329522;
+              b5 = -0.7616 * b5 - white * 0.0168980;
+              data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.045;
+              b6 = white * 0.115926;
+            }
+          }
+
+          // 1. Exterior Heavy Rain (warm muffled lowpass through glass)
+          const srcHeavy = this.ctx.createBufferSource();
+          srcHeavy.buffer = this.noiseBuffer;
+          srcHeavy.loop = true;
+          const lpHeavy = this.ctx.createBiquadFilter();
+          lpHeavy.type = 'lowpass';
+          lpHeavy.frequency.value = 620;
+          lpHeavy.Q.value = 0.7;
+          this.rainHeavyGain = this.ctx.createGain();
+          this.rainHeavyGain.gain.value = 0.45;
+          srcHeavy.connect(lpHeavy);
+          lpHeavy.connect(this.rainHeavyGain);
+          this.rainHeavyGain.connect(this.master);
+          srcHeavy.start();
+
+          // 2. Crisp Rain Patter on Glass (bandpass)
+          const srcGlass = this.ctx.createBufferSource();
+          srcGlass.buffer = this.noiseBuffer;
+          srcGlass.loop = true;
+          srcGlass.playbackRate.value = 1.17;
+          const bpGlass = this.ctx.createBiquadFilter();
+          bpGlass.type = 'bandpass';
+          bpGlass.frequency.value = 2200;
+          bpGlass.Q.value = 0.85;
+          this.rainGlassGain = this.ctx.createGain();
+          this.rainGlassGain.gain.value = 0.22;
+          srcGlass.connect(bpGlass);
+          bpGlass.connect(this.rainGlassGain);
+          this.rainGlassGain.connect(this.master);
+          srcGlass.start();
+
+          // 3. Wind howling softly outside window frame
+          const srcWind = this.ctx.createBufferSource();
+          srcWind.buffer = this.noiseBuffer;
+          srcWind.loop = true;
+          srcWind.playbackRate.value = 0.73;
+          this.windFilter = this.ctx.createBiquadFilter();
+          this.windFilter.type = 'bandpass';
+          this.windFilter.frequency.value = 260;
+          this.windFilter.Q.value = 4.2;
+          this.windGain = this.ctx.createGain();
+          this.windGain.gain.value = 0.12;
+          srcWind.connect(this.windFilter);
+          this.windFilter.connect(this.windGain);
+          this.windGain.connect(this.master);
+          srcWind.start();
+
+          // 4. Warm Interior Room Tone (cozy low acoustic floor)
+          const srcRoom = this.ctx.createBufferSource();
+          srcRoom.buffer = this.noiseBuffer;
+          srcRoom.loop = true;
+          srcRoom.playbackRate.value = 0.48;
+          const lpRoom = this.ctx.createBiquadFilter();
+          lpRoom.type = 'lowpass';
+          lpRoom.frequency.value = 145;
+          this.roomGain = this.ctx.createGain();
+          this.roomGain.gain.value = 0.26;
+          srcRoom.connect(lpRoom);
+          lpRoom.connect(this.roomGain);
+          this.roomGain.connect(this.master);
+          srcRoom.start();
+
+          // 5. Finger wipe on damp glass
+          const srcWipe = this.ctx.createBufferSource();
+          srcWipe.buffer = this.noiseBuffer;
+          srcWipe.loop = true;
+          const bpWipe = this.ctx.createBiquadFilter();
+          bpWipe.type = 'bandpass';
+          bpWipe.frequency.value = 1400;
+          bpWipe.Q.value = 3.0;
+          this.wipeGain = this.ctx.createGain();
+          this.wipeGain.gain.value = 0.0;
+          srcWipe.connect(bpWipe);
+          bpWipe.connect(this.wipeGain);
+          this.wipeGain.connect(this.master);
+          srcWipe.start();
+
+          this.initialized = true;
+        }
+
+        setEnabled(enabled) {
+          if (enabled && !this.initialized) this.init();
+          if (!this.ctx) return;
+          if (enabled && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+          const now = this.ctx.currentTime;
+          this.master.gain.cancelScheduledValues(now);
+          this.master.gain.setTargetAtTime(enabled ? 0.82 : 0.0001, now, 0.35);
+        }
+
+        update(time, intensity, wind, drawVel) {
+          if (!this.initialized || !state.audioEnabled) return;
+          const now = this.ctx.currentTime;
+
+          // Modulate rain layers
+          const heavyTarget = 0.08 + Math.pow(intensity, 1.15) * 0.72;
+          const glassTarget = 0.03 + Math.pow(intensity, 1.4) * 0.34;
+          this.rainHeavyGain.gain.setTargetAtTime(heavyTarget, now, 0.2);
+          this.rainGlassGain.gain.setTargetAtTime(glassTarget, now, 0.2);
+
+          // Organic wind gusts
+          const gust = 0.5 + 0.5 * Math.sin(time * 0.41) * Math.cos(time * 0.19);
+          const windTarget = (0.04 + wind * 0.42) * (0.55 + gust * 0.75);
+          const windFreq = 190 + wind * 240 + gust * 150;
+          this.windGain.gain.setTargetAtTime(windTarget, now, 0.3);
+          this.windFilter.frequency.setTargetAtTime(windFreq, now, 0.35);
+
+          // Finger wipe feedback
+          const wipeTarget = Math.min(0.28, drawVel * 2.2);
+          this.wipeGain.gain.setTargetAtTime(wipeTarget, now, 0.06);
+
+          // Occasional subtle glass droplet tap
+          if (Math.random() < (0.04 + intensity * 0.28)) {
+            this.triggerDropletTap(intensity);
+          }
+        }
+
+        triggerDropletTap(intensity) {
+          if (!this.initialized || !state.audioEnabled) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const baseFreq = 900 + Math.random() * 1900;
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(baseFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.45, now + 0.028);
+
+          const amp = (0.006 + Math.random() * 0.016) * (0.4 + intensity * 0.8);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(amp, now + 0.003);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.032);
+
+          osc.connect(gain);
+          gain.connect(this.master);
+          osc.start(now);
+          osc.stop(now + 0.038);
+        }
+
+        triggerThunder() {
+          if (!this.initialized || !state.audioEnabled || !this.noiseBuffer) return;
+          const delay = 0.45 + Math.random() * 1.1;
+          const start = this.ctx.currentTime + delay;
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          src.loop = true;
+          src.playbackRate.value = 0.32;
+
+          const lp = this.ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(170, start);
+          lp.frequency.exponentialRampToValueAtTime(52, start + 3.6);
+
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.0001, start);
+          g.gain.linearRampToValueAtTime(0.68, start + 0.28);
+          g.gain.exponentialRampToValueAtTime(0.18, start + 1.4);
+          g.gain.exponentialRampToValueAtTime(0.0001, start + 4.2);
+
+          src.connect(lp);
+          lp.connect(g);
+          g.connect(this.master);
+          src.start(start);
+          src.stop(start + 4.4);
+        }
+      }
+
+      const audio = new AmbienceAudio();
+
+      function toggleAudio(forceOn) {
+        state.audioEnabled = typeof forceOn === 'boolean' ? forceOn : !state.audioEnabled;
+        audio.setEnabled(state.audioEnabled);
+        btnAudio.classList.toggle('active', state.audioEnabled);
+        iconAudioOff.style.display = state.audioEnabled ? 'none' : 'block';
+        iconAudioOn.style.display = state.audioEnabled ? 'block' : 'none';
+        if (state.audioEnabled) {
+          showToast('Som ambiente ativado');
+        }
+        wakeHUD();
+      }
+
+      btnAudio.addEventListener('click', () => toggleAudio());
+
+      /* =========================================================
+         PROCEDURAL TEXTURES (Wood, Plaster, Glass Imperfections)
+         ========================================================= */
+      function createWoodTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#231c18';
+        ctx.fillRect(0, 0, 512, 512);
+
+        for (let i = 0; i < 420; i++) {
+          const y = Math.random() * 512;
+          const h = 1 + Math.random() * 4;
+          const shade = 24 + Math.floor(Math.random() * 24);
+          ctx.fillStyle = `rgba(${shade + 12}, ${shade + 4}, ${shade - 2}, ${0.15 + Math.random() * 0.28})`;
+          ctx.fillRect(0, y, 512, h);
+        }
+        // Subtle grain streaks
+        ctx.strokeStyle = 'rgba(10, 7, 5, 0.25)';
+        for (let i = 0; i < 90; i++) {
+          ctx.beginPath();
+          const y = Math.random() * 512;
+          ctx.moveTo(0, y);
+          ctx.bezierCurveTo(170, y + (Math.random() - 0.5) * 14, 340, y + (Math.random() - 0.5) * 14, 512, y);
+          ctx.lineWidth = 0.8 + Math.random() * 1.4;
+          ctx.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      function createPlasterTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#1b1d22';
+        ctx.fillRect(0, 0, 256, 256);
+        const img = ctx.getImageData(0, 0, 256, 256);
+        const d = img.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const n = (Math.random() - 0.5) * 14;
+          d[i] = Math.max(0, Math.min(255, 28 + n));
+          d[i + 1] = Math.max(0, Math.min(255, 30 + n));
+          d[i + 2] = Math.max(0, Math.min(255, 35 + n));
+          d[i + 3] = 255;
+        }
+        ctx.putImageData(img, 0, 0);
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(3, 3);
+        return tex;
+      }
+
+      function createImperfectionTexture() {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, 512, 512);
+
+        // Edge grime / subtle seal dust
+        const grad = ctx.createRadialGradient(256, 256, 150, 256, 256, 360);
+        grad.addColorStop(0, 'rgba(0,0,0,0)');
+        grad.addColorStop(0.75, 'rgba(40,40,40,0.18)');
+        grad.addColorStop(1, 'rgba(180,180,180,0.65)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 512);
+
+        // Fine micro-scratches on glass
+        for (let i = 0; i < 65; i++) {
+          const x = Math.random() * 512;
+          const y = Math.random() * 512;
+          const len = 10 + Math.random() * 48;
+          const ang = Math.random() * Math.PI * 2;
+          ctx.strokeStyle = `rgba(255,255,255,${0.05 + Math.random() * 0.14})`;
+          ctx.lineWidth = 0.6 + Math.random() * 0.7;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+          ctx.stroke();
+        }
+
+        // Tiny dust specks
+        for (let i = 0; i < 240; i++) {
+          const x = Math.random() * 512;
+          const y = Math.random() * 512;
+          const r = 0.5 + Math.random() * 1.4;
+          ctx.fillStyle = `rgba(220,220,220,${0.06 + Math.random() * 0.16})`;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.minFilter = THREE.LinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        return tex;
+      }
+
+      /* =========================================================
+         DYNAMIC WATER DROPLET, COALESCENCE, TRAIL & CONDENSATION SIM
+         ========================================================= */
+      class RainGlassSimulation {
+        constructor(size = 512) {
+          this.size = size;
+
+          // 1. Droplet Normal + Height map (R=nx, G=ny, B=height)
+          this.dropCanvas = document.createElement('canvas');
+          this.dropCanvas.width = size;
+          this.dropCanvas.height = size;
+          this.dropCtx = this.dropCanvas.getContext('2d');
+          this.dropTexture = new THREE.CanvasTexture(this.dropCanvas);
+          this.dropTexture.minFilter = THREE.LinearFilter;
+          this.dropTexture.magFilter = THREE.LinearFilter;
+
+          // 2. Moisture / Condensation map (R=fog density, G=wet trail sheen)
+          this.fogCanvas = document.createElement('canvas');
+          this.fogCanvas.width = size;
+          this.fogCanvas.height = size;
+          this.fogCtx = this.fogCanvas.getContext('2d');
+          this.fogTexture = new THREE.CanvasTexture(this.fogCanvas);
+          this.fogTexture.minFilter = THREE.LinearFilter;
+          this.fogTexture.magFilter = THREE.LinearFilter;
+
+          // Pre-rendered droplet normal stamps (round & elongated teardrop)
+          this.roundStamp = this.createDropletStamp(64, false);
+          this.teardropStamp = this.createDropletStamp(64, true);
+
+          this.drops = [];
+          this.trailBeads = [];
+          this.maxDrops = 320;
+          this.maxTrailBeads = 420;
+          this.spawnAccumulator = 0;
+
+          this.initCondensation(0.68);
+          this.seedInitialDroplets();
+        }
+
+        createDropletStamp(dim, elongated) {
+          const c = document.createElement('canvas');
+          c.width = dim;
+          c.height = dim;
+          const ctx = c.getContext('2d');
+          const img = ctx.createImageData(dim, dim);
+          const d = img.data;
+          const half = dim * 0.5;
+
+          for (let y = 0; y < dim; y++) {
+            for (let x = 0; x < dim; x++) {
+              let dx = (x + 0.5 - half) / (half * 0.92);
+              let dy = (y + 0.5 - half) / (half * 0.92);
+
+              if (elongated) {
+                // Slightly tapered top, fuller rounded bottom (gravity sag)
+                const taper = dy < 0 ? 1.0 - dy * 0.34 : 1.0 + dy * 0.08;
+                dx *= taper;
+                dy *= 0.88;
+              }
+
+              const r2 = dx * dx + dy * dy;
+              const idx = (y * dim + x) * 4;
+              if (r2 < 1.0) {
+                const r = Math.sqrt(r2);
+                const z = Math.sqrt(Math.max(0.0, 1.0 - r2));
+                // Stronger edge curvature for crisp meniscus refraction
+                const edgeBoost = 1.0 + 0.25 * r2;
+                const nx = Math.max(-1, Math.min(1, dx * edgeBoost));
+                const ny = Math.max(-1, Math.min(1, -dy * edgeBoost));
+                // Smooth alpha fade at very outer 8% for antialiasing
+                const alpha = r > 0.88 ? Math.max(0, (1.0 - r) / 0.12) : 1.0;
+
+                d[idx]     = Math.round((nx * 0.5 + 0.5) * 255);
+                d[idx + 1] = Math.round((ny * 0.5 + 0.5) * 255);
+                d[idx + 2] = Math.round(Math.pow(z, 0.65) * 255);
+                d[idx + 3] = Math.round(alpha * 255);
+              } else {
+                d[idx + 3] = 0;
+              }
+            }
+          }
+          ctx.putImageData(img, 0, 0);
+          return c;
+        }
+
+        initCondensation(level = 0.72) {
+          const ctx = this.fogCtx;
+          const s = this.size;
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.fillStyle = `rgb(${Math.round(level * 215)}, 0, 0)`;
+          ctx.fillRect(0, 0, s, s);
+
+          // Stronger cooler condensation near window edges
+          const edgeGrad = ctx.createRadialGradient(s * 0.5, s * 0.5, s * 0.18, s * 0.5, s * 0.5, s * 0.68);
+          edgeGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+          edgeGrad.addColorStop(1, 'rgba(255, 0, 0, 0.52)');
+          ctx.fillStyle = edgeGrad;
+          ctx.fillRect(0, 0, s, s);
+
+          // Organic cloudy condensation variation
+          for (let i = 0; i < 48; i++) {
+            const rx = Math.random() * s;
+            const ry = Math.random() * s;
+            const rr = 30 + Math.random() * 85;
+            const g = ctx.createRadialGradient(rx, ry, 2, rx, ry, rr);
+            const isPatch = Math.random() > 0.35;
+            g.addColorStop(0, isPatch ? 'rgba(245,0,0,0.16)' : 'rgba(110,0,0,0.12)');
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(rx, ry, rr, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          this.fogTexture.needsUpdate = true;
+        }
+
+        seedInitialDroplets() {
+          for (let i = 0; i < 140; i++) {
+            this.drops.push({
+              x: Math.random() * this.size,
+              y: Math.random() * this.size,
+              r: 1.6 + Math.pow(Math.random(), 2.2) * 8.5,
+              vx: 0,
+              vy: 0,
+              sliding: false,
+              wobblePhase: Math.random() * Math.PI * 2,
+              trailDist: 0
+            });
+          }
+          // Pre-spawn a few active sliding drops
+          for (let i = 0; i < 8; i++) {
+            this.drops.push({
+              x: 40 + Math.random() * (this.size - 80),
+              y: Math.random() * (this.size * 0.5),
+              r: 7.5 + Math.random() * 4.5,
+              vx: 0,
+              vy: 35 + Math.random() * 40,
+              sliding: true,
+              wobblePhase: Math.random() * Math.PI * 2,
+              trailDist: 0
+            });
+          }
+        }
+
+        wipeCondensation(u, v, prevUV, radiusPx) {
+          const ctx = this.fogCtx;
+          const x = u * this.size;
+          const y = (1.0 - v) * this.size;
+
+          ctx.save();
+          // Clear red (condensation) while leaving a subtle damp sheen in green
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+
+          const drawStroke = (x0, y0, x1, y1, r, alpha) => {
+            const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (r * 0.35)));
+            for (let i = 0; i <= steps; i++) {
+              const t = i / steps;
+              const px = x0 + (x1 - x0) * t;
+              const py = y0 + (y1 - y0) * t;
+              const grad = ctx.createRadialGradient(px, py, r * 0.15, px, py, r);
+              grad.addColorStop(0, `rgba(4, 150, 0, ${alpha})`);
+              grad.addColorStop(0.65, `rgba(12, 110, 0, ${alpha * 0.72})`);
+              grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+              ctx.fillStyle = grad;
+              ctx.beginPath();
+              ctx.arc(px, py, r, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          };
+
+          if (prevUV) {
+            const px = prevUV.x * this.size;
+            const py = (1.0 - prevUV.y) * this.size;
+            drawStroke(px, py, x, y, radiusPx, 0.85);
+          } else {
+            drawStroke(x, y, x, y, radiusPx, 0.85);
+          }
+          ctx.restore();
+
+          // Occasionally nucleate a tiny water bead near the wiped edge (displaced condensation)
+          if (Math.random() < 0.35 && this.drops.length < this.maxDrops) {
+            const ang = Math.random() * Math.PI * 2;
+            const dist = radiusPx * (0.65 + Math.random() * 0.35);
+            const bx = x + Math.cos(ang) * dist;
+            const by = y + Math.sin(ang) * dist;
+            if (bx > 4 && bx < this.size - 4 && by > 4 && by < this.size - 4) {
+              this.drops.push({
+                x: bx,
+                y: by,
+                r: 2.2 + Math.random() * 3.8,
+                vx: 0,
+                vy: 0,
+                sliding: false,
+                wobblePhase: Math.random() * Math.PI * 2,
+                trailDist: 0
+              });
+            }
+          }
+          this.fogTexture.needsUpdate = true;
+        }
+
+        clearDropTrailInFog(x, y, r) {
+          const ctx = this.fogCtx;
+          const grad = ctx.createRadialGradient(x, y, r * 0.1, x, y, r * 1.45);
+          grad.addColorStop(0, 'rgba(4, 195, 0, 0.85)');
+          grad.addColorStop(0.7, 'rgba(18, 120, 0, 0.45)');
+          grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(x, y, r * 1.45, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        update(dt, intensity, wind, fogRate) {
+          const s = this.size;
+
+          // 1. Gradual condensation re-fogging + wet-trail evaporation
+          // Gently drift red channel up (condensation) and green channel down (drying trail)
+          const fogAlpha = Math.min(0.025, dt * fogRate * (0.35 + intensity * 0.75));
+          if (fogAlpha > 0.0001) {
+            this.fogCtx.globalCompositeOperation = 'source-over';
+            this.fogCtx.fillStyle = `rgba(215, 0, 0, ${fogAlpha})`;
+            this.fogCtx.fillRect(0, 0, s, s);
+          }
+
+          // 2. Spawn new raindrops on the glass
+          const spawnRate = 6 + Math.pow(intensity, 1.35) * 85;
+          this.spawnAccumulator += dt * spawnRate;
+          while (this.spawnAccumulator >= 1.0) {
+            this.spawnAccumulator -= 1.0;
+            if (this.drops.length < this.maxDrops) {
+              const isBig = Math.random() < (0.04 + intensity * 0.09);
+              this.drops.push({
+                x: Math.random() * s,
+                y: Math.random() * s,
+                r: isBig ? (5.0 + Math.random() * 4.5) : (1.5 + Math.random() * 3.2),
+                vx: wind * 10,
+                vy: 0,
+                sliding: false,
+                wobblePhase: Math.random() * Math.PI * 2,
+                trailDist: 0
+              });
+            }
+          }
+
+          // 3. Droplet physics (gravity, surface tension, wind drift, meandering, trails)
+          const slideThreshold = 7.4 - intensity * 1.4;
+          for (let i = this.drops.length - 1; i >= 0; i--) {
+            const d = this.drops[i];
+
+            // Slow condensation growth on stationary drops
+            if (!d.sliding) {
+              d.r += dt * (0.08 + intensity * 0.22) * (0.5 + Math.random());
+              if (d.r > slideThreshold && Math.random() < dt * (1.2 + intensity * 3.5)) {
+                d.sliding = true;
+                d.vy = 18 + Math.random() * 25;
+              }
+            }
+
+            if (d.sliding) {
+              // Gravity proportional to mass minus glass friction
+              const gravity = (d.r * 24.0) * (0.75 + intensity * 0.55);
+              d.vy += (gravity - d.vy * 1.8) * dt;
+              d.vy = Math.max(16, Math.min(340, d.vy));
+
+              // Stick-slip hesitation on small sliding drops
+              const slip = Math.sin(d.wobblePhase * 3.2) > 0.78 && d.r < 9.0 ? 0.25 : 1.0;
+
+              // Wind push + organic surface-imperfection meander
+              d.wobblePhase += dt * (3.5 + d.vy * 0.035);
+              const meander = Math.sin(d.wobblePhase) * 18.0 + Math.cos(d.wobblePhase * 1.7) * 9.0;
+              d.vx = wind * 32.0 + meander;
+
+              const dx = d.vx * dt * slip;
+              const dy = d.vy * dt * slip;
+              d.x += dx;
+              d.y += dy;
+
+              // Clear condensation along the sliding droplet path
+              this.clearDropTrailInFog(d.x, d.y, d.r);
+
+              // Deposit tiny trailing micro-droplets behind sliding drop
+              d.trailDist += Math.hypot(dx, dy);
+              if (d.trailDist > Math.max(5.5, d.r * 0.95)) {
+                d.trailDist = 0;
+                if (this.trailBeads.length < this.maxTrailBeads) {
+                  this.trailBeads.push({
+                    x: d.x + (Math.random() - 0.5) * d.r * 0.45,
+                    y: d.y - d.r * 0.75,
+                    r: Math.max(1.2, d.r * (0.18 + Math.random() * 0.16)),
+                    life: 1.0
+                  });
+                }
+                // Losing tiny mass to trail
+                d.r = Math.max(2.5, d.r - 0.045);
+                if (d.r < 4.3) {
+                  d.sliding = false;
+                  d.vy = 0;
+                }
+              }
+            }
+
+            // Remove drops that leave the glass pane
+            if (d.y - d.r > s + 10 || d.x < -20 || d.x > s + 20) {
+              this.drops.splice(i, 1);
+            }
+          }
+
+          // 4. Coalescence (merging nearby droplets — volume conservation!)
+          const n = this.drops.length;
+          for (let i = 0; i < n; i++) {
+            const a = this.drops[i];
+            if (!a || a.merged) continue;
+            for (let j = i + 1; j < n; j++) {
+              const b = this.drops[j];
+              if (!b || b.merged) continue;
+              const dx = b.x - a.x;
+              const dy = b.y - a.y;
+              const reach = (a.r + b.r) * 0.88;
+              if (dx * dx + dy * dy < reach * reach) {
+                const areaA = a.r * a.r;
+                const areaB = b.r * b.r;
+                const total = areaA + areaB;
+                // Weighted center shifts toward larger droplet
+                a.x = (a.x * areaA + b.x * areaB) / total;
+                a.y = (a.y * areaA + b.y * areaB) / total;
+                a.r = Math.min(16.5, Math.sqrt(total));
+                a.vy = Math.max(a.vy, b.vy) + (a.sliding || b.sliding ? 12 : 0);
+                if (a.r > slideThreshold * 0.92 || b.sliding) {
+                  a.sliding = true;
+                }
+                b.merged = true;
+              }
+            }
+          }
+          for (let i = this.drops.length - 1; i >= 0; i--) {
+            if (this.drops[i].merged) this.drops.splice(i, 1);
+          }
+
+          // 5. Fade trail beads slowly
+          for (let i = this.trailBeads.length - 1; i >= 0; i--) {
+            const tb = this.trailBeads[i];
+            tb.life -= dt * 0.08;
+            if (tb.life <= 0) {
+              this.trailBeads.splice(i, 1);
+            }
+          }
+
+          // 6. Render normal+height map onto dropCanvas
+          const ctx = this.dropCtx;
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.fillStyle = 'rgb(128, 128, 0)';
+          ctx.fillRect(0, 0, s, s);
+
+          // Draw trail micro-beads first
+          for (let i = 0; i < this.trailBeads.length; i++) {
+            const tb = this.trailBeads[i];
+            const rad = tb.r * Math.min(1.0, tb.life * 2.0);
+            if (rad > 0.6) {
+              ctx.drawImage(this.roundStamp, tb.x - rad, tb.y - rad, rad * 2, rad * 2);
+            }
+          }
+
+          // Draw primary droplets
+          for (let i = 0; i < this.drops.length; i++) {
+            const d = this.drops[i];
+            const r = d.r;
+            if (d.sliding && d.vy > 28) {
+              const stretch = Math.min(1.55, 1.0 + d.vy * 0.0022);
+              const w = r * 2.0;
+              const h = r * 2.0 * stretch;
+              ctx.save();
+              ctx.translate(d.x, d.y);
+              ctx.rotate(Math.atan2(-d.vx, d.vy) * 0.35);
+              ctx.drawImage(this.teardropStamp, -w * 0.5, -h * 0.55, w, h);
+              ctx.restore();
+            } else {
+              ctx.drawImage(this.roundStamp, d.x - r, d.y - r, r * 2, r * 2);
+            }
+          }
+
+          this.dropTexture.needsUpdate = true;
+          this.fogTexture.needsUpdate = true;
+        }
+      }
+
+      /* =========================================================
+         THREE.JS CORE RENDERER & DUAL-SCENE ARCHITECTURE
+         (Exterior 3D World -> Offscreen RT -> Optical Glass Shader)
+         ========================================================= */
+      const renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        powerPreference: 'high-performance'
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      container.appendChild(renderer.domElement);
+
+      // Offscreen RenderTarget for the exterior 3D landscape (refracted by glass shader)
+      const exteriorRT = new THREE.WebGLRenderTarget(1024, 1024, {
+        minFilter: THREE.LinearFilter,
+        magFilter: THREE.LinearFilter,
+        format: THREE.RGBAFormat
+      });
+
+      /* ---------------------------------------------------------
+         SCENE A: EXTERIOR 3D LANDSCAPE (Sky, Clouds, Hills, Trees, City Lights, 3D Rain)
+         --------------------------------------------------------- */
+      const exteriorScene = new THREE.Scene();
+      const exteriorCamera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 200);
+      exteriorCamera.position.set(0, 0.15, 4.15);
+
+      // Dynamic Sky Dome Shader
+      const skyUniforms = {
+        uTopColor: { value: new THREE.Color('#07101f') },
+        uMidColor: { value: new THREE.Color('#132238') },
+        uHorizonColor: { value: new THREE.Color('#273549') },
+        uTime: { value: 0 },
+        uLightning: { value: 0 },
+        uCloudCover: { value: 0.6 }
+      };
+
+      const skyMat = new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        uniforms: skyUniforms,
+        vertexShader: `
+          varying vec3 vWorldPos;
+          void main() {
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldPos = wp.xyz;
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uTopColor;
+          uniform vec3 uMidColor;
+          uniform vec3 uHorizonColor;
+          uniform float uTime;
+          uniform float uLightning;
+          uniform float uCloudCover;
+          varying vec3 vWorldPos;
+
+          float hash(vec2 p) {
+            return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+          }
+          float noise(vec2 p) {
+            vec2 i = floor(p);
+            vec2 f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            float a = hash(i);
+            float b = hash(i + vec2(1.0, 0.0));
+            float c = hash(i + vec2(0.0, 1.0));
+            float d = hash(i + vec2(1.0, 1.0));
+            return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+          }
+          float fbm(vec2 p) {
+            float v = 0.0;
+            float a = 0.5;
+            for (int i = 0; i < 4; i++) {
+              v += a * noise(p);
+              p = p * 2.04 + vec2(13.1, 7.7);
+              a *= 0.5;
+            }
+            return v;
+          }
+
+          void main() {
+            vec3 dir = normalize(vWorldPos);
+            float h = clamp(dir.y * 1.45 + 0.18, 0.0, 1.0);
+            vec3 col = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.45, h));
+            col = mix(col, uTopColor, smoothstep(0.4, 1.0, h));
+
+            // Drifting stormy clouds
+            vec2 cloudUV = dir.xz / (abs(dir.y) + 0.35) * 1.4 + vec2(uTime * 0.025, uTime * 0.008);
+            float c = fbm(cloudUV);
+            float cloudMask = smoothstep(0.32, 0.78, c) * smoothstep(-0.05, 0.35, dir.y);
+            vec3 cloudCol = mix(uHorizonColor * 0.75, uTopColor * 0.5, 0.5);
+            col = mix(col, cloudCol, cloudMask * uCloudCover * 0.7);
+
+            // Soft lightning glow inside cloud deck
+            float boltZone = smoothstep(0.45, 0.88, fbm(cloudUV * 1.5 + 3.1));
+            col += vec3(0.68, 0.80, 1.0) * uLightning * (0.45 + boltZone * 1.35);
+
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `
+      });
+      const skyDome = new THREE.Mesh(new THREE.SphereGeometry(95, 32, 20), skyMat);
+      exteriorScene.add(skyDome);
+
+      // Distant silhouetted rolling hills
+      function createHillLayer(zPos, yBase, heightScale, colorHex, seed) {
+        const shape = new THREE.Shape();
+        shape.moveTo(-45, -18);
+        for (let i = 0; i <= 60; i++) {
+          const x = -45 + (i / 60) * 90;
+          const h = yBase
+            + Math.sin(x * 0.11 + seed) * heightScale
+            + Math.sin(x * 0.27 + seed * 2.1) * heightScale * 0.45
+            + Math.cos(x * 0.05 + seed * 0.7) * heightScale * 0.6;
+          shape.lineTo(x, h);
+        }
+        shape.lineTo(45, -18);
+        shape.closePath();
+        const geo = new THREE.ShapeGeometry(shape);
+        const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.z = zPos;
+        return mesh;
+      }
+
+      const farHills = createHillLayer(-48, -1.2, 2.4, 0x0c1320, 1.3);
+      const midHills = createHillLayer(-32, -2.5, 1.8, 0x090e18, 4.7);
+      exteriorScene.add(farHills, midHills);
+
+      // Silhouetted distant buildings & swaying trees
+      const skylineGroup = new THREE.Group();
+      const bldgMat = new THREE.MeshBasicMaterial({ color: 0x070b12 });
+      const bldgSpecs = [
+        [-14, -4.5, -24, 3.2, 6.2],
+        [-9.8, -4.2, -22, 2.6, 8.0],
+        [-6.2, -4.6, -25, 3.6, 5.4],
+        [-2.0, -4.4, -26, 2.9, 7.4],
+        [2.8, -4.5, -23, 3.4, 6.8],
+        [7.4, -4.3, -24, 2.8, 8.6],
+        [11.8, -4.6, -22, 3.8, 5.8],
+        [16.0, -4.5, -25, 3.0, 6.5]
+      ];
+      bldgSpecs.forEach(([x, y, z, w, h]) => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), bldgMat);
+        m.position.set(x, y + h * 0.5, z);
+        skylineGroup.add(m);
+      });
+      exteriorScene.add(skylineGroup);
+
+      // Foreground swaying dark tree branches outside the window
+      const treeGroup = new THREE.Group();
+      const branchMat = new THREE.MeshBasicMaterial({ color: 0x06090e });
+      for (let i = 0; i < 6; i++) {
+        const side = i % 2 === 0 ? -1 : 1;
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.24, 7.5, 6), branchMat);
+        trunk.position.set(side * (4.2 + Math.random() * 4.5), -1.8, -11 - Math.random() * 5);
+        trunk.rotation.z = side * (0.08 + Math.random() * 0.14);
+        treeGroup.add(trunk);
+
+        for (let k = 0; k < 4; k++) {
+          const canopy = new THREE.Mesh(new THREE.CircleGeometry(1.1 + Math.random() * 1.1, 10), branchMat);
+          canopy.position.set(
+            trunk.position.x + (Math.random() - 0.5) * 2.2,
+            trunk.position.y + 1.5 + Math.random() * 2.4,
+            trunk.position.z + 0.1
+          );
+          treeGroup.add(canopy);
+        }
+      }
+      exteriorScene.add(treeGroup);
+
+      // Warm & cool glowing bokeh lights (streetlamps, distant apartments, wet road reflections)
+      function createBokehTexture() {
+        const c = document.createElement('canvas');
+        c.width = 128;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 60);
+        g.addColorStop(0, 'rgba(255,255,255,1.0)');
+        g.addColorStop(0.55, 'rgba(255,255,255,0.72)');
+        g.addColorStop(0.82, 'rgba(255,255,255,0.32)');
+        g.addColorStop(1, 'rgba(255,255,255,0.0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 128, 128);
+        return new THREE.CanvasTexture(c);
+      }
+
+      const bokehTex = createBokehTexture();
+      const bokehLights = [];
+      const bokehColors = [
+        0xffc168, // warm amber streetlamp
+        0xff9d4a, // sodium vapor orange
+        0xffe4b5, // soft cozy apartment window
+        0x8ec5ff, // cool misty cyan-blue lamp
+        0xff6b57  // distant taillight red
+      ];
+
+      for (let i = 0; i < 42; i++) {
+        const col = bokehColors[Math.floor(Math.random() * bokehColors.length)];
+        const mat = new THREE.SpriteMaterial({
+          map: bokehTex,
+          color: col,
+          transparent: true,
+          opacity: 0.78,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
+        const sp = new THREE.Sprite(mat);
+        const x = (Math.random() - 0.5) * 22;
+        const y = -4.2 + Math.random() * 5.6;
+        const z = -14 - Math.random() * 14;
+        const baseScale = 0.55 + Math.random() * 1.45;
+        sp.position.set(x, y, z);
+        sp.scale.set(baseScale, baseScale, 1);
+        exteriorScene.add(sp);
+        bokehLights.push({
+          sprite: sp,
+          baseScale,
+          baseOpacity: 0.45 + Math.random() * 0.55,
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.6 + Math.random() * 1.8,
+          isCar: col === 0xff6b57 && y < -1.5
+        });
+      }
+
+      // 3D Falling Rain Streaks outside the window
+      const rainCount = 750;
+      const rainGeo = new THREE.BufferGeometry();
+      const rainPos = new Float32Array(rainCount * 6); // 2 vertices per streak
+      const rainMeta = [];
+      for (let i = 0; i < rainCount; i++) {
+        const x = (Math.random() - 0.5) * 18;
+        const y = (Math.random() - 0.5) * 14;
+        const z = -2.2 - Math.random() * 14;
+        const speed = 11 + Math.random() * 10;
+        const len = 0.35 + Math.random() * 0.55;
+        rainMeta.push({ x, y, z, speed, len });
+        rainPos[i * 6 + 0] = x;
+        rainPos[i * 6 + 1] = y;
+        rainPos[i * 6 + 2] = z;
+        rainPos[i * 6 + 3] = x;
+        rainPos[i * 6 + 4] = y - len;
+        rainPos[i * 6 + 5] = z;
+      }
+      rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+      const rainMat = new THREE.LineBasicMaterial({
+        color: 0xaec6de,
+        transparent: true,
+        opacity: 0.28,
+        depthWrite: false
+      });
+      const rainLines = new THREE.LineSegments(rainGeo, rainMat);
+      exteriorScene.add(rainLines);
+
+      /* ---------------------------------------------------------
+         SCENE B: INTERIOR ROOM, ARCHITECTURAL WINDOW & OPTICAL GLASS
+         --------------------------------------------------------- */
+      const mainScene = new THREE.Scene();
+      mainScene.background = new THREE.Color(0x06080c);
+
+      const mainCamera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 100);
+      mainCamera.position.set(0, 0.15, 4.15);
+
+      // Layered Cinematic Lighting
+      const ambientLight = new THREE.HemisphereLight(0x506888, 0x1a1512, 0.55);
+      mainScene.add(ambientLight);
+
+      // Cool exterior light spilling inward through the window
+      const exteriorKeyLight = new THREE.DirectionalLight(0x88a8cc, 1.35);
+      exteriorKeyLight.position.set(-1.5, 2.5, -5.0);
+      mainScene.add(exteriorKeyLight);
+
+      // Warm cozy interior desk lamp light (off-camera to the right-front)
+      const interiorWarmLight = new THREE.PointLight(0xffb46b, 1.55, 11, 1.6);
+      interiorWarmLight.position.set(2.8, 0.35, 2.9);
+      mainScene.add(interiorWarmLight);
+
+      // Subtle cool rim light on the sill
+      const sillFillLight = new THREE.PointLight(0x6e90b8, 0.7, 8, 1.5);
+      sillFillLight.position.set(-1.4, 0.6, 1.4);
+      mainScene.add(sillFillLight);
+
+      // Materials for Window Frame, Sill, Brass Handle & Interior Wall
+      const woodTex = createWoodTexture();
+      const plasterTex = createPlasterTexture();
+      const imperfectionTex = createImperfectionTexture();
+
+      const frameMat = new THREE.MeshStandardMaterial({
+        color: 0x3b302a,
+        map: woodTex,
+        roughness: 0.48,
+        metalness: 0.08
+      });
+
+      const sashInnerMat = new THREE.MeshStandardMaterial({
+        color: 0x26211f,
+        map: woodTex,
+        roughness: 0.38,
+        metalness: 0.12
+      });
+
+      const gasketMat = new THREE.MeshStandardMaterial({
+        color: 0x111214,
+        roughness: 0.82,
+        metalness: 0.05
+      });
+
+      const brassMat = new THREE.MeshStandardMaterial({
+        color: 0xc29a58,
+        roughness: 0.28,
+        metalness: 0.88
+      });
+
+      const wallMat = new THREE.MeshStandardMaterial({
+        color: 0x23262d,
+        map: plasterTex,
+        roughness: 0.92,
+        metalness: 0.02
+      });
+
+      // Build Architectural Window Assembly
+      const windowGroup = new THREE.Group();
+      const glassW = 2.68;
+      const glassH = 3.16;
+
+      // 1. Interior Plaster Wall Surround (4 panels forming the deep wall opening)
+      const wallDepth = 0.65;
+      const wallLeft = new THREE.Mesh(new THREE.BoxGeometry(6.0, 9.0, wallDepth), wallMat);
+      wallLeft.position.set(-(glassW * 0.5 + 3.16), 0, 0.28);
+      const wallRight = new THREE.Mesh(new THREE.BoxGeometry(6.0, 9.0, wallDepth), wallMat);
+      wallRight.position.set(glassW * 0.5 + 3.16, 0, 0.28);
+      const wallTop = new THREE.Mesh(new THREE.BoxGeometry(glassW + 0.36, 4.0, wallDepth), wallMat);
+      wallTop.position.set(0, glassH * 0.5 + 2.16, 0.28);
+      const wallBottom = new THREE.Mesh(new THREE.BoxGeometry(glassW + 0.36, 4.0, wallDepth), wallMat);
+      wallBottom.position.set(0, -(glassH * 0.5 + 2.16), 0.28);
+      windowGroup.add(wallLeft, wallRight, wallTop, wallBottom);
+
+      // 2. Outer Wooden Window Frame & Casement Sash
+      const barThick = 0.15;
+      const barDepth = 0.22;
+      const topFrame = new THREE.Mesh(new THREE.BoxGeometry(glassW + barThick * 2.2, barThick, barDepth), frameMat);
+      topFrame.position.set(0, glassH * 0.5 + barThick * 0.5, 0.02);
+
+      const bottomFrame = new THREE.Mesh(new THREE.BoxGeometry(glassW + barThick * 2.2, barThick, barDepth), frameMat);
+      bottomFrame.position.set(0, -(glassH * 0.5 + barThick * 0.5), 0.02);
+
+      const leftFrame = new THREE.Mesh(new THREE.BoxGeometry(barThick, glassH + barThick * 0.4, barDepth), frameMat);
+      leftFrame.position.set(-(glassW * 0.5 + barThick * 0.5), 0, 0.02);
+
+      const rightFrame = new THREE.Mesh(new THREE.BoxGeometry(barThick, glassH + barThick * 0.4, barDepth), frameMat);
+      rightFrame.position.set(glassW * 0.5 + barThick * 0.5, 0, 0.02);
+
+      windowGroup.add(topFrame, bottomFrame, leftFrame, rightFrame);
+
+      // 3. Inner Beveled Glazing Bead & Dark Rubber Gasket
+      const beadT = 0.045;
+      const beadTop = new THREE.Mesh(new THREE.BoxGeometry(glassW + 0.06, beadT, 0.08), sashInnerMat);
+      beadTop.position.set(0, glassH * 0.5 - beadT * 0.35, 0.04);
+      const beadBot = new THREE.Mesh(new THREE.BoxGeometry(glassW + 0.06, beadT, 0.08), sashInnerMat);
+      beadBot.position.set(0, -(glassH * 0.5 - beadT * 0.35), 0.04);
+      const beadL = new THREE.Mesh(new THREE.BoxGeometry(beadT, glassH, 0.08), sashInnerMat);
+      beadL.position.set(-(glassW * 0.5 - beadT * 0.35), 0, 0.04);
+      const beadR = new THREE.Mesh(new THREE.BoxGeometry(beadT, glassH, 0.08), sashInnerMat);
+      beadR.position.set(glassW * 0.5 - beadT * 0.35, 0, 0.04);
+
+      const gasketTop = new THREE.Mesh(new THREE.BoxGeometry(glassW, 0.018, 0.03), gasketMat);
+      gasketTop.position.set(0, glassH * 0.5 - 0.032, 0.015);
+      const gasketBot = new THREE.Mesh(new THREE.BoxGeometry(glassW, 0.018, 0.03), gasketMat);
+      gasketBot.position.set(0, -(glassH * 0.5 - 0.032), 0.015);
+      windowGroup.add(beadTop, beadBot, beadL, beadR, gasketTop, gasketBot);
+
+      // Subtle architectural upper transom mullion (keeps main pane huge & uninterrupted)
+      const transomY = glassH * 0.28;
+      const transomBar = new THREE.Mesh(new THREE.BoxGeometry(glassW + 0.04, 0.055, 0.09), sashInnerMat);
+      transomBar.position.set(0, transomY, 0.03);
+      windowGroup.add(transomBar);
+
+      // 4. Deep Wooden Windowsill (Peitoril)
+      const sill = new THREE.Mesh(new THREE.BoxGeometry(glassW + 0.58, 0.095, 0.72), frameMat);
+      sill.position.set(0, -(glassH * 0.5 + 0.165), 0.34);
+      const sillLip = new THREE.Mesh(new THREE.BoxGeometry(glassW + 0.62, 0.035, 0.06), frameMat);
+      sillLip.position.set(0, -(glassH * 0.5 + 0.19), 0.70);
+      windowGroup.add(sill, sillLip);
+
+      // 5. Brushed Brass Window Handle / Latch on right stile
+      const latchGroup = new THREE.Group();
+      const latchPlate = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.24, 0.025), brassMat);
+      const latchStem = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.06, 12), brassMat);
+      latchStem.rotation.x = Math.PI * 0.5;
+      latchStem.position.set(0, 0.02, 0.035);
+      const latchLever = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.22, 12), brassMat);
+      latchLever.position.set(0, -0.075, 0.065);
+      latchGroup.add(latchPlate, latchStem, latchLever);
+      latchGroup.position.set(glassW * 0.5 + 0.065, -0.25, 0.13);
+      windowGroup.add(latchGroup);
+
+      // 6. Cozy Interior Silhouette Object on the Sill (small ceramic cup)
+      const cupMat = new THREE.MeshStandardMaterial({
+        color: 0x332d2b,
+        roughness: 0.35,
+        metalness: 0.08
+      });
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.082, 0.18, 20), cupMat);
+      cup.position.set(glassW * 0.32, -(glassH * 0.5 + 0.03), 0.44);
+      const cupHandle = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.012, 8, 16, Math.PI * 1.2), cupMat);
+      cupHandle.position.set(glassW * 0.32 + 0.095, -(glassH * 0.5 + 0.03), 0.44);
+      cupHandle.rotation.z = -Math.PI * 0.6;
+      windowGroup.add(cup, cupHandle);
+
+      mainScene.add(windowGroup);
+
+      /* ---------------------------------------------------------
+         OPTICAL RAIN GLASS SHADER (Refraction, Bokeh DOF, Condensation, Reflections)
+         --------------------------------------------------------- */
+      const waterSim = new RainGlassSimulation(512);
+
+      const glassUniforms = {
+        uExteriorTex: { value: exteriorRT.texture },
+        uDropTex: { value: waterSim.dropTexture },
+        uFogTex: { value: waterSim.fogTexture },
+        uImperfectionTex: { value: imperfectionTex },
+        uFocus: { value: state.focus },
+        uTime: { value: 0 },
+        uLightning: { value: 0 },
+        uInteriorWarmth: { value: 0.85 },
+        uExteriorTint: { value: new THREE.Color('#7ca2cc') },
+        uInteriorColor: { value: new THREE.Color('#ffb870') },
+        uResolution: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) }
+      };
+
+      const glassMat = new THREE.ShaderMaterial({
+        uniforms: glassUniforms,
+        vertexShader: `
+          varying vec2 vUv;
+          varying vec3 vWorldPos;
+          varying vec3 vWorldNormal;
+          varying vec4 vScreenPos;
+
+          void main() {
+            vUv = uv;
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldPos = wp.xyz;
+            vWorldNormal = normalize(mat3(modelMatrix) * normal);
+            vec4 clip = projectionMatrix * viewMatrix * wp;
+            vScreenPos = clip;
+            gl_Position = clip;
+          }
+        `,
+        fragmentShader: `
+          precision highp float;
+
+          uniform sampler2D uExteriorTex;
+          uniform sampler2D uDropTex;
+          uniform sampler2D uFogTex;
+          uniform sampler2D uImperfectionTex;
+          uniform float uFocus;
+          uniform float uTime;
+          uniform float uLightning;
+          uniform float uInteriorWarmth;
+          uniform vec3 uExteriorTint;
+          uniform vec3 uInteriorColor;
+          uniform vec2 uResolution;
+
+          varying vec2 vUv;
+          varying vec3 vWorldPos;
+          varying vec3 vWorldNormal;
+          varying vec4 vScreenPos;
+
+          // 12-tap Golden-Angle Bokeh Blur for realistic optical depth-of-field & frosted condensation
+          vec3 sampleBokeh(sampler2D tex, vec2 uv, float radius) {
+            if (radius < 0.0005) return texture2D(tex, uv).rgb;
+            vec3 acc = vec3(0.0);
+            float total = 0.0;
+            float aspect = uResolution.x / max(1.0, uResolution.y);
+            vec2 scale = vec2(radius / aspect, radius);
+
+            // Golden angle spiral offsets
+            for (int i = 0; i < 12; i++) {
+              float fi = float(i);
+              float r = sqrt((fi + 0.5) / 12.0);
+              float a = fi * 2.3999632;
+              vec2 off = vec2(cos(a), sin(a)) * r * scale;
+              vec3 s = texture2D(tex, clamp(uv + off, 0.002, 0.998)).rgb;
+              // Slight highlight boost for true photographic bokeh discs
+              float w = 1.0 + dot(s, vec3(0.299, 0.587, 0.114)) * 1.1;
+              acc += s * w;
+              total += w;
+            }
+            return acc / max(0.0001, total);
+          }
+
+          void main() {
+            // Screen-space UV aligned precisely with the exterior render target
+            vec2 screenUV = (vScreenPos.xy / vScreenPos.w) * 0.5 + 0.5;
+
+            // Sample dynamic moisture & droplet maps
+            vec4 dropData = texture2D(uDropTex, vUv);
+            vec4 fogData = texture2D(uFogTex, vUv);
+            float imperf = texture2D(uImperfectionTex, vUv).r;
+
+            // Decode droplet normal and thickness
+            vec2 dropN = (dropData.rg - 0.5) * 2.0;
+            float dropH = dropData.b;
+            float dropMask = smoothstep(0.04, 0.16, dropH);
+
+            // Condensation density (red) & damp trail sheen (green)
+            float fogDensity = clamp(fogData.r * 0.92, 0.0, 1.0);
+            float wetSheen = fogData.g;
+
+            // Background blur radius:
+            // When focused on glass (uFocus=0), exterior is dreamy bokeh-blurred;
+            // Condensation adds heavy frosted scatter regardless of focus.
+            float dofBlur = mix(0.032, 0.003, uFocus);
+            float fogBlur = fogDensity * 0.044;
+            float baseBlur = max(dofBlur, fogBlur);
+
+            vec3 bgCol = sampleBokeh(uExteriorTex, screenUV, baseBlur);
+
+            // Frosted condensation milky scattering
+            vec3 fogScatterCol = mix(uExteriorTint * 0.42, uInteriorColor * 0.35, uInteriorWarmth * 0.32);
+            fogScatterCol += vec3(0.35, 0.42, 0.55) * uLightning * 0.35;
+            bgCol = mix(bgCol, bgCol * 0.72 + fogScatterCol * 0.42, fogDensity * 0.68);
+
+            // Optical Refraction inside each water droplet (acts as a mini convex lens)
+            vec2 refractOffset = -dropN * (0.048 + dropH * 0.035);
+            // Chromatic dispersion at droplet edges
+            float dropBlur = mix(0.004, 0.018, uFocus);
+            vec3 refrR = sampleBokeh(uExteriorTex, clamp(screenUV + refractOffset * 1.06, 0.002, 0.998), dropBlur);
+            vec3 refrG = sampleBokeh(uExteriorTex, clamp(screenUV + refractOffset,        0.002, 0.998), dropBlur);
+            vec3 refrB = sampleBokeh(uExteriorTex, clamp(screenUV + refractOffset * 0.94, 0.002, 0.998), dropBlur);
+            vec3 dropRefracted = vec3(refrR.r, refrG.g, refrB.b) * 1.12;
+
+            // Subtle meniscus darkening at upper rim and bright caustic at lower rim
+            float rimShade = smoothstep(0.12, 0.65, length(dropN));
+            dropRefracted *= mix(1.0, 0.86, rimShade * clamp(dropN.y, 0.0, 1.0));
+            dropRefracted += uExteriorTint * 0.22 * rimShade * clamp(-dropN.y, 0.0, 1.0) * dropH;
+
+            // Blend refracted droplet onto glass background
+            vec3 color = mix(bgCol, dropRefracted, dropMask);
+
+            // Specular lighting on droplet domes & wet trails
+            vec3 viewDir = normalize(cameraPosition - vWorldPos);
+            vec3 glassN = normalize(vWorldNormal + vec3(dropN * dropMask * 0.95, 0.0));
+
+            vec3 keyLightDir = normalize(vec3(-0.35, 0.65, 0.72));
+            vec3 halfVec = normalize(keyLightDir + viewDir);
+            float specDrop = pow(max(dot(glassN, halfVec), 0.0), 72.0) * dropMask;
+            float specRim = pow(1.0 - max(dot(glassN, viewDir), 0.0), 3.0) * dropMask;
+
+            // Interior warm lamp reflection (Fresnel + soft room glow)
+            float fresnel = pow(1.0 - max(dot(vWorldNormal, viewDir), 0.0), 3.2);
+            float lampGlow = exp(-length(vUv - vec2(0.76, 0.44)) * 3.4);
+            float roomBounce = exp(-length(vUv - vec2(0.32, 0.22)) * 2.2) * 0.35;
+            float reflClear = mix(1.0, 0.22, fogDensity) * (1.0 - dropMask * 0.55);
+            vec3 interiorRefl = uInteriorColor * (lampGlow * 0.28 + roomBounce * 0.14 + 0.04)
+                              * (0.35 + fresnel * 1.45) * uInteriorWarmth * reflClear;
+
+            // Subtle wet-trail gloss catching interior light
+            vec3 trailGloss = (uInteriorColor * uInteriorWarmth * 0.10 + uExteriorTint * 0.06) * wetSheen * (1.0 - dropMask);
+
+            // Micro-scratches & edge dust catching exterior/interior light
+            vec3 imperfCol = mix(uExteriorTint, uInteriorColor, 0.45) * imperf * (0.14 + uLightning * 0.15);
+
+            // Combine optical layers
+            color += (uExteriorTint * 0.65 + vec3(0.45) + uLightning * 0.8) * specDrop * 0.72;
+            color += (uExteriorTint * 0.4 + uInteriorColor * uInteriorWarmth * 0.35) * specRim * 0.26;
+            color += interiorRefl + trailGloss + imperfCol;
+
+            // Gentle glass edge vignette (depth shadow from frame)
+            vec2 edgeDist = min(vUv, 1.0 - vUv);
+            float frameShadow = smoothstep(0.0, 0.065, min(edgeDist.x, edgeDist.y));
+            color *= mix(0.62, 1.0, frameShadow);
+
+            gl_FragColor = vec4(color, 1.0);
+          }
+        `
+      });
+
+      const glassMesh = new THREE.Mesh(new THREE.PlaneGeometry(glassW, glassH), glassMat);
+      glassMesh.position.set(0, 0, 0.01);
+      windowGroup.add(glassMesh);
+
+      /* =========================================================
+         TIME-OF-DAY & LIGHTING INTERPOLATION
+         ========================================================= */
+      function lerpColorHex(hexA, hexB, t) {
+        const cA = new THREE.Color(hexA);
+        const cB = new THREE.Color(hexB);
+        return cA.lerp(cB, t);
+      }
+
+      const TIME_STOPS = [
+        { h: 0.0,  top: '#040812', mid: '#0b1424', hor: '#162235', tint: '#5d7ea6', warm: 0.95, bokeh: 1.00, amb: 0.32 },
+        { h: 5.0,  top: '#091124', mid: '#18243d', hor: '#353a54', tint: '#7889b0', warm: 0.82, bokeh: 0.92, amb: 0.42 },
+        { h: 6.8,  top: '#243554', mid: '#596078', hor: '#c48668', tint: '#d4a38a', warm: 0.45, bokeh: 0.48, amb: 0.68 },
+        { h: 12.0, top: '#3c4c5e', mid: '#637587', hor: '#8b9aa8', tint: '#b5c4d4', warm: 0.12, bokeh: 0.14, amb: 0.95 },
+        { h: 17.5, top: '#2b3952', mid: '#5c586e', hor: '#b8765c', tint: '#cfa088', warm: 0.52, bokeh: 0.55, amb: 0.64 },
+        { h: 19.5, top: '#0c162b', mid: '#1a2944', hor: '#323f59', tint: '#7494bd', warm: 0.86, bokeh: 0.92, amb: 0.42 },
+        { h: 24.0, top: '#040812', mid: '#0b1424', hor: '#162235', tint: '#5d7ea6', warm: 0.95, bokeh: 1.00, amb: 0.32 }
+      ];
+
+      function updateLightingForTime(minutes, cloudDarkness, lightning) {
+        const hours = (minutes % 1440) / 60;
+        let a = TIME_STOPS[0];
+        let b = TIME_STOPS[TIME_STOPS.length - 1];
+        for (let i = 0; i < TIME_STOPS.length - 1; i++) {
+          if (hours >= TIME_STOPS[i].h && hours <= TIME_STOPS[i + 1].h) {
+            a = TIME_STOPS[i];
+            b = TIME_STOPS[i + 1];
+            break;
+          }
+        }
+        const span = Math.max(0.001, b.h - a.h);
+        const t = (hours - a.h) / span;
+
+        // Storm cloud darkening factor
+        const darkMul = 1.0 - cloudDarkness * 0.38;
+
+        const topCol = lerpColorHex(a.top, b.top, t).multiplyScalar(darkMul);
+        const midCol = lerpColorHex(a.mid, b.mid, t).multiplyScalar(darkMul);
+        const horCol = lerpColorHex(a.hor, b.hor, t).multiplyScalar(darkMul);
+        const tintCol = lerpColorHex(a.tint, b.tint, t);
+
+        skyUniforms.uTopColor.value.copy(topCol);
+        skyUniforms.uMidColor.value.copy(midCol);
+        skyUniforms.uHorizonColor.value.copy(horCol);
+        skyUniforms.uCloudCover.value = 0.35 + cloudDarkness * 0.65;
+        skyUniforms.uLightning.value = lightning;
+
+        const warm = a.warm + (b.warm - a.warm) * t;
+        const amb = (a.amb + (b.amb - a.amb) * t) * darkMul;
+        const bokehFactor = a.bokeh + (b.bokeh - a.bokeh) * t;
+
+        glassUniforms.uExteriorTint.value.copy(tintCol);
+        glassUniforms.uInteriorWarmth.value = warm;
+        glassUniforms.uLightning.value = lightning;
+
+        ambientLight.intensity = 0.25 + amb * 0.55 + lightning * 0.7;
+        exteriorKeyLight.color.copy(tintCol);
+        exteriorKeyLight.intensity = 0.55 + amb * 1.15 + lightning * 2.4;
+        interiorWarmLight.intensity = 0.35 + warm * 1.55;
+        sillFillLight.color.copy(tintCol);
+        sillFillLight.intensity = 0.3 + amb * 0.5 + lightning * 0.9;
+
+        // Modulate distant hill tint slightly with time of day
+        farHills.material.color.copy(midCol).multiplyScalar(0.42);
+        midHills.material.color.copy(midCol).multiplyScalar(0.28);
+
+        return bokehFactor;
+      }
+
+      /* =========================================================
+         POINTER & TOUCH INTERACTION (Draw on Fogged Glass + Subtle Parallax)
+         ========================================================= */
+      const raycaster = new THREE.Raycaster();
+      const pointerNDC = new THREE.Vector2();
+
+      function getGlassUV(clientX, clientY) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, mainCamera);
+        const hits = raycaster.intersectObject(glassMesh);
+        if (hits.length > 0 && hits[0].uv) {
+          return hits[0].uv;
+        }
+        return null;
+      }
+
+      function onPointerDown(e) {
+        if (e.target !== renderer.domElement) return;
+        hintOverlay.classList.add('hidden');
+        state.isDrawing = true;
+        const uv = getGlassUV(e.clientX, e.clientY);
+        if (uv) {
+          waterSim.wipeCondensation(uv.x, uv.y, null, 20);
+          state.lastDrawUV = uv.clone();
+          state.drawVelocity = 0.14;
+        }
+        wakeHUD();
+      }
+
+      function onPointerMove(e) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        state.pointerX = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+        state.pointerY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+
+        if (state.isDrawing) {
+          const uv = getGlassUV(e.clientX, e.clientY);
+          if (uv) {
+            const dist = state.lastDrawUV ? uv.distanceTo(state.lastDrawUV) : 0;
+            state.drawVelocity = Math.min(0.4, dist * 18.0);
+            waterSim.wipeCondensation(uv.x, uv.y, state.lastDrawUV, 19);
+            state.lastDrawUV = uv.clone();
+          }
+        }
+      }
+
+      function onPointerUp() {
+        state.isDrawing = false;
+        state.lastDrawUV = null;
+      }
+
+      renderer.domElement.addEventListener('pointerdown', onPointerDown);
+      window.addEventListener('pointermove', onPointerMove, { passive: true });
+      window.addEventListener('pointerup', onPointerUp);
+      window.addEventListener('pointercancel', onPointerUp);
+
+      btnFog.addEventListener('click', () => {
+        waterSim.initCondensation(0.76);
+        showToast('Vidro embaçado novamente');
+        wakeHUD();
+      });
+
+      /* =========================================================
+         RESPONSIVE RESIZE HANDLING
+         ========================================================= */
+      function onResize() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const aspect = w / Math.max(1, h);
+
+        mainCamera.aspect = aspect;
+        // Adjust camera distance smoothly for narrow portrait screens so full window fits gracefully
+        const targetZ = aspect < 0.85 ? (4.15 / Math.max(0.56, aspect * 0.92)) : 4.15;
+        mainCamera.position.z = Math.min(6.4, Math.max(3.9, targetZ));
+        mainCamera.updateProjectionMatrix();
+
+        exteriorCamera.aspect = aspect;
+        exteriorCamera.position.z = mainCamera.position.z;
+        exteriorCamera.updateProjectionMatrix();
+
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(w, h);
+        glassUniforms.uResolution.value.set(w, h);
+      }
+
+      window.addEventListener('resize', onResize);
+      onResize();
+
+      /* =========================================================
+         MAIN ANIMATION LOOP
+         ========================================================= */
+      const clock = new THREE.Clock();
+      let elapsed = 0;
+
+      function animate() {
+        requestAnimationFrame(animate);
+
+        const dt = Math.min(clock.getDelta(), 0.05);
+        elapsed += dt;
+
+        const preset = WEATHER_PRESETS[state.weather];
+
+        // Smooth wind gusts
+        const gustWave = Math.sin(elapsed * 0.55) * 0.5 + Math.cos(elapsed * 1.13) * 0.5;
+        const targetWind = preset.wind * (0.65 + gustWave * 0.45 * preset.gustiness);
+        state.currentWind += (targetWind - state.currentWind) * Math.min(1, dt * 2.2);
+
+        // Occasional realistic lightning flashes in storm / heavy rain
+        if (preset.lightning > 0.05 && state.intensity > 0.45) {
+          state.nextLightningIn -= dt * (0.4 + preset.lightning * 0.9);
+          if (state.nextLightningIn <= 0) {
+            state.lightningFlash = 0.75 + Math.random() * 0.65;
+            state.nextLightningIn = preset.lightning > 0.5 ? (5.5 + Math.random() * 9.0) : (16.0 + Math.random() * 18.0);
+            audio.triggerThunder();
+          }
+        }
+        state.lightningFlash *= Math.pow(0.015, dt);
+        if (state.lightningFlash < 0.005) state.lightningFlash = 0;
+
+        // Update gradual lighting & sky for time of day
+        const bokehVisibility = updateLightingForTime(state.timeMinutes, preset.cloudDarkness, state.lightningFlash);
+        skyUniforms.uTime.value = elapsed;
+        glassUniforms.uTime.value = elapsed;
+        glassUniforms.uFocus.value += (state.focus - glassUniforms.uFocus.value) * Math.min(1, dt * 7.0);
+
+        // Gentle exterior tree sway in wind
+        treeGroup.rotation.z = Math.sin(elapsed * (1.2 + state.currentWind * 2.0)) * (0.012 + state.currentWind * 0.032);
+
+        // Animate bokeh lights (subtle shimmer & slow distant passing car lights)
+        for (let i = 0; i < bokehLights.length; i++) {
+          const b = bokehLights[i];
+          const pulse = 0.86 + 0.14 * Math.sin(elapsed * b.speed + b.phase);
+          b.sprite.material.opacity = b.baseOpacity * bokehVisibility * pulse;
+          const dofScale = b.baseScale * (1.18 - state.focus * 0.42);
+          b.sprite.scale.set(dofScale, dofScale, 1);
+          if (b.isCar) {
+            b.sprite.position.x += dt * 0.85;
+            if (b.sprite.position.x > 12) b.sprite.position.x = -12;
+          }
+        }
+
+        // Animate 3D falling rain streaks
+        const rAttr = rainGeo.attributes.position;
+        const arr = rAttr.array;
+        const activeRatio = 0.12 + state.intensity * 0.88;
+        const windTilt = state.currentWind * 0.36;
+        rainMat.opacity = (0.08 + state.intensity * 0.30) + state.lightningFlash * 0.25;
+
+        for (let i = 0; i < rainCount; i++) {
+          const m = rainMeta[i];
+          const speedMul = 0.7 + state.intensity * 0.7;
+          m.y -= m.speed * speedMul * dt;
+          m.x += windTilt * m.speed * dt;
+          if (m.y < -7.0) {
+            m.y = 7.5;
+            m.x = (Math.random() - 0.5) * 18;
+          }
+          if (i / rainCount < activeRatio) {
+            arr[i * 6 + 0] = m.x;
+            arr[i * 6 + 1] = m.y;
+            arr[i * 6 + 2] = m.z;
+            arr[i * 6 + 3] = m.x + windTilt * m.len * 1.4;
+            arr[i * 6 + 4] = m.y - m.len;
+            arr[i * 6 + 5] = m.z;
+          } else {
+            arr[i * 6 + 1] = -99;
+            arr[i * 6 + 4] = -99;
+          }
+        }
+        rAttr.needsUpdate = true;
+
+        // Update droplet, coalescence, sliding & condensation simulation
+        waterSim.update(dt, state.intensity, state.currentWind, preset.fogRate);
+
+        // Decay finger wipe velocity & update procedural audio
+        state.drawVelocity *= Math.pow(0.02, dt);
+        audio.update(elapsed, state.intensity, state.currentWind, state.drawVelocity);
+
+        // Subtle meditative breathing + gentle pointer parallax
+        const targetCamX = state.pointerX * 0.14 + Math.sin(elapsed * 0.28) * 0.03;
+        const targetCamY = 0.15 - state.pointerY * 0.09 + Math.cos(elapsed * 0.22) * 0.02;
+        mainCamera.position.x += (targetCamX - mainCamera.position.x) * Math.min(1, dt * 3.0);
+        mainCamera.position.y += (targetCamY - mainCamera.position.y) * Math.min(1, dt * 3.0);
+        mainCamera.lookAt(0, 0.04, 0);
+
+        exteriorCamera.position.copy(mainCamera.position);
+        exteriorCamera.quaternion.copy(mainCamera.quaternion);
+
+        // Pass 1: Render 3D exterior landscape into offscreen target
+        renderer.setRenderTarget(exteriorRT);
+        renderer.render(exteriorScene, exteriorCamera);
+
+        // Pass 2: Render interior window & optical rain glass to screen
+        renderer.setRenderTarget(null);
+        renderer.render(mainScene, mainCamera);
+      }
+
+      animate();
+
+      // Clean GPU resource disposal on page unload
+      window.addEventListener('beforeunload', () => {
+        exteriorRT.dispose();
+        waterSim.dropTexture.dispose();
+        waterSim.fogTexture.dispose();
+        woodTex.dispose();
+        plasterTex.dispose();
+        imperfectionTex.dispose();
+        bokehTex.dispose();
+        renderer.dispose();
+      });
+    })();
+  </script>
+</body>
+</html>

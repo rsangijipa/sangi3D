@@ -5,3 +5,14 @@
 .pagination{display:flex;justify-content:center;align-items:center;gap:14px;padding:18px 0 32px;color:var(--muted);font-size:11px}.pagination button:disabled{opacity:.42;cursor:default}.setting-check{cursor:pointer}
 .card-actions{z-index:3}.card-overlay{z-index:1;pointer-events:none}.card-overlay .button{pointer-events:auto}
 .cover[data-category="Objetos 3D"]{background:linear-gradient(140deg,#243c35,#17251f)}.cover[data-category="Educativos"]{background:linear-gradient(140deg,#293b56,#182230)}.cover[data-category="Kids"]{background:linear-gradient(140deg,#643d51,#302943)}.cover[data-category="Adultos e marcas"]{background:linear-gradient(140deg,#51442f,#29251e)}.cover[data-category="Jogos"]{background:linear-gradient(140deg,#313958,#1d2333)}.cover[data-category="Experiências"]{background:linear-gradient(140deg,#34483f,#202a30)}
+
+/* Ajustes de interface: blocos de coleção mais compactos, com destaque no hover e versão em 2 colunas no celular. */
+.collection-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}@media(max-width:1100px){.collection-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.collection-tile{position:relative;min-height:0;display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:16px 18px;color:inherit;text-decoration:none;transition:border-color .15s ease,transform .15s ease,box-shadow .15s ease}
+.collection-tile h3{margin:0;padding-right:20px;font-size:15px;line-height:1.25}
+.collection-tile p{margin:0;color:var(--text-secondary,var(--muted));font-size:12px;line-height:1.45}
+.collection-tile::after{content:"→";position:absolute;top:14px;right:16px;color:var(--accent);opacity:.45;transition:opacity .15s ease,transform .15s ease}
+.collection-tile:hover,.collection-tile:focus-visible{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.18)}
+.collection-tile:hover::after,.collection-tile:focus-visible::after{opacity:1;transform:translateX(3px)}
+@media(max-width:560px){.collection-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.collection-tile{padding:13px 13px 14px}.collection-tile h3{font-size:14px}.collection-tile p{font-size:11px}.collection-tile::after{top:11px;right:11px}}
+@media(prefers-reduced-motion:reduce){.collection-tile,.collection-tile::after{transition:none}}

@@ -344,7 +344,7 @@ export async function scanCatalog({
         area === '7 - Cenas 3D'
       );
       const standalone = !files.includes('package.json') && (
-        collectionEntry || area === '1 - Jogos HTML' || (area === '2 - Projetos' && dirs.includes('assets'))
+        collectionEntry || area === '1 - Jogos HTML' || area === '7 - Cenas 3D' || (area === '2 - Projetos' && dirs.includes('assets'))
       );
       const hasImplementedIndex = standalone && files.includes('index.html');
       const htmls = files.filter((f) => {
