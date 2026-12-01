@@ -1,0 +1,54 @@
+# Ids removidos da curadoria (sem jogo correspondente no catálogo)
+
+Removidos em 2026-12-01 por decisão do responsável. Restaurar exige que o jogo exista no catálogo.
+
+- `1-jogos-html-arquipelago-celestial-arquipelago-celestial-html`
+- `1-jogos-html-atelie-dos-remendos-e-transformacoes-ateli_dos_remendos_e_transforma_es_3d_jardins_do_sentir-html`
+- `1-jogos-html-biblioteca-das-historias-inacabadas-biblioteca_das_hist_rias_inacabadas_3d_jardins_do_sentir-html`
+- `1-jogos-html-biblioteca-infinita-biblioteca-infinita-html`
+- `1-jogos-html-cidade-das-conexoes-cidade_das_conex_es_3d_jardins_do_sentir-html`
+- `1-jogos-html-cidade-submersa-cidade-submersa-html`
+- `1-jogos-html-gerador-de-mundos-climaticos-gerador-de-mundos-climaticos-html`
+- `1-jogos-html-oficina-das-bolhas-index-html`
+- `1-jogos-html-oficina-de-mosaicos-index-html`
+- `1-jogos-html-paisagem-sonora-3d-paisagem-sonora-3d-html`
+- `1-jogos-html-tribunal-dos-pensamentos-tribunal-dos-pensamentos-html`
+- `1-jogos-html-universo-de-uma-gota-index-html`
+- `1-jogos-html-vulcao-em-miniatura-vulcao-em-miniatura-html`
+- `2-projetos-atelie-do-gesto-lento`
+- `3-expressao-e-desenvolvimento-08-sopraria-das-transformacoes`
+- `3-expressao-e-desenvolvimento-09-pavilhao-dos-tecidos-flutuantes`
+- `3-expressao-e-desenvolvimento-11-radio-dos-pensamentos`
+- `3-expressao-e-desenvolvimento-14-relojoaria-das-prioridades`
+- `3-expressao-e-desenvolvimento-15-farol-da-atencao`
+- `3-expressao-e-desenvolvimento-17-navegador-dos-valores`
+- `4-kit-17-jogos-03-laboratorio-de-camadas-sonoras`
+- `4-kit-17-jogos-04-observatorio-da-luz`
+- `4-kit-17-jogos-06-torre-do-impulso`
+- `4-kit-17-jogos-07-ilha-das-pausas`
+- `4-kit-17-jogos-09-estacao-das-trocas`
+- `4-kit-17-jogos-10-porto-das-decisoes`
+- `4-kit-17-jogos-11-bussola-do-corpo`
+- `4-kit-17-jogos-13-museu-dos-pontos-de-vista`
+- `4-kit-17-jogos-14-estudio-dos-limites`
+- `4-kit-17-jogos-16-teatro-das-historias-possiveis`
+- `5-sangi3d-15-experiencias-01-corpo-de-particulas`
+- `5-sangi3d-15-experiencias-02-oceano-de-tinta`
+- `5-sangi3d-15-experiencias-03-floresta-bioluminescente`
+- `5-sangi3d-15-experiencias-04-cidade-da-madrugada`
+- `5-sangi3d-15-experiencias-06-cidade-submersa`
+- `5-sangi3d-15-experiencias-07-laboratorio-de-ferrofluido`
+- `5-sangi3d-15-experiencias-08-universo-audioreativo`
+- `5-sangi3d-15-experiencias-09-escultor-de-planetas`
+- `5-sangi3d-15-experiencias-10-arquitetura-do-impossivel`
+- `5-sangi3d-15-experiencias-11-museu-das-memorias`
+- `5-sangi3d-15-experiencias-12-camara-antigravitacional`
+- `5-sangi3d-15-experiencias-13-atelie-de-ceramica`
+- `5-sangi3d-15-experiencias-15-maestro-invisivel`
+- `6-adultos-e-marcas-04_maquina-de-escrever-das-intencoes`
+- `6-adultos-e-marcas-05_clepsidra-do-foco`
+- `6-adultos-e-marcas-07_copos-musicais`
+- `6-adultos-e-marcas-08_toca-discos-de-vinil`
+- `6-adultos-e-marcas-10_maquina-de-reacao-em-cadeia`
+- `6-adultos-e-marcas-11_relogio-aberto`
+- `6-adultos-e-marcas-14_bancada-da-manicure`
