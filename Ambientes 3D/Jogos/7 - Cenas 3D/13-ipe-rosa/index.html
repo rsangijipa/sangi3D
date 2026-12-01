@@ -1330,7 +1330,7 @@
           const y = pos.getY(i);
           // Taper base, round & ruffle tip
           const ny = (y + 0.11) / 0.22; // 0 bottom -> 1 top
-          const widthScale = Math.sin(Math.pow(ny, 0.72) * Math.PI);
+          const widthScale = Math.sin(Math.pow(Math.max(0, ny), 0.72) * Math.PI);
           const nx = x * Math.max(0.18, widthScale);
           const cup = (nx * nx * 2.2) + Math.sin(nx * 24 + ny * 6) * 0.014;
           pos.setXYZ(i, nx, y, cup);
@@ -1349,9 +1349,9 @@
           const x = pos.getX(i);
           const y = pos.getY(i);
           const ny = (y + length * 0.5) / length; // 0 base -> 1 tip
-          const profile = Math.sin(Math.pow(ny, 0.78) * Math.PI);
+          const profile = Math.sin(Math.pow(Math.max(0, ny), 0.78) * Math.PI);
           const nx = x * Math.max(0.05, profile);
-          const archZ = -Math.pow(ny, 1.7) * curl * 1.4 + Math.abs(nx) * curl * 1.1;
+          const archZ = -Math.pow(Math.max(0, ny), 1.7) * curl * 1.4 + Math.abs(nx) * curl * 1.1;
           pos.setXYZ(i, nx, ny * length, archZ);
         }
         geo.computeVertexNormals();

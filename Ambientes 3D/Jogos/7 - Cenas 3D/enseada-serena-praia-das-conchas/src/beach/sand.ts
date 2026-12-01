@@ -233,11 +233,19 @@ export class SandSystem {
       );
 
       // Smooth out normal grain slightly where wet (blend toward unperturbed view-space geometryNormal)
+      // 'geometryNormal' não existe nesta versão do Three; guardamos a normal antes do mapeamento.
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <normal_fragment_begin>',
+        `
+        #include <normal_fragment_begin>
+        vec3 wetGeomNormal = normal;
+        `
+      );
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <normal_fragment_maps>',
         `
         #include <normal_fragment_maps>
-        normal = normalize(mix(normal, geometryNormal, clamp(vWetness, 0.0, 1.0) * 0.52));
+        normal = normalize(mix(normal, wetGeomNormal, clamp(vWetness, 0.0, 1.0) * 0.52));
         `
       );
 

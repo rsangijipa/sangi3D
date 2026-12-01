@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="/Sistema/shared/vendor/three-r128.min.js"></script>
   <style>
     :root {
       --bg-glass: rgba(9, 23, 20, 0.72);
@@ -1696,10 +1696,10 @@
           const y = pos.getY(i);
           const ny = y / len; // 0 at base, 1 at tip
           // Tapered lotus-petal silhouette
-          const widthProfile = Math.sin(Math.pow(ny, 0.72) * Math.PI);
+          const widthProfile = Math.sin(Math.pow(Math.max(0, ny), 0.72) * Math.PI);
           const nx = x * widthProfile;
           // Cupped curvature along width & length
-          const cup = (nx * nx) * 1.15 - Math.pow(ny, 1.8) * len * 0.18;
+          const cup = (nx * nx) * 1.15 - Math.pow(Math.max(0, ny), 1.8) * len * 0.18;
           pos.setXYZ(i, nx, y, cup);
         }
         geo.computeVertexNormals();

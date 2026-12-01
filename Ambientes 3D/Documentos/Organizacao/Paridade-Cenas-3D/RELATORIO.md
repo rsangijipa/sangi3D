@@ -34,3 +34,9 @@ Observação: o teste original apontava para `index.html` nas duas cenas que só
 3. Confirmar a origem do 404 de `50-anatomia-de-um-maracuja` e de `floresta-de-bambu`.
 4. Tornar o builder independente do `quintal-ao-sol`.
 5. Só depois disso avaliar a remoção de `Cenas 3D` do disco.
+
+## Correções aplicadas (refinamento)
+- **13-ipe-rosa:** `Math.pow` com base negativa (`ny`) gerava NaN nas posições. Base limitada a zero (`Math.max(0, ny)`) em três pontos. Aviso de NaN eliminado no navegador headless.
+- **34-lago-das-vitorias-regias:** mesma causa (`Math.pow(ny, …)`), corrigida. Three.js passou a vir do vendor local, sem CDN cdnjs. Aviso de NaN eliminado.
+- **enseada-serena-praia-das-conchas:** `geometryNormal` não existe nesta versão do Three e invalidava o shader da areia molhada. Normal guardada em `wetGeomNormal` antes do mapeamento. Projeto recompilado; erro de shader eliminado no navegador headless.
+- Não revisado visualmente em GPU. Pode haver diferença sutil de iluminação na areia molhada.
