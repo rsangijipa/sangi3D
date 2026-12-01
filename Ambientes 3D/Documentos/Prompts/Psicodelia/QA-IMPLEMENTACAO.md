@@ -30,3 +30,11 @@ Data: 2026-12-01. Chromium headless com WebGL por software (swiftshader). Servid
 ## Riscos
 - Dependência de `localStorage`: em navegadores que bloqueiam armazenamento, o estado não persiste (o código já trata a exceção com aviso).
 - Versão do Three.js fixa em 0.160.1; qualquer atualização exige reteste.
+
+## P2 — capturas (Metamorfose Infinita)
+Capturas de 5 estágios (`e0` a `e4`) e 4 transições (`t01`, `t12`, `t23`, `t30`) em `capturas-metamorfose/`, geradas em WebGL headless com `state.phase` fixado. Folha de contato: `capturas-metamorfose/sheet.png`.
+
+Observações visuais (revisão humana pendente, em GPU real):
+- Estágios de forma (botânica, íris, medusa, cristal) são reconhecíveis e a rotulagem acompanha a fase.
+- Transições `t12`, `t23` e `t30` mostram cortes e superfícies abertas: a interseção entre formas ainda não é contínua. É o principal alvo do P2 (continuidade espacial, pedido nos prompts).
+- Não houve alteração de shader nesta rodada. Refinamento de malha, materiais e áudio continuam pendentes.
