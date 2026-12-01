@@ -51,7 +51,6 @@ class PrédioDasJanelas {
   private perguntaAtual: Pergunta | null = null;
   private idTentativa = 0;
   private ajudaUsada: 'nenhuma' | 'dica' | 'repeticao' = 'nenhuma';
-  private ultimaResposta: AlvoId | null = null;
 
   private acúmulo = 0;
   private anterior = 0;
@@ -306,7 +305,6 @@ class PrédioDasJanelas {
     this.perguntaAtual = pergunta;
     this.idTentativa += 1;
     this.ajudaUsada = 'nenhuma';
-    this.ultimaResposta = null;
     this.ui.setPergunta(pergunta);
     this.ui.setDica(null);
     this.ui.setResultado(true, '');
@@ -374,7 +372,6 @@ class PrédioDasJanelas {
     const pergunta = this.perguntaAtual;
     if (!pergunta) return;
     const acertou = alvo === pergunta.alvo;
-    this.ultimaResposta = alvo;
     const id = `t-${String(this.idTentativa).padStart(4, '0')}`;
     const registro: RegistroTentativa = {
       tentativa: id,

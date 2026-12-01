@@ -24,7 +24,7 @@ function materialCor(hex: string, roughness = 0.72): MeshStandardNodeMaterial {
 }
 
 /** Alpendre de madeira: telhado + DOIS apoios visíveis + painel de fundo. */
-export function criarAlpendre(mats: Materiais): THREE.Group {
+export function criarAlpendre(_mats: Materiais): THREE.Group {
   const g = new THREE.Group();
   g.name = 'alpendre';
 

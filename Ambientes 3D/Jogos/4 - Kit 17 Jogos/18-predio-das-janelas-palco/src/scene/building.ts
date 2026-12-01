@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { addMesh } from '../../../shared/geometry.ts';
 import type { PalcoDef, PalcoId } from '../game/types.ts';
 import { PALCOS } from '../game/content.ts';
-import { madeiraPintada, madeiraBase, tecidoCortina, destacavel } from './materials.ts';
+import { madeiraPintada, tecidoCortina, destacavel } from './materials.ts';
 import type { Materiais } from './materials.ts';
 
 export interface PredioMetrics {

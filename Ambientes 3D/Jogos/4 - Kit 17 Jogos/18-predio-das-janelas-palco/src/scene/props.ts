@@ -230,7 +230,7 @@ export function criarLivro(mats: Materiais): THREE.Group {
 export function criarTambor(mats: Materiais): THREE.Group {
   const g = grupo('tambor');
   // Tambor em pé: eixo vertical (Y), como no palco.
-  const corpo = cilindro(g, mats.couro, 0.082, 0.082, 0.09, 0, 0.045, 0, 20);
+  cilindro(g, mats.couro, 0.082, 0.082, 0.09, 0, 0.045, 0, 20);
   // Aro superior e inferior em metal.
   for (const y of [0.0, 0.09]) {
     const aro = new THREE.Mesh(new THREE.TorusGeometry(0.082, 0.007, 8, 22), mats.brass);
@@ -310,7 +310,7 @@ export function criarEscova(mats: Materiais): THREE.Group {
 
 /* ------------------------------------------------------------ cachorro --- */
 
-export function criarCachorro(mats: Materiais): THREE.Group {
+export function criarCachorro(_mats: Materiais): THREE.Group {
   const g = grupo('cachorro');
   const pelo = new MeshStandardNodeMaterial();
   pelo.color = new THREE.Color('#b98b57');
@@ -402,7 +402,7 @@ export function criarVaso(mats: Materiais): THREE.Group {
 
 /* -------------------------------------------------------------- tapete --- */
 
-export function criarTapete(mats: Materiais): THREE.Group {
+export function criarTapete(_mats: Materiais): THREE.Group {
   const g = grupo('tapete');
   const mat = new MeshStandardNodeMaterial();
   mat.color = new THREE.Color('#9c6b52');
