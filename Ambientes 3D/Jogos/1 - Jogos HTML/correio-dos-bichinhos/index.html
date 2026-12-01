@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<title>O Correio dos Bichinhos</title>
+<meta name="description" content="Jogo infantil 3D de associação e sequência: escolha a encomenda, encontre a casa do bichinho e leve a entrega pela vila.">
+<style>
+  :root{
+    --tinta:#3a2b45; --papel:#fff8ea; --papel2:#fdf1d8; --linha:#00000018;
+    --sol:#ffc23d; --menta:#43d1a8; --rosa:#ff6f9c; --azul:#5fb3ff; --lilac:#9d86ff;
+    --borda:rgba(58,43,69,.16); --sombra:0 6px 0 rgba(58,43,69,.16), 0 14px 30px rgba(24,18,30,.22);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:#bfe6f7;color:var(--tinta);
+    font-family:"Nunito","Segoe UI",system-ui,-apple-system,sans-serif;user-select:none;touch-action:none}
+  #palco{position:fixed;inset:0}
+  #palco canvas{display:block;width:100%;height:100%;outline:none}
+  .cartao{background:var(--papel);border:2px solid var(--borda);border-radius:22px;box-shadow:var(--sombra)}
+  button{font:inherit;color:inherit;border:0;cursor:pointer}
+  button:focus-visible,[tabindex]:focus-visible{outline:4px solid var(--azul);outline-offset:3px}
+
+  header{position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;display:flex;gap:10px;
+    align-items:flex-start;justify-content:space-between;pointer-events:none;z-index:6}
+  header>*{pointer-events:auto}
+  .marca{padding:10px 16px;display:flex;gap:12px;align-items:center}
+  .marca h1{font-size:clamp(17px,2.6vw,24px);margin:0;line-height:1.05}
+  .marca small{display:block;font-size:12px;opacity:.75}
+  .nivel{background:var(--sol);border-radius:999px;padding:4px 12px;font-weight:800;font-size:12px;white-space:nowrap}
+  .acoes{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  .btn{min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;background:var(--papel);
+    border:2px solid var(--borda);box-shadow:0 3px 0 rgba(58,43,69,.18);font-weight:700;font-size:14px}
+  .btn:hover{background:var(--papel2)}
+  .btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(58,43,69,.18)}
+  .btn[aria-pressed="true"]{background:var(--menta)}
+  .btn.secundario{background:#ffffffcc}
+
+  #pedido{position:fixed;left:12px;top:88px;width:min(300px,calc(100vw - 24px));padding:14px 16px;z-index:5}
+  #pedido h2{font-size:16px;margin:0 0 6px}
+  #pedido p{margin:0;font-size:14px;line-height:1.4}
+  .simbolo-grande{width:74px;height:74px;display:block;margin:4px auto 8px}
+  .simbolo-grande svg{width:100%;height:100%;display:block}
+  .linha-progresso{height:10px;border-radius:99px;background:#00000014;overflow:hidden;margin-top:10px}
+  .linha-progresso i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--sol),var(--menta));transition:width .35s}
+
+  #rota{position:fixed;right:12px;top:88px;width:min(260px,calc(100vw - 24px));padding:12px 14px;z-index:5}
+  #rota h2{font-size:14px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.08em;opacity:.75}
+  #rota ul{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:6px}
+  #rota li{display:flex;gap:8px;align-items:center;font-size:13px;background:#ffffffb0;border-radius:12px;padding:6px 8px}
+  #rota li .passo{width:24px;height:24px;flex:0 0 24px;border-radius:50%;background:var(--menta);display:grid;place-items:center;font-weight:800;font-size:12px}
+  #rota li.atual{outline:3px solid var(--sol)}
+  #rota li svg{width:22px;height:22px}
+  .ferramentas{display:flex;gap:6px;flex-wrap:wrap}
+
+  #cartoes{position:fixed;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:10px;
+    justify-content:center;align-items:flex-end;padding:0 12px;z-index:5;pointer-events:none;flex-wrap:wrap}
+  #cartoes .envelope{pointer-events:auto;width:104px;min-height:126px;border-radius:18px;background:var(--papel);
+    border:3px solid var(--borda);box-shadow:var(--sombra);display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:6px;padding:10px 6px;transition:transform .15s,border-color .15s}
+  #cartoes .envelope:hover{transform:translateY(-4px)}
+  #cartoes .envelope[aria-pressed="true"]{border-color:var(--menta);background:#eafff6}
+  #cartoes .envelope svg{width:52px;height:52px}
+  #cartoes .envelope b{font-size:13px}
+  #cartoes .envelope small{font-size:11px;opacity:.7}
+  #cartoes .envelope.usado{opacity:.45;filter:grayscale(.6)}
+
+  #dica{position:fixed;left:50%;transform:translateX(-50%);bottom:190px;background:rgba(58,43,69,.92);color:#fff;
+    border-radius:999px;padding:9px 18px;font-size:14px;z-index:4;pointer-events:none;max-width:88%;text-align:center}
+  #status{position:fixed;left:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:min(360px,60vw);
+    background:rgba(255,248,234,.94);border-radius:16px;padding:8px 14px;font-size:13px;z-index:4;pointer-events:none}
+
+  .sobreposicao{position:fixed;inset:0;display:none;place-items:center;background:rgba(38,28,46,.55);z-index:20;padding:16px}
+  .sobreposicao.aberta{display:grid}
+  .painel{width:min(460px,100%);max-height:86vh;overflow:auto;padding:20px;border-radius:26px;background:var(--papel);
+    box-shadow:var(--sombra)}
+  .painel h2{margin:0 0 6px;font-size:22px}
+  .painel p{margin:6px 0 12px;font-size:14px;line-height:1.45}
+  .painel .linha{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--linha);font-size:14px}
+  .painel .linha input[type=range]{width:140px;accent-color:var(--rosa)}
+  .painel select{font:inherit;padding:8px;border-radius:12px;border:2px solid var(--borda);background:#fff;min-height:44px}
+  .painel .acoes-painel{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .painel .btn{flex:1 1 auto}
+
+  #carregando{position:fixed;inset:0;display:grid;place-items:center;background:#bfe6f7;z-index:30;text-align:center}
+  #carregando .caixa{padding:24px;border-radius:24px;background:var(--papel);box-shadow:var(--sombra);max-width:min(420px,90vw)}
+  #erro-webgl p{font-size:14px;line-height:1.45}
+
+  .visualmente-oculto{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  @media (max-width:820px){
+    header{gap:6px}
+    .marca{padding:8px 12px;gap:8px;max-width:52vw}
+    .marca h1{font-size:16px}
+    .marca small{display:none}
+    .acoes{gap:4px;max-width:46vw}
+    .btn{padding:0 10px;font-size:13px;min-height:44px}
+    .btn .rotulo{display:none}
+    #btn-repetir,.btn.secundario{padding:0 12px}
+    #pedido{top:auto;bottom:calc(146px + env(safe-area-inset-bottom));left:8px;width:min(210px,48vw);padding:8px 10px}
+    #pedido h2{font-size:13px;margin-bottom:2px}
+    #pedido p{font-size:12px}
+    .simbolo-grande{width:40px;height:40px;margin:2px auto 4px}
+    #pedido-contagem{font-size:11px}
+    #rota{top:124px;right:8px;left:auto;width:min(190px,42vw);padding:8px 10px}
+    #rota ul.vazio{display:none}
+    #dica{display:none}
+    #rota h2{font-size:11px;margin-bottom:4px}
+    #rota li{font-size:11px;padding:4px 6px}
+    #rota .btn{padding:0 8px;font-size:12px;min-height:40px}
+    #cartoes{gap:6px;padding:0 6px}
+    #cartoes .envelope{width:74px;min-height:96px;padding:6px 4px;border-width:2px}
+    #cartoes .envelope svg{width:40px;height:40px}
+    #cartoes .envelope b{font-size:11px}
+    #cartoes .envelope small{font-size:10px}
+    #status{display:none}
+  }
+  @media (max-width:460px){
+    #cartoes .envelope{width:56px;min-height:86px;border-radius:14px}
+    #cartoes .envelope svg{width:32px;height:32px}
+    #cartoes .envelope small{display:none}
+    .marca .nivel{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">
+{"imports":{"three":"../../../Sistema/shared/vendor/three.module.js"}}
+</script>
+</head>
+<body>
+<div id="palco"></div>
+
+<header>
+  <div class="marca cartao">
+    <div>
+      <h1>O Correio dos Bichinhos</h1>
+      <small>Escolha a encomenda · encontre a casa · entregue</small>
+    </div>
+    <span class="nivel" id="nivel-rotulo">Nível 1</span>
+  </div>
+  <div class="acoes">
+    <button class="btn" id="btn-repetir" title="Repetir a instrução em voz alta" aria-label="Repetir a instrução">🔊<span class="rotulo"> Repetir</span></button>
+    <button class="btn" id="btn-som" aria-pressed="false" title="Ligar ou desligar o som" aria-label="Ligar ou desligar o som">🔈<span class="rotulo"> Som</span></button>
+    <button class="btn" id="btn-ajustes" title="Abrir ajustes" aria-label="Abrir ajustes">⚙<span class="rotulo"> Ajustes</span></button>
+    <button class="btn" id="btn-pausa" title="Pausar o jogo" aria-label="Pausar o jogo">⏸<span class="rotulo"> Pausa</span></button>
+    <a class="btn" id="btn-sair" href="/" target="_top" title="Voltar para o catálogo" aria-label="Voltar para o catálogo" style="text-decoration:none;display:inline-grid;place-items:center">🏠<span class="rotulo"> Catálogo</span></a>
+  </div>
+</header>
+
+<section id="pedido" class="cartao" aria-labelledby="pedido-titulo">
+  <h2 id="pedido-titulo">O que vamos entregar?</h2>
+  <div class="simbolo-grande" id="pedido-simbolo" aria-hidden="true"></div>
+  <p id="pedido-texto">Escolha um envelope.</p>
+  <div class="linha-progresso" aria-hidden="true"><i id="progresso"></i></div>
+  <small id="pedido-contagem">0 de 5 entregas</small>
+</section>
+
+<section id="rota" class="cartao" aria-labelledby="rota-titulo">
+  <h2 id="rota-titulo">Rota de hoje</h2>
+  <ul id="rota-lista"></ul>
+  <div class="ferramentas">
+    <button class="btn" id="btn-pista" title="Mostrar uma pista">💡 Pista</button>
+    <button class="btn" id="btn-desfazer" title="Desfazer a última entrega">↩ Desfazer</button>
+  </div>
+</section>
+
+<div id="cartoes" role="group" aria-label="Envelopes disponíveis para entrega"></div>
+<div id="dica">Toque em um envelope e depois na casa do bichinho.</div>
+<div id="status" role="status" aria-live="polite"></div>
+
+<div class="sobreposicao" id="pausa" role="dialog" aria-modal="true" aria-labelledby="pausa-titulo">
+  <div class="painel">
+    <h2 id="pausa-titulo">Jogo pausado</h2>
+    <p>O carrinho está parado. Continue quando quiser.</p>
+    <div class="acoes-painel">
+      <button class="btn" id="btn-continuar">Continuar</button>
+      <button class="btn" id="btn-reiniciar">Reiniciar</button>
+      <a class="btn" id="btn-sair-2" href="/" target="_top" style="text-decoration:none;display:inline-grid;place-items:center">Sair para o catálogo</a>
+    </div>
+  </div>
+</div>
+
+<div class="sobreposicao" id="ajustes" role="dialog" aria-modal="true" aria-labelledby="ajustes-titulo">
+  <div class="painel">
+    <h2 id="ajustes-titulo">Ajustes</h2>
+    <p>Preferências salvas apenas neste aparelho.</p>
+    <div class="linha"><label for="volume">Volume</label><input type="range" id="volume" min="0" max="100" value="60"></div>
+    <div class="linha"><span>Modo silencioso</span><button class="btn" id="btn-silencioso" aria-pressed="false">Silencioso</button></div>
+    <div class="linha"><span>Reduzir movimento</span><button class="btn" id="btn-movimento" aria-pressed="false">MOVIMENTO</button></div>
+    <div class="linha"><span>Qualidade gráfica</span>
+      <select id="qualidade" aria-label="Qualidade gráfica">
+        <option value="leve">Leve</option>
+        <option value="equilibrado" selected>Equilibrado</option>
+        <option value="cinema">Cinema</option>
+      </select>
+    </div>
+    <div class="linha"><span>Nível de associação</span>
+      <select id="nivel" aria-label="Nível de associação">
+        <option value="1">1 — só o símbolo</option>
+        <option value="2">2 — símbolo e nome</option>
+        <option value="3">3 — rota organizada</option>
+      </select>
+    </div>
+    <div class="linha"><span>Modo de jogo</span>
+      <select id="modo" aria-label="Modo de jogo">
+        <option value="iniciante">Iniciante</option>
+        <option value="avancado">Avançado</option>
+        <option value="livre">Livre</option>
+      </select>
+    </div>
+    <div class="linha"><span>Pistas automáticas</span><button class="btn" id="btn-pistas" aria-pressed="true">PISTAS</button></div>
+    <div class="acoes-painel">
+      <button class="btn" id="btn-apagar">Apagar meus dados</button>
+      <button class="btn" id="btn-fechar-ajustes">Voltar</button>
+    </div>
+  </div>
+</div>
+
+<div class="sobreposicao" id="fim" role="dialog" aria-modal="true" aria-labelledby="fim-titulo">
+  <div class="painel">
+    <h2 id="fim-titulo">Todas as encomendas entregues!</h2>
+    <p id="fim-texto">Os bichinhos agradecem a visita.</p>
+    <div class="acoes-painel">
+      <button class="btn" id="btn-outra-rodada">Mais uma rodada</button>
+      <button class="btn" id="btn-voltar-vila">Ficar na vila</button>
+      <a class="btn" href="/" target="_top" style="text-decoration:none;display:inline-grid;place-items:center">Sair para o catálogo</a>
+    </div>
+  </div>
+</div>
+
+<div class="sobreposicao" id="erro-webgl" role="alertdialog" aria-modal="true" aria-labelledby="erro-titulo">
+  <div class="painel">
+    <h2 id="erro-titulo">Não foi possível abrir a vila 3D</h2>
+    <p>Este aparelho não disponibilizou WebGL. Você ainda pode jogar a versão simplificada em cartões, escolhendo o envelope e o nome da casa.</p>
+    <div class="acoes-painel"><button class="btn" id="btn-sem-3d">Continuar no modo simplificado</button><button class="btn" id="btn-recarregar">Tentar de novo</button></div>
+  </div>
+</div>
+
+<div id="carregando"><div class="caixa"><h2>Montando a vila…</h2><p>Os bichinhos estão acordando.</p></div></div>
+<p id="texto-alternativo" class="visualmente-oculto">
+  Jogo de associação: leia o pedido, escolha o envelope com o símbolo e o nome iguais e depois toque na caixa de correio do bichinho. Teclado: setas trocam o envelope selecionado, Tab alcança os botões, Enter confirma e as setas esquerda e direita percorrem as casas quando um envelope está escolhido.
+</p>
+
+<script type="module" src="./src/principal.js"></script>
+</body>
+</html>

@@ -1079,221 +1079,469 @@
       tex.wrapT = THREE.RepeatWrapping;
       if (repeatX && repeatY) tex.repeat.set(repeatX, repeatY);
       if (isColor) tex.encoding = THREE.sRGBEncoding;
+      tex.anisotropy = 4;
       tex.needsUpdate = true;
       return tex;
     }
 
+    // ---------------------------------------------------------------
+    // Seeded tileable value-noise / fBm toolkit
+    // ---------------------------------------------------------------
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function smoothCurve(t) { return t * t * (3 - 2 * t); }
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+    function hash2(x, y) {
+      const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+      return s - Math.floor(s);
+    }
+
+    function tileableNoise(size, cellsX, cellsY, rand) {
+      const grid = new Float32Array(cellsX * cellsY);
+      for (let i = 0; i < grid.length; i++) grid[i] = rand();
+      const out = new Float32Array(size * size);
+      const sx = cellsX / size, sy = cellsY / size;
+      for (let y = 0; y < size; y++) {
+        const fy = y * sy, y0 = Math.floor(fy), ty = smoothCurve(fy - y0);
+        const ya = y0 % cellsY, yb = (ya + 1) % cellsY;
+        for (let x = 0; x < size; x++) {
+          const fx = x * sx, x0 = Math.floor(fx), tx = smoothCurve(fx - x0);
+          const xa = x0 % cellsX, xb = (xa + 1) % cellsX;
+          const v00 = grid[ya * cellsX + xa], v10 = grid[ya * cellsX + xb];
+          const v01 = grid[yb * cellsX + xa], v11 = grid[yb * cellsX + xb];
+          out[y * size + x] = (v00 + (v10 - v00) * tx) * (1 - ty) + (v01 + (v11 - v01) * tx) * ty;
+        }
+      }
+      return out;
+    }
+
+    function fbm(size, cellsX, cellsY, octaves, seed, gain) {
+      gain = gain === undefined ? 0.5 : gain;
+      const rand = mulberry32(seed);
+      const out = new Float32Array(size * size);
+      let amp = 1, norm = 0, cx = cellsX, cy = cellsY;
+      for (let o = 0; o < octaves; o++) {
+        const n = tileableNoise(size, Math.max(1, Math.round(cx)), Math.max(1, Math.round(cy)), rand);
+        for (let i = 0; i < out.length; i++) out[i] += n[i] * amp;
+        norm += amp; amp *= gain; cx *= 2; cy *= 2;
+      }
+      for (let i = 0; i < out.length; i++) out[i] /= norm;
+      return out;
+    }
+
+    function makeDataTexture(size, writer, repeatX, repeatY, isColor) {
+      const c = document.createElement('canvas');
+      c.width = size; c.height = size;
+      const ctx = c.getContext('2d');
+      const img = ctx.createImageData(size, size);
+      writer(img.data, size);
+      ctx.putImageData(img, 0, 0);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      if (repeatX) tex.repeat.set(repeatX, repeatY || repeatX);
+      if (isColor) tex.encoding = THREE.sRGBEncoding;
+      tex.anisotropy = 4;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function normalTextureFromHeight(height, size, strength) {
+      const data = new Uint8ClampedArray(size * size * 4);
+      const at = (x, y) => height[((((y % size) + size) % size) * size) + ((((x % size) + size) % size))];
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const dx = (at(x + 1, y) - at(x - 1, y)) * strength;
+          const dy = (at(x, y + 1) - at(x, y - 1)) * strength;
+          let nx = -dx, ny = -dy, nz = 1;
+          const len = Math.sqrt(nx * nx + ny * ny + nz * nz);
+          nx /= len; ny /= len; nz /= len;
+          const i = (y * size + x) * 4;
+          data[i] = (nx * 0.5 + 0.5) * 255;
+          data[i + 1] = (ny * 0.5 + 0.5) * 255;
+          data[i + 2] = (nz * 0.5 + 0.5) * 255;
+          data[i + 3] = 255;
+        }
+      }
+      const c = document.createElement('canvas');
+      c.width = size; c.height = size;
+      const ctx = c.getContext('2d');
+      ctx.putImageData(new ImageData(data, size, size), 0, 0);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = 4;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function grayTextureFromValues(values, size, lo, hi) {
+      return makeDataTexture(size, (data) => {
+        for (let i = 0; i < values.length; i++) {
+          const v = Math.round(lerp(lo, hi, clamp01(values[i])) * 255);
+          data[i * 4] = v; data[i * 4 + 1] = v; data[i * 4 + 2] = v; data[i * 4 + 3] = 255;
+        }
+      }, 1, 1, false);
+    }
+
     const textures = {};
+
     function buildProceduralTextures() {
-      // Bark Albedo & Bump
-      textures.barkColor = createCanvasTex(512, (ctx, s) => {
-        ctx.fillStyle = '#3b2b20';
-        ctx.fillRect(0, 0, s, s);
-        for (let i = 0; i < 240; i++) {
-          const x = Math.random() * s;
-          const w = 3 + Math.random() * 14;
-          const shade = Math.floor(34 + Math.random() * 44);
-          ctx.fillStyle = `rgb(${shade + 16}, ${shade + 5}, ${shade - 4})`;
-          ctx.fillRect(x, 0, w, s);
-        }
-        for (let i = 0; i < 650; i++) {
-          const x = Math.random() * s;
-          const y = Math.random() * s;
-          ctx.fillStyle = Math.random() > 0.45 ? 'rgba(18, 12, 8, 0.42)' : 'rgba(62, 92, 46, 0.25)';
-          ctx.fillRect(x, y, 2 + Math.random() * 8, 14 + Math.random() * 42);
-        }
-      }, 2, 4, true);
-
-      textures.barkBump = createCanvasTex(256, (ctx, s) => {
-        ctx.fillStyle = '#777';
-        ctx.fillRect(0, 0, s, s);
-        for (let i = 0; i < 320; i++) {
-          const v = Math.floor(30 + Math.random() * 190);
-          ctx.fillStyle = `rgb(${v},${v},${v})`;
-          ctx.fillRect(Math.random() * s, Math.random() * s, 2 + Math.random() * 6, 18 + Math.random() * 40);
-        }
-      }, 2, 4, false);
-
-      // Velvety Moss Texture
-      textures.mossColor = createCanvasTex(256, (ctx, s) => {
-        ctx.fillStyle = '#264d21';
-        ctx.fillRect(0, 0, s, s);
-        for (let i = 0; i < 2200; i++) {
-          const x = Math.random() * s;
-          const y = Math.random() * s;
-          const r = 1 + Math.random() * 3.2;
-          const g = Math.floor(72 + Math.random() * 88);
-          ctx.fillStyle = `rgb(${Math.floor(g * 0.48)}, ${g}, ${Math.floor(g * 0.34)})`;
-          ctx.beginPath();
-          ctx.arc(x, y, r, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }, 3, 3, true);
-
-      textures.mossBump = createCanvasTex(256, (ctx, s) => {
-        ctx.fillStyle = '#666';
-        ctx.fillRect(0, 0, s, s);
-        for (let i = 0; i < 2500; i++) {
-          const v = Math.floor(60 + Math.random() * 180);
-          ctx.fillStyle = `rgb(${v},${v},${v})`;
-          ctx.fillRect(Math.random() * s, Math.random() * s, 2, 2);
-        }
-      }, 3, 3, false);
-
-      // Greenhouse Stone Floor with Mossy Grout
-      textures.stoneColor = createCanvasTex(512, (ctx, s) => {
-        ctx.fillStyle = '#243623'; // mossy mortar
-        ctx.fillRect(0, 0, s, s);
-        const rows = 4, cols = 4;
-        const cw = s / cols, ch = s / rows;
-        for (let r = 0; r < rows; r++) {
-          for (let c = 0; c < cols; c++) {
-            const offset = (r % 2) * (cw * 0.5);
-            const x = (c * cw + offset) % s;
-            const y = r * ch;
-            const tone = 68 + Math.floor(Math.random() * 26);
-            ctx.fillStyle = `rgb(${tone}, ${tone + 4}, ${tone + 2})`;
-            ctx.fillRect(x + 5, y + 5, cw - 10, ch - 10);
-            if (x + cw > s) {
-              ctx.fillRect(0, y + 5, (x + cw - s) - 5, ch - 10);
-            }
+      // ---------------- Bark ----------------
+      const S = 512;
+      const barkFissure = fbm(S, 3, 12, 4, 11, 0.55);
+      const barkGrain = fbm(S, 34, 8, 4, 12, 0.5);
+      const barkPatch = fbm(S, 3, 3, 3, 13, 0.55);
+      const barkHeight = new Float32Array(S * S);
+      for (let i = 0; i < barkHeight.length; i++) barkHeight[i] = barkFissure[i] * 0.66 + barkGrain[i] * 0.34;
+      textures.barkColor = makeDataTexture(S, (data) => {
+        for (let y = 0; y < S; y++) {
+          for (let x = 0; x < S; x++) {
+            const i = y * S + x;
+            const fis = barkFissure[i], gr = barkGrain[i], pa = barkPatch[i];
+            let r = 84 + gr * 46 - fis * 44;
+            let g = 62 + gr * 34 - fis * 32;
+            let b = 46 + gr * 22 - fis * 22;
+            const mossAmt = clamp01((pa - 0.62) * 3.4);
+            r = lerp(r, 54 + gr * 28, mossAmt);
+            g = lerp(g, 88 + gr * 38, mossAmt);
+            b = lerp(b, 46 + gr * 20, mossAmt);
+            const speck = hash2(x * 1.7, y * 2.3);
+            if (speck > 0.985) { r += 26; g += 22; b += 14; }
+            const o = i * 4;
+            data[o] = r; data[o + 1] = g; data[o + 2] = b; data[o + 3] = 255;
           }
         }
-        for (let i = 0; i < 1800; i++) {
-          ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(10,18,12,0.08)';
-          ctx.fillRect(Math.random() * s, Math.random() * s, 3, 3);
+      }, 2, 4, true);
+      textures.barkNormal = normalTextureFromHeight(barkHeight, S, 2.6);
+      textures.barkRough = grayTextureFromValues(barkHeight, S, 0.96, 0.70);
+
+      // ---------------- Moss ----------------
+      const M = 512;
+      const mossClump = fbm(M, 7, 7, 4, 21, 0.55);
+      const mossFine = fbm(M, 44, 44, 3, 22, 0.5);
+      const mossPatch = fbm(M, 3, 3, 3, 23, 0.5);
+      const mossHeight = new Float32Array(M * M);
+      for (let i = 0; i < mossHeight.length; i++) mossHeight[i] = mossFine[i] * 0.62 + mossClump[i] * 0.38;
+      textures.mossColor = makeDataTexture(M, (data) => {
+        for (let i = 0; i < M * M; i++) {
+          const fine = mossFine[i], clump = mossClump[i], pa = mossPatch[i];
+          const shade = 0.22 + clump * 0.42 + fine * 0.3;
+          let r = 14 + shade * 46;
+          let g = 34 + shade * 82;
+          let b = 16 + shade * 34;
+          const yellow = clamp01((pa - 0.58) * 2.6) * 0.4;
+          r = lerp(r, 86 + fine * 46, yellow);
+          g = lerp(g, 104 + fine * 44, yellow);
+          b = lerp(b, 36 + fine * 18, yellow);
+          const o = i * 4;
+          data[o] = r; data[o + 1] = g; data[o + 2] = b; data[o + 3] = 255;
+        }
+      }, 3, 3, true);
+      textures.mossNormal = normalTextureFromHeight(mossHeight, M, 3.4);
+      textures.mossRough = grayTextureFromValues(mossHeight, M, 1.0, 0.76);
+
+      // ---------------- Stone floor ----------------
+      const F = 512;
+      const floorStain = fbm(F, 5, 5, 4, 31, 0.55);
+      const floorDirt = fbm(F, 26, 26, 3, 32, 0.5);
+      const tileCols = 6, tileRows = 6, tileSize = F / tileCols;
+      const floorHeight = new Float32Array(F * F);
+      textures.stoneColor = makeDataTexture(F, (data) => {
+        for (let y = 0; y < F; y++) {
+          const row = Math.floor(y / tileSize);
+          const ty = (y % tileSize) / tileSize;
+          for (let x = 0; x < F; x++) {
+            const tx0 = x / tileSize - (row % 2) * 0.5;
+            const col = Math.floor(tx0);
+            const tx = tx0 - col;
+            const edgePx = Math.min(Math.min(tx, 1 - tx) * tileSize, Math.min(ty, 1 - ty) * tileSize);
+            const grout = clamp01(edgePx / 5);
+            const tone = hash2(col + 11, row + 7);
+            const i = y * F + x;
+            const st = floorStain[i], dt = floorDirt[i];
+            const base = 58 + tone * 38 + st * 24 - dt * 20;
+            let r = base * 1.02, g = base * 1.07, b = base * 0.95;
+            const mossGrout = (1 - grout) * clamp01(0.45 + st * 0.8);
+            r = lerp(r, 46 + dt * 26, mossGrout);
+            g = lerp(g, 70 + dt * 34, mossGrout);
+            b = lerp(b, 42 + dt * 20, mossGrout);
+            const speck = hash2(x * 2.9, y * 1.3);
+            if (speck > 0.97) { r += 26; g += 26; b += 22; }
+            else if (speck < 0.02) { r -= 20; g -= 18; b -= 16; }
+            const o = i * 4;
+            data[o] = r; data[o + 1] = g; data[o + 2] = b; data[o + 3] = 255;
+            floorHeight[i] = grout * 0.72 + dt * 0.28;
+          }
         }
       }, 4, 5, true);
+      textures.stoneNormal = normalTextureFromHeight(floorHeight, F, 3.6);
+      textures.stoneRough = grayTextureFromValues(floorHeight, F, 0.98, 0.72);
 
-      // Wood Planks for Cultivation Bench
-      textures.woodColor = createCanvasTex(512, (ctx, s) => {
-        ctx.fillStyle = '#6b472d';
-        ctx.fillRect(0, 0, s, s);
-        for (let i = 0; i < 280; i++) {
-          const y = Math.random() * s;
-          const v = Math.floor(78 + Math.random() * 44);
-          ctx.fillStyle = `rgba(${v + 20}, ${v - 6}, ${v - 28}, 0.35)`;
-          ctx.fillRect(0, y, s, 2 + Math.random() * 5);
+      // ---------------- Wood ----------------
+      const W = 512;
+      const woodGrain = fbm(W, 3, 64, 4, 41, 0.5);
+      const woodWide = fbm(W, 2, 8, 3, 42, 0.55);
+      const woodHeight = new Float32Array(W * W);
+      textures.woodColor = makeDataTexture(W, (data) => {
+        for (let y = 0; y < W; y++) {
+          for (let x = 0; x < W; x++) {
+            const i = y * W + x;
+            const gr = woodGrain[i], wd = woodWide[i];
+            const ring = Math.abs(Math.sin((y / W) * Math.PI * 24 + wd * 3.4));
+            let r = 124 + gr * 44 - ring * 28;
+            let g = 88 + gr * 32 - ring * 20;
+            let b = 56 + gr * 20 - ring * 12;
+            const knot = hash2(Math.floor(x / 48), Math.floor(y / 48));
+            if (knot > 0.93) {
+              const kx = (x % 48) / 48 - 0.5, ky = (y % 48) / 48 - 0.5;
+              const kd = Math.sqrt(kx * kx + ky * ky);
+              if (kd < 0.28) {
+                const shade = 1 - kd / 0.28;
+                r = lerp(r, 74, shade * 0.85);
+                g = lerp(g, 48, shade * 0.85);
+                b = lerp(b, 28, shade * 0.85);
+              }
+            }
+            const o = i * 4;
+            data[o] = r; data[o + 1] = g; data[o + 2] = b; data[o + 3] = 255;
+            woodHeight[i] = gr * 0.45 + ring * 0.35 + wd * 0.2;
+          }
         }
       }, 2, 2, true);
+      textures.woodNormal = normalTextureFromHeight(woodHeight, W, 2.2);
+      textures.woodRough = grayTextureFromValues(woodHeight, W, 0.92, 0.6);
 
-      // Orchid Petal Venation Textures (Species-specific)
-      textures.petalPhal = createCanvasTex(256, (ctx, s) => {
-        const g = ctx.createRadialGradient(s * 0.5, s * 0.85, 10, s * 0.5, s * 0.5, s * 0.65);
-        g.addColorStop(0, '#f4c6e5');
-        g.addColorStop(0.28, '#fbf4f9');
-        g.addColorStop(1, '#ffffff');
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, s, s);
-        ctx.strokeStyle = 'rgba(218, 120, 182, 0.18)';
-        ctx.lineWidth = 1.4;
-        for (let i = -5; i <= 5; i++) {
-          ctx.beginPath();
-          ctx.moveTo(s * 0.5, s);
-          ctx.quadraticCurveTo(s * 0.5 + i * 24, s * 0.5, s * 0.5 + i * 38, 0);
-          ctx.stroke();
+      // ---------------- Terracotta ----------------
+      const T = 256;
+      const terraGrain = fbm(T, 4, 40, 3, 51, 0.5);
+      const terraBlotch = fbm(T, 3, 3, 3, 52, 0.55);
+      const terraHeight = new Float32Array(T * T);
+      for (let i = 0; i < terraHeight.length; i++) terraHeight[i] = terraGrain[i] * 0.6 + terraBlotch[i] * 0.4;
+      textures.terraColor = makeDataTexture(T, (data) => {
+        for (let i = 0; i < T * T; i++) {
+          const gr = terraGrain[i], bl = terraBlotch[i];
+          const o = i * 4;
+          data[o] = 182 + gr * 28 - bl * 38;
+          data[o + 1] = 100 + gr * 22 - bl * 28;
+          data[o + 2] = 70 + gr * 16 - bl * 18;
+          data[o + 3] = 255;
         }
       }, 1, 1, true);
+      textures.terraNormal = normalTextureFromHeight(terraHeight, T, 1.8);
+      textures.terraRough = grayTextureFromValues(terraHeight, T, 0.9, 0.62);
 
-      textures.petalCattleya = createCanvasTex(256, (ctx, s) => {
-        const g = ctx.createLinearGradient(0, s, 0, 0);
-        g.addColorStop(0, '#8d1d7c');
-        g.addColorStop(0.45, '#d466cd');
-        g.addColorStop(1, '#f0a6ec');
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, s, s);
-        ctx.strokeStyle = 'rgba(255, 224, 250, 0.22)';
-        ctx.lineWidth = 1.5;
-        for (let i = -6; i <= 6; i++) {
-          ctx.beginPath();
-          ctx.moveTo(s * 0.5, s);
-          ctx.quadraticCurveTo(s * 0.5 + i * 18, s * 0.5, s * 0.5 + i * 32, 0);
-          ctx.stroke();
+      // ---------------- Leaves ----------------
+      const L = 256;
+      const leafMottle = fbm(L, 8, 8, 4, 61, 0.55);
+      const leafGrain = fbm(L, 30, 30, 2, 62, 0.5);
+      const leafHeight = new Float32Array(L * L);
+      textures.leafColor = makeDataTexture(L, (data) => {
+        for (let y = 0; y < L; y++) {
+          for (let x = 0; x < L; x++) {
+            const i = y * L + x;
+            const mo = leafMottle[i], gr = leafGrain[i];
+            const mid = Math.abs(x / L - 0.5);
+            const rib = clamp01(1 - mid * 30);
+            const veinPhase = Math.abs(((y / L) * 12 + mid * 5.2) % 1 - 0.5);
+            const vein = clamp01(1 - veinPhase * 16) * 0.55;
+            const o = i * 4;
+            data[o] = 22 + mo * 24 + gr * 10 + (rib + vein) * 20;
+            data[o + 1] = 58 + mo * 44 + gr * 16 + (rib + vein) * 30;
+            data[o + 2] = 26 + mo * 18 + gr * 6 + (rib + vein) * 10;
+            data[o + 3] = 255;
+            leafHeight[i] = rib * 0.68 + vein * 0.32 + gr * 0.14;
+          }
         }
       }, 1, 1, true);
+      textures.leafNormal = normalTextureFromHeight(leafHeight, L, 2.0);
+      textures.leafRough = grayTextureFromValues(leafMottle, L, 0.54, 0.22);
 
-      textures.petalPaphio = createCanvasTex(256, (ctx, s) => {
-        ctx.fillStyle = '#e8f0e2';
-        ctx.fillRect(0, 0, s, s);
-        for (let i = 0; i < 13; i++) {
-          const x = (i / 12) * s;
-          ctx.strokeStyle = i % 2 === 0 ? 'rgba(130, 26, 62, 0.85)' : 'rgba(68, 138, 62, 0.65)';
-          ctx.lineWidth = 5;
-          ctx.beginPath();
-          ctx.moveTo(s * 0.5, s);
-          ctx.quadraticCurveTo(x, s * 0.5, x, 0);
-          ctx.stroke();
-        }
-      }, 1, 1, true);
-
-      textures.petalVanda = createCanvasTex(256, (ctx, s) => {
-        const g = ctx.createRadialGradient(s * 0.5, s * 0.85, 8, s * 0.5, s * 0.45, s * 0.7);
-        g.addColorStop(0, '#2a3899');
-        g.addColorStop(0.5, '#6884ff');
-        g.addColorStop(1, '#a9beff');
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, s, s);
-        // Tessellation grid
-        ctx.strokeStyle = 'rgba(30, 42, 130, 0.42)';
-        ctx.lineWidth = 2;
-        for (let i = 0; i <= s; i += 24) {
-          ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, s); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(s, i); ctx.stroke();
-        }
-      }, 1, 1, true);
-
-      textures.petalOncidium = createCanvasTex(256, (ctx, s) => {
-        ctx.fillStyle = '#ffd52e';
-        ctx.fillRect(0, 0, s, s);
-        ctx.fillStyle = '#7c2f0c';
-        for (let i = 0; i < 24; i++) {
-          const x = 35 + Math.random() * (s - 70);
-          const y = s * 0.45 + Math.random() * (s * 0.5);
-          ctx.beginPath();
-          ctx.ellipse(x, y, 8 + Math.random() * 12, 4 + Math.random() * 6, Math.random() * 0.5, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }, 1, 1, true);
-
-      // Mottled Paphiopedilum Leaf
-      textures.mottledLeaf = createCanvasTex(256, (ctx, s) => {
-        ctx.fillStyle = '#204a2b';
-        ctx.fillRect(0, 0, s, s);
-        for (let i = 0; i < 160; i++) {
-          ctx.fillStyle = 'rgba(138, 198, 134, 0.35)';
-          ctx.beginPath();
-          ctx.ellipse(Math.random() * s, Math.random() * s, 8 + Math.random() * 14, 5 + Math.random() * 8, 0, 0, Math.PI * 2);
-          ctx.fill();
+      // ---------------- Mottled Paphiopedilum leaf ----------------
+      const ML = 256;
+      const marble = fbm(ML, 6, 6, 4, 71, 0.55);
+      const marbleFine = fbm(ML, 26, 26, 2, 72, 0.5);
+      textures.mottledLeaf = makeDataTexture(ML, (data) => {
+        for (let y = 0; y < ML; y++) {
+          for (let x = 0; x < ML; x++) {
+            const i = y * ML + x;
+            const ma = marble[i], fi = marbleFine[i];
+            const blot = clamp01((ma - 0.46) * 2.8);
+            const o = i * 4;
+            data[o] = lerp(26 + fi * 16, 132 + fi * 46, blot);
+            data[o + 1] = lerp(62 + fi * 24, 178 + fi * 44, blot);
+            data[o + 2] = lerp(34 + fi * 12, 118 + fi * 30, blot);
+            data[o + 3] = 255;
+          }
         }
       }, 1, 2, true);
+      textures.mottledLeafNormal = normalTextureFromHeight(marble, ML, 1.5);
+      textures.mottledLeafRough = grayTextureFromValues(marble, ML, 0.5, 0.24);
 
-      // Condensation Glass Texture
+      // ---------------- Petal sets (map + normal + roughness) ----------------
+      function buildPetalSet(cfg) {
+        const P = 256;
+        const grain = fbm(P, 22, 22, 3, cfg.seed, 0.5);
+        const broad = fbm(P, 4, 4, 3, cfg.seed + 7, 0.55);
+        const height = new Float32Array(P * P);
+        const map = makeDataTexture(P, (data) => {
+          for (let y = 0; y < P; y++) {
+            for (let x = 0; x < P; x++) {
+              const i = y * P + x;
+              const gx = grain[i], bl = broad[i];
+              const u = x / P, v = y / P;
+              const t = clamp01(bl * 0.82 + gx * 0.18);
+              let r = lerp(cfg.base[0], cfg.tip[0], t);
+              let g = lerp(cfg.base[1], cfg.tip[1], t);
+              let b = lerp(cfg.base[2], cfg.tip[2], t);
+              const ang = Math.abs(u - 0.5);
+              const vein = Math.abs(((v * cfg.veins + ang * 2.4) % 1) - 0.5);
+              const vm = clamp01(1 - vein * 16) * cfg.veinAlpha;
+              r = lerp(r, cfg.veinColor[0], vm);
+              g = lerp(g, cfg.veinColor[1], vm);
+              b = lerp(b, cfg.veinColor[2], vm);
+              if (cfg.spots) {
+                const sp = hash2(Math.floor(x / 9), Math.floor(y / 7));
+                if (sp > 0.72 && v > 0.32) {
+                  r = lerp(r, cfg.spotColor[0], 0.85);
+                  g = lerp(g, cfg.spotColor[1], 0.85);
+                  b = lerp(b, cfg.spotColor[2], 0.85);
+                }
+              }
+              if (cfg.tessellate) {
+                const grid = (x % 22 < 2 || y % 22 < 2) ? 0.4 : 0;
+                r = lerp(r, cfg.veinColor[0], grid);
+                g = lerp(g, cfg.veinColor[1], grid);
+                b = lerp(b, cfg.veinColor[2], grid);
+              }
+              const o = i * 4;
+              data[o] = r; data[o + 1] = g; data[o + 2] = b; data[o + 3] = 255;
+              height[i] = vm * 0.5 + gx * 0.28 + bl * 0.22;
+            }
+          }
+        }, 1, 1, true);
+        return {
+          map: map,
+          normalMap: normalTextureFromHeight(height, P, 1.9),
+          roughnessMap: grayTextureFromValues(height, P, 0.64, 0.3)
+        };
+      }
+
+      const petalSets = {
+        phal: buildPetalSet({ seed: 101, base: [246, 226, 240], tip: [255, 252, 255], veinColor: [226, 138, 198], veinAlpha: 0.32, veins: 6 }),
+        cattleya: buildPetalSet({ seed: 111, base: [138, 30, 118], tip: [242, 166, 236], veinColor: [255, 226, 250], veinAlpha: 0.5, veins: 7 }),
+        paphio: buildPetalSet({ seed: 121, base: [230, 239, 224], tip: [250, 252, 246], veinColor: [136, 30, 64], veinAlpha: 0.72, veins: 9 }),
+        vanda: buildPetalSet({ seed: 131, base: [40, 54, 150], tip: [170, 190, 255], veinColor: [22, 32, 116], veinAlpha: 0.55, veins: 5, tessellate: true }),
+        oncidium: buildPetalSet({ seed: 141, base: [255, 212, 44], tip: [255, 242, 168], veinColor: [124, 47, 12], veinAlpha: 0.5, veins: 5, spots: true, spotColor: [124, 47, 12] })
+      };
+
+      Object.keys(petalSets).forEach((k) => {
+        textures['petal' + k.charAt(0).toUpperCase() + k.slice(1)] = petalSets[k].map;
+        textures['petal' + k.charAt(0).toUpperCase() + k.slice(1) + 'Normal'] = petalSets[k].normalMap;
+        textures['petal' + k.charAt(0).toUpperCase() + k.slice(1) + 'Rough'] = petalSets[k].roughnessMap;
+      });
+
+      // ---------------- Condensation glass ----------------
       textures.condensation = createCanvasTex(256, (ctx, s) => {
         ctx.clearRect(0, 0, s, s);
-        ctx.fillStyle = 'rgba(210, 238, 235, 0.14)';
+        ctx.fillStyle = 'rgba(120, 156, 150, 0.1)';
         ctx.fillRect(0, 0, s, s);
-        for (let i = 0; i < 360; i++) {
-          const x = Math.random() * s;
-          const y = Math.random() * s;
-          const r = 1 + Math.random() * 3.5;
-          ctx.fillStyle = 'rgba(235, 250, 248, 0.42)';
+        const rand = mulberry32(151);
+        for (let i = 0; i < 900; i++) {
+          const x = rand() * s, y = rand() * s;
+          const r = 0.6 + rand() * 2.6;
+          const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, 0, x, y, r);
+          g.addColorStop(0, 'rgba(226, 244, 240, 0.42)');
+          g.addColorStop(1, 'rgba(210, 236, 234, 0.05)');
+          ctx.fillStyle = g;
           ctx.beginPath();
           ctx.arc(x, y, r, 0, Math.PI * 2);
           ctx.fill();
         }
-        // Subtle vertical water streaks
-        for (let i = 0; i < 18; i++) {
-          const x = Math.random() * s;
-          const y = Math.random() * s * 0.5;
-          const h = 40 + Math.random() * 110;
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-          ctx.lineWidth = 1.5;
+        for (let i = 0; i < 26; i++) {
+          const x = rand() * s, y = rand() * s * 0.5;
+          const h = 40 + rand() * 120;
+          ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+          ctx.lineWidth = 1 + rand() * 1.4;
           ctx.beginPath();
           ctx.moveTo(x, y);
-          ctx.lineTo(x + (Math.random() - 0.5) * 4, y + h);
+          ctx.lineTo(x + (rand() - 0.5) * 5, y + h);
           ctx.stroke();
         }
       }, 3, 2, true);
+
+      // ---------------- Utility sprites ----------------
+      textures.contactShadow = createCanvasTex(128, (ctx, s) => {
+        const g = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+        g.addColorStop(0, 'rgba(0,0,0,0.62)');
+        g.addColorStop(0.45, 'rgba(0,0,0,0.32)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, s, s);
+      }, 1, 1, true);
+
+      textures.glowSprite = createCanvasTex(128, (ctx, s) => {
+        const g = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+        g.addColorStop(0, 'rgba(255,255,255,1)');
+        g.addColorStop(0.22, 'rgba(255,236,196,0.72)');
+        g.addColorStop(0.55, 'rgba(255,196,120,0.22)');
+        g.addColorStop(1, 'rgba(255,180,90,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, s, s);
+      }, 1, 1, true);
+
+      textures.foliageSilhouette = createCanvasTex(256, (ctx, s) => {
+        ctx.clearRect(0, 0, s, s);
+        const rand = mulberry32(181);
+        if (typeof ctx.filter === 'string') ctx.filter = 'blur(7px)';
+        for (let i = 0; i < 90; i++) {
+          const x = rand() * s;
+          const y = s * (0.25 + rand() * 0.8);
+          const h = 26 + rand() * 78;
+          const w = 7 + rand() * 16;
+          const grad = ctx.createLinearGradient(x, y - h, x, y + 10);
+          grad.addColorStop(0, 'rgba(16,38,28,0.85)');
+          grad.addColorStop(1, 'rgba(8,20,15,0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.ellipse(x, y, w, h, (rand() - 0.5) * 1.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (typeof ctx.filter === 'string') ctx.filter = 'none';
+        const fade = ctx.createLinearGradient(0, 0, 0, s);
+        fade.addColorStop(0, 'rgba(0,0,0,1)');
+        fade.addColorStop(0.25, 'rgba(0,0,0,0)');
+        fade.addColorStop(1, 'rgba(0,0,0,1)');
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.fillStyle = fade;
+        ctx.fillRect(0, 0, s, s);
+        ctx.globalCompositeOperation = 'source-over';
+      }, 1, 1, true);
+
+      textures.backdropGradient = createCanvasTex(256, (ctx, s) => {
+        const g = ctx.createLinearGradient(0, s, 0, 0);
+        g.addColorStop(0, '#04100c');
+        g.addColorStop(0.34, '#0a1c16');
+        g.addColorStop(0.68, '#153029');
+        g.addColorStop(1, '#22423a');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, s, s);
+        const rand = mulberry32(193);
+        for (let i = 0; i < 2400; i++) {
+          const x = rand() * s, y = rand() * s;
+          ctx.fillStyle = `rgba(${140 + rand() * 60 | 0},${180 + rand() * 50 | 0},${150 + rand() * 40 | 0},${rand() * 0.05})`;
+          ctx.fillRect(x, y, 1.4, 1.4);
+        }
+      }, 1, 1, true);
     }
 
     // =========================================================================
@@ -1312,7 +1560,7 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.0;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(renderer.domElement);
@@ -1322,21 +1570,21 @@
       const pmrem = new THREE.PMREMGenerator(renderer);
       const envScene = new THREE.Scene();
       const skyGeo = new THREE.SphereGeometry(20, 24, 16);
-      const skyMat = new THREE.MeshBasicMaterial({ color: '#4c8070', side: THREE.BackSide });
+      const skyMat = new THREE.MeshBasicMaterial({ color: '#36594e', side: THREE.BackSide });
       envScene.add(new THREE.Mesh(skyGeo, skyMat));
 
       // Bright zenith skylight & warm side bounce panels for realistic dew/glass speculars
       const topPanel = new THREE.Mesh(
-        new THREE.PlaneGeometry(18, 18),
-        new THREE.MeshBasicMaterial({ color: '#e6f7eb', side: THREE.DoubleSide })
+        new THREE.PlaneGeometry(12, 12),
+        new THREE.MeshBasicMaterial({ color: '#9cc0b2', side: THREE.DoubleSide })
       );
       topPanel.position.set(0, 11, 0);
       topPanel.rotation.x = Math.PI / 2;
       envScene.add(topPanel);
 
       const sunPanel = new THREE.Mesh(
-        new THREE.CircleGeometry(4.5, 16),
-        new THREE.MeshBasicMaterial({ color: '#fff3cf', side: THREE.DoubleSide })
+        new THREE.CircleGeometry(3.2, 16),
+        new THREE.MeshBasicMaterial({ color: '#ffe6ae', side: THREE.DoubleSide })
       );
       sunPanel.position.set(8, 7, 5);
       sunPanel.lookAt(0, 0, 0);
@@ -1360,74 +1608,420 @@
     buildEnvironmentMap();
 
     // =========================================================================
-    // 4. CINEMATIC LIGHTING & VOLUMETRIC SUNBEAMS
+    // 3B. SELF-CONTAINED POST PIPELINE (BLOOM + GRADE + VIGNETTE + GRAIN)
     // =========================================================================
-    const hemiLight = new THREE.HemisphereLight('#c8f0df', '#1c3320', 0.72);
+    const post = {
+      enabled: true,
+      quality: 'balanced',
+      sceneRT: null,
+      bloomA: null,
+      bloomB: null,
+      width: 1,
+      height: 1
+    };
+
+    const postVertexShader = [
+      'varying vec2 vUv;',
+      'void main(){',
+      '  vUv = uv;',
+      '  gl_Position = vec4(position.xy, 0.0, 1.0);',
+      '}'
+    ].join('\n');
+
+    const postMaterials = {
+      bright: new THREE.ShaderMaterial({
+        uniforms: {
+          tDiffuse: { value: null },
+          uThreshold: { value: 0.78 }
+        },
+        vertexShader: postVertexShader,
+        fragmentShader: [
+          'uniform sampler2D tDiffuse;',
+          'uniform float uThreshold;',
+          'varying vec2 vUv;',
+          'void main(){',
+          '  vec3 c = texture2D(tDiffuse, vUv).rgb;',
+          '  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));',
+          '  float k = max(0.0, l - uThreshold) / max(l, 0.0001);',
+          '  gl_FragColor = vec4(c * k, 1.0);',
+          '}'
+        ].join('\n')
+      }),
+      blur: new THREE.ShaderMaterial({
+        uniforms: {
+          tDiffuse: { value: null },
+          uDir: { value: new THREE.Vector2(1, 0) }
+        },
+        vertexShader: postVertexShader,
+        fragmentShader: [
+          'uniform sampler2D tDiffuse;',
+          'uniform vec2 uDir;',
+          'varying vec2 vUv;',
+          'void main(){',
+          '  vec3 sum = vec3(0.0);',
+          '  float total = 0.0;',
+          '  for (int i = -4; i <= 4; i++) {',
+          '    float fi = float(i);',
+          '    float w = exp(-fi * fi / 8.0);',
+          '    sum += texture2D(tDiffuse, vUv + uDir * fi).rgb * w;',
+          '    total += w;',
+          '  }',
+          '  gl_FragColor = vec4(sum / total, 1.0);',
+          '}'
+        ].join('\n')
+      }),
+      composite: new THREE.ShaderMaterial({
+        uniforms: {
+          tDiffuse: { value: null },
+          tBloom: { value: null },
+          uBloom: { value: 0.42 },
+          uVignette: { value: 0.42 },
+          uGrain: { value: 0.022 },
+          uTime: { value: 0 },
+          uResolution: { value: new THREE.Vector2(1, 1) }
+        },
+        vertexShader: postVertexShader,
+        fragmentShader: [
+          'uniform sampler2D tDiffuse;',
+          'uniform sampler2D tBloom;',
+          'uniform float uBloom;',
+          'uniform float uVignette;',
+          'uniform float uGrain;',
+          'uniform float uTime;',
+          'uniform vec2 uResolution;',
+          'varying vec2 vUv;',
+          'float hashNoise(vec2 c){',
+          '  return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453);',
+          '}',
+          'void main(){',
+          '  vec3 c = texture2D(tDiffuse, vUv).rgb;',
+          '  vec3 b = texture2D(tBloom, vUv).rgb;',
+          '  c += b * uBloom;',
+          '  float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));',
+          '  c = mix(vec3(lum), c, 1.12);',
+          '  c = (c - 0.5) * 1.09 + 0.5;',
+          '  c = pow(max(c, 0.0), vec3(1.04, 1.0, 0.95));',
+          '  float d = distance(vUv, vec2(0.5));',
+          '  c *= 1.0 - uVignette * smoothstep(0.34, 0.95, d);',
+          '  c += (hashNoise(vUv * uResolution + uTime) - 0.5) * uGrain;',
+          '  gl_FragColor = vec4(pow(clamp(c, 0.0, 1.0), vec3(0.4545)), 1.0);',
+          '}'
+        ].join('\n')
+      })
+    };
+
+    const postQuadScene = new THREE.Scene();
+    const postQuadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const postQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMaterials.bright);
+    postQuad.frustumCulled = false;
+    postQuadScene.add(postQuad);
+
+    function makePostTarget(w, h) {
+      const rt = new THREE.WebGLRenderTarget(Math.max(2, Math.floor(w)), Math.max(2, Math.floor(h)), {
+        minFilter: THREE.LinearFilter,
+        magFilter: THREE.LinearFilter,
+        format: THREE.RGBAFormat,
+        type: THREE.UnsignedByteType,
+        depthBuffer: false,
+        stencilBuffer: false
+      });
+      rt.texture.generateMipmaps = false;
+      return rt;
+    }
+
+    function resizePostTargets() {
+      const size = new THREE.Vector2();
+      renderer.getDrawingBufferSize(size);
+      const w = Math.max(2, size.x);
+      const h = Math.max(2, size.y);
+      if (post.sceneRT && post.width === w && post.height === h) return;
+      post.width = w;
+      post.height = h;
+      if (post.sceneRT) { post.sceneRT.dispose(); post.bloomA.dispose(); post.bloomB.dispose(); }
+      post.sceneRT = makePostTarget(w, h);
+      post.sceneRT.depthBuffer = true;
+      const scale = post.quality === 'high' ? 0.25 : 0.2;
+      post.bloomA = makePostTarget(w * scale, h * scale);
+      post.bloomB = makePostTarget(w * scale, h * scale);
+      postMaterials.composite.uniforms.uResolution.value.set(w, h);
+    }
+
+    function setPostQuality(q) {
+      post.quality = q;
+      post.enabled = q !== 'eco';
+      postMaterials.composite.uniforms.uBloom.value = q === 'high' ? 0.56 : 0.42;
+      postMaterials.composite.uniforms.uGrain.value = q === 'eco' ? 0.0 : 0.022;
+      post.width = -1;
+      resizePostTargets();
+    }
+
+    function renderFrame(time) {
+      if (!post.enabled || !post.sceneRT) {
+        renderer.setRenderTarget(null);
+        renderer.render(scene, camera);
+        return;
+      }
+
+      renderer.setRenderTarget(post.sceneRT);
+      renderer.clear();
+      renderer.render(scene, camera);
+
+      postQuad.material = postMaterials.bright;
+      postMaterials.bright.uniforms.tDiffuse.value = post.sceneRT.texture;
+      renderer.setRenderTarget(post.bloomA);
+      renderer.clear();
+      renderer.render(postQuadScene, postQuadCam);
+
+      postQuad.material = postMaterials.blur;
+      postMaterials.blur.uniforms.tDiffuse.value = post.bloomA.texture;
+      postMaterials.blur.uniforms.uDir.value.set(1 / post.bloomA.width, 0);
+      renderer.setRenderTarget(post.bloomB);
+      renderer.clear();
+      renderer.render(postQuadScene, postQuadCam);
+
+      postMaterials.blur.uniforms.tDiffuse.value = post.bloomB.texture;
+      postMaterials.blur.uniforms.uDir.value.set(0, 1 / post.bloomA.height);
+      renderer.setRenderTarget(post.bloomA);
+      renderer.clear();
+      renderer.render(postQuadScene, postQuadCam);
+
+      postQuad.material = postMaterials.composite;
+      postMaterials.composite.uniforms.tDiffuse.value = post.sceneRT.texture;
+      postMaterials.composite.uniforms.tBloom.value = post.bloomA.texture;
+      postMaterials.composite.uniforms.uTime.value = time;
+      renderer.setRenderTarget(null);
+      renderer.render(postQuadScene, postQuadCam);
+    }
+
+    // =========================================================================
+    // 4. CINEMATIC LIGHTING, BOUNCE FILL & SOFT VOLUMETRIC BEAMS
+    // =========================================================================
+    const hemiLight = new THREE.HemisphereLight('#b6e3d0', '#16291c', 0.42);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight('#fff2d6', 2.25);
+    const sunLight = new THREE.DirectionalLight('#fff2d6', 2.35);
     sunLight.position.set(6.5, 9.5, 4.5);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(2048, 2048);
     sunLight.shadow.camera.near = 1;
-    sunLight.shadow.camera.far = 26;
+    sunLight.shadow.camera.far = 28;
     const d = 6.5;
     sunLight.shadow.camera.left = -d;
     sunLight.shadow.camera.right = d;
     sunLight.shadow.camera.top = d;
     sunLight.shadow.camera.bottom = -d;
-    sunLight.shadow.bias = -0.0005;
+    sunLight.shadow.bias = -0.00035;
+    sunLight.shadow.normalBias = 0.022;
+    sunLight.shadow.radius = 2.4;
     scene.add(sunLight);
 
-    const rimLight = new THREE.DirectionalLight('#7ce0c3', 0.65);
+    // Cool skylight spilling through the glass roof (opposite the sun)
+    const skyFill = new THREE.DirectionalLight('#a9dbff', 0.38);
+    skyFill.position.set(-5.8, 7.6, -3.4);
+    scene.add(skyFill);
+
+    // Green bounce from the foliage mass below
+    const bounceLight = new THREE.DirectionalLight('#78cf8c', 0.26);
+    bounceLight.position.set(-1.2, -3.6, 2.4);
+    scene.add(bounceLight);
+
+    // Warm frontal fill revealing the subject faces
+    const keyFill = new THREE.DirectionalLight('#ffe6c4', 0.30);
+    keyFill.position.set(2.6, 2.4, 6.4);
+    scene.add(keyFill);
+
+    const rimLight = new THREE.DirectionalLight('#7ce0c3', 0.8);
     rimLight.position.set(-6, 4.5, -5.5);
     scene.add(rimLight);
 
-    // Warm Greenhouse Night Lanterns
+    // Warm Greenhouse Night Lanterns (fixtures + spot + additive glow)
     const nightLanterns = [];
-    const lanternPositions = [
-      new THREE.Vector3(-2.6, 2.7, -1.2),
-      new THREE.Vector3(2.6, 2.7, -1.2),
-      new THREE.Vector3(0.0, 2.95, 1.5)
-    ];
-    lanternPositions.forEach((p) => {
-      const pl = new THREE.PointLight('#ffbe70', 0.0, 8.5, 1.7);
-      pl.position.copy(p);
-      scene.add(pl);
-      const bulb = new THREE.Mesh(
-        new THREE.SphereGeometry(0.08, 12, 10),
-        new THREE.MeshStandardMaterial({ color: '#ffd9a0', emissive: '#ff9d3b', emissiveIntensity: 0.2, roughness: 0.2 })
-      );
-      bulb.position.copy(p);
-      scene.add(bulb);
-      nightLanterns.push({ light: pl, bulb });
-    });
+    function buildLantern(p) {
+      const grp = new THREE.Group();
+      grp.position.copy(p);
 
-    // Volumetric Sunbeams slanting through glass roof
-    const sunbeamGroup = new THREE.Group();
-    const sunbeamMat = new THREE.MeshBasicMaterial({
-      color: '#fff2c2',
+      const copper = new THREE.MeshStandardMaterial({ color: '#b8743f', roughness: 0.3, metalness: 0.9 });
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.1, 14), copper);
+      cap.position.y = 0.11;
+      cap.castShadow = true;
+      grp.add(cap);
+
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.008, 6, 14), copper);
+      collar.rotation.x = Math.PI / 2;
+      collar.position.y = 0.045;
+      grp.add(collar);
+
+      const shade = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.1, 0.115, 0.17, 16, 1, true),
+        new THREE.MeshPhysicalMaterial({
+          color: '#ffe3b4',
+          transparent: true,
+          opacity: 0.34,
+          roughness: 0.12,
+          metalness: 0.0,
+          side: THREE.DoubleSide,
+          emissive: '#ff9d3b',
+          emissiveIntensity: 0.25
+        })
+      );
+      shade.position.y = -0.04;
+      grp.add(shade);
+
+      const bulb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.045, 12, 10),
+        new THREE.MeshStandardMaterial({ color: '#fff0c8', emissive: '#ff9d3b', emissiveIntensity: 0.25, roughness: 0.25 })
+      );
+      bulb.position.y = -0.04;
+      grp.add(bulb);
+
+      const light = new THREE.SpotLight('#ffbe70', 0, 7.0, Math.PI * 0.4, 0.7, 1.35);
+      light.position.set(0, -0.06, 0);
+      const target = new THREE.Object3D();
+      target.position.set(0, -2.4, 0);
+      grp.add(target);
+      light.target = target;
+      grp.add(light);
+
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: textures.glowSprite,
+        color: '#ffbe70',
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      }));
+      glow.scale.set(1.0, 1.0, 1);
+      glow.position.y = -0.04;
+      grp.add(glow);
+
+      scene.add(grp);
+      nightLanterns.push({ light, bulb, glow, shade });
+    }
+
+    [
+      new THREE.Vector3(-2.6, 2.78, -1.2),
+      new THREE.Vector3(2.6, 2.78, -1.2),
+      new THREE.Vector3(0.0, 3.02, 1.5)
+    ].forEach(buildLantern);
+
+    // Soft volumetric sunbeams through the glass roof (crossed soft-edged quads)
+    const sunbeamUniforms = {
+      uColor: { value: new THREE.Color('#fff2c2') },
+      uOpacity: { value: 0.0 },
+      uTime: { value: 0 }
+    };
+    const sunbeamMat = new THREE.ShaderMaterial({
+      uniforms: sunbeamUniforms,
       transparent: true,
-      opacity: 0.065,
-      blending: THREE.AdditiveBlending,
       depthWrite: false,
-      side: THREE.DoubleSide
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      vertexShader: [
+        'varying vec2 vUv;',
+        'void main(){',
+        '  vUv = uv;',
+        '  gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0);',
+        '}'
+      ].join('\n'),
+      fragmentShader: [
+        'uniform vec3 uColor;',
+        'uniform float uOpacity;',
+        'uniform float uTime;',
+        'varying vec2 vUv;',
+        'void main(){',
+        '  float x = abs(vUv.x - 0.5) * 2.0;',
+        '  float y = vUv.y;',
+        '  float body = smoothstep(1.0, 0.08, x);',
+        '  float fade = smoothstep(0.0, 0.3, y) * smoothstep(1.0, 0.32, y);',
+        '  float flick = 0.86 + 0.14 * sin(uTime * 0.6 + y * 3.4);',
+        '  float a = body * fade * uOpacity * flick;',
+        '  gl_FragColor = vec4(uColor, a);',
+        '}'
+      ].join('\n')
     });
-    for (let i = 0; i < 4; i++) {
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(1.15 + i * 0.15, 7.2, 16, 1, true), sunbeamMat);
-      cone.position.set(-1.6 + i * 1.15, 2.6, -0.5 + (i % 2) * 0.9);
-      cone.rotation.z = -0.34;
-      cone.rotation.x = 0.12;
-      sunbeamGroup.add(cone);
+    const sunbeamGroup = new THREE.Group();
+    for (let i = 0; i < 3; i++) {
+      const w = 0.55 + i * 0.16;
+      for (let k = 0; k < 2; k++) {
+        const beam = new THREE.Mesh(new THREE.PlaneGeometry(w, 4.6), sunbeamMat);
+        beam.position.set(-1.5 + i * 1.35, 2.85, -1.1 + (i % 2) * 0.7);
+        beam.rotation.set(-0.16, k * Math.PI * 0.5, -0.33);
+        beam.renderOrder = 3;
+        sunbeamGroup.add(beam);
+      }
     }
     scene.add(sunbeamGroup);
 
     // =========================================================================
-    // 5. CONSERVATORY ARCHITECTURE (GLASS, IRON ARCHES, FLOOR, BENCHES, NOZZLES)
+    // 5. CONSERVATORY ARCHITECTURE (GLASS, IRON ARCHES, FLOOR, BENCHES)
     // =========================================================================
     const glassMaterials = [];
     const irrigationNozzles = [];
     const substrateMaterials = [];
+
+    // Organic 3D noise used to sculpt moss cushions and stone
+    function hash3(x, y, z) {
+      const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
+      return s - Math.floor(s);
+    }
+    function noise3(x, y, z) {
+      const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+      const xf = smoothCurve(x - xi), yf = smoothCurve(y - yi), zf = smoothCurve(z - zi);
+      const c = (dx, dy, dz) => hash3(xi + dx, yi + dy, zi + dz);
+      const x00 = c(0, 0, 0) + (c(1, 0, 0) - c(0, 0, 0)) * xf;
+      const x10 = c(0, 1, 0) + (c(1, 1, 0) - c(0, 1, 0)) * xf;
+      const x01 = c(0, 0, 1) + (c(1, 0, 1) - c(0, 0, 1)) * xf;
+      const x11 = c(0, 1, 1) + (c(1, 1, 1) - c(0, 1, 1)) * xf;
+      const y0 = x00 + (x10 - x00) * yf;
+      const y1 = x01 + (x11 - x01) * yf;
+      return y0 + (y1 - y0) * zf;
+    }
+    function fbm3(x, y, z, octaves) {
+      let amp = 1, norm = 0, f = 1, sum = 0;
+      for (let i = 0; i < octaves; i++) {
+        sum += noise3(x * f, y * f, z * f) * amp;
+        norm += amp;
+        amp *= 0.5;
+        f *= 2.03;
+      }
+      return sum / norm;
+    }
+
+    function buildAtmosphereDome() {
+      const mat = new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        fog: false,
+        uniforms: {
+          uTop: { value: new THREE.Color('#3f6d64') },
+          uHorizon: { value: new THREE.Color('#8fc2a6') },
+          uBottom: { value: new THREE.Color('#0b1c16') }
+        },
+        vertexShader: [
+          'varying vec3 vPos;',
+          'void main(){',
+          '  vPos = position;',
+          '  gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0);',
+          '}'
+        ].join('\n'),
+        fragmentShader: [
+          'uniform vec3 uTop; uniform vec3 uHorizon; uniform vec3 uBottom;',
+          'varying vec3 vPos;',
+          'void main(){',
+          '  float h = normalize(vPos).y * 0.5 + 0.5;',
+          '  vec3 c = mix(uBottom, uHorizon, smoothstep(0.0, 0.48, h));',
+          '  c = mix(c, uTop, smoothstep(0.46, 1.0, h));',
+          '  gl_FragColor = vec4(c, 1.0);',
+          '}'
+        ].join('\n')
+      });
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(26, 32, 20), mat);
+      dome.renderOrder = -1;
+      scene.add(dome);
+      return mat;
+    }
+
+    const atmosphereDomeMat = buildAtmosphereDome();
 
     function buildGreenhouse() {
       const gh = new THREE.Group();
@@ -1435,114 +2029,226 @@
       // Stone Floor
       const floorMat = new THREE.MeshStandardMaterial({
         map: textures.stoneColor,
-        roughness: 0.72,
-        metalness: 0.05
+        normalMap: textures.stoneNormal,
+        normalScale: new THREE.Vector2(0.8, 0.8),
+        roughnessMap: textures.stoneRough,
+        roughness: 0.94,
+        metalness: 0.02,
+        envMapIntensity: 0.45
       });
       const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), floorMat);
       floor.rotation.x = -Math.PI / 2;
       floor.receiveShadow = true;
       gh.add(floor);
 
-      // Sunken Pebble & Moss Beds on Left & Back
+      // Sunken Moss Bed (sculpted, not a flat cylinder)
       const bedMat = new THREE.MeshStandardMaterial({
         map: textures.mossColor,
-        bumpMap: textures.mossBump,
-        bumpScale: 0.05,
-        roughness: 0.92
+        color: '#8b9b7e',
+        normalMap: textures.mossNormal,
+        normalScale: new THREE.Vector2(1.35, 1.35),
+        roughnessMap: textures.mossRough,
+        roughness: 0.95,
+        metalness: 0
       });
-      const centerBed = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 2.55, 0.22, 32), bedMat);
+      const bedGeo = new THREE.CylinderGeometry(2.35, 2.55, 0.24, 40, 4);
+      {
+        const pos = bedGeo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+          const n = fbm3(x * 1.9 + 3.1, y * 2.4, z * 1.9, 3);
+          pos.setY(i, y + (n - 0.5) * 0.075);
+        }
+        bedGeo.computeVertexNormals();
+      }
+      const centerBed = new THREE.Mesh(bedGeo, bedMat);
       centerBed.position.set(0, 0.11, -0.35);
       centerBed.receiveShadow = true;
+      centerBed.castShadow = true;
       gh.add(centerBed);
 
-      // Stone border ring around central mossy mound
-      const borderMat = new THREE.MeshStandardMaterial({ color: '#586259', roughness: 0.88 });
-      for (let i = 0; i < 28; i++) {
-        const a = (i / 28) * Math.PI * 2;
-        const st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.18 + Math.random() * 0.06, 1), borderMat);
-        st.scale.set(1.2, 0.65, 1.0);
-        st.position.set(Math.cos(a) * 2.45, 0.12, -0.35 + Math.sin(a) * 2.45);
-        st.rotation.y = Math.random() * Math.PI;
-        st.receiveShadow = true;
-        st.castShadow = true;
-        gh.add(st);
+      // Stone border ring (instanced with per-stone colour variation)
+      const borderMat = new THREE.MeshStandardMaterial({
+        color: '#ffffff',
+        map: textures.stoneColor,
+        normalMap: textures.stoneNormal,
+        normalScale: new THREE.Vector2(0.9, 0.9),
+        roughnessMap: textures.stoneRough,
+        roughness: 0.86,
+        metalness: 0.03
+      });
+      const stoneGeo = new THREE.DodecahedronGeometry(0.2, 1);
+      const stoneCount = 30;
+      const stones = new THREE.InstancedMesh(stoneGeo, borderMat, stoneCount);
+      stones.castShadow = true;
+      stones.receiveShadow = true;
+      const dummyA = new THREE.Object3D();
+      const tint = new THREE.Color();
+      for (let i = 0; i < stoneCount; i++) {
+        const a = (i / stoneCount) * Math.PI * 2;
+        const jitter = (hash2(i, 3) - 0.5) * 0.09;
+        dummyA.position.set(Math.cos(a + jitter) * 2.46, 0.11 + hash2(i, 7) * 0.03, -0.35 + Math.sin(a + jitter) * 2.46);
+        dummyA.rotation.set(hash2(i, 11) * 3, hash2(i, 13) * 3, hash2(i, 17) * 3);
+        const sc = 0.82 + hash2(i, 19) * 0.5;
+        dummyA.scale.set(sc * 1.25, sc * 0.62, sc * 1.05);
+        dummyA.updateMatrix();
+        stones.setMatrixAt(i, dummyA.matrix);
+        const grey = 0.72 + hash2(i, 23) * 0.42;
+        tint.setRGB(grey * 0.94, grey, grey * 0.88);
+        if (hash2(i, 29) > 0.68) tint.lerp(new THREE.Color('#6f8a5a'), 0.45);
+        stones.setColorAt(i, tint);
       }
+      stones.instanceMatrix.needsUpdate = true;
+      if (stones.instanceColor) stones.instanceColor.needsUpdate = true;
+      gh.add(stones);
 
       // Wrought-Iron Conservatory Arches
       const ironMat = new THREE.MeshStandardMaterial({
-        color: '#1b2b24',
-        roughness: 0.48,
-        metalness: 0.72
+        color: '#1d2f27',
+        roughness: 0.42,
+        metalness: 0.78,
+        envMapIntensity: 1.1
       });
 
       const archZPositions = [-4.2, -2.1, 0.0, 2.1, 4.2];
       archZPositions.forEach((z) => {
         const pts = [];
-        for (let i = 0; i <= 20; i++) {
-          const t = i / 20;
+        for (let i = 0; i <= 24; i++) {
+          const t = i / 24;
           const ang = Math.PI * t;
           const x = Math.cos(ang) * 4.6;
           const y = Math.sin(ang) * 3.45 + 1.55;
           pts.push(new THREE.Vector3(x, y, z));
         }
         const curve = new THREE.CatmullRomCurve3(pts);
-        const arch = new THREE.Mesh(new THREE.TubeGeometry(curve, 28, 0.055, 8, false), ironMat);
+        const arch = new THREE.Mesh(new THREE.TubeGeometry(curve, 34, 0.058, 10, false), ironMat);
         arch.castShadow = true;
         gh.add(arch);
 
+        // Decorative scroll at the crown
+        const finial = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), ironMat);
+        finial.position.set(0, 5.06, z);
+        finial.castShadow = true;
+        gh.add(finial);
+
         // Vertical wall columns
         [-4.6, 4.6].forEach((x) => {
-          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 1.65, 8), ironMat);
+          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 1.65, 10), ironMat);
           col.position.set(x, 0.82, z);
           col.castShadow = true;
           gh.add(col);
+
+          const collar = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.014, 6, 12), ironMat);
+          collar.rotation.x = Math.PI / 2;
+          collar.position.set(x, 1.6, z);
+          gh.add(collar);
         });
       });
 
       // Longitudinal Purlins (Roof Beams)
-      const beamAngles = [0.22, 0.5, 0.78];
+      const beamAngles = [0.18, 0.36, 0.5, 0.64, 0.82];
       beamAngles.forEach((t) => {
         const ang = Math.PI * t;
         const x = Math.cos(ang) * 4.6;
         const y = Math.sin(ang) * 3.45 + 1.55;
-        const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 8.6, 8), ironMat);
+        const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 8.6, 10), ironMat);
         beam.rotation.x = Math.PI / 2;
         beam.position.set(x, y, 0);
+        beam.castShadow = true;
         gh.add(beam);
       });
 
       // Curved Translucent Condensation Glass Roof Canopy
       const glassMat = new THREE.MeshPhysicalMaterial({
-        color: '#d8f4ec',
+        color: '#8fbdb1',
         map: textures.condensation,
         transparent: true,
         opacity: 0.24,
         roughness: 0.14,
         metalness: 0.05,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.08,
+        clearcoat: 0.5,
+        clearcoatRoughness: 0.12,
         side: THREE.DoubleSide,
-        depthWrite: false
+        depthWrite: false,
+        envMapIntensity: 0.55
       });
       glassMaterials.push(glassMat);
 
-      const canopyGeo = new THREE.CylinderGeometry(4.65, 4.65, 8.5, 24, 1, true, 0, Math.PI);
+      const canopyGeo = new THREE.CylinderGeometry(4.65, 4.65, 8.5, 28, 1, true, 0, Math.PI);
       const canopy = new THREE.Mesh(canopyGeo, glassMat);
       canopy.rotation.z = Math.PI / 2;
       canopy.rotation.y = Math.PI / 2;
       canopy.position.set(0, 1.55, 0);
+      canopy.renderOrder = 2;
       gh.add(canopy);
 
-      // Back Conservatory Glass Wall + Low Brick/Stone Base
-      const lowWallMat = new THREE.MeshStandardMaterial({ color: '#39463e', roughness: 0.88 });
+      // Back Conservatory Glass Wall + Low Stone Base
+      const lowWallMat = new THREE.MeshStandardMaterial({
+        color: '#3d4a42',
+        map: textures.stoneColor,
+        roughness: 0.9,
+        metalness: 0.02
+      });
       const backBase = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.85, 0.25), lowWallMat);
       backBase.position.set(0, 0.42, -4.25);
       backBase.receiveShadow = true;
       gh.add(backBase);
 
-      const backGlass = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 4.1), glassMat);
+      const backGlassMat = new THREE.MeshPhysicalMaterial({
+        color: '#8fb6aa',
+        transparent: true,
+        opacity: 0.09,
+        roughness: 0.16,
+        metalness: 0.03,
+        clearcoat: 0.35,
+        clearcoatRoughness: 0.12,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        envMapIntensity: 0.3
+      });
+      glassMaterials.push(backGlassMat);
+      const backGlass = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 4.1), backGlassMat);
       backGlass.position.set(0, 2.85, -4.2);
       gh.add(backGlass);
+
+      // Back wall iron mullions so the glass reads as real structure
+      for (let i = -4; i <= 4; i++) {
+        const mull = new THREE.Mesh(new THREE.BoxGeometry(0.05, 4.2, 0.05), ironMat);
+        mull.position.set(i * 1.05, 2.9, -4.16);
+        mull.castShadow = true;
+        gh.add(mull);
+      }
+      [1.25, 2.65, 4.05].forEach((y) => {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.045, 0.045), ironMat);
+        rail.position.set(0, y, -4.16);
+        rail.castShadow = true;
+        gh.add(rail);
+      });
+
+      // Deep background: gradient canopy beyond the glass + soft silhouette layers
+      const backdrop = new THREE.Mesh(
+        new THREE.PlaneGeometry(26, 13),
+        new THREE.MeshBasicMaterial({ map: textures.backdropGradient, fog: false, depthWrite: false })
+      );
+      backdrop.position.set(0, 3.4, -9.4);
+      backdrop.renderOrder = -2;
+      gh.add(backdrop);
+
+      const silhouetteMat = new THREE.MeshBasicMaterial({
+        map: textures.foliageSilhouette,
+        color: '#2d5a48',
+        transparent: true,
+        opacity: 0.62,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        fog: false
+      });
+      [[0, 1.6, -7.6, 17, 6], [-6.6, 1.4, -4.2, 8, 5.4], [6.6, 1.4, -3.4, 8, 5.4]].forEach(([x, y, z, w, h]) => {
+        const sil = new THREE.Mesh(new THREE.PlaneGeometry(w, h), silhouetteMat);
+        sil.position.set(x, y, z);
+        sil.renderOrder = -1;
+        gh.add(sil);
+      });
 
       // Overhead Copper Irrigation Rail & Nozzles
       const copperMat = new THREE.MeshStandardMaterial({
@@ -1563,11 +2269,14 @@
         irrigationNozzles.push(new THREE.Vector3(0, 3.72, z));
       });
 
-      // Right-Side Cedar Cultivation Bench (for Paphiopedilum & Potted Orchids)
+      // Right-Side Cedar Cultivation Bench
       const woodMat = new THREE.MeshStandardMaterial({
         map: textures.woodColor,
-        roughness: 0.74,
-        metalness: 0.04
+        normalMap: textures.woodNormal,
+        normalScale: new THREE.Vector2(0.85, 0.85),
+        roughnessMap: textures.woodRough,
+        roughness: 0.78,
+        metalness: 0.03
       });
       const benchGroup = new THREE.Group();
       benchGroup.position.set(1.72, 0, 0.35);
@@ -1578,6 +2287,9 @@
         slat.receiveShadow = true;
         benchGroup.add(slat);
       }
+      const benchRail = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.07, 0.08), woodMat);
+      benchRail.position.set(0, 0.74, 0);
+      benchGroup.add(benchRail);
       [[-0.45, -1.05], [0.45, -1.05], [-0.45, 1.05], [0.45, 1.05]].forEach(([lx, lz]) => {
         const leg = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.84, 0.07), woodMat);
         leg.position.set(lx, 0.42, lz);
@@ -1588,18 +2300,82 @@
 
       // Left-Side Terracotta Pedestal / Natural Stump
       const stump = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.38, 0.48, 0.96, 14),
+        new THREE.CylinderGeometry(0.38, 0.48, 0.96, 20),
         new THREE.MeshStandardMaterial({
           map: textures.barkColor,
-          bumpMap: textures.barkBump,
-          bumpScale: 0.04,
-          roughness: 0.9
+          normalMap: textures.barkNormal,
+          normalScale: new THREE.Vector2(1.1, 1.1),
+          roughnessMap: textures.barkRough,
+          roughness: 0.92,
+          metalness: 0.02
         })
       );
       stump.position.set(-1.38, 0.48, 0.35);
       stump.castShadow = true;
       stump.receiveShadow = true;
       gh.add(stump);
+
+      // Leaf litter & pebbles scattered over the floor (instanced)
+      const litterMat = new THREE.MeshStandardMaterial({
+        map: textures.leafColor,
+        color: '#8a7442',
+        roughness: 0.92,
+        side: THREE.DoubleSide
+      });
+      const litterGeo = new THREE.PlaneGeometry(0.07, 0.045);
+      const litter = new THREE.InstancedMesh(litterGeo, litterMat, 80);
+      const pebbleMat = new THREE.MeshStandardMaterial({
+        color: '#8b8f84',
+        roughness: 0.88,
+        map: textures.stoneColor
+      });
+      const pebbleGeo = new THREE.IcosahedronGeometry(0.035, 0);
+      const pebbles = new THREE.InstancedMesh(pebbleGeo, pebbleMat, 150);
+      const dummyB = new THREE.Object3D();
+      const dummyC = new THREE.Object3D();
+      for (let i = 0; i < 80; i++) {
+        const ang = hash2(i, 41) * Math.PI * 2;
+        const rad = 2.7 + hash2(i, 43) * 3.6;
+        dummyB.position.set(Math.cos(ang) * rad, 0.012 + hash2(i, 47) * 0.01, Math.sin(ang) * rad * 0.9);
+        dummyB.rotation.set(-Math.PI / 2 + (hash2(i, 53) - 0.5) * 0.5, hash2(i, 59) * 3, hash2(i, 61) * 3);
+        const sc = 0.6 + hash2(i, 67) * 0.9;
+        dummyB.scale.set(sc, sc, sc);
+        dummyB.updateMatrix();
+        litter.setMatrixAt(i, dummyB.matrix);
+      }
+      for (let i = 0; i < 150; i++) {
+        const ang = hash2(i, 71) * Math.PI * 2;
+        const rad = 2.55 + hash2(i, 73) * 3.9;
+        dummyC.position.set(Math.cos(ang) * rad, 0.02, Math.sin(ang) * rad * 0.9);
+        dummyC.rotation.set(hash2(i, 79) * 3, hash2(i, 83) * 3, hash2(i, 89) * 3);
+        const sc = 0.55 + hash2(i, 97) * 1.1;
+        dummyC.scale.set(sc, sc * 0.6, sc);
+        dummyC.updateMatrix();
+        pebbles.setMatrixAt(i, dummyC.matrix);
+      }
+      litter.instanceMatrix.needsUpdate = true;
+      pebbles.instanceMatrix.needsUpdate = true;
+      litter.receiveShadow = true;
+      pebbles.castShadow = true;
+      pebbles.receiveShadow = true;
+      gh.add(litter);
+      gh.add(pebbles);
+
+      // Soft contact shadows grounding the heavy props
+      const contactMat = new THREE.MeshBasicMaterial({
+        map: textures.contactShadow,
+        transparent: true,
+        opacity: 0.55,
+        depthWrite: false,
+        color: 0x000000
+      });
+      [[-1.38, 0.35, 1.5], [1.72, 0.35, 3.0], [0.0, -0.45, 4.4]].forEach(([x, z, s]) => {
+        const decal = new THREE.Mesh(new THREE.PlaneGeometry(s, s), contactMat);
+        decal.rotation.x = -Math.PI / 2;
+        decal.position.set(x, 0.015, z);
+        decal.renderOrder = 1;
+        gh.add(decal);
+      });
 
       scene.add(gh);
     }
@@ -1613,16 +2389,19 @@
     function buildNaturalTrunksAndMoss() {
       const barkMat = new THREE.MeshStandardMaterial({
         map: textures.barkColor,
-        bumpMap: textures.barkBump,
-        bumpScale: 0.055,
-        roughness: 0.88,
+        normalMap: textures.barkNormal,
+        normalScale: new THREE.Vector2(1.55, 1.55),
+        roughnessMap: textures.barkRough,
+        roughness: 0.9,
         metalness: 0.02
       });
       const mossMat = new THREE.MeshStandardMaterial({
         map: textures.mossColor,
-        bumpMap: textures.mossBump,
-        bumpScale: 0.06,
-        roughness: 0.95
+        color: '#93a385',
+        normalMap: textures.mossNormal,
+        normalScale: new THREE.Vector2(1.5, 1.5),
+        roughnessMap: textures.mossRough,
+        roughness: 0.96
       });
 
       // Central Ancient Gnarled Rainforest Trunk
@@ -1633,7 +2412,7 @@
         new THREE.Vector3(0.85, 2.05, -0.78),
         new THREE.Vector3(1.45, 1.82, -1.15)
       ]);
-      const mainTrunk = new THREE.Mesh(new THREE.TubeGeometry(trunkCurve, 36, 0.24, 12, false), barkMat);
+      const mainTrunk = new THREE.Mesh(new THREE.TubeGeometry(trunkCurve, 44, 0.24, 16, false), barkMat);
       mainTrunk.castShadow = true;
       mainTrunk.receiveShadow = true;
       scene.add(mainTrunk);
@@ -1644,12 +2423,12 @@
         new THREE.Vector3(-0.55, 1.68, -0.15),
         new THREE.Vector3(-1.05, 1.92, -0.35)
       ]);
-      const branch = new THREE.Mesh(new THREE.TubeGeometry(branchCurve, 20, 0.13, 10, false), barkMat);
+      const branch = new THREE.Mesh(new THREE.TubeGeometry(branchCurve, 24, 0.13, 12, false), barkMat);
       branch.castShadow = true;
       branch.receiveShadow = true;
       scene.add(branch);
 
-      // Velvety Moss Cushions clinging to trunk & ground
+      // Velvety Moss Cushions clinging to trunk & ground (sculpted)
       const mossCoords = [
         [0.05, 1.52, -0.25, 0.34],
         [0.35, 1.78, -0.36, 0.28],
@@ -1660,13 +2439,57 @@
         [-0.15, 0.26, -1.15, 0.46],
         [0.95, 0.24, -0.85, 0.4]
       ];
+      const cushionCenters = [];
       mossCoords.forEach(([x, y, z, r]) => {
-        const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), mossMat);
+        const geo = new THREE.SphereGeometry(r, 22, 16);
+        const pos = geo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const px = pos.getX(i), py = pos.getY(i), pz = pos.getZ(i);
+          const n = fbm3(px * 7.5 + x * 3.0, py * 7.5 + y * 3.0, pz * 7.5 + z * 3.0, 4);
+          const disp = 1 + (n - 0.5) * 0.42;
+          pos.setXYZ(i, px * disp, py * disp, pz * disp);
+        }
+        geo.computeVertexNormals();
+        const m = new THREE.Mesh(geo, mossMat);
         m.scale.set(1.25, 0.52, 1.15);
         m.position.set(x, y, z);
         m.receiveShadow = true;
+        m.castShadow = true;
         scene.add(m);
+        cushionCenters.push({ pos: new THREE.Vector3(x, y, z), r: r, scale: new THREE.Vector3(1.25, 0.52, 1.15) });
       });
+
+      // Instanced moss fuzz to break the plastic silhouette
+      const tuftGeo = new THREE.ConeGeometry(0.012, 0.05, 4);
+      tuftGeo.translate(0, 0.025, 0);
+      const tuftMat = new THREE.MeshStandardMaterial({ color: '#3f7533', roughness: 0.96 });
+      const tuftCount = 800;
+      const tufts = new THREE.InstancedMesh(tuftGeo, tuftMat, tuftCount);
+      const dummyT = new THREE.Object3D();
+      for (let i = 0; i < tuftCount; i++) {
+        const c = cushionCenters[i % cushionCenters.length];
+        const u = hash2(i, 101), v = hash2(i, 103), w = hash2(i, 107);
+        const theta = u * Math.PI * 2;
+        const phi = Math.acos(1 - v * 0.85);
+        const rr = c.r * (0.85 + w * 0.25);
+        const nx = Math.sin(phi) * Math.cos(theta);
+        const ny = Math.cos(phi);
+        const nz = Math.sin(phi) * Math.sin(theta);
+        dummyT.position.set(
+          c.pos.x + nx * rr * c.scale.x,
+          c.pos.y + ny * rr * c.scale.y,
+          c.pos.z + nz * rr * c.scale.z
+        );
+        dummyT.rotation.set(hash2(i, 109) * 0.8, hash2(i, 113) * 6.28, hash2(i, 127) * 0.8);
+        const sc = 0.6 + hash2(i, 131) * 1.1;
+        dummyT.scale.set(sc, sc * (0.7 + hash2(i, 137) * 0.8), sc);
+        dummyT.updateMatrix();
+        tufts.setMatrixAt(i, dummyT.matrix);
+      }
+      tufts.instanceMatrix.needsUpdate = true;
+      tufts.castShadow = false;
+      tufts.receiveShadow = true;
+      scene.add(tufts);
     }
 
     // Natural Substrates (Pine bark chips, charcoal, sphagnum moss) inside pots
@@ -1675,40 +2498,42 @@
       group.position.copy(pos);
 
       const potMat = new THREE.MeshStandardMaterial({
-        color: colorHex || '#9e5438',
-        roughness: 0.78,
-        metalness: 0.04
+        color: colorHex || '#b06a48',
+        map: colorHex === '#2d3a36' ? null : textures.terraColor,
+        normalMap: colorHex === '#2d3a36' ? null : textures.terraNormal,
+        normalScale: new THREE.Vector2(0.8, 0.8),
+        roughnessMap: colorHex === '#2d3a36' ? null : textures.terraRough,
+        roughness: 0.8,
+        metalness: 0.03
       });
-      const pot = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 0.74, height, 20), potMat);
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 0.74, height, 24), potMat);
       pot.position.y = height * 0.5;
       pot.castShadow = true;
       pot.receiveShadow = true;
       group.add(pot);
 
-      // Pot Rim
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.022, 8, 24), potMat);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.022, 8, 28), potMat);
       rim.rotation.x = Math.PI / 2;
       rim.position.y = height;
+      rim.castShadow = true;
       group.add(rim);
 
-      // Wettable Substrate Base
       const subMat = new THREE.MeshStandardMaterial({
         color: '#3a2719',
-        roughness: 0.92
+        roughness: 0.94
       });
       substrateMaterials.push(subMat);
-      const soil = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.92, radius * 0.86, 0.04, 16), subMat);
+      const soil = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.92, radius * 0.86, 0.04, 18), subMat);
       soil.position.y = height - 0.03;
       group.add(soil);
 
-      // Pine Bark Chips + Charcoal Nuggets + Sphagnum Tufts
       const chipGeo = new THREE.DodecahedronGeometry(0.032, 0);
-      const chipMat = new THREE.MeshStandardMaterial({ color: '#4f3320', roughness: 0.9 });
+      const chipMat = new THREE.MeshStandardMaterial({ color: '#54341f', roughness: 0.92, map: textures.barkColor });
       const charMat = new THREE.MeshStandardMaterial({ color: '#1b1d1c', roughness: 0.85 });
-      const sphagMat = new THREE.MeshStandardMaterial({ color: '#7a8a47', roughness: 0.96 });
+      const sphagMat = new THREE.MeshStandardMaterial({ color: '#7d8f4c', roughness: 0.96 });
       substrateMaterials.push(chipMat);
 
-      for (let i = 0; i < 22; i++) {
+      for (let i = 0; i < 26; i++) {
         const a = Math.random() * Math.PI * 2;
         const d = Math.random() * (radius * 0.78);
         const mat = i % 5 === 0 ? charMat : (i % 4 === 0 ? sphagMat : chipMat);
@@ -1716,6 +2541,7 @@
         chip.position.set(Math.cos(a) * d, height - 0.005 + Math.random() * 0.02, Math.sin(a) * d);
         chip.scale.set(1.2 + Math.random() * 0.7, 0.45, 0.9 + Math.random() * 0.5);
         chip.rotation.set(Math.random(), Math.random() * Math.PI, Math.random());
+        chip.castShadow = true;
         group.add(chip);
       }
 
@@ -1730,8 +2556,11 @@
       g.scale.setScalar(scale);
 
       const leafMat = new THREE.MeshPhysicalMaterial({
-        color: '#2e6e36',
-        roughness: 0.32,
+        map: textures.leafColor,
+        normalMap: textures.leafNormal,
+        normalScale: new THREE.Vector2(0.7, 0.7),
+        roughnessMap: textures.leafRough,
+        roughness: 0.34,
         clearcoat: 0.55,
         clearcoatRoughness: 0.25,
         side: THREE.DoubleSide
@@ -1743,11 +2572,11 @@
         side: THREE.DoubleSide
       });
 
-      const leafGeo = new THREE.PlaneGeometry(0.11, 0.55, 2, 8);
+      const leafGeo = new THREE.PlaneGeometry(0.11, 0.55, 2, 10);
       const posAttr = leafGeo.attributes.position;
       for (let i = 0; i < posAttr.count; i++) {
-        const y = posAttr.getY(i) + 0.275; // 0 to 0.55
-        const t = y / 0.55;
+        const y = posAttr.getY(i) + 0.275;
+        const t = Math.max(0, Math.min(1, y / 0.55));
         const arch = Math.sin(t * Math.PI * 0.78) * 0.16;
         const taper = Math.sin(Math.pow(t, 0.7) * Math.PI);
         posAttr.setX(i, posAttr.getX(i) * (0.35 + taper * 0.85));
@@ -1757,7 +2586,7 @@
       leafGeo.computeVertexNormals();
 
       for (let ring = 0; ring < 2; ring++) {
-        const count = ring === 0 ? 10 : 7;
+        const count = ring === 0 ? 12 : 8;
         for (let i = 0; i < count; i++) {
           const ang = (i / count) * Math.PI * 2 + ring * 0.35;
           const m = new THREE.Mesh(leafGeo, ring === 1 ? bractMat : leafMat);
@@ -1769,9 +2598,8 @@
         }
       }
 
-      // Tiny glossy water tank in the rosette heart
       const water = new THREE.Mesh(
-        new THREE.CircleGeometry(0.06, 12),
+        new THREE.CircleGeometry(0.06, 14),
         new THREE.MeshPhysicalMaterial({ color: '#78b8a8', roughness: 0.05, clearcoat: 1.0, transparent: true, opacity: 0.8 })
       );
       water.rotation.x = -Math.PI / 2;
@@ -1790,41 +2618,45 @@
       g.scale.setScalar(scale);
 
       const frondMat = new THREE.MeshStandardMaterial({
-        color: '#2c6b31',
-        roughness: 0.58,
+        map: textures.leafColor,
+        color: '#6f9f63',
+        roughness: 0.66,
         side: THREE.DoubleSide
       });
-      const stemMat = new THREE.MeshStandardMaterial({ color: '#1f4521', roughness: 0.7 });
+      const stemMat = new THREE.MeshStandardMaterial({ color: '#22491f', roughness: 0.7 });
 
-      const frondCount = 9;
+      const frondCount = 13;
       for (let f = 0; f < frondCount; f++) {
         const frondGroup = new THREE.Group();
         const ang = (f / frondCount) * Math.PI * 2 + Math.random() * 0.3;
         frondGroup.rotation.y = ang;
+        frondGroup.rotation.x = -0.3 + (f % 3) * 0.07;
 
-        const len = 0.75 + Math.random() * 0.35;
+        const len = 0.75 + Math.random() * 0.38;
         const pts = [];
         for (let k = 0; k <= 8; k++) {
           const t = k / 8;
           pts.push(new THREE.Vector3(0, Math.sin(t * Math.PI * 0.65) * 0.45, t * len));
         }
         const curve = new THREE.CatmullRomCurve3(pts);
-        const rachis = new THREE.Mesh(new THREE.TubeGeometry(curve, 10, 0.008, 4, false), stemMat);
+        const rachis = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.008, 5, false), stemMat);
         frondGroup.add(rachis);
 
-        // Pinnae leaflets along frond
-        const pinnaGeo = new THREE.PlaneGeometry(0.16, 0.042);
-        for (let p = 1; p < 11; p++) {
-          const t = p / 11;
+        const pinnaGeo = makePetalGeometry(0.085, 0.23, 0.014, 0.03);
+        for (let p = 1; p < 15; p++) {
+          const t = p / 15;
           const pt = curve.getPoint(t);
           const taper = Math.sin(t * Math.PI);
           [-1, 1].forEach((side) => {
+            const holder = new THREE.Group();
+            holder.position.set(side * 0.045 * taper, pt.y, pt.z);
+            holder.rotation.set(-0.22, -side * (1.02 - taper * 0.22), 0);
             const leaf = new THREE.Mesh(pinnaGeo, frondMat);
-            leaf.position.set(side * 0.075 * taper, pt.y, pt.z);
-            leaf.scale.set(taper, 0.8 + taper * 0.3, 1);
-            leaf.rotation.x = -Math.PI / 2 + 0.35;
-            leaf.rotation.z = side * -0.25;
-            frondGroup.add(leaf);
+            leaf.rotation.x = -Math.PI / 2;
+            leaf.scale.setScalar(0.55 + taper * 0.6);
+            leaf.castShadow = true;
+            holder.add(leaf);
+            frondGroup.add(holder);
           });
         }
         g.add(frondGroup);
@@ -1832,6 +2664,52 @@
 
       scene.add(g);
       swayingFoliage.push({ mesh: g, phase: Math.random() * 6.28, amp: 0.022 });
+    }
+
+    // Hanging vines cascading from the roof structure
+    function buildHangingVines() {
+      const vineMat = new THREE.MeshStandardMaterial({
+        map: textures.leafColor,
+        color: '#8fc47f',
+        roughness: 0.62,
+        side: THREE.DoubleSide
+      });
+      const stemMat = new THREE.MeshStandardMaterial({ color: '#2c5526', roughness: 0.75 });
+      const leafGeo = new THREE.PlaneGeometry(0.115, 0.16);
+
+      const anchors = [
+        [-3.5, 3.55, -2.4], [-2.1, 4.15, 0.8], [2.9, 3.75, -1.6],
+        [3.6, 3.3, 1.4], [-4.0, 2.9, 1.9], [1.2, 4.2, -3.1]
+      ];
+      anchors.forEach((a, vi) => {
+        const [ax, ay, az] = a;
+        const pts = [];
+        const segs = 5;
+        for (let k = 0; k <= segs; k++) {
+          const t = k / segs;
+          pts.push(new THREE.Vector3(
+            ax + Math.sin(t * 3.1 + vi) * 0.16,
+            ay - t * (0.9 + hash2(vi, 5) * 1.1),
+            az + Math.cos(t * 2.4 + vi) * 0.14
+          ));
+        }
+        const curve = new THREE.CatmullRomCurve3(pts);
+        const vine = new THREE.Mesh(new THREE.TubeGeometry(curve, 26, 0.018, 6, false), stemMat);
+        vine.castShadow = true;
+        scene.add(vine);
+
+        const leaves = 26;
+        for (let i = 0; i < leaves; i++) {
+          const t = 0.12 + (i / leaves) * 0.86;
+          const p = curve.getPoint(t);
+          const lf = new THREE.Mesh(leafGeo, vineMat);
+          lf.position.copy(p);
+          lf.rotation.set((hash2(vi, i + 31) - 0.5) * 1.2, hash2(vi, i + 37) * 6.28, (hash2(vi, i + 41) - 0.5) * 1.6);
+          lf.scale.setScalar(0.75 + hash2(vi, i + 43) * 0.7);
+          lf.castShadow = true;
+          scene.add(lf);
+        }
+      });
     }
 
     // =========================================================================
@@ -1848,7 +2726,7 @@
         const x = pos.getX(i);
         const y = pos.getY(i) + length * 0.5; // base at 0, tip at length
         const u = x / (width * 0.5);          // -1 to 1
-        const v = y / length;                 // 0 to 1
+        const v = Math.max(0, Math.min(1, y / length)); // 0 to 1 (clamped against float drift)
         // Organic teardrop / oval orchid contour
         const silhouette = Math.sin(Math.pow(v, 0.68) * Math.PI);
         const nx = x * (0.18 + silhouette * 0.92);
@@ -1865,6 +2743,9 @@
       const s = scale || 1.0;
 
       let petalTex = textures.petalPhal;
+      let petalNormal = textures.petalPhalNormal;
+      let petalRough = textures.petalPhalRough;
+      let petalGlow = '#ff9ad8';
       let lipColor = '#e35aa8';
       let throatColor = '#f5c242';
       let sepalW = 0.075, sepalL = 0.145, petalW = 0.115, petalL = 0.14;
@@ -1873,23 +2754,35 @@
 
       if (speciesId === 'cattleya') {
         petalTex = textures.petalCattleya;
+        petalNormal = textures.petalCattleyaNormal;
+        petalRough = textures.petalCattleyaRough;
+        petalGlow = '#ff8ae0';
         lipColor = '#7d0e5e';
         throatColor = '#ffd047';
         sepalW = 0.068; sepalL = 0.185; petalW = 0.135; petalL = 0.19;
         isTrumpet = true;
       } else if (speciesId === 'paphiopedilum') {
         petalTex = textures.petalPaphio;
+        petalNormal = textures.petalPaphioNormal;
+        petalRough = textures.petalPaphioRough;
+        petalGlow = '#ffd6e4';
         lipColor = '#6e1937';
         throatColor = '#9cb863';
         sepalW = 0.135; sepalL = 0.175; petalW = 0.055; petalL = 0.185;
         isSlipper = true;
       } else if (speciesId === 'vanda') {
         petalTex = textures.petalVanda;
+        petalNormal = textures.petalVandaNormal;
+        petalRough = textures.petalVandaRough;
+        petalGlow = '#8ea6ff';
         lipColor = '#252d8c';
         throatColor = '#8ea2ff';
         sepalW = 0.095; sepalL = 0.135; petalW = 0.095; petalL = 0.13;
       } else if (speciesId === 'oncidium') {
         petalTex = textures.petalOncidium;
+        petalNormal = textures.petalOncidiumNormal;
+        petalRough = textures.petalOncidiumRough;
+        petalGlow = '#ffe08a';
         lipColor = '#ffcb1f';
         throatColor = '#7d2f0a';
         sepalW = 0.036; sepalL = 0.078; petalW = 0.042; petalL = 0.076;
@@ -1897,24 +2790,36 @@
 
       const petalMat = new THREE.MeshPhysicalMaterial({
         map: petalTex,
-        roughness: 0.34,
-        metalness: 0.02,
-        clearcoat: 0.25,
-        clearcoatRoughness: 0.4,
+        normalMap: petalNormal,
+        normalScale: new THREE.Vector2(0.5, 0.5),
+        roughnessMap: petalRough,
+        roughness: 0.46,
+        metalness: 0.0,
+        clearcoat: 0.38,
+        clearcoatRoughness: 0.32,
+        emissive: new THREE.Color(petalGlow),
+        emissiveIntensity: 0.09,
         side: THREE.DoubleSide
       });
 
       const lipMat = new THREE.MeshPhysicalMaterial({
         color: lipColor,
         roughness: isSlipper ? 0.18 : 0.36,
+        roughnessMap: petalRough,
+        metalness: 0.0,
         clearcoat: isSlipper ? 0.85 : 0.3,
         clearcoatRoughness: 0.2,
+        emissive: new THREE.Color(petalGlow),
+        emissiveIntensity: 0.07,
         side: THREE.DoubleSide
       });
 
       const columnMat = new THREE.MeshStandardMaterial({
         color: throatColor,
-        roughness: 0.28
+        roughness: 0.24,
+        metalness: 0.05,
+        emissive: new THREE.Color(throatColor),
+        emissiveIntensity: 0.08
       });
 
       // Pedicel / Ovary behind the flower
@@ -2016,9 +2921,12 @@
 
     // Aerial Roots with Velamen Hygroscopic Color Response
     function addAerialRoots(parent, origin, count, lengthMin, lengthMax, spread) {
-      const rootMat = new THREE.MeshStandardMaterial({
-        color: '#8da38e', // shifts toward lush jade green when hydrated
-        roughness: 0.65
+      const rootMat = new THREE.MeshPhysicalMaterial({
+        color: '#798a78', // shifts toward lush jade green when hydrated
+        roughness: 0.62,
+        metalness: 0.0,
+        clearcoat: 0.35,
+        clearcoatRoughness: 0.45
       });
       aerialRootMaterials.push(rootMat);
       const tipMat = new THREE.MeshStandardMaterial({ color: '#8ad448', roughness: 0.38 });
@@ -2049,19 +2957,29 @@
     // Build all 5 Orchid Installations
     function buildAllOrchids() {
       const greenLeafMat = new THREE.MeshPhysicalMaterial({
-        color: '#255c2b',
+        map: textures.leafColor,
+        color: '#8fd07a',
+        normalMap: textures.leafNormal,
+        normalScale: new THREE.Vector2(0.75, 0.75),
+        roughnessMap: textures.leafRough,
         roughness: 0.34,
-        clearcoat: 0.45,
-        clearcoatRoughness: 0.28,
+        clearcoat: 0.5,
+        clearcoatRoughness: 0.24,
+        emissive: new THREE.Color('#1d4a24'),
+        emissiveIntensity: 0.12,
         side: THREE.DoubleSide
       });
       const mottledLeafMat = new THREE.MeshPhysicalMaterial({
         map: textures.mottledLeaf,
-        roughness: 0.32,
-        clearcoat: 0.45,
+        normalMap: textures.mottledLeafNormal,
+        normalScale: new THREE.Vector2(0.6, 0.6),
+        roughnessMap: textures.mottledLeafRough,
+        roughness: 0.34,
+        clearcoat: 0.5,
+        clearcoatRoughness: 0.22,
         side: THREE.DoubleSide
       });
-      const stemMat = new THREE.MeshStandardMaterial({ color: '#2b5727', roughness: 0.62 });
+      const stemMat = new THREE.MeshStandardMaterial({ color: '#37662f', roughness: 0.62 });
 
       // 1. Phalaenopsis amabilis (on left stump in terracotta pot)
       createPotWithSubstrate(new THREE.Vector3(-1.38, 0.96, 0.35), 0.25, 0.26, '#a3563b');
@@ -2193,7 +3111,14 @@
         grp.add(wire);
 
         // Wooden Slatted Basket
-        const woodMat = new THREE.MeshStandardMaterial({ map: textures.woodColor, roughness: 0.78 });
+        const woodMat = new THREE.MeshStandardMaterial({
+          map: textures.woodColor,
+          normalMap: textures.woodNormal,
+          normalScale: new THREE.Vector2(0.8, 0.8),
+          roughnessMap: textures.woodRough,
+          roughness: 0.8,
+          metalness: 0.02
+        });
         for (let r = 0; r < 3; r++) {
           const y = -0.08 + r * 0.065;
           const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.025, 0.025), woodMat);
@@ -2465,13 +3390,17 @@
     // Build Entire Scene
     buildGreenhouse();
     buildNaturalTrunksAndMoss();
+    buildHangingVines();
     createBromeliad(new THREE.Vector3(-0.75, 0.24, 0.65), 1.05, '#e84355');
     createBromeliad(new THREE.Vector3(0.68, 0.24, 0.62), 0.92, '#f5842c');
     createBromeliad(new THREE.Vector3(-0.88, 1.72, -0.22), 0.72, '#d93870');
-    createFern(new THREE.Vector3(-1.85, 0.15, -1.15), 1.35);
-    createFern(new THREE.Vector3(1.65, 0.15, -1.65), 1.45);
-    createFern(new THREE.Vector3(-0.35, 0.22, -1.65), 1.15);
-    createFern(new THREE.Vector3(2.35, 0.12, 0.85), 1.05);
+    createBromeliad(new THREE.Vector3(1.02, 1.58, -1.02), 0.66, '#e88a2c');
+    createBromeliad(new THREE.Vector3(-1.72, 0.2, 1.15), 0.78, '#d94f6a');
+    createFern(new THREE.Vector3(-2.05, 0.34, -1.35), 1.5);
+    createFern(new THREE.Vector3(1.85, 0.34, -1.85), 1.6);
+    createFern(new THREE.Vector3(-0.35, 0.36, -1.95), 1.25);
+    createFern(new THREE.Vector3(2.55, 0.3, 0.95), 1.2);
+    createFern(new THREE.Vector3(-2.65, 0.3, -0.25), 1.35);
     buildAllOrchids();
     buildDewDrops();
     buildIrrigationMist();
@@ -2758,8 +3687,13 @@
       }
 
       scene.background.copy(skyCol);
-      scene.fog.color.copy(skyCol).lerp(new THREE.Color('#6da89a'), humFactor * 0.25 * dayBlend);
-      scene.fog.density = 0.022 + humFactor * 0.044 + (state.irrigating ? 0.015 : 0);
+      scene.fog.color.copy(skyCol).lerp(new THREE.Color('#2f5a4e'), humFactor * 0.3 * dayBlend);
+      scene.fog.density = 0.013 + humFactor * 0.02 + (state.irrigating ? 0.01 : 0);
+
+      // Atmosphere dome follows the time of day
+      atmosphereDomeMat.uniforms.uTop.value.copy(skyCol).multiplyScalar(0.85);
+      atmosphereDomeMat.uniforms.uHorizon.value.copy(skyCol).lerp(new THREE.Color('#9fd6bb'), 0.35 * dayBlend + 0.08);
+      atmosphereDomeMat.uniforms.uBottom.value.copy(skyCol).multiplyScalar(0.32);
 
       // Sun Color & Intensity
       const warmSun = new THREE.Color('#ffaa60');
@@ -2774,24 +3708,31 @@
         sunLight.intensity = 0.42;
       }
 
-      hemiLight.intensity = 0.28 + dayBlend * 0.62 * (0.4 + lightFactor * 0.6);
-      rimLight.intensity = 0.35 + (1 - dayBlend) * 0.45;
+      hemiLight.intensity = 0.14 + dayBlend * 0.26 * (0.4 + lightFactor * 0.6);
+      rimLight.intensity = 0.4 + (1 - dayBlend) * 0.45;
+      skyFill.intensity = (0.05 + dayBlend * 0.2) * (0.4 + lightFactor * 0.6);
+      keyFill.intensity = 0.09 + dayBlend * 0.15;
+      bounceLight.intensity = 0.07 + dayBlend * 0.13;
 
       // Volumetric sunbeams respond to daylight, luminosity & humidity
-      sunbeamMat.opacity = dayBlend * lightFactor * (0.035 + humFactor * 0.055);
-      sunbeamMat.color.copy(sunLight.color);
+      sunbeamUniforms.uOpacity.value = dayBlend * lightFactor * (0.05 + humFactor * 0.06);
+      sunbeamUniforms.uColor.value.copy(sunLight.color);
 
       // Night greenhouse lanterns glow warmly after sunset
       const nightGlow = 1 - dayBlend;
       nightLanterns.forEach((l) => {
-        l.light.intensity = nightGlow * 1.95;
-        l.bulb.material.emissiveIntensity = 0.15 + nightGlow * 2.4;
+        l.light.intensity = nightGlow * 3.2;
+        l.bulb.material.emissiveIntensity = 0.2 + nightGlow * 2.6;
+        l.shade.material.emissiveIntensity = 0.2 + nightGlow * 1.6;
+        l.shade.material.opacity = 0.3 + nightGlow * 0.3;
+        l.glow.material.opacity = nightGlow * 0.85;
+        l.glow.scale.setScalar(0.85 + nightGlow * 0.65);
       });
 
       // Glass condensation opacity linked to humidity
       glassMaterials.forEach((gm) => {
-        gm.opacity = 0.14 + humFactor * 0.24;
-        gm.roughness = 0.06 + humFactor * 0.22;
+        gm.opacity = 0.055 + humFactor * 0.1;
+        gm.roughness = 0.08 + humFactor * 0.2;
       });
 
       // Velamen Aerial Roots shift from dry silvery-gray to hydrated lush jade-green
@@ -3107,6 +4048,13 @@
           renderer.shadowMap.enabled = false;
         }
         renderer.setSize(window.innerWidth, window.innerHeight);
+        scene.traverse((obj) => {
+          if (obj.material) {
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            mats.forEach((m) => { m.needsUpdate = true; });
+          }
+        });
+        setPostQuality(q);
         showToast(`Qualidade: ${b.textContent}`);
       });
     });
@@ -3122,6 +4070,7 @@
     });
 
     // Initial State Sync
+    resizePostTargets();
     setPanelOpen(state.panelOpen);
     syncSlidersFromState();
     updateLightingAndClimate();
@@ -3281,7 +4230,8 @@
         bee.wR.rotation.z = -wf;
       });
 
-      renderer.render(scene, camera);
+      sunbeamUniforms.uTime.value = t;
+      renderFrame(t);
     }
 
     // Resize Handling
@@ -3289,6 +4239,7 @@
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
+      resizePostTargets();
     });
 
     // GPU Resource Disposal on Unload
@@ -3305,6 +4256,8 @@
       });
       renderer.dispose();
     });
+
+    window.__garden = { scene, camera, renderer, THREE, state };
 
     // Start Loop & Reveal Scene Smoothly
     animate();

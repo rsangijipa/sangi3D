@@ -1,7 +1,9 @@
 import { THREE, rng } from './runtime.js';
 import { navigator, withNavigation, atmosphereAudio } from './navigation.js';
 import { atmosphere, mat, glow, wood, box, beam, orb, tube, rocks, boxes, group, sign, lamp, precip, teaSet, mesh, cuspTerrain, trees, surfaceMaterial, specks, cushion } from './scenery.js';
-export { midnight } from './04-cidade-da-madrugada/city.js';
+// NOTA: o export de `midnight` foi removido — './04-cidade-da-madrugada/city.js' não existe
+// neste repositório. O import quebrado impedia o carregamento de qualquer experiência que
+// usa zones.js (05, 14). Reconectar quando a experiência 04 for restaurada.
 
 function table(scene, material, x, z, w = 1.3, d = .75, y = .72) {
   box(scene, material, x, y, z, w, .09, d);

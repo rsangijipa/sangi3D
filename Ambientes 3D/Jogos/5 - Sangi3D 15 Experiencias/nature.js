@@ -10,6 +10,10 @@ function createUrbanBlock(ctx) {
   const buildings = [];
   const streets = [];
   const plazas = [];
+  // Coletas de detalhes instanciáveis (reduz draw calls drasticamente)
+  const windowFrames = []; // [x,y,z,w,h,d] já em espaço de mundo
+  const windows = [];
+  const trims = [];
 
   // Ground plane — asphalt base
   const groundMat = surfaceMaterial(0x3a3a3a, 'asphalt', 8);
@@ -50,8 +54,8 @@ function createUrbanBlock(ctx) {
         const plazaFloor = mesh(scene, new THREE.PlaneGeometry(blockSize, blockSize), plazaMat, [cx, 0.02, cz]);
         plazaFloor.rotation.x = -Math.PI / 2;
         // Central fountain base
-        const fountainBase = box(scene, sidewalkMat, cx, 0.3, cz, 4, 0.6, 4);
-        const fountainRim = box(scene, sidewalkMat, cx, 0.65, cz, 3.6, 0.15, 3.6);
+        box(scene, sidewalkMat, cx, 0.3, cz, 4, 0.6, 4);
+        box(scene, sidewalkMat, cx, 0.65, cz, 3.6, 0.15, 3.6);
         // Benches around plaza
         for (const [dx, dz, ry] of [[-6, 0, 0], [6, 0, Math.PI], [0, -6, Math.PI / 2], [0, 6, -Math.PI / 2]]) {
           const bench = group(scene, cx + dx, 0, cz + dz);
@@ -73,7 +77,7 @@ function createUrbanBlock(ctx) {
         for (const plot of buildingPlots) {
           const height = 6 + random() * 18;
           const style = Math.floor(random() * 4);
-          const building = createBuilding(scene, plot.x, plot.z, plot.w, plot.d, height, style, random);
+          const building = createBuilding(scene, plot.x, plot.z, plot.w, plot.d, height, style, random, windowFrames, windows, trims);
           buildings.push(building);
         }
       }
@@ -83,39 +87,49 @@ function createUrbanBlock(ctx) {
   // Batch sidewalks
   boxes(scene, sidewalkMat, sidewalks);
 
+  // Instancia janelas e molduras — poucas draw calls em vez de milhares
+  const frameGeo = new THREE.BoxGeometry(1, 1, 1);
+  const windowGeo = new THREE.BoxGeometry(1, 1, 1);
+  const frameMat = mat(0x8a7d6e);
+  const windowMat = mat(0x2a4a6a, { metalness: .3, roughness: .1, emissive: 0x1a2a3a, emissiveIntensity: .2 });
+  const trimGeo = new THREE.BoxGeometry(1, 1, 1);
+  const trimMat = mat(0x8a7d6e);
+  const frameMesh = batch(scene, frameGeo, frameMat, windowFrames);
+  const windowMesh = batch(scene, windowGeo, windowMat, windows);
+  const trimMesh = batch(scene, trimGeo, trimMat, trims);
+  frameMesh.castShadow = false; windowMesh.castShadow = false; trimMesh.castShadow = false;
+
   // Street markings
   const markingMat = mat(0xccccaa, { roughness: .9 });
   const markings = [];
   for (let i = -1; i <= 1; i++) {
     const offset = i * (blockSize + streetWidth);
-    // Horizontal street dashes
     for (let x = -totalSize / 2; x < totalSize / 2; x += 4) {
       markings.push([x, 0.01, offset, 2, 0.02, 0.15]);
     }
-    // Vertical street dashes
     for (let z = -totalSize / 2; z < totalSize / 2; z += 4) {
       markings.push([offset, 0.01, z, 0.15, 0.02, 2]);
     }
   }
   boxes(scene, markingMat, markings);
 
-  // Street lamps
+  // Street lamps — instanciados (poucas draw calls)
   const lampPosts = [];
   for (let i = -1; i <= 1; i++) {
     for (let j = -1; j <= 1; j++) {
       const x = i * (blockSize + streetWidth) + blockSize / 2 + 1;
       const z = j * (blockSize + streetWidth) + blockSize / 2 + 1;
-      lampPosts.push([x, 0, z]);
-      lampPosts.push([-x, 0, z]);
-      lampPosts.push([x, 0, -z]);
-      lampPosts.push([-x, 0, -z]);
+      lampPosts.push([x, 2.5, z, 0.06, 5, 0.06]);
+      lampPosts.push([-x, 2.5, z, 0.06, 5, 0.06]);
+      lampPosts.push([x, 2.5, -z, 0.06, 5, 0.06]);
+      lampPosts.push([-x, 2.5, -z, 0.06, 5, 0.06]);
     }
   }
   const poleMat = mat(0x3a3a3a, { metalness: .7, roughness: .4 });
-  for (const [x, y, z] of lampPosts) {
-    tube(scene, poleMat, x, 2.5, z, 0.06, 5);
-    orb(scene, glow(0xffeebb, .6), x, 5.1, z, 0.15);
-  }
+  batch(scene, new THREE.CylinderGeometry(1, 1, 1, 8), poleMat, lampPosts);
+  // Lâmpadas instanciadas como esferas emissivas
+  const bulbMat = glow(0xffeebb, .6);
+  batch(scene, new THREE.SphereGeometry(0.15, 8, 6), bulbMat, lampPosts.map(([x, y, z]) => [x, y + 2.6, z, 1, 1, 1]));
 
   return { buildings, plazas, streets, blockSize, streetWidth };
 }
@@ -140,7 +154,7 @@ function subdivideBlock(cx, cz, size, count, random) {
   return plots;
 }
 
-function createBuilding(scene, x, z, w, d, height, style, random) {
+function createBuilding(scene, x, z, w, d, height, style, random, windowFrames, windows, trims) {
   const building = group(scene, x, 0, z);
   const id = `bld-${Math.round(x)}-${Math.round(z)}`;
   const floors = Math.max(2, Math.floor(height / 3.2));
@@ -155,7 +169,7 @@ function createBuilding(scene, x, z, w, d, height, style, random) {
   ];
   const pal = palettes[style];
 
-  // Main body
+  // Main body — malha individual para permitir inspeção por raycast
   const wallMat = surfaceMaterial(pal.wall, 'brick', 2);
   const body = box(building, wallMat, 0, height / 2, 0, w, height, d);
   body.castShadow = true;
@@ -165,50 +179,47 @@ function createBuilding(scene, x, z, w, d, height, style, random) {
   // Roof
   const roofMat = mat(pal.roof, { roughness: .85 });
   if (style === 0 || style === 1) {
-    // Pitched roof
     const roofGeo = new THREE.ConeGeometry(Math.max(w, d) * 0.72, 2.5, 4);
     const roof = mesh(building, roofGeo, roofMat, [0, height + 1.25, 0]);
     roof.rotation.y = Math.PI / 4;
   } else {
-    // Flat roof with parapet
     box(building, roofMat, 0, height + 0.15, 0, w + 0.3, 0.3, d + 0.3);
     box(building, mat(pal.trim), 0, height + 0.45, 0, w + 0.1, 0.3, d + 0.1);
   }
 
-  // Windows
-  const windowMat = mat(0x2a4a6a, { metalness: .3, roughness: .1, emissive: 0x1a2a3a, emissiveIntensity: .2 });
-  const frameMat = mat(pal.trim);
+  // Janelas — acumuladas em listas para instancing global (espaço de mundo)
   const windowW = 0.8, windowH = 1.2;
-  const windowsPerFloor = Math.max(2, Math.floor(w / 2.5));
-
+  const windowsPerFloor = Math.max(2, Math.floor(w / 3));
   for (let f = 0; f < floors; f++) {
     const fy = f * floorHeight + floorHeight * 0.55;
-    // Front and back windows
     for (let wi = 0; wi < windowsPerFloor; wi++) {
       const wx = -w / 2 + (wi + 0.5) * (w / windowsPerFloor);
-      // Front
-      box(building, frameMat, wx, fy, d / 2 + 0.02, windowW + 0.15, windowH + 0.15, 0.08);
-      box(building, windowMat, wx, fy, d / 2 + 0.06, windowW, windowH, 0.04);
-      // Back
-      box(building, frameMat, wx, fy, -d / 2 - 0.02, windowW + 0.15, windowH + 0.15, 0.08);
-      box(building, windowMat, wx, fy, -d / 2 - 0.06, windowW, windowH, 0.04);
+      // Frente e fundo
+      windowFrames.push([x + wx, fy, z + d / 2 + 0.04, windowW + 0.15, windowH + 0.15, 0.08]);
+      windows.push([x + wx, fy, z + d / 2 + 0.08, windowW, windowH, 0.04]);
+      windowFrames.push([x + wx, fy, z - d / 2 - 0.04, windowW + 0.15, windowH + 0.15, 0.08]);
+      windows.push([x + wx, fy, z - d / 2 - 0.08, windowW, windowH, 0.04]);
     }
-    // Side windows
-    const sideWindows = Math.max(1, Math.floor(d / 3));
+    // Laterais
+    const sideWindows = Math.max(1, Math.floor(d / 4));
     for (let wi = 0; wi < sideWindows; wi++) {
       const wz = -d / 2 + (wi + 0.5) * (d / sideWindows);
-      box(building, frameMat, w / 2 + 0.02, fy, wz, 0.08, windowH + 0.15, windowW + 0.15);
-      box(building, windowMat, w / 2 + 0.06, fy, wz, 0.04, windowH, windowW);
-      box(building, frameMat, -w / 2 - 0.02, fy, wz, 0.08, windowH + 0.15, windowW + 0.15);
-      box(building, windowMat, -w / 2 - 0.06, fy, wz, 0.04, windowH, windowW);
+      windowFrames.push([x + w / 2 + 0.04, fy, z + wz, 0.08, windowH + 0.15, windowW + 0.15]);
+      windows.push([x + w / 2 + 0.08, fy, z + wz, 0.04, windowH, windowW]);
+      windowFrames.push([x - w / 2 - 0.04, fy, z + wz, 0.08, windowH + 0.15, windowW + 0.15]);
+      windows.push([x - w / 2 - 0.08, fy, z + wz, 0.04, windowH, windowW]);
+    }
+    // Cornija entre andares — instanciada
+    if (f > 0) {
+      trims.push([x, fy - floorHeight * 0.5, z + d / 2 + 0.04, w + 0.1, 0.12, 0.06]);
+      trims.push([x, fy - floorHeight * 0.5, z - d / 2 - 0.04, w + 0.1, 0.12, 0.06]);
     }
   }
 
   // Ground floor entrance
   const doorMat = wood(0x4a2a1a);
-  box(building, frameMat, 0, 1.1, d / 2 + 0.05, 1.4, 2.2, 0.12);
+  box(building, mat(pal.trim), 0, 1.1, d / 2 + 0.05, 1.4, 2.2, 0.12);
   box(building, doorMat, 0, 1.1, d / 2 + 0.1, 1.1, 2.0, 0.06);
-  // Door handle
   orb(building, mat(0xccaa66, { metalness: .8 }), 0.35, 1.1, d / 2 + 0.15, 0.04);
 
   // Balconies for residential
@@ -216,20 +227,11 @@ function createBuilding(scene, x, z, w, d, height, style, random) {
     for (let f = 1; f < Math.min(floors, 4); f++) {
       const by = f * floorHeight + 0.1;
       box(building, mat(pal.trim), 0, by, d / 2 + 0.6, w * 0.6, 0.08, 1.2);
-      // Railing
       for (let bx = -w * 0.28; bx <= w * 0.28; bx += 0.4) {
         tube(building, mat(0x3a3a3a, { metalness: .6 }), bx, by + 0.5, d / 2 + 1.1, 0.02, 1.0);
       }
       box(building, mat(0x3a3a3a, { metalness: .6 }), 0, by + 1.0, d / 2 + 1.1, w * 0.6, 0.04, 0.04);
     }
-  }
-
-  // AC units / rooftop details
-  if (random() > 0.4) {
-    box(building, mat(0x7a7a7a, { metalness: .5 }), w * 0.2, height + 0.6, -d * 0.2, 0.8, 0.6, 0.6);
-  }
-  if (random() > 0.5) {
-    tube(building, mat(0x5a5a5a, { metalness: .6 }), -w * 0.3, height + 1.5, 0, 0.03, 3);
   }
 
   return { id, group: building, x, z, w, d, height, floors, style, name: pal.name, body };
@@ -241,55 +243,52 @@ function createArchitecturalDetails(ctx, urbanData) {
   const scene = ctx.scene;
   const random = rng(77);
   const details = [];
+  // Coleções instanciáveis em espaço de mundo
+  const escPlatform = [], escRail = [], pipes = [], steps = [], planters = [], awnings = [];
 
   for (const bld of urbanData.buildings) {
-    // Cornice / trim lines between floors
-    const trimMat = mat(0x8a7d6e);
-    for (let f = 1; f < bld.floors; f++) {
-      const fy = f * (bld.height / bld.floors);
-      box(bld.group, trimMat, 0, fy, bld.d / 2 + 0.04, bld.w + 0.1, 0.12, 0.06);
-      box(bld.group, trimMat, 0, fy, -bld.d / 2 - 0.04, bld.w + 0.1, 0.12, 0.06);
-    }
-
+    const bx = bld.x, bz = bld.z, bw = bld.w, bd = bld.d;
     // Storefront awnings for commercial
     if (bld.style === 1) {
       const awningColors = [0x8a3a2a, 0x2a5a3a, 0x3a4a6a, 0x6a5a2a];
       const awnMat = mat(awningColors[Math.floor(random() * 4)], { roughness: .8 });
-      const awnGeo = new THREE.BoxGeometry(bld.w * 0.8, 0.06, 1.5);
-      const awning = mesh(bld.group, awnGeo, awnMat, [0, 3.2, bld.d / 2 + 0.8]);
-      awning.rotation.x = -0.2;
-      // Support poles
-      for (const sx of [-bld.w * 0.35, bld.w * 0.35]) {
-        tube(bld.group, mat(0x4a4a4a, { metalness: .6 }), sx, 1.6, bld.d / 2 + 1.4, 0.03, 3.2);
+      const awn = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.8, 0.06, 1.5), awnMat);
+      awn.position.set(bx, 3.2, bz + bd / 2 + 0.8);
+      awn.rotation.x = -0.2;
+      scene.add(awn);
+      for (const sx of [-bw * 0.35, bw * 0.35]) {
+        pipes.push([bx + sx, 1.6, bz + bd / 2 + 1.4, 0.03, 3.2, 0.03]);
       }
     }
 
     // Fire escape for taller buildings
     if (bld.height > 12 && bld.style !== 2) {
-      const escMat = mat(0x4a4a4a, { metalness: .7, roughness: .5 });
       for (let f = 1; f < Math.min(bld.floors, 5); f++) {
         const fy = f * (bld.height / bld.floors);
-        box(bld.group, escMat, bld.w / 2 + 0.5, fy, 0, 1.0, 0.06, 2.0);
-        // Rails
-        tube(bld.group, escMat, bld.w / 2 + 1.0, fy + 0.5, -0.9, 0.02, 1.0);
-        tube(bld.group, escMat, bld.w / 2 + 1.0, fy + 0.5, 0.9, 0.02, 1.0);
-        box(bld.group, escMat, bld.w / 2 + 1.0, fy + 1.0, 0, 0.04, 0.04, 2.0);
+        escPlatform.push([bx + bw / 2 + 0.5, fy, bz, 1.0, 0.06, 2.0]);
+        escRail.push([bx + bw / 2 + 1.0, fy + 0.5, bz - 0.9, 0.02, 1.0, 0.02]);
+        escRail.push([bx + bw / 2 + 1.0, fy + 0.5, bz + 0.9, 0.02, 1.0, 0.02]);
       }
     }
 
     // Drainage pipes
-    const pipeMat = mat(0x5a5a5a, { metalness: .5, roughness: .6 });
-    tube(bld.group, pipeMat, bld.w / 2 - 0.1, bld.height / 2, bld.d / 2 + 0.1, 0.05, bld.height);
+    pipes.push([bx + bw / 2 - 0.1, bld.height / 2, bz + bd / 2 + 0.1, 0.05, bld.height, 0.05]);
 
     // Ground floor details — steps, planters
     if (random() > 0.3) {
-      box(bld.group, surfaceMaterial(0x9a8f7a, 'stone', 1), 0, 0.1, bld.d / 2 + 0.5, 2.0, 0.2, 1.0);
+      steps.push([bx, 0.1, bz + bd / 2 + 0.5, 2.0, 0.2, 1.0]);
     }
     if (random() > 0.5) {
-      const planterMat = surfaceMaterial(0x7a6a5a, 'stone', 1);
-      box(bld.group, planterMat, bld.w / 2 - 0.5, 0.3, bld.d / 2 + 0.5, 0.6, 0.6, 0.6);
+      planters.push([bx + bw / 2 - 0.5, 0.3, bz + bd / 2 + 0.5, 0.6, 0.6, 0.6]);
     }
   }
+
+  // Instancia os grupos coletados
+  if (escPlatform.length) batch(scene, new THREE.BoxGeometry(1, 1, 1), mat(0x4a4a4a, { metalness: .7, roughness: .5 }), escPlatform);
+  if (escRail.length) batch(scene, new THREE.CylinderGeometry(1, 1, 1, 6), mat(0x4a4a4a, { metalness: .7, roughness: .5 }), escRail);
+  if (pipes.length) batch(scene, new THREE.CylinderGeometry(1, 1, 1, 8), mat(0x5a5a5a, { metalness: .5, roughness: .6 }), pipes);
+  if (steps.length) batch(scene, new THREE.BoxGeometry(1, 1, 1), surfaceMaterial(0x9a8f7a, 'stone', 1), steps);
+  if (planters.length) batch(scene, new THREE.BoxGeometry(1, 1, 1), surfaceMaterial(0x7a6a5a, 'stone', 1), planters);
 
   // Street furniture
   const benchMat = wood(0x5a3a1a);
@@ -302,20 +301,27 @@ function createArchitecturalDetails(ctx, urbanData) {
   box(busStop, mat(0x2a4a6a, { transparent: true, opacity: .3 }), 0, 1.0, -0.7, 3, 1.5, 0.04);
   box(busStop, benchMat, 0, 0.45, 0, 2.5, 0.06, 0.4);
 
-  // Trash bins
+  // Trash bins — instanciados
+  const binBodies = [], binTops = [];
   for (const [x, z] of [[12, 4], [-12, -4], [4, 12], [-4, -12], [20, 20], [-20, -20]]) {
-    tube(scene, mat(0x4a5a4a, { metalness: .4 }), x, 0.4, z, 0.25, 0.8);
-    tube(scene, metalMat, x, 0.82, z, 0.27, 0.04);
+    binBodies.push([x, 0.4, z, 0.25, 0.8, 0.25]);
+    binTops.push([x, 0.82, z, 0.27, 0.04, 0.27]);
   }
+  batch(scene, new THREE.CylinderGeometry(1, 1, 1, 10), mat(0x4a5a4a, { metalness: .4 }), binBodies);
+  batch(scene, new THREE.CylinderGeometry(1, 1, 1, 10), metalMat, binTops);
 
-  // Traffic lights at intersections
+  // Traffic lights — instanciados (poste, caixa e lentes)
+  const tlPoles = [], tlBoxes = [], tlGreen = [], tlRed = [];
   for (const [x, z] of [[16, 16], [-16, 16], [16, -16], [-16, -16]]) {
-    tube(scene, metalMat, x, 2, z, 0.05, 4);
-    box(scene, mat(0x2a2a2a), x, 4.2, z, 0.3, 0.8, 0.3);
-    orb(scene, glow(0x00ff00, .5), x, 4.4, z + 0.16, 0.06);
-    orb(scene, glow(0xffaa00, .3), x, 4.2, z + 0.16, 0.06);
-    orb(scene, glow(0xff0000, .3), x, 4.0, z + 0.16, 0.06);
+    tlPoles.push([x, 2, z, 0.05, 4, 0.05]);
+    tlBoxes.push([x, 4.2, z, 0.3, 0.8, 0.3]);
+    tlGreen.push([x, 4.4, z + 0.16, 0.06, 0.06, 0.06]);
+    tlRed.push([x, 4.0, z + 0.16, 0.06, 0.06, 0.06]);
   }
+  batch(scene, new THREE.CylinderGeometry(1, 1, 1, 8), metalMat, tlPoles);
+  batch(scene, new THREE.BoxGeometry(1, 1, 1), mat(0x2a2a2a), tlBoxes);
+  batch(scene, new THREE.SphereGeometry(1, 8, 6), glow(0x00ff00, .5), tlGreen);
+  batch(scene, new THREE.SphereGeometry(1, 8, 6), glow(0xff0000, .3), tlRed);
 
   return details;
 }
@@ -553,14 +559,11 @@ function createVegetationSystem(ctx, urbanData) {
   pioneerMesh.visible = false;
   vegetation.pioneers.push(pioneerMesh);
 
-  // Climbing vines on buildings
+  // Climbing vines on buildings — InstancedMesh único por edifício (evita centenas de draw calls)
   const vineMat = mat(0x3a6a2a, { roughness: .85 });
+  const vineGeo = new THREE.SphereGeometry(1, 4, 3);
   for (const bld of urbanData.buildings) {
-    const vineGroup = new THREE.Group();
-    bld.group.add(vineGroup);
-    vineGroup.visible = false;
-
-    // Create vine strands
+    const vineTransforms = [];
     const numVines = 3 + Math.floor(random() * 4);
     for (let v = 0; v < numVines; v++) {
       const vx = (random() - 0.5) * bld.w * 0.8;
@@ -569,12 +572,24 @@ function createVegetationSystem(ctx, urbanData) {
       for (let s = 0; s < segments; s++) {
         const sy = s * 0.5;
         const sway = Math.sin(s * 0.8 + v) * 0.15;
-        const leaf = mesh(vineGroup, new THREE.SphereGeometry(0.12 + random() * 0.08, 4, 4), vineMat,
-          [vx + sway, sy, bld.d / 2 + 0.1 + Math.sin(s * 0.5) * 0.05]);
-        leaf.scale.set(1, 0.6, 0.3);
+        const r = 0.12 + random() * 0.08;
+        vineTransforms.push([vx + sway, sy, bld.d / 2 + 0.1 + Math.sin(s * 0.5) * 0.05, r, r * 0.6, r * 0.3]);
       }
     }
-    vegetation.climbers.push({ group: vineGroup, building: bld, maxHeight: bld.height });
+    const vineMesh = new THREE.InstancedMesh(vineGeo, vineMat, Math.max(1, vineTransforms.length));
+    const dummy = new THREE.Object3D();
+    vineTransforms.forEach(([x, y, z, sx, sy, sz], i) => {
+      dummy.position.set(bld.x + x, y, bld.z + z);
+      dummy.scale.set(sx, sy, sz);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      vineMesh.setMatrixAt(i, dummy.matrix);
+    });
+    vineMesh.instanceMatrix.needsUpdate = true;
+    vineMesh.visible = false;
+    vineMesh.frustumCulled = false;
+    scene.add(vineMesh);
+    vegetation.climbers.push({ mesh: vineMesh, building: bld, maxHeight: bld.height });
   }
 
   // Shrubs — medium bushes in plazas and between buildings
@@ -734,11 +749,12 @@ function updateVegetation(veg, year, time, env) {
   // Stage 2: Climbers (year 3+)
   const climberVisible = year >= 3;
   for (const c of veg.climbers) {
-    c.group.visible = climberVisible;
+    c.mesh.visible = climberVisible;
     if (climberVisible) {
       const heightFactor = clamp((year - 3) / 15, 0, 1);
-      c.group.scale.y = heightFactor;
-      c.group.scale.x = 0.3 + heightFactor * 0.7;
+      c.mesh.scale.y = 0.2 + heightFactor * 0.8;
+      c.mesh.scale.x = 0.3 + heightFactor * 0.7;
+      c.mesh.scale.z = 0.3 + heightFactor * 0.7;
     }
   }
 
@@ -850,6 +866,7 @@ export function natureReturns(ctx) {
   let currentYear = 0;
   let isPlaying = false;
   let playSpeed = 1; // years per second
+  let yearAccum = 0; // acumulador fracionário para a passagem do tempo
   const env = { rain: 30, temp: 22, sun: 70, wind: 20 };
 
   // Navigation
@@ -942,6 +959,7 @@ export function natureReturns(ctx) {
 
   function setYear(year) {
     currentYear = clamp(Math.round(year), 0, 30);
+    yearAccum = 0;
     updateUI();
   }
 
@@ -1025,15 +1043,21 @@ export function natureReturns(ctx) {
       'Ajuste chuva, temperatura, luz solar e vento para influenciar o crescimento.',
     ],
     update(dt, time) {
-      // Time progression
+      // Time progression — usa acumulador fracionário para não perder o avanço
       if (isPlaying && !ctx.timers.paused) {
-        const newYear = currentYear + dt * playSpeed;
-        if (newYear >= 30) {
-          setYear(30);
-          isPlaying = false;
-          if (timePlay) timePlay.textContent = '▶ Reproduzir';
-        } else {
-          setYear(newYear);
+        yearAccum += dt * playSpeed;
+        if (yearAccum >= 1 / 60) {
+          const next = currentYear + yearAccum;
+          yearAccum = 0;
+          if (next >= 30) {
+            currentYear = 30;
+            isPlaying = false;
+            if (timePlay) timePlay.textContent = '▶ Reproduzir';
+            updateUI();
+          } else {
+            currentYear = next;
+            updateUI();
+          }
         }
       }
 

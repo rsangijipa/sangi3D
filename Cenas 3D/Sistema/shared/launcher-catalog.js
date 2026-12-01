@@ -12,6 +12,8 @@
       'floresta-bioluminescente', 'escultor-de-planetas', 'universo-de-uma-gota', 'bougainvillea',
       'arquitetura-de-uma-pena', 'hibiscus-rosa-sinensis', 'ipe-rosa',
       'cosmos-e-hesperiidae', 'passarela-na-mata-tropical', 'poca-pos-chuva-e-espirradeiras',
+      'parede-da-lagartixa', 'o-ourico-da-castanha',
+      'anatomia-de-um-maracuja', 'a-engenharia-da-teia-de-aranha', 'vitoria-regia-a-face-oculta', 'cidade-de-cera', 'o-baculo-que-se-desenrola', 'germinacao-em-corte-phaseolus-vulgaris',
     ] },
     { id: 'oficinas', label: 'Arte e artesanato', hue: 36, entries: [
       'atelie-das-reconstrucoes-kintsugi', 'oficina-das-velas-artesanais', 'oficina-de-estofados',
@@ -56,6 +58,7 @@
 
   // Registra a data de publicação de cada novidade, independente do mtime do arquivo.
   const publications = [
+    { date: '2026-11-30', type: 'new', entries: ['parede-da-lagartixa', 'o-ourico-da-castanha', 'anatomia-de-um-maracuja', 'a-engenharia-da-teia-de-aranha', 'vitoria-regia-a-face-oculta', 'cidade-de-cera', 'o-baculo-que-se-desenrola', 'germinacao-em-corte-phaseolus-vulgaris'] },
     { date: '2026-11-28', type: 'new', entries: [
       'oficina-das-bolhas', 'universo-de-uma-gota', 'oficina-de-mosaicos',
       'cosmos-e-hesperiidae', 'passarela-na-mata-tropical', 'poca-pos-chuva-e-espirradeiras',

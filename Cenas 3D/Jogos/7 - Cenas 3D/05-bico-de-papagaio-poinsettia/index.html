@@ -116,58 +116,119 @@
   if (!window.THREE) { fail('Three.js não carregado.'); return; }
   try {
     const T = THREE, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    // r128 has no colour management: authored hex values are sRGB, so convert them to linear once
+    const s2l = c => c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    const linHex = hex => { const r = (hex >> 16 & 255) / 255, g = (hex >> 8 & 255) / 255, b = (hex & 255) / 255; return new T.Color(s2l(r), s2l(g), s2l(b)); };
+    const linHSL = (h, s, l) => { const c = new T.Color().setHSL(h, s, l); return new T.Color(s2l(c.r), s2l(c.g), s2l(c.b)); };
+    const linCss = hex => { const c = linHex(hex); return `rgb(${(c.r * 255) | 0},${(c.g * 255) | 0},${(c.b * 255) | 0})`; };
     let seed = 7127;
     const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; }, rand = (a, b) => a + (b - a) * rnd();
     const mobile = matchMedia('(max-width:720px)').matches;
     const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
     const scene = new T.Scene();
-    scene.background = new T.Color(0x748d78);
-    scene.fog = new T.Fog(0x748d78, 15, 38);
+    scene.background = linHex(0x8fa894);
+    scene.fog = new T.Fog(linHex(0xa9b9a2).getHex(), 9, 44);
 
     const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: mobile ? 'low-power' : 'high-performance' });
     renderer.outputEncoding = T.sRGBEncoding;
     renderer.toneMapping = T.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.10;
+    renderer.toneMappingExposure = 1.04;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     $('view').appendChild(renderer.domElement);
 
-    const camera = new T.PerspectiveCamera(42, 1, 0.05, 65);
-    const hemi = new T.HemisphereLight(0xfff4dc, 0x384c3d, 0.96); scene.add(hemi);
-    const sun = new T.DirectionalLight(0xffe4bd, 2.05);
-    sun.position.set(-4.2, 8.2, 5.2); sun.castShadow = true;
-    Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 7, bottom: -5, near: 0.5, far: 22 });
-    sun.shadow.normalBias = 0.032; sun.shadow.bias = -0.0002;
-    scene.add(sun); sun.target.position.set(0, 1.4, 0); scene.add(sun.target);
-    const fill = new T.DirectionalLight(0xc9e7eb, 0.58); fill.position.set(5, 4, -4); scene.add(fill);
+    const camera = new T.PerspectiveCamera(42, 1, 0.05, 120);
+    scene.add(camera);
 
-    function canvasTex(size, draw, srgb = true) {
+    // Sky dome parented to the camera: gradient sky with a soft sun disc
+    const skyU = {
+      top: { value: linHex(0x8fc4e4) }, mid: { value: linHex(0xd6e8ea) },
+      hor: { value: linHex(0xf2ead6) }, gnd: { value: linHex(0x4a5b3c) },
+      sun: { value: linHex(0xfff3d8) }, sunDir: { value: new T.Vector3(-5.6, 8.6, 4.4).normalize() }
+    };
+    const sky = new T.Mesh(new T.SphereGeometry(70, 40, 24), new T.ShaderMaterial({
+      uniforms: skyU, side: T.BackSide, depthWrite: false, depthTest: false, fog: false,
+      vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+      fragmentShader: [
+        'varying vec3 vD; uniform vec3 top, mid, hor, gnd, sun, sunDir;',
+        'void main(){',
+        '  vec3 d = normalize(vD); float h = d.y;',
+        '  vec3 c = h > 0.0 ? mix(mix(hor, mid, smoothstep(0.0,0.30,h)), top, smoothstep(0.26,0.95,h)) : mix(hor, gnd, pow(clamp(-h,0.0,1.0),0.40));',
+        '  float s = max(dot(d, normalize(sunDir)), 0.0);',
+        '  c += sun * pow(s, 1400.0) * 2.6;',
+        '  c += sun * pow(s, 9.0) * 0.17;',
+        '  c = mix(c, hor, exp(-abs(h)*6.0)*0.34);',
+        '  gl_FragColor = vec4(c, 1.0);',
+        '  #include <encodings_fragment>',
+        '}'
+      ].join('\n')
+    }));
+    sky.renderOrder = -1000; sky.frustumCulled = false;
+    camera.add(sky);
+
+    // Lighting rig: strong warm key, cool sky fill, back rim through the glass, warm floor bounce
+    const hemi = new T.HemisphereLight(linHex(0xcfe2f2), linHex(0x6b543a), 0.85); scene.add(hemi);
+    const sun = new T.DirectionalLight(linHex(0xfff1d4), 3.30);
+    sun.position.set(-5.6, 8.6, 4.4); sun.castShadow = true;
+    Object.assign(sun.shadow.camera, { left: -7.5, right: 7.5, top: 8, bottom: -6, near: 1, far: 30 });
+    sun.shadow.camera.updateProjectionMatrix();
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.normalBias = 0.024; sun.shadow.bias = -0.00016;
+    scene.add(sun); sun.target.position.set(0, 1.5, 0); scene.add(sun.target);
+    const fill = new T.DirectionalLight(linHex(0xb6d4ea), 0.55); fill.position.set(6.8, 3.4, -2.2); scene.add(fill);
+    const rim = new T.DirectionalLight(linHex(0xffd49a), 1.30); rim.position.set(3.0, 5.6, -8.0); scene.add(rim);
+    const bounce = new T.DirectionalLight(linHex(0xffd6ac), 0.38); bounce.position.set(-1.2, -4, 2.6); scene.add(bounce);
+
+    function canvasOf(size, draw) {
       const c = document.createElement('canvas'); c.width = c.height = size;
       draw(c.getContext('2d'), size);
-      const t = new T.CanvasTexture(c);
+      return c;
+    }
+    function texOf(canvas, srgb = true, repeat = null) {
+      const t = new T.CanvasTexture(canvas);
       if (srgb) t.encoding = T.sRGBEncoding;
       t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      if (repeat) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
       return t;
     }
+    function canvasTex(size, draw, srgb = true, repeat = null) { return texOf(canvasOf(size, draw), srgb, repeat); }
 
-    // Greenhouse studio/sky PMREM reflection
+    // Height field -> tangent-space normal map (Sobel on the luminance)
+    function normalFrom(canvas, strength = 2.4) {
+      const s = canvas.width, src = canvas.getContext('2d').getImageData(0, 0, s, s).data;
+      const out = canvasOf(s, () => {});
+      const ctx = out.getContext('2d'), img = ctx.createImageData(s, s), d = img.data;
+      const at = (x, y) => src[(((y + s) % s) * s + ((x + s) % s)) * 4] / 255;
+      for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
+        const dx = (at(x - 1, y) - at(x + 1, y)) * strength;
+        const dy = (at(x, y - 1) - at(x, y + 1)) * strength;
+        const inv = 1 / Math.hypot(dx, dy, 1), i = (y * s + x) * 4;
+        d[i] = (dx * inv * 0.5 + 0.5) * 255; d[i + 1] = (dy * inv * 0.5 + 0.5) * 255;
+        d[i + 2] = (inv * 0.5 + 0.5) * 255; d[i + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+      return out;
+    }
+    function normalTex(canvas, strength, repeat) { return texOf(normalFrom(canvas, strength), false, repeat); }
+
+    // Greenhouse studio/sky PMREM reflection (drawn in linear: r128's PMREM reads raw texels)
     const env = canvasTex(512, (c, s) => {
       const g = c.createLinearGradient(0, 0, 0, s);
-      g.addColorStop(0, '#adc4cc'); g.addColorStop(0.42, '#f0eedb'); g.addColorStop(0.56, '#5f765b'); g.addColorStop(1, '#263326');
+      g.addColorStop(0, linCss(0xa9c3cf)); g.addColorStop(0.42, linCss(0xe6e1cd)); g.addColorStop(0.56, linCss(0x4e654b)); g.addColorStop(1, linCss(0x1d291c));
       c.fillStyle = g; c.fillRect(0, 0, s, s);
       for (let i = 0; i < 6; i++) {
-        c.fillStyle = 'rgba(255,248,225,0.85)'; c.fillRect(i * 86 + 6, 42, 62, 118);
-        c.fillStyle = '#5f7665'; c.fillRect(i * 86 + 68, 36, 5, 130);
+        c.fillStyle = 'rgba(242,233,206,0.92)'; c.fillRect(i * 86 + 6, 42, 62, 118);
+        c.fillStyle = linCss(0x4d6049); c.fillRect(i * 86 + 68, 36, 5, 130);
       }
-    });
+    }, false);
     env.mapping = T.EquirectangularReflectionMapping;
     const pmrem = new T.PMREMGenerator(renderer);
     const envRT = pmrem.fromEquirectangular(env);
     scene.environment = envRT.texture;
     pmrem.dispose(); env.dispose();
 
-    const standard = (color, roughness = 0.7, opts = {}) => new T.MeshStandardMaterial({ color, roughness, ...opts });
+    const standard = (color, roughness = 0.7, opts = {}) => new T.MeshStandardMaterial({ color: linHex(color), roughness, ...opts });
     const mesh = (geo, mat, parent = scene, x = 0, y = 0, z = 0, shadow = true) => {
       const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; parent.add(m); return m;
     };
@@ -185,7 +246,7 @@
       return mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points), segments, r, 6, false), mat, p);
     }
 
-    const woodTex = canvasTex(512, (c, s) => {
+    const woodCanvas = canvasOf(512, (c, s) => {
       c.fillStyle = '#87664a'; c.fillRect(0, 0, s, s);
       for (let i = 0; i < 1600; i++) {
         let y = rand(0, s);
@@ -194,34 +255,58 @@
         c.bezierCurveTo(150, y + rand(-8, 8), 350, y + rand(-6, 6), s, y + rand(-6, 6)); c.stroke();
       }
       for (let i = 0; i < 7; i++) { c.fillStyle = '#42302355'; c.fillRect(0, i * s / 7, s, 2); }
+      for (let i = 0; i < 240; i++) {
+        c.fillStyle = `rgba(58,40,24,${rand(0.04, 0.15)})`;
+        c.beginPath(); c.ellipse(rand(0, s), rand(0, s), rand(2, 10), rand(1, 4), rand(0, 3), 0, TAU); c.fill();
+      }
     });
-    woodTex.wrapS = woodTex.wrapT = T.RepeatWrapping; woodTex.repeat.set(2, 2);
-    const wood = standard(0xc5a98c, 0.78, { map: woodTex, bumpMap: woodTex, bumpScale: 0.035 }), darkWood = standard(0x514336, 0.85);
-    const frame = standard(0x647b66, 0.68, { metalness: 0.18 });
-    const glass = new T.MeshPhysicalMaterial({ color: 0xc2d8cb, transparent: true, opacity: 0.14, roughness: 0.12, metalness: 0.05, clearcoat: 0.7, side: T.DoubleSide, depthWrite: false });
-    const floorTex = canvasTex(256, (c, s) => {
-      c.fillStyle = '#8a8574'; c.fillRect(0, 0, s, s);
-      for (let i = 0; i < 9000; i++) { c.fillStyle = rnd() < 0.5 ? '#211d1820' : '#e4dfc627'; c.fillRect(rand(0, s), rand(0, s), rand(1, 4), rand(1, 4)); }
-      c.strokeStyle = '#5b574b'; c.lineWidth = 3; c.strokeRect(1, 1, s - 2, s - 2);
+    const woodTex = texOf(woodCanvas, true, [2, 2]);
+    const woodNrm = normalTex(woodCanvas, 1.3, [2, 2]);
+    const wood = standard(0xb99b7d, 0.76, { map: woodTex, normalMap: woodNrm, normalScale: new T.Vector2(0.65, 0.65) }), darkWood = standard(0x4b3e31, 0.86);
+    const frame = standard(0x33473d, 0.58, { metalness: 0.28 });
+    const glass = new T.MeshPhysicalMaterial({ color: linHex(0xbcd8cc), transparent: true, opacity: 0.11, roughness: 0.10, metalness: 0.04, clearcoat: 0.9, clearcoatRoughness: 0.08, side: T.DoubleSide, depthWrite: false, envMapIntensity: 1.4 });
+    const floorCanvas = canvasOf(512, (c, s) => {
+      c.fillStyle = '#5e5a4e'; c.fillRect(0, 0, s, s);
+      const q = s / 4;
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+        const k = rand(-0.10, 0.10);
+        c.fillStyle = `rgb(${clamp(146 + k * 120, 60, 210) | 0},${clamp(141 + k * 116, 58, 205) | 0},${clamp(123 + k * 104, 52, 195) | 0})`;
+        c.fillRect(i * q + 2, j * q + 2, q - 4, q - 4);
+        c.fillStyle = `rgba(255,252,238,${rand(0.03, 0.08)})`; c.fillRect(i * q + 3, j * q + 3, q - 6, 5);
+      }
+      for (let i = 0; i < 15000; i++) { c.fillStyle = rnd() < 0.5 ? '#211e1722' : '#e9e4d228'; c.fillRect(rand(0, s), rand(0, s), rand(1, 4), rand(1, 4)); }
+      for (let i = 0; i < 46; i++) {
+        c.fillStyle = `rgba(92,102,62,${rand(0.05, 0.20)})`;
+        c.beginPath(); c.ellipse(rand(0, s), rand(0, s), rand(7, 28), rand(5, 19), rand(0, 3), 0, TAU); c.fill();
+      }
     });
-    floorTex.wrapS = floorTex.wrapT = T.RepeatWrapping; floorTex.repeat.set(16, 16);
-    const floor = mesh(new T.PlaneGeometry(28, 28), standard(0xbcb7a2, 0.94, { map: floorTex, bumpMap: floorTex, bumpScale: 0.04 }), scene, 0, -1.28, 0, false);
+    const floorTex = texOf(floorCanvas, true, [14, 14]);
+    const floorNrm = normalTex(floorCanvas, 0.9, [14, 14]);
+    const floor = mesh(new T.PlaneGeometry(28, 28), standard(0xcfc9b6, 0.95, { map: floorTex, normalMap: floorNrm, normalScale: new T.Vector2(0.5, 0.5) }), scene, 0, -1.28, 0, false);
     floor.rotation.x = -Math.PI / 2;
 
-    // Greenhouse structure: roof ribs & rafters raised slightly so NONE cut in front of the hero plant!
+    // Greenhouse structure: ribs kept clear of the hero sight-line so nothing crosses the plant
     const room = new T.Group(); scene.add(room);
     for (let x = -8; x <= 8; x += 2.6) {
-      box(0.095, 6.2, 0.13, frame, room, x, 1.8, -5.6);
-      box(0.085, 0.095, 11.5, frame, room, x, 5.15, 0);
-      // Offset central purlin so x=0 doesn't sit in front of default hero view
-      if (Math.abs(x) > 0.4) {
+      if (Math.abs(x) > 1.4) {
+        box(0.085, 6.2, 0.11, frame, room, x, 1.8, -5.6);
+        box(0.075, 0.085, 8.2, frame, room, x, 5.15, -1.65);
+      }
+      if (Math.abs(x) >= 5.0) {
         rod(V(x, 5.15, -5.6), V(x, 6.45, 0), 0.042, 0.042, frame, room);
         rod(V(x, 6.45, 0), V(x, 5.15, 5.6), 0.042, 0.042, frame, room);
+      } else if (Math.abs(x) > 1.4) {
+        rod(V(x, 5.15, -5.6), V(x, 6.45, -1.15), 0.042, 0.042, frame, room);
       }
     }
-    for (let y of [-1.1, 1.0, 3.1, 5.15]) box(17, 0.11, 0.13, frame, room, 0, y, -5.6);
+    for (let y of [-1.1, 1.0, 3.1, 5.15]) box(17, 0.10, 0.12, frame, room, 0, y, -5.6);
     for (let x = -6.75; x < 8; x += 2.5) { for (let y of [0, 2.05, 4.05]) box(2.38, 1.9, 0.025, glass, room, x, y, -5.62, false); }
     box(17, 0.12, 0.12, frame, room, 0, 6.45, 0);
+    {
+      const th = Math.atan2(1.3, 5.6), L = Math.hypot(1.3, 5.6);
+      const roof = mesh(new T.PlaneGeometry(17, L), glass, room, 0, 5.8, -2.8, false);
+      roof.rotation.x = -(Math.PI / 2 + th); roof.renderOrder = -3;
+    }
     box(8.4, 0.18, 2.05, wood, room, 0, -0.12, -4.35);
     for (let x of [-3.7, 0, 3.7]) for (let z of [-5.1, -3.6]) box(0.15, 1.1, 0.15, darkWood, room, x, -0.69, z);
     box(8.4, 0.12, 1.7, wood, room, 0, 2.35, -5.02);
@@ -235,13 +320,23 @@
     for (let x of [-3.4, 3.4]) box(0.13, 0.18, 3.1, darkWood, bench, x, -0.65, 0);
 
     // Clay pot & soil substrate
-    const clayTex = canvasTex(512, (c, s) => {
-      c.fillStyle = '#b36f4c'; c.fillRect(0, 0, s, s);
+    const clayCanvas = canvasOf(512, (c, s) => {
+      c.fillStyle = '#b3704c'; c.fillRect(0, 0, s, s);
       for (let i = 0; i < 18000; i++) { c.fillStyle = rnd() < 0.5 ? '#4e291c22' : '#f4c79d24'; c.fillRect(rand(0, s), rand(0, s), rand(0.5, 2.6), rand(0.5, 2.6)); }
       for (let i = 0; i < 110; i++) { c.strokeStyle = '#45251a14'; c.beginPath(); c.moveTo(0, i * s / 110); c.lineTo(s, i * s / 110); c.stroke(); }
+      for (let i = 0; i < 70; i++) {
+        c.fillStyle = `rgba(238,222,196,${rand(0.05, 0.22)})`;
+        c.beginPath(); c.ellipse(rand(0, s), rand(0, s), rand(3, 16), rand(2, 9), rand(0, 3), 0, TAU); c.fill();
+      }
+      for (let i = 0; i < 26; i++) {
+        c.fillStyle = `rgba(96,74,44,${rand(0.06, 0.20)})`;
+        c.beginPath(); c.ellipse(rand(0, s), rand(0, s), rand(2, 9), rand(1, 5), rand(0, 3), 0, TAU); c.fill();
+      }
     });
-    const clay = standard(0xd2a083, 0.84, { map: clayTex, bumpMap: clayTex, bumpScale: 0.028 });
-    const soilTex = canvasTex(512, (c, s) => {
+    const clayTex = texOf(clayCanvas, true);
+    const clayNrm = normalTex(clayCanvas, 1.5);
+    const clay = standard(0xbc9078, 0.86, { map: clayTex, normalMap: clayNrm, normalScale: new T.Vector2(0.7, 0.7) });
+    const soilCanvas = canvasOf(512, (c, s) => {
       c.fillStyle = '#3b2d22'; c.fillRect(0, 0, s, s);
       for (let i = 0; i < 20000; i++) {
         let k = rand(1.2, 5.5);
@@ -249,8 +344,14 @@
         c.globalAlpha = rand(0.25, 0.8); c.fillRect(rand(0, s), rand(0, s), k, k * 0.7);
       }
       c.globalAlpha = 1;
+      for (let i = 0; i < 60; i++) {
+        c.fillStyle = `rgba(40,30,20,${rand(0.10, 0.34)})`;
+        c.beginPath(); c.ellipse(rand(0, s), rand(0, s), rand(6, 30), rand(4, 20), rand(0, 3), 0, TAU); c.fill();
+      }
     });
-    const soilMat = standard(0xada18c, 1, { map: soilTex, bumpMap: soilTex, bumpScale: 0.085 });
+    const soilTex = texOf(soilCanvas, true);
+    const soilNrm = normalTex(soilCanvas, 2.2);
+    const soilMat = standard(0xada18c, 1, { map: soilTex, normalMap: soilNrm, normalScale: new T.Vector2(1.1, 1.1) });
     const pot = new T.Group(); scene.add(pot);
     const potProfile = [[0, 0.04], [0.77, 0.04], [0.81, 0.08], [0.84, 0.15], [1.03, 0.91], [1.09, 0.96], [1.1, 1.06], [1.03, 1.09], [0.95, 1.05], [0.93, 0.94], [0.73, 0.15], [0, 0.15]].map(a => new T.Vector2(...a));
     mesh(new T.LatheGeometry(potProfile, 48), clay, pot);
@@ -261,58 +362,76 @@
     const dummy = new T.Object3D();
     (function scatterSoil() {
       const n = mobile ? 140 : 280;
-      const m = new T.InstancedMesh(new T.DodecahedronGeometry(1, 0), standard(0xa38a6f, 0.95), n);
+      const m = new T.InstancedMesh(new T.DodecahedronGeometry(1, 0), standard(0xffffff, 0.95), n);
       for (let i = 0; i < n; i++) {
         const a = rand(0, TAU), r = Math.sqrt(rnd()) * 0.91;
         dummy.position.set(Math.cos(a) * r, 0.95 + rand(-0.007, 0.014), Math.sin(a) * r);
         const s = rand(0.01, 0.036); dummy.scale.set(s, s * 0.45, s * 0.8);
         dummy.rotation.set(rand(0, 3), rand(0, 3), rand(0, 3)); dummy.updateMatrix();
         m.setMatrixAt(i, dummy.matrix);
-        m.setColorAt(i, new T.Color().setHSL(rand(0.06, 0.10), rand(0.15, 0.35), rand(0.35, 0.72)));
+        m.setColorAt(i, linHSL(rand(0.06, 0.10), rand(0.12, 0.28), rand(0.26, 0.46)));
       }
       m.receiveShadow = true; pot.add(m);
     })();
 
-    // Poinsettia bract & leaf PBR textures
+    // Poinsettia bract & leaf PBR textures (colour + relief from one procedural pass)
     function foliageTexture(red) {
       const size = mobile ? 512 : 768;
-      const make = (bump) => canvasTex(size, (c, s) => {
-        const img = c.createImageData(s, s);
-        for (let y = 0; y < s; y++) {
-          let u = 1 - y / (s - 1);
-          for (let x = 0; x < s; x++) {
-            let v = x / (s - 1) * 2 - 1, a = Math.abs(v);
-            const mid = Math.exp(-v * v * 1150), phase = (u - a * 0.27) * 9.1, dist = Math.abs(phase - Math.round(phase));
-            const vein = Math.exp(-dist * dist * 900) * (0.7 - 0.25 * a), fine = Math.pow(0.5 + 0.5 * Math.cos((u * 25 + a * 19) * TAU), 18) * 0.14;
-            const grain = (rnd() - 0.5) * 9, cloud = 7 * Math.sin(u * 19 + v * 7) * Math.cos(v * 14 - u * 5);
-            let rgb = bump ? [128 + mid * 58 + vein * 36 + fine * 45 + cloud + grain, 0, 0]
-              : red ? [178 + cloud + grain + mid * 41 + vein * 17 - a * 12, 22 + cloud * 0.5 + mid * 25 + vein * 14 + a * 4, 32 + cloud * 0.4 + mid * 8 + vein * 8]
-                    : [46 + cloud + grain + mid * 44 + vein * 23, 92 + cloud * 1.6 + mid * 43 + vein * 17, 38 + cloud * 0.7 + mid * 16 + vein * 7];
-            let i = (y * s + x) * 4;
-            img.data[i] = clamp(rgb[0], 0, 255);
-            img.data[i + 1] = clamp(bump ? rgb[0] : rgb[1], 0, 255);
-            img.data[i + 2] = clamp(bump ? rgb[0] : rgb[2], 0, 255);
-            img.data[i + 3] = 255;
+      const colC = canvasOf(size, () => {}), hC = canvasOf(size, () => {});
+      const cctx = colC.getContext('2d'), hctx = hC.getContext('2d');
+      const cimg = cctx.createImageData(size, size), himg = hctx.createImageData(size, size);
+      for (let y = 0; y < size; y++) {
+        const u = 1 - y / (size - 1);
+        const baseTint = clamp(1 - u * 3.2, 0, 1);
+        for (let x = 0; x < size; x++) {
+          const v = x / (size - 1) * 2 - 1, a = Math.abs(v);
+          const mid = Math.exp(-v * v * 900);
+          const ph = (u - a * 0.30) * 8.5, dv = Math.abs(ph - Math.round(ph));
+          const vein = Math.exp(-dv * dv * 55);
+          const halo = Math.exp(-dv * dv * 20) * 0.8;
+          const ph2 = (u - a * 0.30) * 21, dv2 = Math.abs(ph2 - Math.round(ph2));
+          const fine = Math.exp(-dv2 * dv2 * 700) * 0.35;
+          const grain = (rnd() - 0.5);
+          const cloud = Math.sin(u * 13 + v * 5) * Math.cos(v * 11 - u * 3) * 0.55 + Math.sin(u * 31 + 2) * 0.18;
+          const edge = Math.pow(a, 5.5) * 0.6;
+          const tip = Math.pow(u, 2.4) * 0.24;
+          let r, g, b;
+          if (red) {
+            r = 176 + cloud * 18 + mid * 44 + halo * 26 - vein * 44 - fine * 14 + tip * 62 - edge * 58 + grain * 9;
+            g = 22 + cloud * 5 + mid * 22 + halo * 12 - vein * 8 + tip * 22 - edge * 7 + grain * 4;
+            b = 25 + cloud * 5 + mid * 16 + halo * 8 + tip * 20 - edge * 4 + grain * 4;
+            r = r * (1 - baseTint * 0.45) + 138 * baseTint * 0.45;
+            g = g * (1 - baseTint * 0.45) + 152 * baseTint * 0.45;
+            b = b * (1 - baseTint * 0.45) + 104 * baseTint * 0.45;
+          } else {
+            r = 44 + cloud * 12 + mid * 30 - vein * 26 + tip * 28 - edge * 13 + grain * 7;
+            g = 86 + cloud * 15 + mid * 42 - vein * 30 + tip * 30 - edge * 18 + grain * 7;
+            b = 34 + cloud * 8 + mid * 20 - vein * 14 + tip * 15 - edge * 8 + grain * 5;
+            r = r + baseTint * 6; g = g + baseTint * 10;
           }
+          const i = (y * size + x) * 4;
+          cimg.data[i] = clamp(r, 0, 255); cimg.data[i + 1] = clamp(g, 0, 255); cimg.data[i + 2] = clamp(b, 0, 255); cimg.data[i + 3] = 255;
+          const h = clamp(128 + mid * 74 + vein * 40 + fine * 16 + grain * 12, 0, 255);
+          himg.data[i] = himg.data[i + 1] = himg.data[i + 2] = h; himg.data[i + 3] = 255;
         }
-        c.putImageData(img, 0, 0);
-      }, !bump);
-      return { map: make(false), bumpMap: make(true) };
+      }
+      cctx.putImageData(cimg, 0, 0); hctx.putImageData(himg, 0, 0);
+      return { map: texOf(colC, true), normalMap: normalTex(hC, 1.7) };
     }
 
     const redTex = foliageTexture(true), greenTex = foliageTexture(false);
     function leafMat(color, tex, isRed) {
       const m = new T.MeshPhysicalMaterial({
-        color, ...tex, bumpScale: 0.028, roughness: isRed ? 0.58 : 0.48, metalness: 0,
-        clearcoat: isRed ? 0.16 : 0.24, clearcoatRoughness: 0.50, side: T.DoubleSide, envMapIntensity: 0.65
+        color: linHex(color), ...tex, normalScale: new T.Vector2(1.0, 1.0), roughness: isRed ? 0.52 : 0.42, metalness: 0,
+        clearcoat: isRed ? 0.30 : 0.42, clearcoatRoughness: 0.42, side: T.DoubleSide, envMapIntensity: 0.95
       });
       if (isRed) {
         m.onBeforeCompile = (shader) => {
           shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWp = (modelMatrix * vec4(transformed,1.0)).xyz;');
           shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <dithering_fragment>', `
             vec3 Vp = normalize(cameraPosition - vWp);
-            float trans = pow(clamp(dot(Vp, normalize(vec3(0.45,-0.8,0.4))), 0.0, 1.0), 2.2);
-            gl_FragColor.rgb += vec3(0.48, 0.07, 0.05) * (0.12 + trans * 0.48) * diffuseColor.rgb;
+            float trans = pow(clamp(dot(Vp, normalize(vec3(0.45,-0.8,0.4))), 0.0, 1.0), 2.0);
+            gl_FragColor.rgb += vec3(0.62, 0.09, 0.06) * (0.14 + trans * 0.62) * diffuseColor.rgb;
             #include <dithering_fragment>
           `);
         };
@@ -320,12 +439,12 @@
       return m;
     }
 
-    const reds = [0xffffff, 0xffd2be, 0xde4e64, 0xffe4dc].map(c => leafMat(c, redTex, true));
-    const greens = [0xffffff, 0x9abf8a, 0xc4d3a5].map(c => leafMat(c, greenTex, false));
-    const stalk = standard(0x78874a, 0.78), oldStalk = standard(0x755842, 0.84), petioleRed = standard(0x9b3f37, 0.7);
-    const droplet = new T.MeshPhysicalMaterial({ color: 0xecfaf2, roughness: 0.04, metalness: 0.05, clearcoat: 1, transparent: true, opacity: 0.56, depthWrite: false, envMapIntensity: 1.8 });
+    const reds = [0xffffff, 0xf7c9a4, 0xe08473, 0xfff0e4, 0xd4544f].map(c => leafMat(c, redTex, true));
+    const greens = [0xffffff, 0xb2d096, 0xe0eac4, 0x8fbf78].map(c => leafMat(c, greenTex, false));
+    const stalk = standard(0x5f7430, 0.80), oldStalk = standard(0x6b4e38, 0.85), petioleRed = standard(0x8e3328, 0.70);
+    const droplet = new T.MeshPhysicalMaterial({ color: linHex(0xecfaf2), roughness: 0.04, metalness: 0.05, clearcoat: 1, transparent: true, opacity: 0.56, depthWrite: false, envMapIntensity: 1.8 });
 
-    const leafPivots = [], dewDrops = [], pickables = [];
+    const leafPivots = [], dewDrops = [], leafDew = [], pickables = [];
     const tags = {
       bract: ['Bráctea colorida', 'A bráctea é uma folha modificada. Sua cor intensa destaca as pequenas inflorescências no centro.'],
       leaf: ['Folha verde', 'A lâmina foliar possui nervura central, nervuras secundárias e um pecíolo que a conecta ao caule.'],
@@ -339,13 +458,16 @@
     pot.children.filter(m => m.isMesh && m !== earth && !m.isInstancedMesh).forEach(m => pick(m, 'pot'));
 
     function leafShape(len, w, curve, phase) {
-      const geo = new T.PlaneGeometry(1, 1, mobile ? 16 : 22, mobile ? 22 : 32), p = geo.attributes.position, uv = geo.attributes.uv;
+      const geo = new T.PlaneGeometry(1, 1, mobile ? 14 : 20, mobile ? 20 : 28), p = geo.attributes.position, uv = geo.attributes.uv;
       for (let i = 0; i < p.count; i++) {
         const u = uv.getY(i), v = uv.getX(i) * 2 - 1, a = Math.abs(v);
-        let env = Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(u, 0.80))), 0.88) * (1 + 0.11 * Math.sin(3 * Math.PI * u) + 0.06 * Math.sin(7 * Math.PI * u + phase) * a);
+        let env = Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(u, 0.80))), 0.88) * (1 + 0.11 * Math.sin(3 * Math.PI * u) + 0.06 * Math.sin(7 * Math.PI * u + phase) * a + 0.045 * Math.sin(11 * Math.PI * u + phase * 1.7) * a * a);
         let x = v * env * w * 0.5 + 0.07 * w * Math.sin(u * Math.PI) * Math.sin(phase);
-        const corrugation = 0.026 * w * Math.sin((u - a * 0.23) * TAU * 8) * a * Math.sin(Math.PI * u);
-        let y = curve * len * Math.sin(Math.PI * u) - 0.20 * len * Math.pow(u, 2.5) + 0.10 * w * a * a * Math.sin(Math.PI * u) + corrugation;
+        const cup = 0.17 * w * a * a * Math.sin(Math.PI * u);
+        const corrugation = 0.052 * w * Math.sin((u - a * 0.23) * TAU * 6) * a * Math.sin(Math.PI * u)
+          + 0.016 * w * Math.sin((u - a * 0.23) * TAU * 11 + 1.1) * a * Math.sin(Math.PI * u);
+        const twist = 0.055 * len * v * Math.sin(Math.PI * u);
+        let y = curve * len * Math.sin(Math.PI * u) - 0.22 * len * Math.pow(u, 2.5) + cup + corrugation + twist;
         p.setXYZ(i, x, y, u * len);
       }
       geo.computeVertexNormals();
@@ -359,20 +481,20 @@
       const petLen = len * rand(0.13, 0.22), blade = new T.Group();
       blade.position.set(0, 0, petLen); pivot.add(blade);
       const pet = rod(V(0, 0, 0), V(0, 0, petLen), len * 0.012, len * 0.007, red ? petioleRed : stalk, pivot);
+      pet.castShadow = false;
       const mat = (red ? reds : greens)[Math.floor(rnd() * (red ? reds.length : greens.length))];
       const g = leafShape(len, w, rand(0.065, 0.17), rand(0, TAU));
       const m = mesh(g, mat, blade);
       if (animate) {
         pick(m, red ? 'bract' : 'leaf'); pick(pet, 'stem');
         leafPivots.push({ pivot, tilt, phase: rand(0, TAU), red, roll: rand(-0.12, 0.12) });
-        if (rnd() < 0.65) {
+        if (rnd() < 0.7) {
           const uv = g.attributes.uv, p = g.attributes.position;
           for (let j = 0; j < (red ? 2 : 1); j++) {
             let idx = Math.floor(rand(p.count * 0.18, p.count * 0.82));
             if (Math.abs(uv.getX(idx) - 0.5) > 0.4) continue;
             const r = rand(0.015, 0.032);
-            const d = mesh(sphereGeo, droplet, blade, p.getX(idx), p.getY(idx) + r * 0.35, p.getZ(idx), false);
-            d.scale.set(r, r * 0.57, r * 1.12); d.receiveShadow = false; dewDrops.push(d);
+            leafDew.push({ h: blade, o: V(p.getX(idx), p.getY(idx) + r * 0.35, p.getZ(idx)), s: V(r, r * 0.57, r * 1.12) });
           }
         }
       }
@@ -381,10 +503,10 @@
 
     // Hero Poinsettia Plant + Instanced Cyathia Details (cuts >1,500 draw calls cleanly!)
     const plant = new T.Group(); scene.add(plant);
-    const cyathiaCupGeo = new T.LatheGeometry([[0, 0], [0.038, 0], [0.055, 0.035], [0.062, 0.078], [0.056, 0.103], [0.044, 0.102], [0.042, 0.072], [0.024, 0.035], [0, 0.035]].map(v => new T.Vector2(...v)), 12);
-    const rimGeo = new T.TorusGeometry(0.05, 0.007, 6, 14);
-    const cupMat = standard(0x879b45, 0.65), rimMat = standard(0xb55b42, 0.64), darkCenterMat = standard(0x4c5427, 0.8);
-    const glandMat = standard(0xe8b83f, 0.43), pollenMat = standard(0xf4d26f, 0.65);
+    const cyathiaCupGeo = new T.LatheGeometry([[0, 0], [0.030, 0], [0.046, 0.030], [0.054, 0.070], [0.049, 0.096], [0.038, 0.095], [0.036, 0.066], [0.020, 0.032], [0, 0.032]].map(v => new T.Vector2(...v)), 12);
+    const rimGeo = new T.TorusGeometry(0.043, 0.005, 5, 12);
+    const cupMat = standard(0x7d9c3c, 0.58), rimMat = standard(0xb64d31, 0.55), darkCenterMat = standard(0x3d481d, 0.86);
+    const glandMat = standard(0xe0a52a, 0.36), pollenMat = standard(0xe6c355, 0.62);
 
     const cupMatrices = [], rimMatrices = [], darkMatrices = [], glandMatrices = [], dewDotMatrices = [], stamRodMatrices = [], pollenMatrices = [];
     const rodUnitGeo = new T.CylinderGeometry(1, 1, 1, 6);
@@ -392,9 +514,9 @@
     function addCyathiaHead(p, scale = 1) {
       const headRoot = new T.Object3D(); headRoot.position.copy(p); headRoot.scale.setScalar(scale); headRoot.updateMatrix();
       for (let j = 0; j < 9; j++) {
-        const a = j * 2.39996, r = j === 0 ? 0 : rand(0.08, 0.22), tip = V(Math.cos(a) * r, rand(0.11, 0.23), Math.sin(a) * r);
+        const a = j * 2.39996, r = j === 0 ? 0 : rand(0.045, 0.135), tip = V(Math.cos(a) * r, rand(0.06, 0.145), Math.sin(a) * r);
         const midTip = tip.clone().multiplyScalar(0.5);
-        dummy.position.copy(midTip); dummy.quaternion.setFromUnitVectors(V(0, 1, 0), tip.clone().normalize()); dummy.scale.set(0.011, tip.length(), 0.011); dummy.updateMatrix();
+        dummy.position.copy(midTip); dummy.quaternion.setFromUnitVectors(V(0, 1, 0), tip.clone().normalize()); dummy.scale.set(0.0075, tip.length(), 0.0075); dummy.updateMatrix();
         stamRodMatrices.push(headRoot.matrix.clone().multiply(dummy.matrix));
 
         const gObj = new T.Object3D(); gObj.position.copy(tip); gObj.rotation.set(rand(-0.25, 0.25), a, rand(-0.25, 0.25)); gObj.updateMatrix();
@@ -407,17 +529,17 @@
         dummy.position.set(0, 0.075, 0); dummy.rotation.set(0, 0, 0); dummy.scale.set(0.038, 0.013, 0.038); dummy.updateMatrix();
         darkMatrices.push(gWorld.clone().multiply(dummy.matrix));
 
-        dummy.position.set(0.054, 0.086, 0); dummy.scale.set(0.042, 0.024, 0.036); dummy.updateMatrix();
+        dummy.position.set(0.052, 0.082, 0); dummy.scale.set(0.034, 0.020, 0.030); dummy.updateMatrix();
         glandMatrices.push(gWorld.clone().multiply(dummy.matrix));
 
-        dummy.position.set(0.064, 0.107, 0.007); dummy.scale.set(0.016, 0.009, 0.015); dummy.updateMatrix();
+        dummy.position.set(0.060, 0.100, 0.006); dummy.scale.set(0.008, 0.005, 0.008); dummy.updateMatrix();
         dewDotMatrices.push(gWorld.clone().multiply(dummy.matrix));
 
         for (let k = 0; k < 3; k++) {
-          const x = rand(-0.022, 0.022), z = rand(-0.025, 0.025), h = rand(0.13, 0.17);
-          dummy.position.set(x, (0.078 + h) * 0.5, z); dummy.rotation.set(0, 0, 0); dummy.scale.set(0.0035, h - 0.078, 0.0035); dummy.updateMatrix();
+          const x = rand(-0.018, 0.018), z = rand(-0.020, 0.020), h = rand(0.115, 0.150);
+          dummy.position.set(x, (0.072 + h) * 0.5, z); dummy.rotation.set(0, 0, 0); dummy.scale.set(0.0028, h - 0.072, 0.0028); dummy.updateMatrix();
           stamRodMatrices.push(gWorld.clone().multiply(dummy.matrix));
-          dummy.position.set(x, h, z); dummy.scale.set(0.012, 0.008, 0.009); dummy.updateMatrix();
+          dummy.position.set(x, h, z); dummy.scale.set(0.009, 0.006, 0.007); dummy.updateMatrix();
           pollenMatrices.push(gWorld.clone().multiply(dummy.matrix));
         }
       }
@@ -427,18 +549,25 @@
       plant.add(hit); pick(hit, 'flower');
     }
 
-    const branchSpecs = [{ x: 0, z: 0, y: 3.50, s: 1.05 }, { x: -0.83, z: 0.32, y: 2.95, s: 0.79 }, { x: 0.80, z: 0.43, y: 3.10, s: 0.83 }, { x: 0.32, z: -0.72, y: 3.22, s: 0.85 }, { x: -0.65, z: -0.63, y: 2.85, s: 0.74 }];
+    const branchSpecs = [
+      { x: 0, z: 0, y: 3.48, s: 1.06 },
+      { x: -0.74, z: 0.30, y: 3.06, s: 0.86 },
+      { x: 0.72, z: 0.40, y: 3.18, s: 0.90 },
+      { x: 0.30, z: -0.66, y: 3.30, s: 0.90 },
+      { x: -0.60, z: -0.58, y: 2.96, s: 0.80 }
+    ];
     branchSpecs.forEach((b, bi) => {
-      const base = V(rand(-0.19, 0.19), 0.94, rand(-0.19, 0.19)), mid = V(b.x * 0.48, 1.91, b.z * 0.48), end = V(b.x, b.y, b.z);
-      const stem = tube([base, mid, end], bi === 0 ? 0.048 : 0.033, bi === 0 ? oldStalk : stalk, plant);
+      const base = V(rand(-0.17, 0.17), 0.94, rand(-0.17, 0.17)), mid = V(b.x * 0.46, 1.95, b.z * 0.46), end = V(b.x, b.y, b.z);
+      const stem = tube([base, mid, end], bi === 0 ? 0.050 : 0.034, bi === 0 ? oldStalk : stalk, plant);
       pick(stem, 'stem');
       for (let i = 0; i < 5; i++) {
-        const f = 0.20 + i * 0.135, p = base.clone().lerp(end, f); p.x += 0.07 * Math.sin(f * Math.PI);
-        leaf(plant, p, i * 2.39996 + bi * 1.6, rand(0.64, 1.05) * b.s, rand(0.34, 0.51) * b.s, rand(0.22, 0.64), false);
+        const f = 0.18 + i * 0.140, p = base.clone().lerp(end, f); p.x += 0.08 * Math.sin(f * Math.PI);
+        leaf(plant, p, i * 2.39996 + bi * 1.6, rand(0.60, 0.96) * b.s, rand(0.32, 0.48) * b.s, rand(0.26, 0.70), false);
       }
-      for (let i = 0; i < 5; i++) leaf(plant, end.clone().add(V(0, -0.19, 0)), i * TAU / 5 + bi * 0.72, rand(0.72, 1.12) * b.s, rand(0.36, 0.55) * b.s, rand(0.05, 0.31), true);
-      for (let i = 0; i < 5; i++) leaf(plant, end.clone().add(V(0, -0.035, 0)), i * TAU / 5 + bi * 0.72 + 0.58, rand(0.40, 0.70) * b.s, rand(0.24, 0.40) * b.s, rand(-0.26, 0.02), true);
-      addCyathiaHead(end.clone().add(V(0, 0.015, 0)), b.s);
+      for (let i = 0; i < 6; i++) leaf(plant, end.clone().add(V(0, -0.20, 0)), i * TAU / 6 + bi * 0.55, rand(0.86, 1.28) * b.s, rand(0.42, 0.62) * b.s, rand(-0.06, 0.14), true);
+      for (let i = 0; i < 5; i++) leaf(plant, end.clone().add(V(0, -0.08, 0)), i * TAU / 5 + bi * 0.55 + 0.62, rand(0.70, 1.02) * b.s, rand(0.36, 0.54) * b.s, rand(0.04, 0.28), true);
+      for (let i = 0; i < 4; i++) leaf(plant, end.clone().add(V(0, 0.01, 0)), i * TAU / 4 + bi * 0.55 + 1.1, rand(0.46, 0.70) * b.s, rand(0.26, 0.40) * b.s, rand(0.18, 0.46), true);
+      addCyathiaHead(end.clone().add(V(0, 0.02, 0)), b.s * 0.82);
     });
 
     function flushInst(geo, mat, mats, cast = true) {
@@ -456,11 +585,29 @@
     flushInst(rodUnitGeo, stalk, stamRodMatrices, false);
     flushInst(sphereGeo, pollenMat, pollenMatrices, false);
 
+    // Leaf dew as a single instanced mesh (one draw call instead of ~70)
+    const leafDewInst = new T.InstancedMesh(sphereGeo, droplet, Math.max(1, leafDew.length));
+    leafDewInst.frustumCulled = false;
+    leafDewInst.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    leafDewInst.receiveShadow = false;
+    plant.add(leafDewInst);
+    function updateLeafDew() {
+      if (!leafDew.length) return;
+      plant.updateMatrixWorld(true);
+      for (let i = 0; i < leafDew.length; i++) {
+        const d = leafDew[i];
+        dummy.position.copy(d.o); dummy.quaternion.identity(); dummy.scale.copy(d.s);
+        dummy.updateMatrix();
+        leafDewInst.setMatrixAt(i, d.h.matrixWorld.clone().multiply(dummy.matrix));
+      }
+      leafDewInst.instanceMatrix.needsUpdate = true;
+    }
+
     // Secondary Shelf Plants (ALL pot leaves & pots batched with InstancedMesh -> ultra fast!)
     const shelfPotGeo = new T.CylinderGeometry(0.35, 0.25, 0.42, 18);
     const shelfSoilGeo = new T.CylinderGeometry(0.32, 0.32, 0.03, 16);
     const shelfLeafGeo = leafShape(0.40, 0.21, 0.11, 1.2);
-    const spPotMats = [], spPotCols = [], spSoilMats = [], spLeafMats = [], spLeafCols = [];
+    const spPotMats = [], spPotCols = [], spSoilMats = [], spLeafMats = [], spLeafCols = [], spRedMats = [], spRedCols = [];
     const shelfSpecs = [];
     for (let i = 0; i < 7; i++) shelfSpecs.push({ x: -3.6 + i * 1.2, y: -0.02, z: -4.3, s: rand(0.9, 1.35), kind: i % 3 });
     for (let i = 0; i < 6; i++) shelfSpecs.push({ x: -3.25 + i * 1.3, y: 2.41, z: -4.92, s: rand(0.62, 0.95), kind: i % 2 });
@@ -468,26 +615,28 @@
       const base = new T.Object3D(); base.position.set(sp.x, sp.y, sp.z); base.scale.setScalar(sp.s); base.updateMatrix();
       dummy.position.set(0, 0.21, 0); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
       spPotMats.push(base.matrix.clone().multiply(dummy.matrix));
-      spPotCols.push(new T.Color(sp.kind === 0 ? 0xc07b58 : 0x879287));
+      spPotCols.push(linHex(sp.kind === 0 ? 0xc07b58 : 0x879287));
       dummy.position.set(0, 0.42, 0); dummy.updateMatrix();
       spSoilMats.push(base.matrix.clone().multiply(dummy.matrix));
-      for (let i = 0; i < 9; i++) {
-        const a = i * 2.39996, h = 0.48 + i * 0.055;
-        dummy.position.set(Math.sin(a) * 0.08, h, Math.cos(a) * 0.08);
-        dummy.rotation.order = 'YXZ'; dummy.rotation.set(rand(-0.22, 0.48), a, 0);
-        const ls = rand(0.75, 1.25); dummy.scale.set(ls, ls, ls); dummy.updateMatrix();
-        spLeafMats.push(base.matrix.clone().multiply(dummy.matrix));
-        spLeafCols.push(new T.Color(sp.kind === 2 && i > 4 ? 0xd8323c : 0x457538));
+      for (let i = 0; i < 11; i++) {
+        const a = i * 2.39996, h = 0.46 + i * 0.048;
+        dummy.position.set(Math.sin(a) * 0.09, h, Math.cos(a) * 0.09);
+        dummy.rotation.order = 'YXZ'; dummy.rotation.set(rand(-0.26, 0.52), a, rand(-0.2, 0.2));
+        const ls = rand(0.7, 1.3); dummy.scale.set(ls, ls, ls); dummy.updateMatrix();
+        if (sp.kind === 2 && i > 5) { spRedMats.push(base.matrix.clone().multiply(dummy.matrix)); spRedCols.push(linHex(0xffd6c6)); }
+        else { spLeafMats.push(base.matrix.clone().multiply(dummy.matrix)); spLeafCols.push(linHex(0xdcecc2)); }
       }
     });
     const spPotInst = new T.InstancedMesh(shelfPotGeo, standard(0xffffff, 0.82), spPotMats.length);
     spPotMats.forEach((m, i) => { spPotInst.setMatrixAt(i, m); spPotInst.setColorAt(i, spPotCols[i]); });
     const spSoilInst = new T.InstancedMesh(shelfSoilGeo, soilMat, spSoilMats.length);
     spSoilMats.forEach((m, i) => spSoilInst.setMatrixAt(i, m));
-    const spLeafInst = new T.InstancedMesh(shelfLeafGeo, standard(0xffffff, 0.56, { side: T.DoubleSide }), spLeafMats.length);
+    const spLeafInst = new T.InstancedMesh(shelfLeafGeo, standard(0xffffff, 0.56, { side: T.DoubleSide, map: greenTex.map, normalMap: greenTex.normalMap, normalScale: new T.Vector2(0.55, 0.55) }), spLeafMats.length);
     spLeafMats.forEach((m, i) => { spLeafInst.setMatrixAt(i, m); spLeafInst.setColorAt(i, spLeafCols[i]); });
-    spPotInst.receiveShadow = true; spLeafInst.castShadow = true;
-    room.add(spPotInst, spSoilInst, spLeafInst);
+    const spRedInst = new T.InstancedMesh(shelfLeafGeo, standard(0xffffff, 0.52, { side: T.DoubleSide, map: redTex.map, normalMap: redTex.normalMap, normalScale: new T.Vector2(0.55, 0.55) }), Math.max(1, spRedMats.length));
+    spRedMats.forEach((m, i) => { spRedInst.setMatrixAt(i, m); spRedInst.setColorAt(i, spRedCols[i]); });
+    spPotInst.receiveShadow = true; spLeafInst.castShadow = true; spRedInst.castShadow = true;
+    room.add(spPotInst, spSoilInst, spLeafInst, spRedInst);
 
     // Watering Can, Shovel, Herbarium Notebook
     const metal = standard(0x8c9b83, 0.36, { metalness: 0.65 }), brass = standard(0xb8a16a, 0.38, { metalness: 0.72 });
@@ -512,26 +661,102 @@
     const label = mesh(new T.PlaneGeometry(0.53, 0.71), standard(0xffffff, 0.85, { map: labelTex, side: T.DoubleSide }), scene, 2.65, 0.075, -0.65, false);
     label.rotation.order = 'YXZ'; label.rotation.set(-Math.PI / 2, 0.19, 0);
 
-    // Exterior sculpted trees (InstancedMesh crowns + trunks -> replaces plain mint balls!)
+    // Bench still-life: fallen bracts, stack of pots, hand sprayer, spilled substrate
+    for (let i = 0; i < 6; i++) {
+      leaf(scene, V(rand(-2.15, 2.4), 0.012, rand(-1.45, 1.35)), rand(0, TAU), rand(0.34, 0.56), rand(0.20, 0.32), rand(-0.05, 0.05), true, false);
+    }
+    function smallPot(parent, x, y, z, s, mat) {
+      const g = new T.Group(); g.position.set(x, y, z); g.scale.setScalar(s); parent.add(g);
+      const prof = [[0, 0.04], [0.77, 0.04], [0.84, 0.15], [1.03, 0.91], [1.09, 0.96], [1.10, 1.06], [1.03, 1.09], [0.93, 0.94], [0.73, 0.15], [0, 0.15]].map(a => new T.Vector2(...a));
+      mesh(new T.LatheGeometry(prof, 28), mat, g);
+      mesh(new T.LatheGeometry([[0, 0.01], [1.16, 0.01], [1.20, 0.07], [1.17, 0.13], [1.10, 0.15], [1.06, 0.07], [0, 0.07]].map(a => new T.Vector2(...a)), 28), mat, g);
+      return g;
+    }
+    const stack = new T.Group(); stack.position.set(1.88, 0, 0.92); stack.rotation.y = 0.34; scene.add(stack);
+    smallPot(stack, 0, 0, 0, 0.40, clay);
+    smallPot(stack, 0.02, 0.30, 0.01, 0.36, clay);
+    smallPot(stack, -0.01, 0.58, -0.02, 0.32, clay);
+    const sprayer = new T.Group(); sprayer.position.set(-1.52, 0, 0.92); sprayer.rotation.y = -0.5; scene.add(sprayer);
+    cylinder(0.105, 0.12, 0.25, brass, sprayer, 0, 0.125, 0, 18);
+    cylinder(0.042, 0.058, 0.10, brass, sprayer, 0, 0.30, 0, 14);
+    rod(V(0, 0.34, 0), V(0.22, 0.42, 0), 0.014, 0.014, brass, sprayer);
+    const spout = cylinder(0.032, 0.012, 0.17, brass, sprayer, 0.29, 0.44, 0, 10); spout.rotation.z = -1.25;
+    const crumbs = new T.InstancedMesh(new T.DodecahedronGeometry(1, 0), standard(0x8a7358, 0.98), 42);
+    for (let i = 0; i < 42; i++) {
+      const a = rand(0, TAU), r = Math.sqrt(rnd()) * 0.85;
+      dummy.position.set(-0.28 + Math.cos(a) * r, 0.012, 0.18 + Math.sin(a) * r * 0.8);
+      dummy.rotation.set(rand(0, 3), rand(0, 3), rand(0, 3));
+      const s = rand(0.008, 0.026); dummy.scale.set(s, s * 0.6, s * 0.85); dummy.updateMatrix();
+      crumbs.setMatrixAt(i, dummy.matrix);
+    }
+    crumbs.receiveShadow = true; scene.add(crumbs);
+
+    // Wooden crate of empty pots on the floor
+    const crate = new T.Group(); crate.position.set(-3.35, -1.28, 0.35); crate.rotation.y = 0.22; scene.add(crate);
+    for (const s of [-1, 1]) { box(1.05, 0.055, 0.62, wood, crate, 0, 0.03, s * 0.30); box(0.055, 0.42, 0.62, wood, crate, s * 0.52, 0.22, 0); }
+    for (const s of [-1, 1]) box(1.05, 0.42, 0.055, darkWood, crate, 0, 0.22, s * 0.30);
+    smallPot(crate, -0.22, 0.05, 0.02, 0.30, clay);
+    smallPot(crate, 0.20, 0.05, -0.04, 0.27, clay);
+
+    // Hanging baskets from the ridge beam
+    const wicker = standard(0x8a6a45, 0.88, { side: T.DoubleSide });
+    const hangLeafGeo = leafShape(0.30, 0.17, 0.14, 0.6);
+    const hangMats = [];
+    [-4.3, 4.3].forEach((hx, hi) => {
+      const hz = -1.4, hy = 3.55;
+      for (let c = 0; c < 3; c++) {
+        const a = c * TAU / 3 + 0.4;
+        rod(V(hx, 6.40, 0), V(hx + Math.cos(a) * 0.26, hy + 0.12, hz + Math.sin(a) * 0.26), 0.009, 0.009, wicker, scene);
+      }
+      const basket = mesh(new T.CylinderGeometry(0.30, 0.20, 0.26, 18, 1, true), wicker, scene, hx, hy, hz);
+      cylinder(0.30, 0.30, 0.03, wicker, scene, hx, hy + 0.13, hz, 18);
+      cylinder(0.27, 0.27, 0.04, soilMat, scene, hx, hy + 0.11, hz, 16);
+      for (let i = 0; i < 16; i++) {
+        const a = i * 2.39996 + hi, trail = i > 9;
+        dummy.position.set(hx + Math.cos(a) * 0.16, hy + (trail ? rand(-0.55, -0.10) : rand(0.10, 0.22)), hz + Math.sin(a) * 0.16);
+        dummy.rotation.order = 'YXZ';
+        dummy.rotation.set(trail ? rand(1.5, 2.4) : rand(-0.5, 0.4), a, rand(-0.3, 0.3));
+        const s = rand(0.7, 1.2); dummy.scale.set(s, s, s); dummy.updateMatrix();
+        hangMats.push(dummy.matrix.clone());
+      }
+    });
+    const hangInst = new T.InstancedMesh(hangLeafGeo, standard(0xffffff, 0.58, { side: T.DoubleSide, map: greenTex.map, normalMap: greenTex.normalMap, normalScale: new T.Vector2(0.5, 0.5) }), hangMats.length);
+    hangMats.forEach((m, i) => hangInst.setMatrixAt(i, m));
+    hangInst.castShadow = true; scene.add(hangInst);
+
+    // Exterior garden: layered trees in a ring for aerial perspective from every orbit angle
+    const groundTex = canvasTex(256, (c, s) => {
+      c.fillStyle = '#4e5a36'; c.fillRect(0, 0, s, s);
+      for (let i = 0; i < 12000; i++) { c.fillStyle = rnd() < 0.5 ? '#2f3a1f55' : '#7c8a4c44'; c.fillRect(rand(0, s), rand(0, s), rand(1, 4), rand(1, 3)); }
+      for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(120,124,74,${rand(0.1, 0.3)})`; c.beginPath(); c.ellipse(rand(0, s), rand(0, s), rand(4, 16), rand(3, 11), rand(0, 3), 0, TAU); c.fill(); }
+    }, true, [40, 40]);
+    const ground = mesh(new T.PlaneGeometry(110, 110), standard(0x9aa073, 1, { map: groundTex }), scene, 0, -1.30, 0, false);
+    ground.rotation.x = -Math.PI / 2;
+
     const outside = new T.Group(); scene.add(outside);
-    const outTrunks = new T.InstancedMesh(new T.CylinderGeometry(0.08, 0.18, 4.8, 7), standard(0x5e4e3c, 0.95), 14);
+    const treeCount = 30, crownsPerTree = 7;
+    const outTrunks = new T.InstancedMesh(new T.CylinderGeometry(0.09, 0.22, 5.0, 7), standard(0x4a3d30, 0.96), treeCount);
     const crownClusterGeo = new THREE.IcosahedronGeometry(1, 1);
     const cp = crownClusterGeo.attributes.position;
-    for (let i = 0; i < cp.count; i++) cp.setXYZ(i, cp.getX(i) * rand(0.84, 1.16), cp.getY(i) * rand(0.84, 1.16), cp.getZ(i) * rand(0.84, 1.16));
+    for (let i = 0; i < cp.count; i++) cp.setXYZ(i, cp.getX(i) * rand(0.82, 1.18), cp.getY(i) * rand(0.76, 1.10), cp.getZ(i) * rand(0.82, 1.18));
     crownClusterGeo.computeVertexNormals();
-    const outCrowns = new T.InstancedMesh(crownClusterGeo, standard(0xffffff, 0.95), 84);
-    for (let i = 0; i < 14; i++) {
-      const x = -13 + i * 2.0, z = rand(-13.5, -8.2), h = rand(3.5, 6.2);
-      dummy.position.set(x, h * 0.5 - 1.28, z); dummy.rotation.set(rand(-0.06, 0.06), rnd() * 3, rand(-0.06, 0.06));
-      dummy.scale.set(1, h / 4.8, 1); dummy.updateMatrix();
+    const outCrowns = new T.InstancedMesh(crownClusterGeo, standard(0xffffff, 0.97), treeCount * crownsPerTree);
+    for (let i = 0; i < treeCount; i++) {
+      const a = (i / treeCount) * TAU + rand(-0.12, 0.12);
+      const rad = rand(15.0, 27.0);
+      const x = Math.cos(a) * rad, z = Math.sin(a) * rad;
+      const h = rand(4.4, 8.6);
+      dummy.position.set(x, h * 0.5 - 1.28, z); dummy.rotation.set(rand(-0.05, 0.05), rnd() * 3, rand(-0.05, 0.05));
+      dummy.scale.set(1, h / 5.0, 1); dummy.updateMatrix();
       outTrunks.setMatrixAt(i, dummy.matrix);
-      for (let j = 0; j < 6; j++) {
-        dummy.position.set(x + rand(-1.3, 1.3), h - 0.5 + rand(-1.2, 1.1), z + rand(-1.1, 1.1));
+      const far = clamp((rad - 12) / 12, 0, 1);
+      for (let j = 0; j < crownsPerTree; j++) {
+        dummy.position.set(x + rand(-1.6, 1.6), h - 0.8 + rand(-1.5, 1.2), z + rand(-1.4, 1.4));
         dummy.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3);
-        dummy.scale.set(rand(0.9, 1.8), rand(0.8, 1.5), rand(0.9, 1.8));
+        dummy.scale.set(rand(1.0, 2.2), rand(0.85, 1.75), rand(1.0, 2.2));
         dummy.updateMatrix();
-        outCrowns.setMatrixAt(i * 6 + j, dummy.matrix);
-        outCrowns.setColorAt(i * 6 + j, new T.Color().setHSL(rand(0.24, 0.34), rand(0.28, 0.46), rand(0.32, 0.52)));
+        outCrowns.setMatrixAt(i * crownsPerTree + j, dummy.matrix);
+        outCrowns.setColorAt(i * crownsPerTree + j, linHSL(rand(0.21, 0.33), rand(0.28, 0.48) * (1 - far * 0.45), rand(0.15, 0.30) * (1 - far * 0.3)));
       }
     }
     outside.add(outTrunks, outCrowns);
@@ -548,19 +773,28 @@
     const motes = new T.Points(moteGeo, new T.PointsMaterial({ map: moteTex, size: 0.055, transparent: true, opacity: 0.62, depthWrite: false, blending: THREE.AdditiveBlending }));
     scene.add(motes);
 
-    // Contact shadow
-    const contact = canvasTex(128, (c, s) => {
-      let g = c.createRadialGradient(s / 2, s / 2, 5, s / 2, s / 2, s / 2);
-      g.addColorStop(0, 'rgba(20,12,8,.72)'); g.addColorStop(0.6, 'rgba(20,12,8,.25)'); g.addColorStop(1, 'rgba(20,12,8,0)');
+    // Contact shadow (multiply blend) grounding the pot on the bench and the bench on the floor
+    const contact = canvasTex(256, (c, s) => {
+      const g = c.createRadialGradient(s / 2, s / 2, 4, s / 2, s / 2, s / 2);
+      g.addColorStop(0, 'rgb(88,70,54)'); g.addColorStop(0.34, 'rgb(150,132,112)');
+      g.addColorStop(0.66, 'rgb(222,214,200)'); g.addColorStop(1, '#ffffff');
       c.fillStyle = g; c.fillRect(0, 0, s, s);
-    });
-    const shadow = mesh(new T.PlaneGeometry(3.2, 3.2), new T.MeshBasicMaterial({ map: contact, transparent: true, depthWrite: false }), scene, 0, 0.005, 0, false);
+    }, false);
+    const shadow = mesh(new T.PlaneGeometry(2.9, 2.9), new T.MeshBasicMaterial({ map: contact, transparent: true, depthWrite: false, blending: T.MultiplyBlending, fog: false }), scene, 0, 0.006, 0, false);
     shadow.rotation.x = -Math.PI / 2;
+    const floorPool = canvasTex(256, (c, s) => {
+      const g = c.createRadialGradient(s / 2, s / 2, 6, s / 2, s / 2, s / 2);
+      g.addColorStop(0, 'rgb(120,116,104)'); g.addColorStop(0.45, 'rgb(186,180,166)');
+      g.addColorStop(0.78, 'rgb(240,236,226)'); g.addColorStop(1, '#ffffff');
+      c.fillStyle = g; c.fillRect(0, 0, s, s);
+    }, false);
+    const pool = mesh(new T.PlaneGeometry(13, 13), new T.MeshBasicMaterial({ map: floorPool, transparent: true, depthWrite: false, blending: T.MultiplyBlending, fog: false }), scene, 0, -1.265, 0, false);
+    pool.rotation.x = -Math.PI / 2;
 
     // Watering droplets
     let moisture = 45, watering = 0, spawn = 0, waterIndex = 0;
     const waterN = mobile ? 60 : 100;
-    const waterMesh = new T.InstancedMesh(sphereGeo, new T.MeshPhysicalMaterial({ color: 0xbcdedc, roughness: 0.12, metalness: 0.1, clearcoat: 1, transparent: true, opacity: 0.78, depthWrite: false }), waterN);
+    const waterMesh = new T.InstancedMesh(sphereGeo, new T.MeshPhysicalMaterial({ color: linHex(0xbcdedc), roughness: 0.12, metalness: 0.1, clearcoat: 1, transparent: true, opacity: 0.78, depthWrite: false }), waterN);
     waterMesh.frustumCulled = false; scene.add(waterMesh);
     const waterState = Array.from({ length: waterN }, () => ({ p: V(), v: V(), life: 0 }));
     function hideWater() {
@@ -569,15 +803,23 @@
       waterMesh.instanceMatrix.needsUpdate = true;
     }
     hideWater();
+    const soilBase = linHex(0xada18c);
     function setMoisture(n) {
       moisture = clamp(n, 0, 100); $('soil').value = moisture; $('soilVal').textContent = Math.round(moisture) + '%';
-      soilMat.color.setRGB(1 - moisture * 0.0044, 1 - moisture * 0.0051, 1 - moisture * 0.0058);
+      soilMat.color.copy(soilBase).multiplyScalar(1 - moisture * 0.0044);
       soilMat.roughness = 1 - moisture * 0.0025;
     }
     setMoisture(45);
 
-    const cam = { theta: 0.36, phi: 1.08, r: 8.8, target: V(0, 1.72, 0), dt: 0.36, dp: 1.08, dr: 8.8, dtarget: V(0, 1.72, 0), auto: false };
-    const presets = { plant: [0.36, 1.08, 8.8, [0, 1.8, 0]], photo: [0.15, 0.32, 5.3, [0, 3.0, 0]], cyathia: [0.34, 0.62, 1.48, [0, 3.65, 0]], profile: [1.05, 1.36, 7.6, [0, 1.95, 0]], orbit: [0.36, 0.94, 8.2, [0, 1.8, 0]], room: [0.25, 1.10, 13.9, [0, 1.8, -1.1]] };
+    const cam = { theta: 0.42, phi: 1.30, r: 6.6, target: V(0, 2.2, 0), dt: 0.42, dp: 1.30, dr: 6.6, dtarget: V(0, 2.2, 0), auto: false };
+    const presets = {
+      plant: [0.42, 1.30, 6.6, [0, 2.2, 0]],
+      photo: [0.32, 1.24, 2.9, [0, 3.15, 0]],
+      cyathia: [0.34, 1.18, 1.35, [0, 3.62, 0]],
+      profile: [1.05, 1.36, 6.6, [0, 1.95, 0]],
+      orbit: [0.36, 1.31, 6.4, [0, 1.95, 0]],
+      room: [0.25, 1.42, 12.5, [0, 1.6, -1.0]]
+    };
     const fit = () => Math.max(1, 0.86 / camera.aspect);
     let activeCam = 'plant';
     function setCam(key, instant = false) {
@@ -634,21 +876,115 @@
     renderer.domElement.tabIndex = 0; renderer.domElement.setAttribute('aria-label', 'Cena 3D. Use setas para girar e mais ou menos para aproximar.');
     renderer.domElement.addEventListener('keydown', onKey);
 
+    // ---------- Post-processing (hand-rolled): MSAA target -> bright pass -> blur -> composite ----------
+    const post = { on: true, bloom: 0.46, threshold: 0.78, vignette: 0.44, grain: 0.026, sat: 1.05, time: 0 };
+    const SRGB_DEC = 'vec3 srgb2lin(vec3 c){ return mix(c/12.92, pow((c+0.055)/1.055, vec3(2.4)), step(vec3(0.04045), c)); }';
+    const SRGB_ENC = 'vec3 lin2srgb(vec3 c){ c = max(c, vec3(0.0)); return mix(c*12.92, 1.055*pow(c, vec3(1.0/2.4)) - 0.055, step(vec3(0.0031308), c)); }';
+    const QUAD_VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+    const postScene = new T.Scene();
+    const postCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const quad = new T.Mesh(new T.PlaneGeometry(2, 2), new T.MeshBasicMaterial());
+    quad.frustumCulled = false;
+    postScene.add(quad);
+    const brightMat = new T.ShaderMaterial({
+      uniforms: { tDiffuse: { value: null }, threshold: { value: 0.78 } }, vertexShader: QUAD_VERT, depthTest: false, depthWrite: false,
+      fragmentShader: 'varying vec2 vUv; uniform sampler2D tDiffuse; uniform float threshold; ' + SRGB_DEC +
+        ' void main(){ vec3 c = srgb2lin(texture2D(tDiffuse, vUv).rgb); float l = dot(c, vec3(0.2126,0.7152,0.0722)); gl_FragColor = vec4(c * smoothstep(threshold, threshold+0.30, l), 1.0); }'
+    });
+    const blurMat = new T.ShaderMaterial({
+      uniforms: { tDiffuse: { value: null }, dir: { value: new T.Vector2() } }, vertexShader: QUAD_VERT, depthTest: false, depthWrite: false,
+      fragmentShader: 'varying vec2 vUv; uniform sampler2D tDiffuse; uniform vec2 dir;' +
+        ' void main(){ vec3 s = texture2D(tDiffuse, vUv).rgb * 0.2270270270;' +
+        ' s += (texture2D(tDiffuse, vUv + dir*1.3846153846).rgb + texture2D(tDiffuse, vUv - dir*1.3846153846).rgb) * 0.3162162162;' +
+        ' s += (texture2D(tDiffuse, vUv + dir*3.2307692308).rgb + texture2D(tDiffuse, vUv - dir*3.2307692308).rgb) * 0.0702702703;' +
+        ' gl_FragColor = vec4(s, 1.0); }'
+    });
+    const compMat = new T.ShaderMaterial({
+      uniforms: { tDiffuse: { value: null }, tBloom: { value: null }, bloom: { value: 0.46 }, vignette: { value: 0.44 }, grain: { value: 0.026 }, sat: { value: 1.05 }, time: { value: 0 } },
+      vertexShader: QUAD_VERT, depthTest: false, depthWrite: false,
+      fragmentShader: 'varying vec2 vUv; uniform sampler2D tDiffuse; uniform sampler2D tBloom; uniform float bloom, vignette, grain, sat, time;' +
+        ' ' + SRGB_DEC + ' ' + SRGB_ENC +
+        ' float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }' +
+        ' void main(){ vec3 c = srgb2lin(texture2D(tDiffuse, vUv).rgb);' +
+        ' c += texture2D(tBloom, vUv).rgb * bloom;' +
+        ' float l = dot(c, vec3(0.2126,0.7152,0.0722)); c = mix(vec3(l), c, sat);' +
+        ' vec2 q = vUv - 0.5; c *= clamp(1.0 - vignette * dot(q,q) * 2.05, 0.0, 1.0);' +
+        ' vec3 o = lin2srgb(c); o += (h21(vUv * 2048.0 + time) - 0.5) * grain;' +
+        ' gl_FragColor = vec4(o, 1.0); }'
+    });
+    let rtScene = null, rtA = null, rtB = null, rtC = null;
+    function disposePost() { [rtScene, rtA, rtB, rtC].forEach(r => r && r.dispose()); rtScene = rtA = rtB = rtC = null; }
+    function resizePost() {
+      disposePost();
+      const dpr = renderer.getPixelRatio();
+      const w = Math.max(4, Math.round(view.clientWidth * dpr)), h = Math.max(4, Math.round(view.clientHeight * dpr));
+      const base = { minFilter: T.LinearFilter, magFilter: T.LinearFilter, format: T.RGBAFormat, type: T.UnsignedByteType, stencilBuffer: false };
+      rtScene = renderer.capabilities.isWebGL2 ? new T.WebGLMultisampleRenderTarget(w, h, base) : new T.WebGLRenderTarget(w, h, Object.assign({}, base, { depthBuffer: true }));
+      rtScene.texture.encoding = T.sRGBEncoding;
+      const w4 = Math.max(4, Math.floor(w / 4)), h4 = Math.max(4, Math.floor(h / 4));
+      const bopts = { minFilter: T.LinearFilter, magFilter: T.LinearFilter, format: T.RGBAFormat, type: T.UnsignedByteType, depthBuffer: false, stencilBuffer: false };
+      rtA = new T.WebGLRenderTarget(w4, h4, bopts);
+      rtB = new T.WebGLRenderTarget(w4, h4, bopts);
+      rtC = new T.WebGLRenderTarget(w4, h4, bopts);
+    }
+    function renderFrame() {
+      renderer.info.autoReset = false;
+      renderer.info.reset();
+      if (!post.on || !rtScene) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
+      renderer.setRenderTarget(rtScene);
+      renderer.render(scene, camera);
+      quad.material = brightMat;
+      brightMat.uniforms.tDiffuse.value = rtScene.texture;
+      brightMat.uniforms.threshold.value = post.threshold;
+      renderer.setRenderTarget(rtA); renderer.render(postScene, postCam);
+      blurMat.uniforms.tDiffuse.value = rtA.texture; blurMat.uniforms.dir.value.set(1 / rtA.width, 0);
+      quad.material = blurMat; renderer.setRenderTarget(rtB); renderer.render(postScene, postCam);
+      blurMat.uniforms.tDiffuse.value = rtB.texture; blurMat.uniforms.dir.value.set(0, 1 / rtA.height);
+      renderer.setRenderTarget(rtA); renderer.render(postScene, postCam);
+      blurMat.uniforms.tDiffuse.value = rtA.texture; blurMat.uniforms.dir.value.set(2.6 / rtA.width, 0);
+      renderer.setRenderTarget(rtB); renderer.render(postScene, postCam);
+      blurMat.uniforms.tDiffuse.value = rtB.texture; blurMat.uniforms.dir.value.set(0, 2.6 / rtA.height);
+      renderer.setRenderTarget(rtC); renderer.render(postScene, postCam);
+      compMat.uniforms.tDiffuse.value = rtScene.texture;
+      compMat.uniforms.tBloom.value = rtC.texture;
+      compMat.uniforms.bloom.value = post.bloom;
+      compMat.uniforms.vignette.value = post.vignette;
+      compMat.uniforms.grain.value = post.grain;
+      compMat.uniforms.sat.value = post.sat;
+      compMat.uniforms.time.value = post.time;
+      quad.material = compMat;
+      renderer.setRenderTarget(null);
+      renderer.render(postScene, postCam);
+    }
+
     function resize() {
       const w = view.clientWidth, h = view.clientHeight;
       camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix(); renderer.setSize(w, h);
+      resizePost();
       if (activeCam) setCam(activeCam);
     }
     window.addEventListener('resize', resize); resize(); setCam('plant', true);
 
-    const lightModes = [{ bg: 0x748d78, sun: 0xffe4bd, i: 2.05, hemi: 0.96, fill: 0.58, pos: [-4.2, 8.2, 5.2], ex: 1.10 }, { bg: 0x9d8d6d, sun: 0xffb269, i: 2.4, hemi: 0.68, fill: 0.5, pos: [-6, 5, 2], ex: 1.04 }, { bg: 0x34443c, sun: 0xffe2be, i: 2.85, hemi: 0.32, fill: 0.25, pos: [-3, 6, 3], ex: 1.0 }];
-    function setLight(n) { const l = lightModes[n]; scene.background.setHex(l.bg); scene.fog.color.setHex(l.bg); sun.color.setHex(l.sun); sun.intensity = l.i; sun.position.set(...l.pos); hemi.intensity = l.hemi; fill.intensity = l.fill; renderer.toneMappingExposure = l.ex; }
+    const lightModes = [
+      { bg: 0xa8bda6, fog: 0xb9c9b0, sun: 0xfff1d4, i: 3.30, hemi: 0.55, fill: 0.42, rim: 1.15, bounce: 0.30, pos: [-5.6, 8.6, 4.4], ex: 1.04, sky: { top: 0x6ba0c6, mid: 0xc4dadb, hor: 0xefe4c8 } },
+      { bg: 0xc9a878, fog: 0xc7a279, sun: 0xffb268, i: 3.60, hemi: 0.34, fill: 0.30, rim: 0.80, bounce: 0.34, pos: [-8.5, 3.6, 3.2], ex: 1.00, sky: { top: 0x4d6f9a, mid: 0xd7a877, hor: 0xf0b978 } },
+      { bg: 0x2c3a33, fog: 0x27332c, sun: 0xffe2be, i: 4.20, hemi: 0.16, fill: 0.14, rim: 0.60, bounce: 0.12, pos: [-3.2, 6.4, 3.4], ex: 0.98, sky: { top: 0x16202b, mid: 0x2b3a42, hor: 0x44503f } }
+    ];
+    function setLight(n) {
+      const l = lightModes[n];
+      scene.background.copy(linHex(l.bg)); scene.fog.color.copy(linHex(l.fog));
+      sun.color.copy(linHex(l.sun)); sun.intensity = l.i; sun.position.set(...l.pos);
+      hemi.intensity = l.hemi; fill.intensity = l.fill; rim.intensity = l.rim; bounce.intensity = l.bounce;
+      skyU.sunDir.value.copy(sun.position).normalize();
+      skyU.top.value.copy(linHex(l.sky.top)); skyU.mid.value.copy(linHex(l.sky.mid)); skyU.hor.value.copy(linHex(l.sky.hor));
+      renderer.toneMappingExposure = l.ex;
+    }
     const lightsSeen = new Set([0]);
     $('light').onchange = e => { setLight(+e.target.value); lightsSeen.add(+e.target.value); if (lightsSeen.size === 3 && window.__s3dKit) window.__s3dKit.goal('lights', '<b>Três luzes.</b> A bráctea muda de vermelho-vivo a carmim conforme a luz atravessa ou reflete.'); };
 
     let wind = 0.25, bloom = 1, motion = !reduced, dew = true;
     function pressed(id, v) { $(id).setAttribute('aria-pressed', String(v)); }
-    function showDew() { dewDrops.forEach(d => d.visible = dew); pressed('dew', dew); }
+    function showDew() { dewDrops.forEach(d => d.visible = dew); leafDewInst.visible = dew; pressed('dew', dew); }
     function slider(id, val, fn) { $(id).oninput = e => { fn(+e.target.value / 100); $(val).textContent = e.target.value + '%'; }; }
     slider('wind', 'windVal', v => wind = v); slider('bloom', 'bloomVal', v => bloom = v);
     $('dew').onclick = () => { dew = !dew; showDew(); };
@@ -686,7 +1022,9 @@
       sun.shadow.mapSize.set(high ? 2048 : 1024, high ? 2048 : 1024);
       if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
       room.traverse(o => { if (o.isMesh && !o.isInstancedMesh) o.castShadow = high && o.material !== glass; });
-      $('stats').textContent = high ? 'Detalhes altos · sombras 2048' : 'Modo leve · sombras 1024';
+      post.on = high;
+      resizePost();
+      $('stats').textContent = high ? 'Detalhes altos · sombras 2048 · pós-processamento' : 'Modo leve · sombras 1024';
     }
     applyQuality(mobile ? 'low' : 'high');
     $('quality').onchange = e => { quality = e.target.value; slow = fast = 0; applyQuality(quality === 'auto' ? (mobile ? 'low' : 'high') : quality); };
@@ -721,6 +1059,7 @@
         p.pivot.rotation.x = p.tilt + (p.red ? (1 - bloom) * 0.48 : 0) + wave;
         p.pivot.rotation.z = p.roll + wave * 0.5;
       }
+      updateLeafDew();
 
       if (motion) {
         const ma = moteGeo.attributes.position.array;
@@ -759,7 +1098,8 @@
       if (landed) setMoisture(moisture + landed * 0.23);
       if (audio && soundOn) audio.filter.frequency.value = 260 + wind * 700;
 
-      renderer.render(scene, camera);
+      post.time = time;
+      renderFrame();
       if (raw > 0 && raw < 0.5) { samples++; elapsed += raw; }
       if (elapsed >= 3) {
         const fps = samples / elapsed;
@@ -823,7 +1163,7 @@
         { id: 'photo', label: 'Registre um detalhe' }
       ],
       canvas: () => renderer.domElement,
-      render: () => renderer.render(scene, camera),
+      render: () => renderFrame(),
       rendererInfo: () => renderer.info,
       audio: () => (audio && soundOn && !hostMuted ? { ctx: audio.ctx, out: audio.ctx.destination } : null),
       setPaused: (p) => {

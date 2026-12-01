@@ -19,7 +19,7 @@ const IGNORE_NAMES = new Set([
   '.dist-launcher-backup', '.launcher-build', '.hyperframes', '.cache',
 ]);
 
-const LAUNCHER_FILES = ['index.html', 'jogos.html', 'jogos-classico.html', 'ver.html', 'cenas.html', 'infantil.html', 'infantil.json', 'jogos.json', 'loading.html', 'ids-antigos.js'];
+const LAUNCHER_FILES = ['index.html', 'home-classica.html', 'jogos.html', 'jogos-classico.html', 'ver.html', 'cenas.html', 'infantil.html', 'infantil.json', 'jogos.json', 'loading.html', 'ids-antigos.js'];
 
 function fileHash(filePath) {
   return crypto.createHash('sha256').update(fs.readFileSync(filePath)).digest('hex');
@@ -159,12 +159,14 @@ export async function prepareOnlineBuild({
 
   log(`--- 2. Montando ${path.relative(rootDir, outDir) || outDir} (removendo arquivos que sobraram) ---`);
   fs.mkdirSync(outDir, { recursive: true });
-  const keep = new Set([...LAUNCHER_FILES, 'capas', ...CONTENT_ROOTS, 'api']);
+  const keep = new Set([...LAUNCHER_FILES, 'capas', 'src', 'styles', ...CONTENT_ROOTS, 'api']);
   for (const e of fs.readdirSync(outDir)) if (!keep.has(e)) fs.rmSync(path.join(outDir, e), { recursive: true, force: true });
   for (const name of LAUNCHER_FILES) {
     const src = path.join(launcherDir, name);
     if (fs.existsSync(src)) copyFileIfChanged(src, path.join(outDir, name));
   }
+  syncDir(path.join(launcherDir, 'src'), path.join(outDir, 'src'));
+  syncDir(path.join(launcherDir, 'styles'), path.join(outDir, 'styles'));
   syncDir(path.join(launcherDir, 'capas'), path.join(outDir, 'capas'));
   for (const folder of CONTENT_ROOTS) {
     syncDir(path.join(rootDir, folder, 'Jogos'), path.join(outDir, folder, 'Jogos'));

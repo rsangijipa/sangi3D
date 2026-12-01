@@ -172,8 +172,8 @@ const cases = {
   '16-quando-a-natureza-retorna':async p=>{
     // Ano 0 — sem vegetação
     assert.match(await p.locator('#era-display').textContent(),/Ano 0/);
-    // Avançar para o ano 10 (arbustos)
-    await click(p,'+5 anos');await click(p,'+5 anos');
+    // Avançar para o ano 10 (arbustos) usando aria-labels dos botões
+    await p.getByLabel('Avançar 5 anos').click();await p.getByLabel('Avançar 5 anos').click();
     assert.match(await p.locator('#era-display').textContent(),/Ano 10/);
     // Estágios de sucessão ativos
     const activeStages=await p.locator('.succession-stage.active').count();
@@ -185,14 +185,14 @@ const cases = {
     await change(p,'Luz solar',20);
     assert.equal(await p.locator('#sun-val').textContent(),'20%');
     // Retroceder e reiniciar
-    await click(p,'−5 anos');
+    await p.getByLabel('Retroceder 5 anos').click();
     assert.match(await p.locator('#era-display').textContent(),/Ano 5/);
-    await p.getByRole('button',{name:'Voltar ao ano zero'}).click();
+    await p.getByLabel('Voltar ao ano zero').click();
     assert.match(await p.locator('#era-display').textContent(),/Ano 0/);
     // Reproduzir passagem do tempo
-    await click(p,'▶ Reproduzir');
+    await p.getByLabel('Reproduzir passagem do tempo').click();
     await p.waitForFunction(()=>/Ano [1-9]/.test(document.querySelector('#era-display').textContent),undefined,{timeout:8000,polling:200});
-    await click(p,'⏸ Pausar');
+    await p.getByLabel('Reproduzir passagem do tempo').click();
   },
 };
 

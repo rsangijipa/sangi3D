@@ -24,6 +24,8 @@ iframe{position:fixed;inset:46px 0 0 0;width:100%;height:calc(100% - 46px);borde
   <a id="back" href="/">← Voltar</a>
   <a href="/">⌂ Início</a>
   <b id="t"></b>
+  <button id="restart" type="button" title="Reiniciar experiência">↻</button>
+  <button id="newtab" type="button" title="Abrir experiência em nova aba">↗</button>
   <button id="fs" type="button" title="Tela cheia">⛶</button>
   <button id="hide" type="button" title="Esconder barra">▲</button>
 </div>
@@ -39,7 +41,12 @@ iframe{position:fixed;inset:46px 0 0 0;width:100%;height:calc(100% - 46px);borde
   document.getElementById('back').href = b;
   document.getElementById('t').textContent = t;
   document.title = t || 'Mundos 3D';
-  document.getElementById('f').src = u;
+  var frame = document.getElementById('f');
+  frame.src = u;
+  document.getElementById('restart').onclick = function () {
+    try { frame.contentWindow.location.reload(); } catch (_) { frame.src = u; }
+  };
+  document.getElementById('newtab').onclick = function () { window.open(u, '_blank', 'noopener,noreferrer'); };
   var bar = document.getElementById('bar');
   document.getElementById('hide').onclick = function () { bar.classList.add('hide'); };
   document.getElementById('show').onclick = function () { bar.classList.remove('hide'); };

@@ -12,6 +12,7 @@
       'floresta-bioluminescente', 'escultor-de-planetas', 'universo-de-uma-gota', 'bougainvillea',
       'arquitetura-de-uma-pena', 'hibiscus-rosa-sinensis', 'ipe-rosa',
       'cosmos-e-hesperiidae', 'passarela-na-mata-tropical', 'poca-pos-chuva-e-espirradeiras',
+      'parede-da-lagartixa',
     ] },
     { id: 'oficinas', label: 'Arte e artesanato', hue: 36, entries: [
       'atelie-das-reconstrucoes-kintsugi', 'oficina-das-velas-artesanais', 'oficina-de-estofados',
@@ -23,7 +24,7 @@
       'arquitetura-do-impossivel', 'camara-antigravitacional', 'laboratorio-de-ferrofluido',
       'galeria-dos-equilibrios-impossiveis', 'gerador-de-mundos-climaticos', 'maquete-que-se-monta',
       'maquina-de-garra-de-brindes', 'maquina-de-reacao-em-cadeia', 'moinho-hidraulico',
-      'pinball-de-madeira', 'relogio-aberto', 'trem-de-engrenagens', 'vulcao-em-miniatura', 'oficina-das-bolhas',
+      'laboratorio-da-chama', 'pinball-de-madeira', 'relogio-aberto', 'trem-de-engrenagens', 'vulcao-em-miniatura', 'oficina-das-bolhas',
     ] },
     { id: 'sentidos', label: 'Som, luz e sentidos', hue: 275, entries: [
       'atlas-das-texturas', 'caixa-de-musica-perfurada', 'cartografia-dos-sons', 'copos-musicais',
@@ -50,12 +51,14 @@
       'confeitaria-de-bolos-3d', 'cozinha-das-descobertas', 'ensaio-do-cotidiano', 'farol-da-atencao',
       'maquina-das-consequencias', 'maquina-de-escrever-das-intencoes', 'mochila-da-travessia-projeto',
       'navegador-dos-valores', 'oficina-do-tempo', 'porto-das-decisoes', 'relojoaria-das-prioridades',
+      'correio-dos-bichinhos',
     ] },
     { id: 'outros', label: 'Outras experiências', hue: 200, entries: [] },
   ];
 
   // Registra a data de publicação de cada novidade, independente do mtime do arquivo.
   const publications = [
+    { date: '2026-11-30', type: 'new', entries: ['laboratorio-da-chama', 'correio-dos-bichinhos', 'parede-da-lagartixa'] },
     { date: '2026-11-28', type: 'new', entries: [
       'oficina-das-bolhas', 'universo-de-uma-gota', 'oficina-de-mosaicos',
       'cosmos-e-hesperiidae', 'passarela-na-mata-tropical', 'poca-pos-chuva-e-espirradeiras',

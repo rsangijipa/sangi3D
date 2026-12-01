@@ -1,0 +1,1257 @@
+{
+  "generatedAt": "2026-12-01T00:44:14.240Z",
+  "packageJsonCount": 50,
+  "packages": [
+    {
+      "path": "Ambientes 3D/Jogos/1 - Jogos HTML/Confeitaria de Bolos 3D/package.json",
+      "name": "maison-amelie-3d",
+      "scripts": [
+        "build",
+        "test"
+      ],
+      "dependencies": [],
+      "devDependencies": []
+    },
+    {
+      "path": "Ambientes 3D/Jogos/1 - Jogos HTML/laboratorio-da-chama/fonte/package.json",
+      "name": "laboratorio-da-chama",
+      "scripts": [
+        "build"
+      ],
+      "dependencies": [
+        "three"
+      ],
+      "devDependencies": [
+        "esbuild"
+      ]
+    },
+    {
+      "path": "Ambientes 3D/Jogos/2 - Projetos/atelie-do-gesto-lento/package.json",
+      "name": "atelie-do-gesto-lento",
+      "scripts": [
+        "dev",
+        "build",
+        "preview"
+      ],
+      "dependencies": [
+        "three"
+      ],
+      "devDependencies": [
+        "@types/three",
+        "typescript",
+        "vite"
+      ]
+    },
+    {
+      "path": "Ambientes 3D/Jogos/2 - Projetos/atelie-do-gesto-lento/referencia_3d/package.json",
+      "name": null,
+      "scripts": [],
+      "dependencies": [
+        "three"
+      ],
+      "devDependencies": []
+    },
+    {
+      "path": "Ambientes 3D/Jogos/2 - Projetos/ateliemascaras/package.json",
+      "name": "atelie-das-mascaras-emocionais",
+      "scripts": [
+        "dev",
+        "build",
+        "preview",
+        "test"
+      ],
+      "dependencies": [
+        "three"
+      ],
+      "devDependencies": [
+        "@types/three",
+        "typescript",
+        "vite"
+      ]
+    },
+    {
+      "path": "Ambientes 3D/Jogos/2 - Projetos/atelier-gelatina/package.json",
+      "name": "react-example",
+      "scripts": [
+        "dev",
+        "build",
+        "preview",
+        "clean",
+        "lint"
+      ],
+      "dependencies": [
+        "@google/genai",
+        "@tailwindcss/vite",
+        "@types/three",
+        "@vitejs/plugin-react",
+        "dotenv",
+        "express",
+        "lucide-react",
+        "motion",
+        "react",
+        "react-dom",
+        "three",
+        "vite"
+      ],
+      "devDependencies": [
+        "@types/node",
+        "@types/react",
+        "@types/react-dom",
+        "autoprefixer",
+        "esbuild",
+        "tailwindcss",
+        "tsx",
+        "typescript",
+        "@types/express"
+      ]
+    },
+    {
+      "path": "Ambientes 3D/Jogos/2 - Projetos/banho-de-espuma-banheira-infantil-3d/package.json",
+      "name": "react-example",
+      "scripts": [
+        "dev",
+        "build",
+        "preview",
+        "clean",
+        "lint"
+      ],
+      "dependencies": [
+        "@tailwindcss/vite",
+        "@types/three",
+        "@vitejs/plugin-react",
+        "lucide-react",
+        "motion",
+        "react",
+        "react-dom",
+        "three",
+        "vite"
+      ],
+      "devDependencies": [
+        "@types/node",
+        "@types/react",
+        "@types/react-dom",
+        "autoprefixer",
+        "esbuild",
+        "tailwindcss",
+        "tsx",
+        "typescript"
+      ]
+    },
+    {
+      "path": "Ambientes 3D/Jogos/2 - Projetos/camara-de-ressonancia/package.json",
+      "name": "camara-de-ressonancia",
+      "scripts": [
+        "dev",
+        "build",
+        "preview",
+        "clean",
+        "lint"
+      ],
+      "dependencies": [
+        "@google/genai",
+        "@tailwindcss/vite",
+        "@types/three",
+        "@vitejs/plugin-react",
+        "dotenv",
+        "express",
+        "lucide-react",
+        "motion",
+        "react",
+        "react-dom",
+        "three",
+        "vite"
+      ],
+      "devDependencies": [
+        "@types/node",
+        "@types/react",
+        "@types/react-dom",
+        "autoprefixer",
+        "esbuild",
+        "tailwindcss",
+        "tsx",
+        "typescript",
+        "@types/express"
+      ]
+    },
+    {
+      "path": "Ambientes 3D/Jogos/2 - Projetos/esculturas-de-cera/package.json",
+      "name": "react-example",
+      "scripts": [
+        "dev",
+        "build",
+        "preview",
+        "clean",
+        "lint"
+      ],
+      "dependencies": [
+        "@tailwindcss/vite",
+        "@types/three",
+        "@vitejs/plugin-react",
+        "lucide-react",
+        "motion",
+        "react",
+        "react-dom",
+        "three",
+        "vite"
+      ],
+      "devDependencies": [
+        "@types/node",
+        "@types/react",
+        "@types/react-dom",
+        "autoprefixer",
+        "esbuild",
+        "tailwindcss",
+        "tsx",
+        "typescript"
+      ]
+    },
+    {
+      "path": "Ambientes 3D/Jogos/2 - Projetos/expedicao-pelo-igarape/package.json",
+      "name": "react-example",
+      "scripts": [
+        "dev",
+        "build",
+        "preview",
+        "clean",
+        "lint"
+      ],
+      "dependencies": [
+        "@google/genai",
+        "@tailwindcss/vite",
+        "@types/three",
+        "@vitejs/plugin-react",
+        "dotenv",
+        "express",
+        "lucide-react",
+        "motion",
+        "react",
+        "react-dom",
+        "three",
+        "vite"
+      ],
+      "devDependencies": [
+        "@types/node",
+        "@types/react",
+        "@types/react-dom",
+        "autoprefixer",
+        "esbuild",
+        "tailwindcss",
+        "tsx",
+        "typescript",
+        "@types/express"
+      ]
+    },
+    {
+      "path": "Ambientes 3D/Jogos/2 - Projetos/geodo-de-ametista/package.json",
+      "name": "geodo-de-ametista",
+      "scripts": [
+        "dev",
+        "build",
+        "preview",
+        "clean",
+        "lint"
+      ],
+      "dependencies": [
+        "@google/genai",
+        "@tailwindcss/vite",
+        "@types/three",
+        "@vitejs/plugin-react",
+        "dotenv",
+        "express",
+        "lucide-react",
+        "motion",
+        "react",
+        "react-dom",
+        "three",
+        "vite"
+      ],
+      "devDependencies": [
+        "@types/node",
+        "@types/react",
+        "@types/react-dom",
+        "autoprefixer",
+        "esbuild",
+        "tailwindcss",
+        "tsx",
+        "typescript",
+        "@types/express"
+      ]
+    },
+    {
+      "path": "Ambientes 3D/Jogos/2 - Projetos/jardim-dos-ciclos/package.json",
+      "name": "jardim-dos-ciclos",
+      "scripts": [
+        "dev",
+        "build",
+        "preview"
+      ],
+      "dependencies": [
+        "@react-three/drei",
+        "@react-three/fiber",
+        "@react-three/postprocessing",
+        "framer-motion",
+        "lucide-react",
+        "postprocessing",
+        "react",
+        "react-dom",
+        "three",
+        "zustand"
+      ],
+      "devDependencies": [
+        "@types/react",
+        "@types/react-dom",
+        "@types/three",
+        "@vitejs/plugin-react",
+        "typescript",
+        "vite"
+      ]
+    },
+    {
+      "path": "Ambientes 3D/Jogos/2 - Projetos/mochila-da-travessia-projeto/package.json",
+      "name": "mochila-da-travessia",
+      "scripts": [
+        "test"
+      ],
+      "dependencies": [
+        "three"
+      ],
+      "devDependencies": []
+    },
+    {
+      "path": "Ambientes 3D/Jogos/2 - Projetos/o-voo-que-quase-para/package.json",
+      "name": "o-voo-que-quase-para",
+      "scripts": [
+        "dev",
+        "build",
+        "preview",
+        "clean",
+        "lint"
+      ],
+      "dependencies": [
+        "@google/genai",
+        "@tailwindcss/vite",
+        "@types/three",
+        "@vitejs/plugin-react",
+        "dotenv",
+        "express",
+        "lucide-react",
+        "motion",
+        "react",
+        "react-dom",
+        "three",
+        "vite"
+      ],
+      "devDependencies": [
+        "@types/node",
+        "@types/react",
+        "@types/react-dom",
+        "autoprefixer",
+        "esbuild",
+        "tailwindcss",
+        "tsx",
+        "typescript",
+        "@types/express"
+      ]
+    },
+    {
+      "path": "Ambientes 3D/Jogos/2 - Projetos/oficina-dos-gestos-compartilhados-projeto/package.json",
+      "name": "oficina-dos-gestos-compartilhados",
+      "scripts": [
+        "dev",
+        "build",
+        "preview",
+        "test"
+      ],
+      "dependencies": [
+        "three"
+      ],
+      "devDependencies": [
+        "@types/three",
+        "typescript",
+        "vite"
+      ]
+    },
+    {
+      "path": "Ambientes 3D/Jogos/2 - Projetos/sala-de-superficies-sonoras/package.json",
+      "name": "react-example",
+      "scripts": [
+        "dev",
+        "build",
+        "preview",
+        "clean",
+        "lint"
+      ],
+      "dependencies": [
+        "@tailwindcss/vite",
+        "@types/three",
+        "@vitejs/plugin-react",
+        "lucide-react",
+        "motion",
+        "react",
+        "react-dom",
+        "three",
+        "vite"
+      ],
+      "devDependencies": [
+        "@types/node",
+        "@types/react",
+        "@types/react-dom",
+        "autoprefixer",
+        "esbuild",
+        "tailwindcss",
+        "tsx",
+        "typescript"
+      ]
+    },
+    {
+      "path": "Ambientes 3D/Jogos/2 - Projetos/tear-dos-vinculos/package.json",
+      "name": "tear-dos-vinculos",
+      "scripts": [
+        "dev",
+        "build",
+        "preview",
+        "typecheck",
+        "test",
+        "test:e2e"
+      ],
+      "dependencies": [
+        "three"
+      ],
+      "devDependencies": [
+        "@types/three",
+        "typescript",
+        "vite"
+      ]
+    },
+    {
+      "path": "Ambientes 3D/Jogos/3 - Expressao e Desenvolvimento/02-trilha-do-mestre-mandou/package.json",
+      "name": "trilha-do-mestre-mandou",
+      "scripts": [
+        "dev",
+        "preview",
+        "build",
+        "test",
+        "test:browser"
+      ],
+      "dependencies": [
+        "three"
+      ],
+      "devDependencies": [
+        "@types/three",
+        "playwright",
+        "typescript",
+        "vite"
+      ]
+    },
+    {
+      "path": "Ambientes 3D/Jogos/3 - Expressao e Desenvolvimento/06-galeria-dos-equilibrios-impossiveis/package.json",
+      "name": "galeria-equilibrios-impossiveis",
+      "scripts": [
+        "dev",
+        "preview",
+        "build",
+        "test",
+        "test:browser"
+      ],
+      "dependencies": [
+        "three"
+      ],
+      "devDependencies": [
+        "@types/three",
+        "playwright",
+        "typescript",
+        "vite"
+      ]
+    },
+    {
+      "path": "Ambientes 3D/Jogos/3 - Expressao e Desenvolvimento/07-sala-das-cadeiras-possiveis/package.json",
+      "name": "07-sala-das-cadeiras-possiveis",
+      "scripts": [
+        "dev",
+        "build",
+        "preview",
+        "test",
+        "test:browser"
+      ],
+      "dependencies": [
+        "three",
+        "@dimforge/rapier3d-compat"
+      ],
+      "devDependencies": [
+        "@types/three",
+        "playwright",
+        "typescript",
+        "vite"
+      ]
+    },
+    {
+      "path": "Ambientes 3D/Jogos/3 - Expressao e Desenvolvimento/10-agencia-de-investigacao-dos-pensamentos/package.json",
+      "name": "10-agencia-de-investigacao-dos-pensamentos",
+      "scripts": [
+        "dev",
+        "build",
+        "preview",
+        "test",
+        "test:browser"
+      ],
+      "dependencies": [
+        "three",
+        "@dimforge/rapier3d-compat"
+      ],
+      "devDependencies": [
+        "@types/three",
+        "playwright",
+        "typescript",
+        "vite"
+      ]
+    },
+    {
+      "path": "Ambientes 3D/Jogos/3 - Expressao e Desenvolvimento/12-maquina-das-consequencias/package.json",
+      "name": "12-maquina-das-consequencias",
+      "scripts": [
+        "dev",
+        "build",
+        "preview",
+        "test",
+        "test:browser"
+      ],
+      "dependencies": [
+        "three",
+        "@dimforge/rapier3d-compat"
+      ],
+      "devDependencies": [
+        "@types/three",
+        "playwright",
+        "typescript",
+        "vite"
+      ]
+    },
+    {
+      "path": "Ambientes 3D/Jogos/3 - Expressao e Desenvolvimento/13-central-dos-planos-alternativos/package.json",
+      "name": "13-central-dos-planos-alternativos",
+      "scripts": [
+        "dev",
+        "build",
+        "preview",
+        "test",
+        "test:browser"
+      ],
+      "dependencies": [
+        "three",
+        "@dimforge/rapier3d-compat"
+      ],
+      "devDependencies": [
+        "@types/three",
+        "playwright",
+        "typescript",
+        "vite"
+      ]
+    },
+    {
+      "path": "Ambientes 3D/Jogos/4 - Kit 17 Jogos/01-cartografia-dos-sons/package.json",
+      "name": "cartografia-dos-sons",
+      "scripts": [
+        "dev",
+        "build",
+        "preview",
+        "test"
+      ],
+      "dependencies": [
+        "three"
+      ],
+      "devDependencies": [
+        "@types/three",
+        "typescript",
+        "vite",
+        "vitest"
+      ]
+    },
+    {
+      "path": "Ambientes 3D/Jogos/4 - Kit 17 Jogos/02-atlas-das-texturas/_versao-anterior/package.json",
+      "name": "atlas-das-texturas",
+      "scripts": [
+        "dev",
+        "preview",
+        "build",
+        "test",
+        "test:browser"
+      ],
+      "dependencies": [],
+      "devDependencies": []
+    },
+    {
+      "path": "Ambientes 3D/Jogos/4 - Kit 17 Jogos/02-atlas-das-texturas/package.json",
+      "name": "atlas-das-texturas",
+      "scripts": [
+        "dev",
+        "build",
+        "preview",
+        "test",
+        "lint"
+      ],
+      "dependencies": [
+        "three"
+      ],
+      "devDependencies": [
+        "@types/three",
+        "typescript",
+        "vite",
+        "vitest"
+      ]
+    },
+    {
+      "path": "Ambientes 3D/Jogos/4 - Kit 17 Jogos/12-cidade-das-conversas/package.json",
+      "name": "cidade-das-conversas",
+      "scripts": [
+        "dev",
+        "preview",
+        "build",
+        "test",
+        "test:browser"
+      ],
+      "dependencies": [
+        "three"
+      ],
+      "devDependencies": [
+        "@types/three",
+        "playwright",
+        "typescript",
+        "vite"
+      ]
+    },
+    {
+      "path": "Ambientes 3D/Jogos/4 - Kit 17 Jogos/15-casa-das-memorias/package.json",
+      "name": "casa-das-memorias",
+      "scripts": [
+        "dev",
+        "preview",
+        "build",
+        "test",
+        "test:browser",
+        "models"
+      ],
+      "dependencies": [],
+      "devDependencies": []
+    },
+    {
+      "path": "Ambientes 3D/Jogos/4 - Kit 17 Jogos/17-ensaio-do-cotidiano/package.json",
+      "name": "ensaio-do-cotidiano",
+      "scripts": [
+        "dev",
+        "preview",
+        "build",
+        "test",
+        "test:browser"
+      ],
+      "dependencies": [
+        "three"
+      ],
+      "devDependencies": [
+        "@types/three",
+        "playwright",
+        "typescript",
+        "vite"
+      ]
+    },
+    {
+      "path": "Ambientes 3D/Jogos/4 - Kit 17 Jogos/package.json",
+      "name": "4---kit-17-jogos",
+      "scripts": [
+        "test"
+      ],
+      "dependencies": [
+        "@types/three",
+        "three",
+        "typescript",
+        "vite",
+        "vitest"
+      ],
+      "devDependencies": []
+    },
+    {
+      "path": "Ambientes 3D/Jogos/6 - Adultos e Marcas/01_sala-de-espera-sonora/demonstracao/package.json",
+      "name": "demonstracao",
+      "scripts": [
+        "dev",
+        "check",
+        "render",
+        "publish"
+      ],
+      "dependencies": [],
+      "devDependencies": []
+    },
+    {
+      "path": "Ambientes 3D/Jogos/6 - Adultos e Marcas/01_sala-de-espera-sonora/package.json",
+      "name": "sala-de-espera-sonora",
+      "scripts": [
+        "pack",
+        "preview",
+        "test"
+      ],
+      "dependencies": [],
+      "devDependencies": [
+        "@fontsource-variable/fraunces",
+        "@fontsource-variable/inter",
+        "esbuild",
+        "gsap",
+        "playwright",
+        "three"
+      ]
+    },
+    {
+      "path": "Ambientes 3D/Jogos/6 - Adultos e Marcas/03_rochas-em-equilibrio/package.json",
+      "name": "rochas-em-equilibrio",
+      "scripts": [
+        "pack",
+        "preview",
+        "test",
+        "capturar"
+      ],
+      "dependencies": [],
+      "devDependencies": [
+        "@dimforge/rapier3d-compat",
+        "esbuild",
+        "playwright",
+        "three"
+      ]
+    },
+    {
+      "path": "Ambientes 3D/Jogos/6 - Adultos e Marcas/12_pinball-de-madeira/demonstracao/package.json",
+      "name": "demonstracao",
+      "scripts": [
+        "dev",
+        "check",
+        "render",
+        "publish"
+      ],
+      "dependencies": [],
+      "devDependencies": []
+    },
+    {
+      "path": "Ambientes 3D/Jogos/6 - Adultos e Marcas/12_pinball-de-madeira/package.json",
+      "name": "pinball-de-madeira",
+      "scripts": [
+        "pack",
+        "preview",
+        "test",
+        "test:browser"
+      ],
+      "dependencies": [],
+      "devDependencies": [
+        "@dimforge/rapier2d-compat",
+        "@fontsource/bungee",
+        "@fontsource-variable/rubik",
+        "esbuild",
+        "gsap",
+        "playwright",
+        "three"
+      ]
+    },
+    {
+      "path": "Ambientes 3D/Jogos/Ateliê dos Aromas/package.json",
+      "name": "atelie-dos-aromas",
+      "scripts": [
+        "dev",
+        "build",
+        "preview",
+        "typecheck",
+        "test",
+        "levels",
+        "release"
+      ],
+      "dependencies": [
+        "@dimforge/rapier3d-compat",
+        "three"
+      ],
+      "devDependencies": [
+        "@types/three",
+        "typescript",
+        "vite",
+        "vitest"
+      ]
+    },
+    {
+      "path": "Cenas 3D/Jogos/7 - Cenas 3D/49-o-ourico-da-castanha/src/package.json",
+      "name": "ourico-da-castanha",
+      "scripts": [
+        "build",
+        "test"
+      ],
+      "dependencies": [
+        "three"
+      ],
+      "devDependencies": [
+        "esbuild"
+      ]
+    },
+    {
+      "path": "Cenas 3D/Jogos/7 - Cenas 3D/50-anatomia-de-um-maracuja/package.json",
+      "name": "react-example",
+      "scripts": [
+        "dev",
+        "build",
+        "preview",
+        "clean",
+        "lint"
+      ],
+      "dependencies": [
+        "@google/genai",
+        "@tailwindcss/vite",
+        "@types/three",
+        "@vitejs/plugin-react",
+        "dotenv",
+        "express",
+        "lucide-react",
+        "motion",
+        "react",
+        "react-dom",
+        "three",
+        "vite"
+      ],
+      "devDependencies": [
+        "@types/node",
+        "@types/react",
+        "@types/react-dom",
+        "autoprefixer",
+        "esbuild",
+        "tailwindcss",
+        "tsx",
+        "typescript",
+        "@types/express"
+      ]
+    },
+    {
+      "path": "Cenas 3D/Jogos/7 - Cenas 3D/51-a-engenharia-da-teia-de-aranha/package.json",
+      "name": "react-example",
+      "scripts": [
+        "dev",
+        "build",
+        "preview",
+        "clean",
+        "lint"
+      ],
+      "dependencies": [
+        "@google/genai",
+        "@tailwindcss/vite",
+        "@types/three",
+        "@vitejs/plugin-react",
+        "dotenv",
+        "express",
+        "lucide-react",
+        "motion",
+        "react",
+        "react-dom",
+        "three",
+        "vite"
+      ],
+      "devDependencies": [
+        "@types/node",
+        "@types/react",
+        "@types/react-dom",
+        "autoprefixer",
+        "esbuild",
+        "tailwindcss",
+        "tsx",
+        "typescript",
+        "@types/express"
+      ]
+    },
+    {
+      "path": "Cenas 3D/Jogos/7 - Cenas 3D/52-vitoria-regia-a-face-oculta/package.json",
+      "name": "react-example",
+      "scripts": [
+        "dev",
+        "build",
+        "preview",
+        "clean",
+        "lint"
+      ],
+      "dependencies": [
+        "@google/genai",
+        "@tailwindcss/vite",
+        "@types/three",
+        "@vitejs/plugin-react",
+        "dotenv",
+        "express",
+        "lucide-react",
+        "motion",
+        "react",
+        "react-dom",
+        "three",
+        "vite",
+        "vite-plugin-singlefile"
+      ],
+      "devDependencies": [
+        "@types/node",
+        "@types/react",
+        "@types/react-dom",
+        "autoprefixer",
+        "esbuild",
+        "tailwindcss",
+        "tsx",
+        "typescript",
+        "@types/express"
+      ]
+    },
+    {
+      "path": "Cenas 3D/Jogos/7 - Cenas 3D/53-cidade-de-cera/package.json",
+      "name": "react-example",
+      "scripts": [
+        "dev",
+        "build",
+        "preview",
+        "clean",
+        "lint"
+      ],
+      "dependencies": [
+        "@google/genai",
+        "@tailwindcss/vite",
+        "@types/three",
+        "@vitejs/plugin-react",
+        "dotenv",
+        "express",
+        "lucide-react",
+        "motion",
+        "react",
+        "react-dom",
+        "three",
+        "vite",
+        "vite-plugin-singlefile"
+      ],
+      "devDependencies": [
+        "@types/node",
+        "@types/react",
+        "@types/react-dom",
+        "autoprefixer",
+        "esbuild",
+        "tailwindcss",
+        "tsx",
+        "typescript",
+        "@types/express"
+      ]
+    },
+    {
+      "path": "Cenas 3D/Jogos/7 - Cenas 3D/54-o-baculo-que-se-desenrola/package.json",
+      "name": "react-example",
+      "scripts": [
+        "dev",
+        "build",
+        "preview",
+        "clean",
+        "lint"
+      ],
+      "dependencies": [
+        "@google/genai",
+        "@tailwindcss/vite",
+        "@types/three",
+        "@vitejs/plugin-react",
+        "dotenv",
+        "express",
+        "lucide-react",
+        "motion",
+        "react",
+        "react-dom",
+        "three",
+        "vite",
+        "vite-plugin-singlefile"
+      ],
+      "devDependencies": [
+        "@types/node",
+        "@types/react",
+        "@types/react-dom",
+        "autoprefixer",
+        "esbuild",
+        "tailwindcss",
+        "tsx",
+        "typescript",
+        "@types/express"
+      ]
+    },
+    {
+      "path": "Cenas 3D/Jogos/7 - Cenas 3D/54-o-baculo-que-se-desenrola/vendor/three-0.174.0/package.json",
+      "name": "three",
+      "scripts": [
+        "start",
+        "test",
+        "build",
+        "build-module",
+        "build-docs",
+        "dev",
+        "dev-ssl",
+        "lint-core",
+        "lint-addons",
+        "lint-examples",
+        "lint-docs",
+        "lint-editor",
+        "lint-playground",
+        "lint-manual",
+        "lint-test",
+        "lint-utils",
+        "lint",
+        "lint-fix",
+        "test-unit",
+        "test-unit-addons",
+        "test-e2e",
+        "test-e2e-cov",
+        "test-e2e-webgpu",
+        "test-treeshake",
+        "test-circular-deps",
+        "make-screenshot"
+      ],
+      "dependencies": [],
+      "devDependencies": [
+        "@rollup/plugin-node-resolve",
+        "@rollup/plugin-terser",
+        "chalk",
+        "concurrently",
+        "dpdm",
+        "eslint",
+        "eslint-config-mdcs",
+        "eslint-plugin-compat",
+        "eslint-plugin-html",
+        "eslint-plugin-import",
+        "failonlyreporter",
+        "jimp",
+        "jsdoc",
+        "magic-string",
+        "pixelmatch",
+        "puppeteer",
+        "qunit",
+        "rollup",
+        "rollup-plugin-filesize",
+        "rollup-plugin-visualizer",
+        "servez"
+      ]
+    },
+    {
+      "path": "Cenas 3D/Jogos/7 - Cenas 3D/55-germinacao-em-corte-phaseolus-vulgaris/package.json",
+      "name": "react-example",
+      "scripts": [
+        "dev",
+        "build",
+        "preview",
+        "clean",
+        "lint"
+      ],
+      "dependencies": [
+        "@google/genai",
+        "@tailwindcss/vite",
+        "@types/three",
+        "@vitejs/plugin-react",
+        "dotenv",
+        "express",
+        "lucide-react",
+        "motion",
+        "react",
+        "react-dom",
+        "three",
+        "vite",
+        "vite-plugin-singlefile"
+      ],
+      "devDependencies": [
+        "@types/node",
+        "@types/react",
+        "@types/react-dom",
+        "autoprefixer",
+        "esbuild",
+        "tailwindcss",
+        "tsx",
+        "typescript",
+        "@types/express"
+      ]
+    },
+    {
+      "path": "Cenas 3D/Jogos/7 - Cenas 3D/atelie-das-luzes/package.json",
+      "name": "react-example",
+      "scripts": [
+        "dev",
+        "build",
+        "preview",
+        "clean",
+        "lint"
+      ],
+      "dependencies": [
+        "@tailwindcss/vite",
+        "@types/three",
+        "@vitejs/plugin-react",
+        "lucide-react",
+        "motion",
+        "react",
+        "react-dom",
+        "three",
+        "vite"
+      ],
+      "devDependencies": [
+        "@types/node",
+        "@types/react",
+        "@types/react-dom",
+        "autoprefixer",
+        "esbuild",
+        "tailwindcss",
+        "tsx",
+        "typescript"
+      ]
+    },
+    {
+      "path": "Cenas 3D/Jogos/7 - Cenas 3D/atelie-das-nuvens/package.json",
+      "name": "react-example",
+      "scripts": [
+        "dev",
+        "build",
+        "preview",
+        "clean",
+        "lint"
+      ],
+      "dependencies": [
+        "@tailwindcss/vite",
+        "@types/three",
+        "@vitejs/plugin-react",
+        "lucide-react",
+        "motion",
+        "react",
+        "react-dom",
+        "three",
+        "vite"
+      ],
+      "devDependencies": [
+        "@types/node",
+        "@types/react",
+        "@types/react-dom",
+        "autoprefixer",
+        "esbuild",
+        "tailwindcss",
+        "tsx",
+        "typescript"
+      ]
+    },
+    {
+      "path": "Cenas 3D/Jogos/7 - Cenas 3D/caminho-das-pedras/package.json",
+      "name": "react-example",
+      "scripts": [
+        "dev",
+        "build",
+        "preview",
+        "clean",
+        "lint"
+      ],
+      "dependencies": [
+        "@tailwindcss/vite",
+        "@types/three",
+        "@vitejs/plugin-react",
+        "cannon-es",
+        "lucide-react",
+        "motion",
+        "react",
+        "react-dom",
+        "three",
+        "vite"
+      ],
+      "devDependencies": [
+        "@types/node",
+        "@types/react",
+        "@types/react-dom",
+        "autoprefixer",
+        "esbuild",
+        "tailwindcss",
+        "tsx",
+        "typescript"
+      ]
+    },
+    {
+      "path": "Cenas 3D/Jogos/7 - Cenas 3D/campo-dos-cataventos/package.json",
+      "name": "react-example",
+      "scripts": [
+        "dev",
+        "build",
+        "preview",
+        "clean",
+        "lint"
+      ],
+      "dependencies": [
+        "@tailwindcss/vite",
+        "@types/three",
+        "@vitejs/plugin-react",
+        "lucide-react",
+        "motion",
+        "react",
+        "react-dom",
+        "three",
+        "vite"
+      ],
+      "devDependencies": [
+        "@types/node",
+        "@types/react",
+        "@types/react-dom",
+        "autoprefixer",
+        "esbuild",
+        "tailwindcss",
+        "tsx",
+        "typescript"
+      ]
+    },
+    {
+      "path": "Cenas 3D/Jogos/7 - Cenas 3D/enseada-serena-praia-das-conchas/package.json",
+      "name": "react-example",
+      "scripts": [
+        "dev",
+        "build",
+        "preview",
+        "clean",
+        "lint"
+      ],
+      "dependencies": [
+        "@tailwindcss/vite",
+        "@types/three",
+        "@vitejs/plugin-react",
+        "lucide-react",
+        "motion",
+        "react",
+        "react-dom",
+        "three",
+        "vite"
+      ],
+      "devDependencies": [
+        "@types/node",
+        "@types/react",
+        "@types/react-dom",
+        "autoprefixer",
+        "esbuild",
+        "tailwindcss",
+        "tsx",
+        "typescript"
+      ]
+    },
+    {
+      "path": "Cenas 3D/Jogos/7 - Cenas 3D/quintal-ao-sol/package.json",
+      "name": "react-example",
+      "scripts": [
+        "dev",
+        "build",
+        "preview",
+        "clean",
+        "lint"
+      ],
+      "dependencies": [
+        "@tailwindcss/vite",
+        "@types/three",
+        "@vitejs/plugin-react",
+        "lucide-react",
+        "motion",
+        "react",
+        "react-dom",
+        "three",
+        "vite"
+      ],
+      "devDependencies": [
+        "@types/node",
+        "@types/react",
+        "@types/react-dom",
+        "autoprefixer",
+        "esbuild",
+        "tailwindcss",
+        "tsx",
+        "typescript"
+      ]
+    }
+  ]
+}

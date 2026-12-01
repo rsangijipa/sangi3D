@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../engine.css">
+<title>O voo suspenso do beija-flor · Sangi3D</title>
+<style>
+  :root{--accent:#f0a24a}
+  .inspect-panel{position:absolute;top:12px;right:12px;background:#10171bf0;border:1px solid var(--accent);border-radius:10px;padding:12px;max-width:260px;font-size:.82rem;display:none;z-index:5}
+  .inspect-panel.visible{display:block}
+  .inspect-panel h3{margin:0 0 6px;color:var(--accent);font-size:.95rem}
+  .inspect-panel p{margin:4px 0;line-height:1.4}
+  .inspect-close{position:absolute;top:6px;right:8px;background:none;border:none;color:var(--accent);cursor:pointer;font-size:1.1rem;min-height:auto;padding:2px 6px}
+  .flower-panel{grid-column:1/-1;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:14px;margin-top:12px}
+  .flower-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+  .flower-item{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:9px;padding:9px;background:#0d1518}
+  .flower-item.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+  .flower-item h3{margin:0;font-size:.9rem;color:var(--accent)}
+  .flower-item p{margin:0;font-size:.76rem;color:#d1d8d6;line-height:1.35}
+  .flower-item .row{display:flex;gap:6px}
+  .flower-item .row>*{flex:1}
+  .scene-caption{font-size:.8rem;color:#d1d8d6;margin:.4rem 0 0}
+  @media(max-width:760px){.inspect-panel{max-width:200px;top:auto;bottom:70px}.flower-panel{padding:10px}}
+</style>
+</head>
+<body>
+<main class="shell">
+  <nav class="bar" aria-label="Navegação"><a href="../index.html">← Experiências</a></nav>
+  <h1>O voo suspenso do beija-flor</h1>
+  <div class="layout">
+    <section aria-label="Visualização">
+      <div class="viewport">
+        <canvas id="view" aria-label="Cena 3D de um beija-flor pairando diante de flores tubulares em um quintal tropical" tabindex="0"></canvas>
+        <div class="crosshair" hidden></div>
+        <div class="scene-message" id="scene-message" role="status">Carregando a cena. Abra esta experiência pelo servidor local.</div>
+        <div class="inspect-panel" id="inspect-panel">
+          <button class="inspect-close" id="inspect-close" aria-label="Fechar inspeção">×</button>
+          <h3 id="inspect-title">Flor</h3>
+          <p id="inspect-desc"></p>
+          <p id="inspect-state"></p>
+        </div>
+      </div>
+      <div class="global" role="group" aria-label="Ajustes da experiência">
+        <button id="pause" aria-pressed="false">Pausar</button>
+        <button id="sound" aria-pressed="false">Ativar som</button>
+        <button id="slow" aria-pressed="false">Câmera lenta</button>
+        <button id="photo">Fotografar</button>
+        <button id="reset">Reiniciar cena</button>
+        <select id="quality" aria-label="Qualidade gráfica"><option value="LOW">Econômica</option><option value="BALANCED" selected>Equilibrada</option><option value="HIGH">Alta</option><option value="CINEMATIC">Cinematográfica</option></select>
+        <button id="motion">Movimento reduzido</button>
+      </div>
+    </section>
+    <section class="panel" aria-label="Ferramentas">
+      <h2>Observação</h2>
+      <p class="instructions">Acompanhe o beija-flor ao aproximar-se de uma flor tubular. Escolha onde ele irá pairar e revele o bater das asas em câmera lenta.</p>
+      <p class="hint" id="hint"></p>
+      <div id="controls" class="rack"></div>
+      <p id="status" class="status" role="status">Modo observador.</p>
+      <small id="backend"></small>
+    </section>
+  </div>
+  <section class="flower-panel" aria-label="Seleção de flores">
+    <div class="bar">
+      <span class="flower-item" style="border:none;background:none;padding:0"><strong style="color:var(--accent)">Flores do quintal</strong></span>
+      <span class="scene-caption" id="flower-caption">Selecione uma flor para conduzir o beija-flor até ela.</span>
+    </div>
+    <div class="flower-grid" id="flower-grid"></div>
+  </section>
+</main>
+<script src="../../../Sistema/shared/sangi-bridge.js" defer></script>
+<script type="module">import { mount } from '../runtime.js'; mount('17');</script>
+</body>
+</html>

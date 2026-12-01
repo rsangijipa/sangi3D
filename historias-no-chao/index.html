@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Histórias Escritas no Chão</title>
+<style>
+  :root{
+    --bg:#101312; --panel:rgba(16,19,18,.88); --line:#2c332f;
+    --fg:#e8e4d8; --muted:#9aa39b; --accent:#b98a4f; --accent2:#7fa07a;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html,body{height:100%; overflow:hidden; background:var(--bg);
+    font-family:Georgia,'Times New Roman',serif; color:var(--fg)}
+  canvas.webgl{position:fixed; inset:0; display:block}
+  .panel{position:fixed; background:var(--panel); border:1px solid var(--line);
+    border-radius:10px; backdrop-filter:blur(8px); padding:14px 16px;
+    max-height:calc(100vh - 120px); overflow-y:auto; z-index:10;
+    transition:transform .3s ease, opacity .3s ease}
+  .panel h2{font-size:13px; letter-spacing:.18em; text-transform:uppercase;
+    color:var(--accent); font-weight:normal; margin-bottom:10px}
+  .panel h3{font-size:12px; color:var(--muted); margin:12px 0 6px;
+    letter-spacing:.08em; text-transform:uppercase; font-weight:normal}
+  #left{left:16px; top:16px; width:238px}
+  #right{right:16px; top:16px; width:238px}
+  #title{position:fixed; left:50%; transform:translateX(-50%); top:14px;
+    text-align:center; z-index:5; pointer-events:none}
+  #title h1{font-size:17px; font-weight:normal; letter-spacing:.14em; color:var(--fg)}
+  #title p{font-size:11px; color:var(--muted); letter-spacing:.22em; text-transform:uppercase; margin-top:2px}
+  .toggle{position:fixed; z-index:11; background:var(--panel); border:1px solid var(--line);
+    color:var(--muted); border-radius:8px; padding:7px 11px; cursor:pointer;
+    font-family:inherit; font-size:12px; letter-spacing:.06em}
+  #tLeft{left:16px; top:16px} #tRight{right:16px; top:16px}
+  .hidden{transform:translateX(calc(-100% - 24px)); opacity:0; pointer-events:none}
+  #right.hidden{transform:translateX(calc(100% + 24px))}
+  .sp{display:flex; align-items:center; gap:8px; width:100%; background:none;
+    border:none; color:var(--fg); font-family:inherit; font-size:14px;
+    padding:7px 6px; cursor:pointer; border-radius:6px; text-align:left}
+  .sp:hover{background:rgba(255,255,255,.05)}
+  .sp.sel{background:rgba(185,138,79,.18); outline:1px solid rgba(185,138,79,.4)}
+  .sp canvas{width:34px; height:34px; flex:none; border-radius:6px; background:#1b201d}
+  .sp small{display:block; color:var(--muted); font-size:11px; margin-top:1px}
+  button.act{width:100%; margin-top:8px; background:rgba(127,160,122,.15);
+    border:1px solid var(--accent2); color:var(--fg); border-radius:8px;
+    padding:9px; font-family:inherit; font-size:13px; letter-spacing:.05em; cursor:pointer}
+  button.act:hover{background:rgba(127,160,122,.3)}
+  button.ghost{background:none; border-color:var(--line); color:var(--muted); margin-top:6px}
+  label.ctl{display:block; font-size:12px; color:var(--muted); margin:10px 0 2px}
+  input[type=range]{width:100%; accent-color:var(--accent); height:22px}
+  .seg{display:flex; flex-wrap:wrap; gap:5px; margin-top:4px}
+  .seg button{flex:1 1 44%; background:none; border:1px solid var(--line); color:var(--fg);
+    border-radius:7px; padding:7px 4px; font-family:inherit; font-size:12px; cursor:pointer}
+  .seg button.sel{border-color:var(--accent); background:rgba(185,138,79,.15)}
+  .camrow{display:flex; gap:5px}
+  .camrow button{flex:1}
+  #hud{position:fixed; left:50%; transform:translateX(-50%); bottom:14px;
+    background:var(--panel); border:1px solid var(--line); border-radius:9px;
+    padding:7px 16px; font-size:12px; color:var(--muted); z-index:6;
+    letter-spacing:.05em; white-space:nowrap; max-width:92vw; overflow:hidden;
+    text-overflow:ellipsis}
+  @media (max-width:720px){
+    #left,#right{width:min(320px,88vw); top:auto; bottom:0; left:0; right:0;
+      max-height:52vh; border-radius:14px 14px 0 0}
+    #right{left:auto}
+    #right.hidden,#left.hidden{transform:translateY(110%); opacity:0}
+    #tLeft{top:auto; bottom:12px; left:12px}
+    #tRight{top:auto; bottom:12px; right:12px}
+    #hud{bottom:52px}
+    #title h1{font-size:14px}
+  }
+</style>
+</head>
+<body>
+
+<div id="title"><h1>Histórias Escritas no Chão</h1><p>investigação naturalista</p></div>
+
+<button class="toggle" id="tLeft">Catálogo</button>
+<button class="toggle" id="tRight">Clima</button>
+
+<aside class="panel" id="left">
+  <h2>Catálogo de rastros</h2>
+  <div id="species"></div>
+  <button class="act" id="spawn">Soltar animal selecionado</button>
+  <button class="act ghost" id="clearTracks">Apagar rastros (tempo zerado)</button>
+  <h3>Comparar</h3>
+  <canvas id="preview" width="200" height="140" style="width:100%;border-radius:8px;background:#1b201d"></canvas>
+  <p id="spInfo" style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5"></p>
+</aside>
+
+<aside class="panel hidden" id="right">
+  <h2>Clima e tempo</h2>
+  <label class="ctl">Chuva <span id="vRain"></span></label>
+  <input type="range" id="rain" min="0" max="100" value="0">
+  <label class="ctl">Vento <span id="vWind"></span></label>
+  <input type="range" id="wind" min="0" max="100" value="12">
+  <label class="ctl">Passagem do tempo <span id="vTime"></span></label>
+  <input type="range" id="tscale" min="0" max="300" value="100">
+  <h3>Superfície</h3>
+  <div class="seg" id="surfaces"></div>
+  <h3>Câmera</h3>
+  <div class="seg camrow" id="cams">
+    <button data-cam="livre" class="sel">Livre</button>
+    <button data-cam="topo">Superior</button>
+    <button data-cam="macro">Macro</button>
+  </div>
+  <label class="ctl">Campo de visão <span id="vFov"></span></label>
+  <input type="range" id="fov" min="30" max="85" value="55">
+  <label class="ctl">Exposição <span id="vExp"></span></label>
+  <input type="range" id="exp" min="30" max="200" value="100">
+</aside>
+
+<div id="hud">Solte animais e observe as histórias que eles escrevem no chão.</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+}}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ---------- superfícies ---------- */
+const SURFACES = {
+  lama:  { nome:'Lama',        base:'#4a3a2b', tint:'#3d2f22', depth:.55, fade:.010, speck:0.02, sky:'#5a6258', sun:'#cbb98f' },
+  areia: { nome:'Areia',       base:'#c9b088', tint:'#bda377', depth:.34, fade:.028, speck:0.0,  sky:'#aebdc4', sun:'#f0e0b8' },
+  neve:  { nome:'Neve',        base:'#e9edf2', tint:'#dfe6ee', depth:.30, fade:.045, speck:0.0,  sky:'#b9c6d2', sun:'#f4f1e6' },
+  terra: { nome:'Terra úmida', base:'#6b543c', tint:'#5c4732', depth:.42, fade:.018, speck:0.01, sky:'#69705f', sun:'#d8c69a' }
+};
+let surface = SURFACES.lama;
+
+/* ---------- espécies ---------- */
+function hoof(c,x,y,a,s,mirror){ // casco fendido (cervo)
+  for(const m of [1,-1]){
+    c.save(); c.translate(x,y); c.rotate(a); c.scale(m*mirror,1);
+    c.beginPath(); c.ellipse(0, m*0.42*s, 0.30*s, 0.62*s, 0, 0, 7);
+    c.fill(); c.restore();
+  }
+}
+function paw(c,x,y,a,s,mirror){ // pata com dedos (lobo, coelho)
+  c.save(); c.translate(x,y); c.rotate(a); c.scale(mirror,1);
+  c.beginPath(); c.ellipse(0,0.32*s,0.5*s,0.42*s,0,0,7); c.fill();
+  for(let i=0;i<4;i++){
+    const t=(i/3-0.5)*1.5;
+    c.beginPath(); c.ellipse(Math.sin(t)*0.52*s, -0.42*s+Math.abs(t)*0.12*s, 0.17*s,0.26*s, t*0.5, 0,7); c.fill();
+  }
+  c.restore();
+}
+function bird(c,x,y,a,s,mirror){
+  c.save(); c.translate(x,y); c.rotate(a); c.scale(mirror,1);
+  for(let i=0;i<3;i++){
+    const t=(i-1)*0.55;
+    c.save(); c.rotate(t);
+    c.beginPath(); c.ellipse(0,-0.55*s,0.11*s,0.5*s,0,0,7); c.fill(); c.restore();
+  }
+  c.beginPath(); c.ellipse(0,0.25*s,0.2*s,0.28*s,0,0,7); c.fill();
+  c.restore();
+}
+function turtle(c,x,y,a,s,mirror){
+  c.save(); c.translate(x,y); c.rotate(a); c.scale(mirror,1);
+  for(const [sx,sy] of [[-0.5,-0.5],[0.5,-0.5],[-0.5,0.55],[0.5,0.55]]){
+    c.beginPath(); c.ellipse(sx*s,sy*s,0.26*s,0.4*s,(sx<0?-1:1)*0.5,0,7); c.fill();
+  }
+  c.lineWidth=0.16*s; c.strokeStyle=c.fillStyle;
+  c.beginPath(); c.moveTo(0,0.7*s); c.lineTo(0,1.5*s); c.stroke();
+  c.restore();
+}
+const SPECIES = {
+  cervo:     { nome:'Cervo',       desc:'Casco fendido em par, passada longa e regular. Nas lamas afunda fundo; na neve deixa o rastro mais fundo de todos.', stamp:hoof,   s:1.0, stride:1.5, speed:1.6, depth:.9 },
+  lobo:      { nome:'Lobo',        desc:'Pata com quatro dedos e almofada central. A trilha é quase uma linha reta — o lobo caminha econômico.', stamp:paw,    s:0.7, stride:1.1, speed:1.8, depth:.8 },
+  coelho:    { nome:'Coelho',      desc:'Patas dianteiras à frente e paralelas, traseiras atrás. Em fuga, o padrão se estica.', stamp:paw,    s:0.42, stride:0.7, speed:1.3, depth:.55 },
+  ave:       { nome:'Ave rasteira',desc:'Três dedos finos radiando do calo. Passos curtos e irregulares; quase some na neve mole.', stamp:bird,   s:0.5, stride:0.5, speed:0.9, depth:.4 },
+  tartaruga: { nome:'Tartaruga',   desc:'Quatro marcas largas e a linha arrastada da cauda no centro. O rastro mais lento e paciente do chão.', stamp:turtle, s:0.6, stride:0.6, speed:0.35, depth:.6 }
+};
+let selected = 'cervo';
+
+/* ---------- estado ---------- */
+const W = 70;                       // extensão do terreno (m)
+const TEX = 1024;                   // resolução dos canvas
+const R = W/TEX;                    // m por pixel
+let rain = 0, wind = .12, tscale = 1;
+let camMode = 'livre';
+const animals = [];
+let lastStamp = null;
+
+/* ---------- canvases de deformação ---------- */
+const hCan = document.createElement('canvas'); hCan.width = hCan.height = TEX;
+const cCan = document.createElement('canvas'); cCan.width = cCan.height = TEX;
+const hCtx = hCan.getContext('2d'), cCtx = cCan.getContext('2d');
+const NEUTRAL = '#787878';
+
+function paintBase(){
+  hCtx.globalCompositeOperation='source-over'; hCtx.globalAlpha=1;
+  hCtx.fillStyle=NEUTRAL; hCtx.fillRect(0,0,TEX,TEX);
+  // ruído sutil de altura
+  for(let i=0;i<2600;i++){
+    hCtx.fillStyle=`rgba(${Math.random()<.5?40:200},${Math.random()<.5?40:200},128,0.05)`;
+    const r=2+Math.random()*7;
+    hCtx.beginPath(); hCtx.arc(Math.random()*TEX,Math.random()*TEX,r,0,7); hCtx.fill();
+  }
+  cCtx.globalCompositeOperation='source-over'; cCtx.globalAlpha=1;
+  cCtx.fillStyle=surface.base; cCtx.fillRect(0,0,TEX,TEX);
+  // manchas orgânicas
+  for(let i=0;i<900;i++){
+    cCtx.fillStyle=`rgba(${Math.random()<.5?0:255},${Math.random()<.5?0:255},200,0.045)`;
+    const r=4+Math.random()*26;
+    cCtx.beginPath(); cCtx.arc(Math.random()*TEX,Math.random()*TEX,r,0,7); cCtx.fill();
+  }
+  // variações de tom por zona
+  for(let i=0;i<60;i++){
+    cCtx.fillStyle=surface.tint; cCtx.globalAlpha=0.05+Math.random()*0.08;
+    const r=40+Math.random()*120;
+    cCtx.beginPath(); cCtx.arc(Math.random()*TEX,Math.random()*TEX,r,0,7); cCtx.fill();
+  }
+  cCtx.globalAlpha=1;
+}
+paintBase();
+const hTex = new THREE.CanvasTexture(hCan); hTex.anisotropy = 4;
+const cTex = new THREE.CanvasTexture(cCan); cTex.anisotropy = 4; cTex.colorSpace = THREE.SRGBColorSpace;
+let texDirty = true;
+
+/* ---------- cena ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.domElement.className = 'webgl';
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x5a6258, 55, 160);
+scene.background = new THREE.Color(0x5a6258);
+
+const camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, .1, 400);
+camera.position.set(10, 9, 14);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0, 0);
+controls.maxPolarAngle = Math.PI*0.495;
+controls.minDistance = 0.4; controls.maxDistance = 90;
+controls.enableDamping = true; controls.dampingFactor = .08;
+
+const hemi = new THREE.HemisphereLight(0xcfd8dc, 0x3a3226, .8); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xcbb98f, 2.2);
+sun.position.set(28, 34, 16); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left:-42, right:42, top:42, bottom:-42, far:130 });
+sun.shadow.bias = -0.0006;
+scene.add(sun);
+
+/* terreno */
+const terrMat = new THREE.MeshStandardMaterial({
+  map: cTex, displacementMap: hTex, displacementScale: surface.depth*0.9,
+  bumpMap: hTex, bumpScale: 1.4, roughness: .95, metalness: 0
+});
+const terrGeo = new THREE.PlaneGeometry(W, W, 320, 320);
+terrGeo.rotateX(-Math.PI/2);
+const terrain = new THREE.Mesh(terrGeo, terrMat);
+terrain.receiveShadow = true;
+scene.add(terrain);
+
+/* pedras dispersas */
+const rockGeo = new THREE.DodecahedronGeometry(1, 0);
+const rockMat = new THREE.MeshStandardMaterial({ color:0x6e6a62, roughness:.9 });
+for(let i=0;i<26;i++){
+  const m = new THREE.Mesh(rockGeo, rockMat);
+  const s = .15+Math.random()*.5;
+  m.scale.set(s, s*.7, s*(0.7+Math.random()*.6));
+  m.position.set((Math.random()-.5)*W*.9, s*.2, (Math.random()-.5)*W*.9);
+  m.rotation.y = Math.random()*7;
+  m.castShadow = m.receiveShadow = true;
+  scene.add(m);
+}
+
+/* chuva */
+const RAIN_N = 1600;
+const rainGeo = new THREE.BufferGeometry();
+const rpos = new Float32Array(RAIN_N*3);
+for(let i=0;i<RAIN_N;i++) resetDrop(i, true);
+function resetDrop(i, init){
+  rpos[i*3]   = (Math.random()-.5)*70;
+  rpos[i*3+1] = init ? Math.random()*26 : 24+Math.random()*6;
+  rpos[i*3+2] = (Math.random()-.5)*70;
+}
+rainGeo.setAttribute('position', new THREE.BufferAttribute(rpos, 3));
+const rainMat = new THREE.PointsMaterial({ color:0xaebfc9, size:.07, transparent:true, opacity:.55, depthWrite:false });
+const rainPts = new THREE.Points(rainGeo, rainMat); rainPts.visible = false;
+scene.add(rainPts);
+
+/* ---------- stamping ---------- */
+function toPix(x, z){ return [ (x+W/2)/W*TEX, (z+W/2)/W*TEX ]; }
+
+function stamp(speciesKey, x, z, ang, mirror, press){
+  const sp = SPECIES[speciesKey];
+  const depth = sp.depth * surface.depth * (press?1:0.7);
+  const [px, py] = toPix(x, z);
+  const s = sp.s * TEX/W * 5.2;   // escala do desenho em px
+
+  // profundidade (relevo negativo)
+  hCtx.save();
+  const g = hCtx.createRadialGradient(px,py,0,px,py,s*1.6);
+  g.addColorStop(0, `rgba(10,10,10,${depth})`);
+  g.addColorStop(1, 'rgba(10,10,10,0)');
+  hCtx.fillStyle = g;
+  hCtx.beginPath(); hCtx.arc(px,py,s*1.6,0,7); hCtx.fill();
+  hCtx.translate(px,py); hCtx.rotate(ang);
+  hCtx.fillStyle = `rgba(20,20,20,${depth*0.9})`;
+  sp.stamp(hCtx, 0, 0, 0, s, mirror);
+  hCtx.restore();
+
+  // marca visível (cor)
+  cCtx.save();
+  const cg = cCtx.createRadialGradient(px,py,0,px,py,s*1.7);
+  cg.addColorStop(0, 'rgba(0,0,0,0.34)');
+  cg.addColorStop(0.65, surface.tint+'');
+  cg.addColorStop(1, 'rgba(255,255,255,0)');
+  cCtx.fillStyle = cg;
+  cCtx.beginPath(); cCtx.arc(px,py,s*1.7,0,7); cCtx.fill();
+  cCtx.translate(px,py); cCtx.rotate(ang);
+  cCtx.fillStyle = 'rgba(20,14,8,0.5)';
+  sp.stamp(cCtx, 0, 0, 0, s, mirror);
+  cCtx.restore();
+
+  texDirty = true;
+  lastStamp = { x, z, species:speciesKey, t:performance.now() };
+}
+
+/* ---------- animais ---------- */
+function makeBody(color, size){
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color, roughness:.85 });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(size*.5, 12, 9), mat);
+  body.scale.set(1.7, 1, .9); body.position.y = size*.55; body.castShadow = true;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(size*.26, 10, 8), mat);
+  head.position.set(size*.85, size*.85, 0); head.castShadow = true;
+  g.add(body, head);
+  return g;
+}
+const BODY_COLORS = { cervo:0x8a6a48, lobo:0x6d6d6d, coelho:0xa89a86, ave:0x4d4a55, tartaruga:0x5f7048 };
+
+function spawn(key){
+  if(animals.length >= 14) return;
+  const sp = SPECIES[key];
+  const g = makeBody(BODY_COLORS[key], sp.s*1.1);
+  const a = Math.random()*Math.PI*2;
+  g.position.set(Math.cos(a)*24, 0, Math.sin(a)*24);
+  g.rotation.y = -a;
+  scene.add(g);
+  animals.push({ key, sp, g, head:Math.random()*7, timer:0, side:1, phase:0 });
+}
+
+function updateAnimals(dt){
+  for(const an of animals){
+    an.head += (Math.random()-.5)*1.4*dt;
+    const p = an.g.position;
+    // volta para o centro ao chegar na borda
+    const dC = Math.hypot(p.x, p.z);
+    if(dC > 26) an.head += Math.atan2(-p.x, -p.z) - an.head;
+    an.head += Math.sin(performance.now()*.0004 + an.phase)*.35*dt;
+    p.x += Math.cos(an.head)*an.sp.speed*tscale*dt;
+    p.z += Math.sin(an.head)*an.sp.speed*tscale*dt;
+    p.y = surface.speck*2;
+    an.g.rotation.y = -an.head + Math.PI/2;
+
+    an.timer += dt*tscale;
+    const strideT = an.sp.stride / Math.max(an.sp.speed, .01);
+    if(an.timer > strideT*0.62){
+      an.timer = 0;
+      an.side *= -1;
+      const px = p.x + Math.cos(an.head+Math.PI/2)*an.side*.16*an.sp.s*1.1;
+      const pz = p.z + Math.sin(an.head+Math.PI/2)*an.side*.16*an.sp.s*1.1;
+      stamp(an.key, px, pz, -an.head + Math.PI/2, an.side, true);
+    }
+  }
+}
+
+/* ---------- deterioração ---------- */
+let fadeAcc = 0;
+function weather(dt){
+  fadeAcc += dt;
+  const interval = .45;
+  if(fadeAcc < interval) return;
+  const step = fadeAcc; fadeAcc = 0;
+
+  // fator por superfície + clima
+  const rate = (surface.fade + rain*.05 + wind*.012) * step * tscale;
+  if(rate > 0.0004){
+    hCtx.globalAlpha = Math.min(rate, .25);
+    hCtx.globalCompositeOperation = 'source-over';
+    hCtx.fillStyle = NEUTRAL; hCtx.fillRect(0,0,TEX,TEX);
+    cCtx.globalAlpha = Math.min(rate*.9, .22);
+    cCtx.fillStyle = surface.base; cCtx.fillRect(0,0,TEX,TEX);
+    texDirty = true;
+  }
+  // respingos de chuva na lama/terra
+  if(rain > .05){
+    const n = rain*60;
+    cCtx.fillStyle = 'rgba(0,0,0,0.16)';
+    for(let i=0;i<n;i++){
+      const r = 1+Math.random()*2.4;
+      cCtx.beginPath(); cCtx.arc(Math.random()*TEX, Math.random()*TEX, r, 0, 7); cCtx.fill();
+    }
+    texDirty = true;
+  }
+}
+
+/* ---------- chuva ---------- */
+function updateRain(dt){
+  rainPts.visible = rain > .01;
+  rainMat.opacity = .2 + rain*.4;
+  if(!rainPts.visible) return;
+  const vy = -(18 + wind*4);
+  const vx = wind*14;
+  for(let i=0;i<RAIN_N;i++){
+    rpos[i*3+1] += vy*dt;
+    rpos[i*3]   += vx*dt;
+    if(rpos[i*3+1] < 0 || Math.abs(rpos[i*3])>40 || Math.abs(rpos[i*3+2])>40) resetDrop(i, false);
+  }
+  rainGeo.attributes.position.needsUpdate = true;
+}
+
+/* ---------- UI ---------- */
+const $ = id => document.getElementById(id);
+const hud = $('hud');
+function say(t){ hud.textContent = t; }
+
+const spBox = $('species');
+for(const [key, sp] of Object.entries(SPECIES)){
+  const b = document.createElement('button');
+  b.className = 'sp' + (key===selected?' sel':''); b.dataset.k = key;
+  const cv = document.createElement('canvas'); cv.width = cv.height = 68;
+  drawStampPreview(cv.getContext('2d'), key, 30, 34, 34, 12);
+  const tx = document.createElement('span');
+  tx.innerHTML = `${sp.nome}<small>${key==='ave'?'tridáctilo':key==='cervo'?'casco fendido':'pata/marcas'}</small>`;
+  b.append(cv, tx);
+  b.onclick = () => { selected = key; refreshSel(); showPreview(key); };
+  spBox.append(b);
+}
+function drawStampPreview(c, key, x, y, a, s){
+  c.clearRect(0,0,c.canvas.width,c.canvas.height);
+  c.fillStyle = '#cfc6b4';
+  c.save(); c.translate(x,y); c.rotate(0.2);
+  SPECIES[key].stamp(c, 0, 0, 0, s, 1);
+  c.restore();
+}
+function refreshSel(){
+  spBox.querySelectorAll('.sp').forEach(b => b.classList.toggle('sel', b.dataset.k===selected));
+}
+function showPreview(key){
+  const pc = $('preview'), pctx = pc.getContext('2d');
+  pctx.clearRect(0,0,200,140);
+  pctx.fillStyle = surface.tint; pctx.globalAlpha=.5; pctx.fillRect(0,0,200,140); pctx.globalAlpha=1;
+  drawStampPreview(pctx, key, 60, 70, 0, 34);
+  drawStampPreview(pctx, key, 130, 70, 0.25, 34);
+  $('spInfo').textContent = SPECIES[key].desc;
+}
+showPreview(selected);
+
+$('spawn').onclick = () => {
+  spawn(selected);
+  say(`${SPECIES[selected].nome} solto. Acompanhe sua trilha.`);
+};
+$('clearTracks').onclick = () => {
+  paintBase(); texDirty = true; lastStamp = null;
+  say('O tempo foi zerado — o chão está liso outra vez.');
+};
+
+/* superfícies */
+const surfBox = $('surfaces');
+for(const [key, s] of Object.entries(SURFACES)){
+  const b = document.createElement('button');
+  b.textContent = s.nome; b.dataset.k = key;
+  if(key==='lama') b.classList.add('sel');
+  b.onclick = () => {
+    surface = s; surfBox.querySelectorAll('button').forEach(x=>x.classList.toggle('sel', x.dataset.k===key));
+    paintBase(); texDirty = true;
+    terrMat.displacementScale = s.depth*0.9;
+    scene.background.set(s.sky); scene.fog.color.set(s.sky);
+    sun.color.set(s.sun);
+    showPreview(selected);
+    say(`Superfície: ${s.nome}.`);
+  };
+  surfBox.append(b);
+}
+
+/* clima */
+function bindRange(id, out, fmt, cb){
+  const el = $(id);
+  const upd = () => { $(out).textContent = fmt(el.value); cb(+el.value); };
+  el.addEventListener('input', upd); upd();
+}
+bindRange('rain','vRain', v=>`${v}%`, v=>rain=v/100);
+bindRange('wind','vWind', v=>`${v}%`, v=>wind=v/100);
+bindRange('tscale','vTime', v=>`${v}%`, v=>tscale=v/100);
+bindRange('fov','vFov', v=>`${v}°`, v=>{ camera.fov=v; camera.updateProjectionMatrix(); });
+bindRange('exp','vExp', v=>`${(v/100).toFixed(1)}x`, v=>renderer.toneMappingExposure=v/100);
+
+/* câmeras */
+$('cams').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  camMode = b.dataset.cam;
+  $('cams').querySelectorAll('button').forEach(x=>x.classList.toggle('sel', x===b));
+  if(camMode==='topo'){
+    controls.target.set(0,0,0);
+    camera.position.set(0.01, 48, 0.01);
+    say('Visão superior — leia as trilhas como um mapa.');
+  } else if(camMode==='livre'){
+    say('Câmera livre.');
+  } else {
+    say('Macro — aproximação do rastro mais recente.');
+  }
+});
+
+/* painéis */
+for(const [btn, panel] of [['tLeft','left'],['tRight','right']]){
+  $(btn).onclick = () => $(panel).classList.toggle('hidden');
+}
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+/* ---------- loop ---------- */
+const clock = new THREE.Clock();
+const camTarget = new THREE.Vector3();
+function tick(){
+  const dt = Math.min(clock.getDelta(), .05);
+  updateAnimals(dt);
+  weather(dt);
+  updateRain(dt);
+  if(texDirty){ hTex.needsUpdate = true; cTex.needsUpdate = true; texDirty = false; }
+
+  if(camMode==='macro' && lastStamp){
+    const target = new THREE.Vector3(lastStamp.x, .3, lastStamp.z);
+    const desired = target.clone().add(new THREE.Vector3(.9, 1.5, .9));
+    camera.position.lerp(desired, .06);
+    camTarget.lerp(target, .09);
+    controls.target.copy(camTarget);
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+tick();
+
+/* dois animais iniciais para o chão já contar algo */
+spawn('cervo'); spawn('ave');
+say('Dois animais já caminham. Solte outros e mude o clima.');
+</script>
+</body>
+</html>

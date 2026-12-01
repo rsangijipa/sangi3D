@@ -578,7 +578,7 @@
         <button id="btn-audio" class="btn" type="button" title="Ativar/desativar som ambiente da praça (M)" aria-label="Ativar som ambiente" aria-pressed="false">
           <span aria-hidden="true">🔇</span><span class="btn-label">Áudio</span>
         </button>
-        <button id="btn-contemplate" class="btn" type="button" title="Modo contemplação — ocultar interface (H)" aria-label="Modo contemplação">
+        <button id="btn-contemplate" class="btn" type="button" title="Modo contemplação — ocultar interface (H)" aria-label="Modo contemplação" aria-pressed="false">
           <span aria-hidden="true">◉</span><span class="btn-label">Contemplar</span>
         </button>
         <button id="btn-drawer" class="btn" type="button" title="Abrir painel de ajustes e instruções" aria-label="Abrir ajustes" aria-expanded="false" aria-controls="drawer">
@@ -611,6 +611,10 @@
         <div class="control-row">
           <label for="audio-volume">Volume ambiente</label>
           <input id="audio-volume" type="range" min="0" max="1" step="0.05" value="0.35" aria-label="Volume do áudio ambiente" />
+        </div>
+        <div class="control-row">
+          <label for="exposure">Exposição</label>
+          <input id="exposure" type="range" min="0.6" max="1.6" step="0.02" value="1.08" aria-label="Exposição do tone mapping" />
         </div>
       </section>
 
@@ -648,9 +652,9 @@
 
     <footer class="bottom-bar">
       <nav class="camera-pills" aria-label="Presets de câmera">
-        <button id="cam-ref" class="btn active" type="button"><span class="btn-label">1 · Referência</span></button>
-        <button id="cam-side" class="btn" type="button"><span class="btn-label">2 · Lateral 3D</span></button>
-        <button id="cam-macro" class="btn" type="button"><span class="btn-label">3 · Madeira</span></button>
+        <button id="cam-ref" class="btn active" type="button" aria-pressed="true"><span class="btn-label">1 · Referência</span></button>
+        <button id="cam-side" class="btn" type="button" aria-pressed="false"><span class="btn-label">2 · Lateral 3D</span></button>
+        <button id="cam-macro" class="btn" type="button" aria-pressed="false"><span class="btn-label">3 · Madeira</span></button>
       </nav>
       <div class="status-pill" aria-live="polite">
         <span class="status-dot" id="status-dot"></span>
@@ -661,7 +665,7 @@
 
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <div id="status-overlay" role="alert">
+  <div id="status-overlay" role="status" aria-live="polite">
     <div class="overlay-card" id="overlay-content">
       <div class="spinner" aria-hidden="true"></div>
       <h2>Construindo cena 3D...</h2>
@@ -675,23 +679,32 @@
 
     function showFatalError(title, message) {
       overlay.classList.remove('hidden');
-      overlayContent.innerHTML = `
-        <h2>${title}</h2>
-        <p style="margin-top:8px;">${message}</p>
-      `;
+      overlay.setAttribute('role', 'alert');
+      overlayContent.textContent = '';
+      const h = document.createElement('h2');
+      h.textContent = title;
+      const p = document.createElement('p');
+      p.style.marginTop = '8px';
+      p.textContent = message;
+      overlayContent.append(h, p);
     }
 
-    // Dynamic import with graceful failure when offline/CDN blocked
+    function clearFatalError() {
+      overlay.setAttribute('role', 'status');
+    }
+
+    // Dynamic import with graceful failure when the vendored copy cannot be resolved
     let THREE, OrbitControls;
     try {
       [THREE, { OrbitControls }] = await Promise.all([
         import('three'),
         import('three/addons/controls/OrbitControls.js')
       ]);
+      clearFatalError();
     } catch (err) {
       showFatalError(
         'Não foi possível carregar o Three.js',
-        'Esta versão em arquivo único utiliza Three.js v0.170.0 via CDN (jsDelivr) e requer conexão com a internet e servidor HTTP (ou navegador com suporte a importmap).'
+        'Esta cena usa a cópia local do Three.js em Sistema/shared/vendor e precisa ser aberta por um servidor HTTP (ex.: python -m http.server) ou por um navegador com suporte a importmap. Abrir o arquivo via file:// bloqueia módulos ES.'
       );
       throw err;
     }
@@ -782,23 +795,26 @@
         const imgR = ctxR.createImageData(w, h);
         const imgB = ctxB.createImageData(w, h);
 
-        // Warm tropical hardwood (ipê / jatobá / mogno avermelhado)
-        const baseR = 114 + tintShift * 26;
-        const baseG = 48 + tintShift * 14;
-        const baseB = 26 + tintShift * 8;
+        // Warm tropical hardwood (ipê / jatobá / mogno avermelhado), muted so the
+        // varnish reads as aged wood instead of plastic red.
+        const baseR = 104 + tintShift * 22;
+        const baseG = 56 + tintShift * 14;
+        const baseB = 37 + tintShift * 8;
 
+        // U runs along the plank length, V across it: the noise is stretched
+        // along U so the grain reads as long fibres, not blotches.
         for (let y = 0; y < h; y++) {
           for (let x = 0; x < w; x++) {
             const nx = x / w;
             const ny = y / h;
-            const warp = fbm2D(nx * 3.5, ny * 6.0, 4, variantSeed) * 1.4;
-            const rings = Math.sin((ny * 18.0 + warp * 4.5) * Math.PI);
+            const warp = fbm2D(nx * 1.4, ny * 7.0, 4, variantSeed) * 1.4;
+            const rings = Math.sin((ny * 34.0 + warp * 5.0) * Math.PI);
             const grain = 0.5 + 0.5 * rings;
-            const fineFiber = valueNoise2D(nx * 140, ny * 26, variantSeed + 31);
-            const pore = valueNoise2D(nx * 220, ny * 90, variantSeed + 71) > 0.86 ? -0.14 : 0;
-            const macroTone = fbm2D(nx * 2.2, ny * 1.6, 3, variantSeed + 109) - 0.5;
+            const fineFiber = valueNoise2D(nx * 22, ny * 180, variantSeed + 31);
+            const pore = valueNoise2D(nx * 40, ny * 260, variantSeed + 71) > 0.88 ? -0.12 : 0;
+            const macroTone = fbm2D(nx * 1.0, ny * 3.0, 3, variantSeed + 109) - 0.5;
 
-            const shade = 0.72 + grain * 0.28 + (fineFiber - 0.5) * 0.12 + macroTone * 0.22 + pore;
+            const shade = 0.74 + grain * 0.24 + (fineFiber - 0.5) * 0.10 + macroTone * 0.18 + pore;
 
             const idx = (y * w + x) * 4;
             imgC.data[idx] = Math.max(18, Math.min(245, baseR * shade));
@@ -831,7 +847,8 @@
       }
 
       createBarkTextures() {
-        const size = 512;
+        // Tiled bark only needs a small map: 256 keeps generation fast.
+        const size = 256;
         const cColor = document.createElement('canvas');
         const cBump = document.createElement('canvas');
         cColor.width = cBump.width = size;
@@ -884,7 +901,8 @@
       }
 
       createDirtTextures() {
-        const size = 512;
+        // Tiled soil map: 256 is enough and cuts generation time by 4x.
+        const size = 256;
         const cColor = document.createElement('canvas');
         const cBump = document.createElement('canvas');
         cColor.width = cBump.width = size;
@@ -928,7 +946,8 @@
       }
 
       createConcreteTextures(baseRGB = [122, 114, 102], repeat = [3, 2]) {
-        const size = 512;
+        // Tiled concrete map: 256 keeps the load snappy without visible loss.
+        const size = 256;
         const cColor = document.createElement('canvas');
         const cBump = document.createElement('canvas');
         cColor.width = cBump.width = size;
@@ -1088,6 +1107,20 @@
         bevelSegments: 2,
         curveSegments: 4
       });
+      // Custom plank UVs: U follows the length, V wraps the profile. The default
+      // extrude UVs scramble the wood grain into blotches.
+      const pos = geom.attributes.position;
+      const uv = new Float32Array(pos.count * 2);
+      for (let i = 0; i < pos.count; i++) {
+        const px = pos.getX(i);
+        const py = pos.getY(i);
+        const pz = pos.getZ(i);
+        let ang = Math.atan2(py, px);
+        if (ang < 0) ang += Math.PI * 2;
+        uv[i * 2] = (pz + length / 2) / length;
+        uv[i * 2 + 1] = ang / (Math.PI * 2);
+      }
+      geom.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
       // Center along length and align length along X axis
       geom.translate(0, 0, -length / 2);
       geom.rotateY(Math.PI / 2);
@@ -1325,18 +1358,52 @@
         this.initRenderer();
         this.initSceneAndCamera();
         this.texGen = new TextureGenerator(this.renderer.capabilities.getMaxAnisotropy());
-        this.buildEnvironmentAndLighting();
-        this.buildGroundAndStreet();
-        this.buildHeroBench();
-        this.buildFramingTrees();
-        this.buildBackgroundLandscape();
-        this.buildOrganicDetails();
-        this.applyQualityTier(this.activeTier, true);
         this.bindUI();
         this.bindEvents();
+        this.boot();
+      }
 
-        overlay.classList.add('hidden');
-        this.animate();
+      // Staged construction: each step yields to the browser so the loading
+      // overlay actually paints instead of freezing on a blank screen.
+      async boot() {
+        const steps = [
+          ['Preparando céu, sol e sombras...', () => this.buildEnvironmentAndLighting()],
+          ['Gerando solo, calçada e rua...', () => this.buildGroundAndStreet()],
+          ['Modelando o banco de madeira...', () => this.buildHeroBench()],
+          ['Cultivando árvores e folhagem...', () => this.buildFramingTrees()],
+          ['Montando o fundo da praça...', () => this.buildBackgroundLandscape()],
+          ['Espalhando folhas, grama e poeira...', () => this.buildOrganicDetails()]
+        ];
+        try {
+          for (const [label, work] of steps) {
+            await this.stage(label, work);
+          }
+          const tier = this.qualityMode === 'auto' ? this.detectInitialTier() : this.qualityMode;
+          this.applyQualityTier(tier, true);
+          overlay.classList.add('hidden');
+          this.animate();
+        } catch (err) {
+          console.error(err);
+          showFatalError('Falha ao construir a cena', (err && err.message) || String(err));
+        }
+      }
+
+      stage(label, work) {
+        const h2 = overlayContent.querySelector('h2');
+        const p = overlayContent.querySelector('p');
+        if (h2) h2.textContent = label;
+        if (p) p.textContent = 'Etapa procedural em andamento...';
+        return new Promise((resolve) => {
+          requestAnimationFrame(() => setTimeout(() => {
+            try {
+              work();
+              resolve();
+            } catch (err) {
+              showFatalError('Falha ao construir a cena', (err && err.message) || String(err));
+              resolve();
+            }
+          }, 0));
+        });
       }
 
       detectInitialTier() {
@@ -1498,7 +1565,7 @@
         this.scene.add(this.sunLight);
 
         // Sky-to-earth hemisphere fill (gives crisp sky sheen on bench slats in shade)
-        this.hemiLight = new THREE.HemisphereLight('#d7ecff', '#3a2417', 0.95);
+        this.hemiLight = new THREE.HemisphereLight('#d7ecff', '#3a2417', 0.82);
         this.scene.add(this.hemiLight);
 
         // Warm street bounce light coming from behind the bench (-Z)
@@ -1507,7 +1574,7 @@
         this.scene.add(this.bounceLight);
 
         // Subtle cool-sky overhead soft fill on bench slats (simulating sky opening above front edge)
-        this.skyFill = new THREE.SpotLight('#d8ecff', 1.4, 9.5, Math.PI * 0.34, 0.85, 1.4);
+        this.skyFill = new THREE.SpotLight('#d8ecff', 0.95, 9.5, Math.PI * 0.34, 0.85, 1.4);
         this.skyFill.position.set(0.0, 4.2, 1.4);
         this.skyFill.target.position.set(0, 0.5, 0);
         this.scene.add(this.skyFill);
@@ -1562,7 +1629,9 @@
           metalness: 0.02
         }));
         const fgSlab = new THREE.Mesh(fgGeo, fgMat);
-        fgSlab.position.set(0, -0.015, 3.55);
+        // Raised slightly so the concrete band reads in the foreground instead
+        // of being buried by the displaced dirt plane.
+        fgSlab.position.set(0, 0.028, 3.35);
         fgSlab.receiveShadow = true;
         this.scene.add(fgSlab);
 
@@ -1586,9 +1655,9 @@
           map: asphaltTex.map,
           bumpMap: asphaltTex.bumpMap,
           bumpScale: 0.015,
-          roughness: 0.88,
+          roughness: 0.9,
           metalness: 0.02,
-          color: '#e8decb'
+          color: '#b9ad99'
         }));
         const streetMesh = new THREE.Mesh(streetGeo, streetMat);
         streetMesh.position.set(0, -0.04, -5.75);
@@ -1621,12 +1690,12 @@
             map: tex.map,
             roughnessMap: tex.roughnessMap,
             bumpMap: tex.bumpMap,
-            bumpScale: 0.008,
-            roughness: 0.44,
-            metalness: 0.02,
-            clearcoat: 0.42,
-            clearcoatRoughness: 0.28,
-            envMapIntensity: 1.15
+            bumpScale: 0.014,
+            roughness: 0.55,
+            metalness: 0.0,
+            clearcoat: 0.22,
+            clearcoatRoughness: 0.42,
+            envMapIntensity: 1.0
           }));
         });
 
@@ -1722,12 +1791,14 @@
         }
 
         // --- 4 LEGS planted into compacted dirt ---
-        const legGeo = this.trackGeo(new THREE.BoxGeometry(0.064, 0.46, 0.064));
+        // The legs run below the soil line so the bench reads as planted,
+        // never as hovering above the plaza.
+        const legGeo = this.trackGeo(new THREE.BoxGeometry(0.064, 0.56, 0.064));
         const legCoords = [
-          [-0.71, 0.19, 0.15],
-          [ 0.71, 0.19, 0.15],
-          [-0.71, 0.19, -0.22],
-          [ 0.71, 0.19, -0.22]
+          [-0.71, 0.17, 0.15],
+          [ 0.71, 0.17, 0.15],
+          [-0.71, 0.17, -0.22],
+          [ 0.71, 0.17, -0.22]
         ];
         for (const [lx, ly, lz] of legCoords) {
           const leg = new THREE.Mesh(legGeo, frameMat);
@@ -1750,6 +1821,23 @@
         rearRail.position.set(0, 0.36, -0.22);
         rearRail.castShadow = true;
         bench.add(rearRail);
+
+        // Compacted soil mounds where each leg enters the ground: this is what
+        // visually anchors the bench instead of letting it float.
+        const moundGeo = this.trackGeo(new THREE.SphereGeometry(0.15, 16, 9, 0, Math.PI * 2, 0, Math.PI * 0.5));
+        const moundMat = this.trackMat(new THREE.MeshStandardMaterial({
+          color: '#5b4130',
+          roughness: 0.99,
+          metalness: 0.0
+        }));
+        for (const [lx, , lz] of legCoords) {
+          const mound = new THREE.Mesh(moundGeo, moundMat);
+          mound.position.set(lx, -0.022, lz);
+          mound.scale.set(1, 0.38, 1);
+          mound.receiveShadow = true;
+          mound.castShadow = true;
+          bench.add(mound);
+        }
 
         // Soft contact shadow decal directly beneath the bench
         const shadowCanvas = document.createElement('canvas');
@@ -1778,10 +1866,10 @@
         const barkMat = this.trackMat(new THREE.MeshStandardMaterial({
           map: barkTex.map,
           bumpMap: barkTex.bumpMap,
-          bumpScale: 0.04,
-          roughness: 0.94,
+          bumpScale: 0.032,
+          roughness: 0.92,
           metalness: 0.0,
-          color: '#2c2520'
+          color: '#4b3c31'
         }));
 
         const leafTex = this.texGen.createFoliageClusterTexture(false);
@@ -1792,6 +1880,14 @@
           roughness: 0.82,
           metalness: 0.0,
           color: '#25391e'
+        }));
+
+        // Alpha-tested depth material so foliage casts leaf-shaped shadows
+        // instead of solid rectangular cards.
+        const leafDepthMat = this.trackMat(new THREE.MeshDepthMaterial({
+          depthPacking: THREE.RGBADepthPacking,
+          map: leafTex,
+          alphaTest: 0.38
         }));
 
         const rng = new SeededRNG(90210);
@@ -1898,6 +1994,7 @@
         const foliageMesh = new THREE.InstancedMesh(cardGeo, leafMat, maxCards);
         foliageMesh.castShadow = true;
         foliageMesh.receiveShadow = true;
+        foliageMesh.customDepthMaterial = leafDepthMat;
 
         const dummy = new THREE.Object3D();
         const color = new THREE.Color();
@@ -1953,6 +2050,12 @@
           roughness: 0.86,
           color: '#3e5e32'
         }));
+        const bgLeafDepthMat = this.trackMat(new THREE.MeshDepthMaterial({
+          depthPacking: THREE.RGBADepthPacking,
+          map: bgLeafTex,
+          alphaTest: 0.34
+        }));
+        this.bgLeafTex = bgLeafTex;
 
         // 1. Large rounded background tree crown centered behind the bench (matches photo mass)
         const bgCrowns = [
@@ -1964,6 +2067,8 @@
         const totalBgCards = bgCrowns.reduce((acc, c) => acc + c.count, 0);
         const bgCardGeo = this.trackGeo(new THREE.PlaneGeometry(1.65, 1.65));
         const bgFoliage = new THREE.InstancedMesh(bgCardGeo, bgLeafMat, totalBgCards);
+        bgFoliage.castShadow = true;
+        bgFoliage.customDepthMaterial = bgLeafDepthMat;
         const dummy = new THREE.Object3D();
         const col = new THREE.Color();
         const baseTransforms = [];
@@ -2013,49 +2118,75 @@
         this.scene.add(bgFoliage);
         this.instancedFoliage.push({ mesh: bgFoliage, maxCount: totalBgCards, baseTransforms, swayAmp: 0.018 });
 
-        // 2. Subtle distant neighborhood structures / walls behind the street (inferred low-detail depth)
-        const wallMatLight = this.trackMat(new THREE.MeshStandardMaterial({ color: '#d7cfc4', roughness: 0.92 }));
-        const wallMatShade = this.trackMat(new THREE.MeshStandardMaterial({ color: '#4c423a', roughness: 0.94 }));
-        const roofMat = this.trackMat(new THREE.MeshStandardMaterial({ color: '#5b392c', roughness: 0.9 }));
+        // 2. Distant neighborhood: facades with window bands, varied heights and
+        //    roofs, so the skyline reads as a street instead of gray boxes.
+        const wallMatLight = this.trackMat(new THREE.MeshStandardMaterial({ color: '#cfc4b4', roughness: 0.93 }));
+        const wallMatShade = this.trackMat(new THREE.MeshStandardMaterial({ color: '#6b5a4c', roughness: 0.94 }));
+        const wallMatMid = this.trackMat(new THREE.MeshStandardMaterial({ color: '#8c7f70', roughness: 0.93 }));
+        const roofMat = this.trackMat(new THREE.MeshStandardMaterial({ color: '#6b4234', roughness: 0.9 }));
+        const glassMat = this.trackMat(new THREE.MeshStandardMaterial({
+          color: '#2c3a45',
+          roughness: 0.16,
+          metalness: 0.35,
+          envMapIntensity: 1.4
+        }));
+        const glassGeo = this.trackGeo(new THREE.BoxGeometry(0.52, 0.62, 0.06));
 
-        // Light-colored building facade glimpse on far left (visible at left edge of photo)
-        const leftBuilding = new THREE.Mesh(this.trackGeo(new THREE.BoxGeometry(4.5, 3.2, 3.5)), wallMatLight);
-        leftBuilding.position.set(-10.2, 1.6, -13.2);
-        this.scene.add(leftBuilding);
+        const addFacade = (group, body, width, height, depth, z, rows, cols) => {
+          const b = new THREE.Mesh(this.trackGeo(new THREE.BoxGeometry(width, height, depth)), body);
+          b.position.set(group.x, height / 2, z);
+          this.scene.add(b);
 
+          const roof = new THREE.Mesh(this.trackGeo(new THREE.ConeGeometry(width * 0.78, 1.15, 4)), roofMat);
+          roof.rotation.y = Math.PI / 4;
+          roof.position.set(group.x, height + 0.55, z);
+          this.scene.add(roof);
+
+          // Window grid on the street-facing facade
+          const spanX = width * 0.78;
+          const startY = height * 0.42;
+          const rowGap = height * 0.34;
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              const win = new THREE.Mesh(glassGeo, glassMat);
+              win.position.set(
+                group.x - spanX / 2 + (spanX / Math.max(1, cols - 1)) * c,
+                startY + r * rowGap,
+                z + depth / 2 + 0.04
+              );
+              this.scene.add(win);
+            }
+          }
+        };
+
+        // Light facade glimpse at the far left edge of the frame
+        addFacade({ x: -11.4 }, wallMatLight, 4.6, 3.4, 3.4, -16.4, 2, 3);
         // Shaded low houses beneath the distant trees
-        const housePositions = [-4.2, -0.2, 4.6];
-        housePositions.forEach((hx, i) => {
-          const hBody = new THREE.Mesh(this.trackGeo(new THREE.BoxGeometry(3.6, 2.5, 3.2)), wallMatShade);
-          hBody.position.set(hx, 1.25, -18.5 - i * 0.6);
-          this.scene.add(hBody);
+        addFacade({ x: -4.6 }, wallMatShade, 3.6, 2.6, 3.2, -19.2, 2, 3);
+        addFacade({ x: 0.4 }, wallMatMid, 4.2, 3.1, 3.2, -20.4, 2, 4);
+        addFacade({ x: 5.2 }, wallMatShade, 3.4, 2.4, 3.2, -19.6, 1, 3);
 
-          const hRoof = new THREE.Mesh(this.trackGeo(new THREE.ConeGeometry(2.8, 1.15, 4)), roofMat);
-          hRoof.rotation.y = Math.PI / 4;
-          hRoof.position.set(hx, 3.05, -18.5 - i * 0.6);
-          this.scene.add(hRoof);
-        });
-
-        // 3. Subtle optical bokeh ring highlights filtering through distant canopy
+        // 3. Optical bokeh filtering through the distant canopy: kept faint and
+        //    small so it reads as light, not as hard circles.
         const bokehTex = this.texGen.createBokehRingTexture();
         const bokehMat = this.trackMat(new THREE.SpriteMaterial({
           map: bokehTex,
           transparent: true,
-          opacity: 0.42,
+          opacity: 0.16,
           depthWrite: false,
           blending: THREE.AdditiveBlending
         }));
 
         this.bokehGroup = new THREE.Group();
         const bokehRng = new SeededRNG(12345);
-        for (let i = 0; i < 34; i++) {
+        for (let i = 0; i < 22; i++) {
           const sp = new THREE.Sprite(bokehMat);
           sp.position.set(
             bokehRng.range(-4.8, 4.6),
             bokehRng.range(1.15, 3.65),
             bokehRng.range(-12.2, -10.5)
           );
-          const s = bokehRng.range(0.18, 0.44);
+          const s = bokehRng.range(0.09, 0.24);
           sp.scale.set(s, s, 1);
           sp.userData.baseScale = s;
           sp.userData.phase = bokehRng.range(0, Math.PI * 2);
@@ -2068,11 +2199,11 @@
         const rng = new SeededRNG(67890);
 
         // 1. Sparse dark-green grass tufts near tree roots & bench base (InstancedMesh)
-        const bladeGeo = this.trackGeo(new THREE.ConeGeometry(0.012, 0.14, 3));
-        bladeGeo.translate(0, 0.07, 0);
+        const bladeGeo = this.trackGeo(new THREE.ConeGeometry(0.010, 0.12, 3));
+        bladeGeo.translate(0, 0.06, 0);
         const grassMat = this.trackMat(new THREE.MeshStandardMaterial({
-          color: '#2c4c1e',
-          roughness: 0.88
+          color: '#22391a',
+          roughness: 0.92
         }));
 
         const maxGrass = 320;
@@ -2100,8 +2231,8 @@
           dummy.updateMatrix();
           grassMesh.setMatrixAt(i, dummy.matrix);
 
-          const shade = rng.range(0.7, 1.25);
-          col.setRGB(0.68 * shade, 1.0 * shade, 0.52 * shade);
+          const shade = rng.range(0.62, 1.18);
+          col.setRGB(0.58 * shade, 0.88 * shade, 0.46 * shade);
           grassMesh.setColorAt(i, col);
         }
         grassMesh.instanceMatrix.needsUpdate = true;
@@ -2158,11 +2289,64 @@
         this.motes = new THREE.Points(moteGeo, moteMat);
         this.motes.userData.meta = moteMeta;
         this.scene.add(this.motes);
+
+        // 4. Low hedge along the curb: separates plaza from street and gives the
+        //    middle distance a readable layer instead of a flat ground band.
+        if (this.bgLeafTex) {
+          const hedgeMat = this.trackMat(new THREE.MeshStandardMaterial({
+            map: this.bgLeafTex,
+            alphaTest: 0.36,
+            side: THREE.DoubleSide,
+            roughness: 0.88,
+            color: '#31482a'
+          }));
+          const hedgeDepthMat = this.trackMat(new THREE.MeshDepthMaterial({
+            depthPacking: THREE.RGBADepthPacking,
+            map: this.bgLeafTex,
+            alphaTest: 0.36
+          }));
+          const hedgeGeo = this.trackGeo(new THREE.PlaneGeometry(0.85, 0.85));
+          const hedgeCount = 150;
+          const hedge = new THREE.InstancedMesh(hedgeGeo, hedgeMat, hedgeCount);
+          hedge.castShadow = true;
+          hedge.receiveShadow = true;
+          hedge.customDepthMaterial = hedgeDepthMat;
+
+          const baseTransforms = [];
+          for (let i = 0; i < hedgeCount; i++) {
+            const x = rng.range(-8.4, 8.4);
+            const z = -2.42 + rng.range(-0.28, 0.12);
+            const y = 0.16 + rng.range(0, 0.2);
+            dummy.position.set(x, y, z);
+            dummy.rotation.set(rng.range(-0.25, 0.25), rng.range(0, Math.PI * 2), rng.range(-0.2, 0.2));
+            const sc = rng.range(0.55, 1.15);
+            dummy.scale.set(sc, sc * rng.range(0.8, 1.2), sc);
+            dummy.updateMatrix();
+            hedge.setMatrixAt(i, dummy.matrix);
+
+            const shade = rng.range(0.58, 1.05);
+            col.setRGB(0.62 * shade, 0.9 * shade, 0.55 * shade);
+            hedge.setColorAt(i, col);
+
+            baseTransforms.push({
+              pos: dummy.position.clone(),
+              rot: dummy.rotation.clone(),
+              scale: sc,
+              phase: rng.range(0, Math.PI * 2)
+            });
+          }
+          hedge.instanceMatrix.needsUpdate = true;
+          if (hedge.instanceColor) hedge.instanceColor.needsUpdate = true;
+          this.scene.add(hedge);
+          this.instancedFoliage.push({ mesh: hedge, maxCount: hedgeCount, baseTransforms, swayAmp: 0.022 });
+        }
       }
 
       applyQualityTier(tierKey, initial = false) {
         const profile = this.qualityProfiles[tierKey] || this.qualityProfiles.medium;
+        if (!this.sunLight) return;
         this.activeTier = tierKey;
+        this.fpsSamples.length = 0;
 
         const targetDpr = Math.min(window.devicePixelRatio || 1, profile.dpr);
         this.renderer.setPixelRatio(targetDpr);
@@ -2201,7 +2385,9 @@
 
         ['ref', 'side', 'macro'].forEach((k) => {
           const el = document.getElementById(`cam-${k}`);
-          if (el) el.classList.toggle('active', k === presetKey);
+          if (!el) return;
+          el.classList.toggle('active', k === presetKey);
+          el.setAttribute('aria-pressed', String(k === presetKey));
         });
 
         if (instant || !this.motionEnabled) {
@@ -2226,6 +2412,30 @@
         };
       }
 
+      captureScreenshot() {
+        try {
+          this.renderer.render(this.scene, this.camera);
+          const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+          this.canvas.toBlob((blob) => {
+            if (!blob) {
+              this.showToast('Não foi possível capturar o canvas');
+              return;
+            }
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `banco-na-praca-${stamp}.png`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            this.showToast('Captura PNG salva');
+          }, 'image/png');
+        } catch (err) {
+          this.showToast('Não foi possível capturar o canvas');
+        }
+      }
+
       showToast(msg) {
         const toast = document.getElementById('toast');
         toast.textContent = msg;
@@ -2245,6 +2455,7 @@
         const toggleMotion = document.getElementById('toggle-motion');
         const toggleGuide = document.getElementById('toggle-guide');
         const audioVolume = document.getElementById('audio-volume');
+        const exposure = document.getElementById('exposure');
         const btnScreenshot = document.getElementById('btn-screenshot');
         const btnFullscreen = document.getElementById('btn-fullscreen');
 
@@ -2256,6 +2467,11 @@
           const open = drawer.classList.toggle('open');
           btnDrawer.setAttribute('aria-expanded', String(open));
           btnDrawer.classList.toggle('active', open);
+          if (open) {
+            drawer.querySelector('select, button, input')?.focus();
+          } else {
+            btnDrawer.focus();
+          }
         });
 
         btnReset.addEventListener('click', () => {
@@ -2280,16 +2496,39 @@
           this.audio.setVolume(parseFloat(e.target.value));
         });
 
-        const setContemplation = (on) => {
+        exposure.addEventListener('input', (e) => {
+          this.renderer.toneMappingExposure = parseFloat(e.target.value);
+        });
+
+        // Single source of truth for the HUD-hidden state (button, shortcut and
+        // restore button all go through here so the UI never desynchronizes).
+        this.setContemplation = (on) => {
+          this.contemplation = on;
           document.body.classList.toggle('contemplation', on);
+          btnContemplate.setAttribute('aria-pressed', String(on));
+          btnContemplate.classList.toggle('active', on);
           if (on) {
             drawer.classList.remove('open');
             btnDrawer.setAttribute('aria-expanded', 'false');
             btnDrawer.classList.remove('active');
           }
         };
-        btnContemplate.addEventListener('click', () => setContemplation(true));
-        btnRestoreHud.addEventListener('click', () => setContemplation(false));
+        btnContemplate.addEventListener('click', () => this.setContemplation(true));
+        btnRestoreHud.addEventListener('click', () => this.setContemplation(false));
+
+        this._onEscape = (e) => {
+          if (e.key !== 'Escape') return;
+          if (drawer.classList.contains('open')) {
+            drawer.classList.remove('open');
+            btnDrawer.setAttribute('aria-expanded', 'false');
+            btnDrawer.classList.remove('active');
+            btnDrawer.focus();
+          } else if (this.contemplation) {
+            this.setContemplation(false);
+            btnContemplate.focus();
+          }
+        };
+        document.addEventListener('keydown', this._onEscape);
 
         qualitySelect.addEventListener('change', (e) => {
           this.qualityMode = e.target.value;
@@ -2315,19 +2554,7 @@
           toggleGuide.classList.toggle('active', active);
         });
 
-        btnScreenshot.addEventListener('click', () => {
-          try {
-            this.renderer.render(this.scene, this.camera);
-            const url = this.canvas.toDataURL('image/png');
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'banco-na-praca-3d.png';
-            a.click();
-            this.showToast('Captura PNG salva');
-          } catch (err) {
-            this.showToast('Não foi possível capturar o canvas');
-          }
-        });
+        btnScreenshot.addEventListener('click', () => this.captureScreenshot());
 
         btnFullscreen.addEventListener('click', async () => {
           try {
@@ -2363,7 +2590,7 @@
           if (k === 'r' || k === '1') this.transitionToPreset('ref');
           else if (k === '2') this.transitionToPreset('side');
           else if (k === '3') this.transitionToPreset('macro');
-          else if (k === 'h') document.body.classList.toggle('contemplation');
+          else if (k === 'h' && this.setContemplation) this.setContemplation(!this.contemplation);
           else if (k === 'm') document.getElementById('btn-audio').click();
           else if (e.code === 'Space') {
             e.preventDefault();
@@ -2429,24 +2656,24 @@
         this.elapsed += dt;
         const t = this.elapsed;
 
-        // Subtle wind sway on overhanging foliage cards (reusing a single dummy object)
+        // Subtle wind sway on every foliage card (reusing a single dummy object)
         if (!this._swayDummy) this._swayDummy = new THREE.Object3D();
         const dummy = this._swayDummy;
 
-        // Update only a lightweight slice per frame or smooth low-cost transform
-        const fgFoliage = this.instancedFoliage[0];
-        if (fgFoliage) {
-          const count = fgFoliage.mesh.count;
-          for (let i = 0; i < count; i += 2) {
-            const b = fgFoliage.baseTransforms[i];
-            const sway = Math.sin(t * 1.15 + b.phase) * fgFoliage.swayAmp;
+        // Every instance is updated: skipping odd indices left half the canopy
+        // visibly frozen while the other half moved.
+        for (const group of this.instancedFoliage) {
+          const count = group.mesh.count;
+          for (let i = 0; i < count; i++) {
+            const b = group.baseTransforms[i];
+            const sway = Math.sin(t * 1.15 + b.phase) * group.swayAmp;
             dummy.position.set(b.pos.x + sway, b.pos.y + Math.cos(t * 0.9 + b.phase) * 0.012, b.pos.z);
             dummy.rotation.set(b.rot.x + sway * 0.6, b.rot.y, b.rot.z + sway * 0.8);
             dummy.scale.setScalar(b.scale);
             dummy.updateMatrix();
-            fgFoliage.mesh.setMatrixAt(i, dummy.matrix);
+            group.mesh.setMatrixAt(i, dummy.matrix);
           }
-          fgFoliage.mesh.instanceMatrix.needsUpdate = true;
+          group.mesh.instanceMatrix.needsUpdate = true;
         }
 
         // Gentle shimmer on distant canopy bokeh
@@ -2507,6 +2734,7 @@
         window.removeEventListener('resize', this._onResize);
         window.removeEventListener('keydown', this._onKeyDown);
         document.removeEventListener('visibilitychange', this._onVisChange);
+        document.removeEventListener('keydown', this._onEscape);
         this.canvas.removeEventListener('webglcontextlost', this._onContextLost);
         this.canvas.removeEventListener('webglcontextrestored', this._onContextRestored);
 
@@ -2522,6 +2750,34 @@
 
     const app = new PlazaBenchApp();
     window.addEventListener('beforeunload', () => app.dispose());
+
+    // Read-only diagnostic contract for local QA.
+    window.Sangi3D = {
+      getState: () => ({
+        tier: app.activeTier,
+        qualityMode: app.qualityMode,
+        motionEnabled: app.motionEnabled,
+        contemplation: !!app.contemplation,
+        exposure: app.renderer ? app.renderer.toneMappingExposure : null,
+        camera: app.camera ? app.camera.position.toArray() : null,
+        target: app.controls ? app.controls.target.toArray() : null
+      }),
+      getRenderInfo: () => (app.renderer ? { ...app.renderer.info.render } : null),
+      getGeometry: () => ({
+        foliageCards: app.instancedFoliage.map((f) => f.mesh.count),
+        grass: app.instancedGrass ? app.instancedGrass.mesh.count : 0,
+        textures: app.texGen ? app.texGen.textures.length : 0
+      }),
+      getSceneSummary: () => (app.bench ? app.bench.children.map((c) => ({
+        type: c.type,
+        geometry: c.geometry ? c.geometry.type : null,
+        position: c.position.toArray().map((v) => +v.toFixed(3)),
+        scale: c.scale.toArray().map((v) => +v.toFixed(2))
+      })) : null),
+      setPreset: (key) => app.transitionToPreset(key, true),
+      setTier: (tier) => app.applyQualityTier(tier),
+      capture: () => app.captureScreenshot()
+    };
   </script>
 </body>
 </html>

@@ -121,7 +121,17 @@ const server = createServer(async (req, res) => {
     // Apps com launcher próprio (ex.: Bússola do Corpo) voltam para o launcher principal.
     if (/\/dist\/launcher\.html$/i.test(pathname)) { res.writeHead(302, { Location: '/' }).end(); return; }
     if (pathname === '/' || pathname === '/index.html') return await serveFile(req, res, join(LAUNCHER_DIR, 'index.html'));
-    const page = { '/jogos': 'jogos.html', '/jogos-classico': 'jogos-classico.html', '/ver': 'ver.html', '/cenas': 'cenas.html', '/infantil': 'infantil.html' }[pathname.replace(/\/$/, '')];
+    const route = pathname.replace(/\/$/, '');
+    if (/^\/experiencia\/[^/]+$/.test(route)) return await serveFile(req, res, join(LAUNCHER_DIR, 'index.html'));
+    const appRoutes = new Set([
+      '/explorar', '/novidades', '/colecoes', '/biblioteca', '/favoritos', '/recentes',
+      '/laboratorio', '/objetos-3d', '/educativos', '/temas', '/adultos', '/jogos', '/cenas',
+      '/infantil', '/configuracoes', '/diagnostico',
+    ]);
+    if (appRoutes.has(route)) return await serveFile(req, res, join(LAUNCHER_DIR, 'index.html'));
+    const page = {
+      '/jogos-classico': 'jogos-classico.html', '/ver': 'ver.html', '/home-classica': 'home-classica.html',
+    }[route];
     if (page) return await serveFile(req, res, join(LAUNCHER_DIR, page));
     if (pathname.startsWith('/launcher/')) {
       const p = resolve(LAUNCHER_DIR, '.' + pathname.slice('/launcher'.length));

@@ -582,7 +582,8 @@
       return tex;
     }
 
-    // Golden-yellow Cosmos sulphureus ray petal albedo + fluted bump/roughness
+    // Golden-yellow Cosmos sulphureus ray petal: albedo with vein network and
+    // pigment mottling, fluted bump and a velvet roughness map.
     createPetalTextures() {
       const w = 512, h = 1024;
       const cColor = document.createElement('canvas'); cColor.width = w; cColor.height = h;
@@ -591,19 +592,27 @@
       const cBump = document.createElement('canvas'); cBump.width = w; cBump.height = h;
       const bCtx = cBump.getContext('2d');
 
+      const cRough = document.createElement('canvas'); cRough.width = w; cRough.height = h;
+      const rCtx = cRough.getContext('2d');
+
       // Base warm golden-yellow gradient from deep amber base to luminous yellow-gold tip
       const grad = ctx.createLinearGradient(0, h, 0, 0);
-      grad.addColorStop(0.00, '#c86a00');
-      grad.addColorStop(0.14, '#e58e00');
-      grad.addColorStop(0.35, '#f4b000');
-      grad.addColorStop(0.72, '#fbc209');
-      grad.addColorStop(0.92, '#ffd124');
-      grad.addColorStop(1.00, '#ffda42');
+      grad.addColorStop(0.00, '#a8500a');
+      grad.addColorStop(0.12, '#c97600');
+      grad.addColorStop(0.34, '#e39c05');
+      grad.addColorStop(0.70, '#efb310');
+      grad.addColorStop(0.92, '#f6c426');
+      grad.addColorStop(1.00, '#f9d341');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
 
       bCtx.fillStyle = '#808080';
       bCtx.fillRect(0, 0, w, h);
+
+      // Velvet baseline roughness (mid matte) — the map is multiplied by the
+      // material roughness, so the real value is encoded here.
+      rCtx.fillStyle = '#a4a4a4';
+      rCtx.fillRect(0, 0, w, h);
 
       // Parallel longitudinal ridges & grooves (signature Cosmos petal fluting)
       const grooveCount = 10;
@@ -633,21 +642,105 @@
 
       // Fine secondary veins & epidermal velvet micro-cells
       const rand = mulberry32(4102);
-      for (let i = 0; i < 95; i++) {
-        const x = rand() * w;
-        ctx.strokeStyle = rand() > 0.5 ? 'rgba(255, 240, 150, 0.10)' : 'rgba(165, 80, 0, 0.08)';
-        ctx.lineWidth = 1 + rand() * 1.6;
+
+      // --- Pigment mottling: irregular amber/cream blotches break the flat gradient
+      for (let i = 0; i < 320; i++) {
+        const px = rand() * w;
+        const py = h * (0.05 + Math.pow(rand(), 0.85) * 0.95);
+        const rr = 16 + rand() * 78;
+        const deep = rand() > 0.52;
+        const blob = ctx.createRadialGradient(px, py, 1, px, py, rr);
+        blob.addColorStop(0.0, deep ? 'rgba(150, 72, 0, 0.16)' : 'rgba(255, 240, 168, 0.15)');
+        blob.addColorStop(1.0, 'rgba(255, 214, 110, 0)');
+        ctx.fillStyle = blob;
+        ctx.beginPath(); ctx.arc(px, py, rr, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // --- Longitudinal vein network fanning from the claw base to the toothed tip
+      const veinPath = (c, xBase, xTip, wob) => {
+        c.beginPath();
+        c.moveTo(xBase, h);
+        c.bezierCurveTo(
+          xBase + (xTip - xBase) * 0.18 + wob, h * 0.62,
+          xBase + (xTip - xBase) * 0.58 + wob * 0.6, h * 0.28,
+          xTip, 0
+        );
+      };
+      const veinCount = 13;
+      for (let i = 0; i < veinCount; i++) {
+        const t = i / (veinCount - 1);
+        const xBase = w * (0.5 + (t - 0.5) * 0.18);
+        const xTip = w * (0.045 + t * 0.91);
+        const wob = (rand() - 0.5) * 16;
+
+        // darker vein body
+        veinPath(ctx, xBase, xTip, wob);
+        ctx.strokeStyle = 'rgba(142, 66, 0, 0.38)';
+        ctx.lineWidth = 1.4 + rand() * 2.0;
+        ctx.stroke();
+
+        // translucent highlight riding the vein shoulder
+        veinPath(ctx, xBase + 2, xTip + 2, wob);
+        ctx.strokeStyle = 'rgba(255, 246, 190, 0.24)';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+
+        // veins read slightly glossier than the velvet field
+        veinPath(rCtx, xBase, xTip, wob);
+        rCtx.strokeStyle = 'rgba(126, 126, 126, 0.5)';
+        rCtx.lineWidth = 2 + rand() * 2.5;
+        rCtx.stroke();
+
+        // fine secondary branches leaving the main vein
+        const branches = 3 + (rand() * 3 | 0);
+        for (let b = 0; b < branches; b++) {
+          const by = h * (0.12 + rand() * 0.78);
+          const dir = rand() > 0.5 ? 1 : -1;
+          const len = 10 + rand() * 26;
+          ctx.beginPath();
+          ctx.moveTo(xBase + (xTip - xBase) * (1 - by / h) * 0.7, by);
+          ctx.quadraticCurveTo(
+            xBase + (xTip - xBase) * (1 - by / h) * 0.7 + dir * len * 0.6, by - len * 0.35,
+            xBase + (xTip - xBase) * (1 - by / h) * 0.7 + dir * len, by - len * 0.75
+          );
+          ctx.strokeStyle = 'rgba(160, 84, 0, 0.16)';
+          ctx.lineWidth = 0.7 + rand() * 0.8;
+          ctx.stroke();
+        }
+      }
+
+      // --- Petal margin: fine pale fringe hairs along both side margins
+      for (let i = 0; i < 520; i++) {
+        const t = rand();
+        const y = h - t * h;
+        const side = rand() > 0.5 ? 1 : -1;
+        const x = w * 0.5 + side * w * 0.5;
+        ctx.strokeStyle = `rgba(255, 236, 168, ${0.10 + rand() * 0.22})`;
+        ctx.lineWidth = 0.6 + rand() * 1.0;
         ctx.beginPath();
-        ctx.moveTo(x, h);
-        ctx.bezierCurveTo(x + (rand() - 0.5) * 14, h * 0.66, x + (rand() - 0.5) * 14, h * 0.33, x + (rand() - 0.5) * 8, 0);
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + side * (3 + rand() * 7), y + (rand() - 0.5) * 6);
         ctx.stroke();
       }
+
+      // --- Velvet micro-relief on the bump map and roughness breakup
+      for (let i = 0; i < 4200; i++) {
+        const px = rand() * w;
+        const py = rand() * h;
+        const v = 118 + rand() * 24;
+        bCtx.fillStyle = `rgba(${v},${v},${v},0.30)`;
+        bCtx.fillRect(px, py, 1.6, 1.6);
+        const rv = 150 + rand() * 40;
+        rCtx.fillStyle = `rgba(${rv},${rv},${rv},0.22)`;
+        rCtx.fillRect(px, py, 2.2, 2.2);
+      }
+
       // Subtle pollen dust specks near base
       for (let i = 0; i < 160; i++) {
         const px = rand() * w;
         const py = h * (0.65 + rand() * 0.35);
         const r = 1 + rand() * 2.5;
-        ctx.fillStyle = `rgba(210, 105, 0, ${0.08 + rand() * 0.15})`;
+        ctx.fillStyle = `rgba(198, 96, 0, ${0.08 + rand() * 0.15})`;
         ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
       }
 
@@ -658,7 +751,205 @@
       const bumpMap = this.register(new THREE.CanvasTexture(cBump));
       bumpMap.anisotropy = 4;
 
+      const roughnessMap = this.register(new THREE.CanvasTexture(cRough));
+      roughnessMap.anisotropy = 4;
+
+      return { map, bumpMap, roughnessMap };
+    }
+
+    // Pinnate Cosmos leaflet card: lanceolate blade with serrated edge, midrib
+    // and lateral veins. Alpha-tested so the garden depth reads as foliage
+    // instead of flat shards.
+    createLeafletTexture() {
+      const w = 160, h = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      const rand = mulberry32(8821);
+      ctx.clearRect(0, 0, w, h);
+
+      const halfAt = (t) => (w * 0.46) * Math.sin(Math.pow(t, 0.55) * Math.PI * 0.96) * (1 - t * 0.22);
+
+      ctx.beginPath();
+      ctx.moveTo(w * 0.5, h);
+      for (let i = 0; i <= 26; i++) {
+        const t = i / 26;
+        ctx.lineTo(w * 0.5 + halfAt(t), h - t * h);
+      }
+      for (let i = 26; i >= 0; i--) {
+        const t = i / 26;
+        ctx.lineTo(w * 0.5 - halfAt(t), h - t * h);
+      }
+      ctx.closePath();
+
+      const g = ctx.createLinearGradient(0, h, 0, 0);
+      g.addColorStop(0.0, '#2d4a25');
+      g.addColorStop(0.45, '#486d34');
+      g.addColorStop(1.0, '#6d9148');
+      ctx.fillStyle = g;
+      ctx.fill();
+
+      // midrib
+      ctx.strokeStyle = 'rgba(206, 226, 170, 0.34)';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(w * 0.5, h); ctx.lineTo(w * 0.5, 8); ctx.stroke();
+
+      // lateral veins
+      ctx.strokeStyle = 'rgba(198, 222, 164, 0.20)';
+      ctx.lineWidth = 1.1;
+      for (let i = 1; i < 20; i++) {
+        const t = i / 20;
+        const y = h - t * h * 0.95;
+        const half = halfAt(t);
+        ctx.beginPath(); ctx.moveTo(w * 0.5, y); ctx.lineTo(w * 0.5 + half * 0.9, y - h * 0.032); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(w * 0.5, y); ctx.lineTo(w * 0.5 - half * 0.9, y - h * 0.032); ctx.stroke();
+      }
+
+      // serration + wear along the margins
+      ctx.strokeStyle = 'rgba(226, 240, 198, 0.18)';
+      ctx.lineWidth = 1.0;
+      for (let i = 1; i < 26; i++) {
+        const t = i / 26;
+        const y = h - t * h;
+        const half = halfAt(t);
+        ctx.beginPath(); ctx.moveTo(w * 0.5 + half, y); ctx.lineTo(w * 0.5 + half + 4, y - 5); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(w * 0.5 - half, y); ctx.lineTo(w * 0.5 - half - 4, y - 5); ctx.stroke();
+      }
+
+      // a few dry tips
+      for (let i = 0; i < 24; i++) {
+        const t = 0.86 + rand() * 0.14;
+        const y = h - t * h;
+        const half = halfAt(t);
+        ctx.fillStyle = `rgba(190, 170, 96, ${0.18 + rand() * 0.25})`;
+        ctx.beginPath();
+        ctx.ellipse(w * 0.5 + (rand() - 0.5) * half * 1.6, y, 2 + rand() * 3, 1 + rand() * 2, rand(), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const tex = this.register(new THREE.CanvasTexture(canvas));
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+
+    // Disc floret corolla: warm tubular gradient with fine longitudinal ribs
+    createFloretTexture() {
+      const w = 256, h = 256;
+      const cColor = document.createElement('canvas'); cColor.width = w; cColor.height = h;
+      const ctx = cColor.getContext('2d');
+      const cBump = document.createElement('canvas'); cBump.width = w; cBump.height = h;
+      const bCtx = cBump.getContext('2d');
+      const rand = mulberry32(5511);
+
+      const g = ctx.createLinearGradient(0, h, 0, 0);
+      g.addColorStop(0.0, '#8c3d02');
+      g.addColorStop(0.28, '#c06c04');
+      g.addColorStop(0.62, '#e79c0b');
+      g.addColorStop(1.0, '#f7c331');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+
+      bCtx.fillStyle = '#808080';
+      bCtx.fillRect(0, 0, w, h);
+
+      // longitudinal corolla ribs
+      for (let i = 0; i < 26; i++) {
+        const x = (i + 0.5) * (w / 26);
+        const rw = w / 26 * 0.55;
+        const rib = ctx.createLinearGradient(x - rw, 0, x + rw, 0);
+        rib.addColorStop(0.0, 'rgba(120, 52, 0, 0.30)');
+        rib.addColorStop(0.5, 'rgba(255, 226, 140, 0.22)');
+        rib.addColorStop(1.0, 'rgba(120, 52, 0, 0.30)');
+        ctx.fillStyle = rib;
+        ctx.fillRect(x - rw, 0, rw * 2, h);
+
+        const rb = bCtx.createLinearGradient(x - rw, 0, x + rw, 0);
+        rb.addColorStop(0.0, 'rgba(60,60,60,0.85)');
+        rb.addColorStop(0.5, 'rgba(230,230,230,0.9)');
+        rb.addColorStop(1.0, 'rgba(60,60,60,0.85)');
+        bCtx.fillStyle = rb;
+        bCtx.fillRect(x - rw, 0, rw * 2, h);
+      }
+
+      // pollen dust caught in the throat
+      for (let i = 0; i < 220; i++) {
+        const px = rand() * w;
+        const py = h * (0.1 + rand() * 0.9);
+        ctx.fillStyle = `rgba(255, 214, 96, ${0.10 + rand() * 0.22})`;
+        ctx.beginPath();
+        ctx.arc(px, py, 0.8 + rand() * 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const map = this.register(new THREE.CanvasTexture(cColor));
+      map.encoding = THREE.sRGBEncoding;
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      const bumpMap = this.register(new THREE.CanvasTexture(cBump));
       return { map, bumpMap };
+    }
+
+    // Anther column: deep maroon base fading to rust at the tip
+    createAntherTexture() {
+      const w = 64, h = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      const rand = mulberry32(3312);
+
+      const g = ctx.createLinearGradient(0, h, 0, 0);
+      g.addColorStop(0.0, '#3d0f08');
+      g.addColorStop(0.45, '#6b1d0e');
+      g.addColorStop(0.85, '#a8401a');
+      g.addColorStop(1.0, '#c2612c');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+
+      // longitudinal anther grooves
+      for (let i = 0; i < 9; i++) {
+        const x = rand() * w;
+        ctx.strokeStyle = `rgba(30, 8, 4, ${0.15 + rand() * 0.3})`;
+        ctx.lineWidth = 0.8 + rand() * 1.8;
+        ctx.beginPath();
+        ctx.moveTo(x, h);
+        ctx.lineTo(x + (rand() - 0.5) * 8, 0);
+        ctx.stroke();
+      }
+
+      const tex = this.register(new THREE.CanvasTexture(canvas));
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+
+    // Dense thoracic fuzz for the skipper body (fine directional setae)
+    createFuzzTexture(seed = 2201) {
+      const size = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const rand = mulberry32(seed);
+
+      ctx.fillStyle = '#3b3229';
+      ctx.fillRect(0, 0, size, size);
+
+      for (let i = 0; i < 6000; i++) {
+        const x = rand() * size;
+        const y = rand() * size;
+        const len = 5 + rand() * 18;
+        const ang = -Math.PI * 0.5 + (rand() - 0.5) * 1.6;
+        const warm = 60 + rand() * 110;
+        ctx.strokeStyle = `rgba(${warm + 52}, ${warm + 32}, ${warm + 12}, ${0.08 + rand() * 0.30})`;
+        ctx.lineWidth = 0.6 + rand() * 1.3;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+        ctx.stroke();
+      }
+
+      const tex = this.register(new THREE.CanvasTexture(canvas));
+      tex.encoding = THREE.sRGBEncoding;
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 3);
+      return tex;
     }
 
     // Skipper Butterfly Wing PBR textures (distinct upper/dorsal & warm amber-brown ventral/backlit pattern with hyaline white spots & frayed edges)
@@ -751,20 +1042,22 @@
       bCtx.fillRect(0, 0, size, size);
 
       // Microscopic overlapping wing scales texture (thousands of tiny scale tiles)
+      // Jittered placement: a perfectly regular grid read as a wire mesh.
       for (let row = 0; row < 76; row++) {
-        const y = row * 13.5;
+        const rowY = row * 13.5;
         for (let col = 0; col < 68; col++) {
-          const x = col * 15.1 + (row % 2) * 7.2;
+          const x = col * 15.1 + (row % 2) * 7.2 + (rand() - 0.5) * 4.2;
+          const y = rowY + (rand() - 0.5) * 3.2;
           const n = fbm2D(x * 0.012, y * 0.012, 3);
           const lum = (n - 0.5) * 48;
           ctx.fillStyle = lum > 0
-            ? `rgba(225, 185, 130, ${Math.min(0.22, lum / 170)})`
-            : `rgba(22, 14, 8, ${Math.min(0.26, -lum / 150)})`;
-          ctx.fillRect(x, y, 7.5, 5.8);
+            ? `rgba(225, 185, 130, ${Math.min(0.16, lum / 230)})`
+            : `rgba(22, 14, 8, ${Math.min(0.20, -lum / 200)})`;
+          ctx.fillRect(x, y, 6.0 + rand() * 2.6, 4.4 + rand() * 2.0);
 
           const bv = Math.floor(115 + lum * 1.1);
           bCtx.fillStyle = `rgb(${bv},${bv},${bv})`;
-          bCtx.fillRect(x, y, 6.5, 5.2);
+          bCtx.fillRect(x, y, 5.4 + rand() * 2.0, 4.0 + rand() * 1.6);
         }
       }
 
@@ -1050,25 +1343,33 @@
       const leftWingTex = this.texGen.createWingTextures('left');
       const abdomenTex = this.texGen.createAbdomenTexture();
       const antennaTex = this.texGen.createAntennaTexture();
+      const fuzzTex = this.texGen.createFuzzTexture();
+      const floretTex = this.texGen.createFloretTexture();
+      const antherTex = this.texGen.createAntherTexture();
 
       return {
         petal: this.register(new THREE.MeshPhysicalMaterial({
           map: petalTex.map,
           bumpMap: petalTex.bumpMap,
-          bumpScale: 0.042,
+          roughnessMap: petalTex.roughnessMap,
+          bumpScale: 0.030,
           color: 0xffffff,
-          roughness: 0.50,
+          roughness: 1.0,
           metalness: 0.0,
-          clearcoat: 0.08,
-          clearcoatRoughness: 0.65,
+          clearcoat: 0.06,
+          clearcoatRoughness: 0.72,
+          envMapIntensity: 0.85,
           side: THREE.DoubleSide
         })),
         floretCorolla: this.register(new THREE.MeshStandardMaterial({
-          color: 0xf49b0a,
-          roughness: 0.56,
+          map: floretTex.map,
+          bumpMap: floretTex.bumpMap,
+          bumpScale: 0.012,
+          color: 0xffffff,
+          roughness: 0.62,
           metalness: 0.0,
-          emissive: 0x3a1800,
-          emissiveIntensity: 0.14,
+          emissive: 0x2e1400,
+          emissiveIntensity: 0.10,
           side: THREE.DoubleSide
         })),
         floretBud: this.register(new THREE.MeshStandardMaterial({
@@ -1079,14 +1380,17 @@
           emissiveIntensity: 0.10
         })),
         antherMaroon: this.register(new THREE.MeshStandardMaterial({
-          color: 0x52150c,
-          roughness: 0.44,
-          metalness: 0.06
+          map: antherTex,
+          color: 0xffffff,
+          roughness: 0.52,
+          metalness: 0.0
         })),
         pollenTip: this.register(new THREE.MeshStandardMaterial({
           color: 0xffd23f,
-          roughness: 0.72,
-          metalness: 0.0
+          roughness: 0.78,
+          metalness: 0.0,
+          emissive: 0x6b4a00,
+          emissiveIntensity: 0.35
         })),
         bractGreen: this.register(new THREE.MeshStandardMaterial({
           color: 0x51702c,
@@ -1139,13 +1443,14 @@
           metalness: 0.0
         })),
         thoraxDark: this.register(new THREE.MeshStandardMaterial({
-          color: 0x352e27,
-          roughness: 0.88,
-          metalness: 0.02
+          map: fuzzTex,
+          color: 0x8f8478,
+          roughness: 0.92,
+          metalness: 0.0
         })),
         thoraxHair: this.register(new THREE.MeshStandardMaterial({
-          color: 0x8e8474,
-          roughness: 0.92,
+          color: 0x2f281f,
+          roughness: 0.98,
           metalness: 0.0
         })),
         palpCream: this.register(new THREE.MeshStandardMaterial({
@@ -1249,10 +1554,12 @@
           }
 
           const z = (v * length) + tipNotch;
-          const x = s * maxHalfWidth * widthFactor;
+          // Slightly irregular margin so the blade is not a perfect curve
+          const marginWave = Math.sin(v * Math.PI * 2.4 + seedOffset * 1.7) * 0.022 * Math.pow(Math.abs(s), 3);
+          const x = s * maxHalfWidth * widthFactor + marginWave;
 
           // Longitudinal parallel grooves/fluting (7-9 ridges along petal length)
-          const fluteAmp = 0.055 * Math.sin(v * Math.PI) * (1 - Math.pow(s, 4) * 0.5);
+          const fluteAmp = 0.088 * Math.sin(v * Math.PI) * (1 - Math.pow(s, 4) * 0.5);
           const flute = Math.sin(u * Math.PI * 10.0) * fluteAmp;
           // Gentle transverse cupping
           const cup = (s * s) * 0.16 * Math.sin(v * Math.PI * 0.85);
@@ -1289,7 +1596,7 @@
       // Tubular corolla throat flaring into 5 pointed star lobes
       const segR = 15, segH = 8;
       const geo = new THREE.BufferGeometry();
-      const pos = [], idx = [];
+      const pos = [], idx = [], uvs = [];
       const height = 0.62;
       for (let ih = 0; ih <= segH; ih++) {
         const t = ih / segH;
@@ -1301,6 +1608,8 @@
           const r = baseR + lobe * 0.42;
           const y = t * height + lobe * 0.38;
           pos.push(Math.cos(ang) * r, y, Math.sin(ang) * r);
+          // UVs let the corolla reuse the petal maps (veins + velvet roughness)
+          uvs.push(ir / segR, t);
         }
       }
       for (let ih = 0; ih < segH; ih++) {
@@ -1313,6 +1622,7 @@
         }
       }
       geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
       geo.setIndex(idx);
       geo.computeVertexNormals();
       this.register(geo);
@@ -1522,10 +1832,12 @@
       thorax.userData = { hotspot: 'torax' };
       root.add(thorax);
 
-      // Shaggy thorax hairs / setae (InstancedMesh for crisp macro realism)
-      const hairGeo = this.register(new THREE.ConeGeometry(0.014, 0.17, 4));
-      hairGeo.translate(0, 0.085, 0);
-      const hairCount = 260;
+        // Shaggy thorax hairs / setae (InstancedMesh for crisp macro realism).
+        // Kept short and dark: long pale cones caught the bounce light and read
+        // as cream thorns instead of fuzz.
+        const hairGeo = this.register(new THREE.ConeGeometry(0.011, 0.115, 4));
+        hairGeo.translate(0, 0.058, 0);
+        const hairCount = 230;
       const hairs = new THREE.InstancedMesh(hairGeo, this.mats.thoraxHair, hairCount);
       const dummy = new THREE.Object3D();
       for (let i = 0; i < hairCount; i++) {
@@ -1740,13 +2052,25 @@
       const rand = mulberry32(5519);
 
       // --- 3D Feathery Pinnate Cosmos Foliage (upper right & surrounding garden depth) ---
-      const leafletGeo = new THREE.ConeGeometry(0.14, 1.35, 5);
-      leafletGeo.rotateZ(Math.PI * 0.5);
-      leafletGeo.scale(1.0, 0.22, 0.55);
+      // Alpha-tested leaflet cards: the previous cone shards caught the key light
+      // and read as grey plastic splinters against the dark garden.
+      const leafTex = this.texGen.createLeafletTexture();
+      const leafletGeo = new THREE.PlaneGeometry(0.26, 1.4);
+      leafletGeo.rotateZ(-Math.PI * 0.5);
       this.geometries.push(leafletGeo);
 
+      const foliageMat = new THREE.MeshStandardMaterial({
+        map: leafTex,
+        alphaTest: 0.45,
+        side: THREE.DoubleSide,
+        color: 0x8fae72,
+        roughness: 0.88,
+        metalness: 0.0
+      });
+      this.materials.push(foliageMat);
+
       const totalLeaflets = 260;
-      const foliageInst = new THREE.InstancedMesh(leafletGeo, this.mats.gardenFoliage, totalLeaflets);
+      const foliageInst = new THREE.InstancedMesh(leafletGeo, foliageMat, totalLeaflets);
       const dummy = new THREE.Object3D();
       let idx = 0;
 
@@ -1784,8 +2108,17 @@
       this.group.add(foliageInst);
 
       // Darker deep-garden shadow foliage layer further back
+      const darkFoliageMat = new THREE.MeshStandardMaterial({
+        map: leafTex,
+        alphaTest: 0.45,
+        side: THREE.DoubleSide,
+        color: 0x46603a,
+        roughness: 0.92,
+        metalness: 0.0
+      });
+      this.materials.push(darkFoliageMat);
       const darkCount = 120;
-      const darkInst = new THREE.InstancedMesh(leafletGeo, this.mats.gardenFoliageDark, darkCount);
+      const darkInst = new THREE.InstancedMesh(leafletGeo, darkFoliageMat, darkCount);
       for (let i = 0; i < darkCount; i++) {
         const ang = (rand() - 0.5) * Math.PI * 1.8;
         const rad = 14 + rand() * 14;
@@ -1832,7 +2165,9 @@
           color: b.color,
           transparent: true,
           opacity: b.op,
-          depthWrite: false
+          depthWrite: false,
+          // Fog was swallowing the garden bokeh, leaving a flat green void
+          fog: false
         });
         this.materials.push(spMat);
         const sp = new THREE.Sprite(spMat);
@@ -1848,16 +2183,23 @@
       domeCanvas.width = 256; domeCanvas.height = 256;
       const dCtx = domeCanvas.getContext('2d');
       const dg = dCtx.createLinearGradient(0, 0, 0, 256);
-      dg.addColorStop(0.0, '#44583b');
-      dg.addColorStop(0.35, '#2b3a24');
-      dg.addColorStop(0.58, '#232f1c');
-      dg.addColorStop(1.0, '#141a10');
+      dg.addColorStop(0.0, '#7d9463');
+      dg.addColorStop(0.30, '#4e6639');
+      dg.addColorStop(0.55, '#33452a');
+      dg.addColorStop(1.0, '#1a2415');
       dCtx.fillStyle = dg;
       dCtx.fillRect(0, 0, 256, 256);
       const domeTex = this.texGen.register(new THREE.CanvasTexture(domeCanvas));
       domeTex.encoding = THREE.sRGBEncoding;
 
-      const domeMat = new THREE.MeshBasicMaterial({ map: domeTex, side: THREE.BackSide, depthWrite: false });
+      // The dome must stay unfogged, otherwise the whole garden reads as one
+      // flat dark green void when orbiting.
+      const domeMat = new THREE.MeshBasicMaterial({
+        map: domeTex,
+        side: THREE.BackSide,
+        depthWrite: false,
+        fog: false
+      });
       this.materials.push(domeMat);
       const dome = new THREE.Mesh(domeGeo, domeMat);
       this.group.add(dome);
@@ -1892,12 +2234,12 @@
       this.scene.environment = this.texGen.createGardenEnvMap(this.renderer);
 
       // Soft sky/garden bounce fill
-      const hemi = new THREE.HemisphereLight(0xf6f8ec, 0x6b5816, 1.12);
+      const hemi = new THREE.HemisphereLight(0xf6f8ec, 0x6b5816, 0.78);
       this.scene.add(hemi);
       this.lights.hemi = hemi;
 
       // Primary sunlight (upper front-right, matching shadows in photos 1 & 2)
-      const key = new THREE.DirectionalLight(0xfff5dc, 2.25);
+      const key = new THREE.DirectionalLight(0xfff5dc, 1.85);
       key.position.set(6.5, 11.5, 7.2);
       key.castShadow = true;
       key.shadow.mapSize.set(2048, 2048);
@@ -1914,13 +2256,13 @@
       this.lights.key = key;
 
       // Warm golden backlight rim (illuminates right wing translucency & thorax hairs)
-      const rim = new THREE.DirectionalLight(0xffcf6e, 1.55);
+      const rim = new THREE.DirectionalLight(0xffcf6e, 1.25);
       rim.position.set(-5.2, 6.4, -8.5);
       this.scene.add(rim);
       this.lights.rim = rim;
 
       // Subtle warm petal bounce point light from flower center upward onto butterfly belly
-      const bounce = new THREE.PointLight(0xffb41a, 1.4, 8, 2);
+      const bounce = new THREE.PointLight(0xffb41a, 0.9, 8, 2);
       bounce.position.set(0, 0.85, 0.6);
       this.scene.add(bounce);
       this.lights.bounce = bounce;
@@ -1930,11 +2272,11 @@
       this.currentPreset = preset;
       if (preset === 'natural') {
         this.lights.key.color.setHex(0xfff5dc);
-        this.lights.key.intensity = 2.25;
+        this.lights.key.intensity = 1.85;
         this.lights.key.position.set(6.5, 11.5, 7.2);
-        this.lights.hemi.intensity = 1.12;
+        this.lights.hemi.intensity = 0.78;
         this.lights.rim.color.setHex(0xffcf6e);
-        this.lights.rim.intensity = 1.55;
+        this.lights.rim.intensity = 1.25;
       } else if (preset === 'golden') {
         this.lights.key.color.setHex(0xffbe6b);
         this.lights.key.intensity = 3.2;

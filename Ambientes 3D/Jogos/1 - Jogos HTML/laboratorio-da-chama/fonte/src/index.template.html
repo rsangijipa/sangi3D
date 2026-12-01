@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Laboratório da Chama</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="gl" tabindex="0" aria-label="Laboratório tridimensional com uma pequena chama. Use o painel e o teclado para interagir."></canvas>
+<div id="loading" role="status">Preparando o laboratório…</div>
+
+<div id="ui">
+  <header class="brand">
+    <b>Laboratório da Chama</b>
+    <span id="status" aria-live="polite">chama estável</span>
+  </header>
+
+  <nav class="views" aria-label="Escala de observação">
+    <button data-view="pavio">Pavio</button><button data-view="macro">Macro</button><button data-view="bancada">Bancada</button><button data-view="espelho">Reflexo</button><button data-view="topo">Sombras</button>
+  </nav>
+
+  <div class="actions">
+    <button id="bPhoto" title="Capturar fotografia (P)">Fotografar</button>
+    <button id="bHide" title="Observar sem interface (H)">Só observar</button>
+    <button id="bInfo" title="Notas científicas">Ciência</button>
+  </div>
+
+  <div class="turret" role="radiogroup" aria-label="Instrumento de observação">
+    <button role="radio" data-mode="0" title="Tecla 1"><i class="g g0"></i>Luz visível</button>
+    <button role="radio" data-mode="1" title="Tecla 2"><i class="g g1"></i>Térmico</button>
+    <button role="radio" data-mode="2" title="Tecla 3"><i class="g g2"></i>Regiões</button>
+    <button role="radio" data-mode="3" title="Tecla 4"><i class="g g3"></i>Schlieren</button>
+  </div>
+
+  <aside id="legend" hidden>
+    <div id="legTherm"><div class="bar"></div><div class="ticks"><span>1425</span><span>1075</span><span>725</span><span>375</span><span>25 °C</span></div></div>
+    <p id="legText"></p>
+    <strong class="flag">Ilustração calculada. Não é medição.</strong>
+  </aside>
+
+  <section id="panel" aria-label="Controles do instrumento" hidden>
+    <div class="phead"><h2 id="ptitle"></h2><button id="pclose" aria-label="Fechar painel">✕</button></div>
+
+    <div data-panel="ar">
+      <label>Soprador <output id="oStr">desligado</output><input id="sStr" type="range" min="0" max="150" value="0"></label>
+      <label>Direção do soprador <output id="oAng"></output><input id="sAng" type="range" min="0" max="359" value="212"></label>
+      <div class="seg" role="group" aria-label="Regime"><button data-air="continuo">Contínuo</button><button data-air="pulsado">Pulsado</button><button data-air="turbulento">Turbulento</button></div>
+      <label>Deriva do ambiente <input id="sDrift" type="range" min="0" max="30" value="4"></label>
+      <label class="chk"><input id="cTr" type="checkbox"> Mostrar traçadores do ar</label>
+      <label class="chk"><input id="cBlow" type="checkbox" checked> Corrente forte pode apagar</label>
+      <p class="note">Intensidades relativas. A dinâmica é uma aproximação visual, não uma simulação de fluidos. O limite que apaga a chama foi escolhido para a simulação.</p>
+    </div>
+
+    <div data-panel="tempo">
+      <div class="seg wrap" role="group" aria-label="Velocidade"><button data-speed="1">1×</button><button data-speed="0.25">¼×</button><button data-speed="0.1">1/10×</button><button data-speed="0.03">1/30×</button></div>
+      <div class="row"><button id="bPause">Pausar</button><button id="bStep">Avançar quadro</button></div>
+      <label>Rebobinar <output id="oRew">agora</output><input id="sRew" type="range" min="0" max="0" value="0"></label>
+      <label class="chk"><input id="cBundle" type="checkbox"> Feixe de 3 pavios (oscila)</label>
+      <p class="note" id="nBundle">Na literatura, uma vela isolada tende a queimar de forma estável; feixes de três ou mais oscilam perto de 10 Hz. Aqui o feixe começa em câmera lenta.</p>
+      <label class="chk"><input id="cReal" type="checkbox"> Liberar tempo real no feixe (há cintilação rápida)</label>
+    </div>
+
+    <div data-panel="luz">
+      <label>Luz do laboratório <input id="sAmb" type="range" min="0" max="100" value="30"></label>
+      <div class="seg" role="group" aria-label="Modelo da fonte"><button data-src="ext">Fonte extensa</button><button data-src="pt">Fonte pontual</button></div>
+      <p class="note" id="nSrc"></p>
+      <label>Objeto selecionado<select id="selObj"><option value="">nenhum</option></select></label>
+      <div class="row pad"><button data-nudge="-1,0" aria-label="Mover para a esquerda">←</button><button data-nudge="0,-1" aria-label="Mover para o fundo">↑</button><button data-nudge="0,1" aria-label="Mover para a frente">↓</button><button data-nudge="1,0" aria-label="Mover para a direita">→</button><button id="rotL" aria-label="Girar à esquerda">⟲</button><button id="rotR" aria-label="Girar à direita">⟳</button></div>
+      <p class="note">No modo Mover, arraste os objetos sobre a bancada. Use o anteparo para receber sombras e o fotômetro para comparar distância e ângulo.</p>
+    </div>
+
+    <div data-panel="optica">
+      <label>Abertura (desfoque) <input id="sAp" type="range" min="0" max="100" value="45"></label>
+      <div class="row"><button id="bFocus">Focar na chama</button></div>
+      <p class="note" id="nFocus">Toque duas vezes em um objeto para levar o foco até ele.</p>
+      <label>Exposição <input id="sExp" type="range" min="40" max="170" value="100"></label>
+      <label>Qualidade<select id="selQ"><option value="auto">Automática</option><option value="alta">Alta</option><option value="media">Média</option><option value="baixa">Baixa</option></select></label>
+      <label class="chk"><input id="cCalm" type="checkbox"> Estímulo reduzido</label>
+      <p class="note" id="nPerf"></p>
+    </div>
+  </section>
+
+  <footer class="console">
+    <div class="tools" role="radiogroup" aria-label="Ferramenta do ponteiro">
+      <button role="radio" data-tool="mover" title="Tecla M">Mover</button><button role="radio" data-tool="soprar" title="Tecla M">Desenhar vento</button>
+    </div>
+    <div class="tabs">
+      <button data-tab="ar">Ar</button><button data-tab="tempo">Tempo <em id="chipTime">1×</em></button><button data-tab="luz">Luz e sombra</button><button data-tab="optica">Óptica</button>
+    </div>
+    <div class="cmds">
+      <button id="bPuff" title="Tecla B">Soprar</button>
+      <button id="bLit" title="Tecla R">Apagar</button>
+      <button id="bUndo" title="Tecla Z" disabled>Desfazer</button>
+      <button id="bReset">Reiniciar</button>
+    </div>
+  </footer>
+  <p id="hint"></p>
+</div>
+
+<div id="tags" aria-hidden="true">
+  <div class="tag probe" id="tProbe"><b></b><small>termopar virtual · valor do modelo</small></div>
+  <div class="tag" id="tLux"><b></b><small>estimativa · supõe 1 cd · só luz direta</small></div>
+</div>
+<button id="bShow" hidden>Mostrar interface</button>
+
+<dialog id="dInfo">
+  <h2>O que é real e o que é ilustração</h2>
+  <h3>Fenômenos reais representados</h3>
+  <ul>
+    <li>A convecção alonga a chama; o ar entra pela base e os gases quentes sobem.</li>
+    <li>A luz amarela vem principalmente de fuligem incandescente. A base azul vem de moléculas excitadas na reação.</li>
+    <li>Referência de uma vela de parafina de 21 mm (Hamins, Bundy e Dillon, NIST, 2005): chama de 42 mm, cerca de 77 W e 0,105 g/min.</li>
+    <li>Oscilação de feixes de velas perto de 10 Hz. Uma vela isolada tende a ficar estacionária.</li>
+    <li>Fontes com tamanho produzem penumbra; a iluminância direta cai com o quadrado da distância e com o cosseno do ângulo.</li>
+    <li>Schlieren é uma técnica óptica real que revela variações do índice de refração do ar.</li>
+  </ul>
+  <h3>Aproximações</h3>
+  <ul>
+    <li>A chama é um campo volumétrico procedural sobre um eixo com molas. Não há química nem dinâmica de fluidos.</li>
+    <li>As temperaturas são interpoladas a partir de valores de divulgação (cerca de 600 °C no pavio, 1200 °C na zona luminosa, até 1400 °C). As fontes divergem, sobretudo sobre a base azul. O estudo do NIST citado não mediu temperatura.</li>
+    <li>A pluma, o Schlieren, a fumaça, o brilho da cera e a ondulação do ar são desenhados para parecer plausíveis.</li>
+    <li>A fonte extensa usa três luzes pontuais na qualidade alta (uma nas demais). A luz refletida entre objetos não é calculada.</li>
+    <li>O vidro não produz cáusticas. Os reflexos curvos têm resolução limitada.</li>
+    <li>Fumaça clara após apagar representa vapor de cera condensado; a escura, fuligem de queima perturbada.</li>
+  </ul>
+  <h3>Elementos de interação</h3>
+  <p>Traçadores de ar, rebobinar o tempo, reacender com um clique e a câmera térmica de bancada (cenografia) são recursos da experiência.</p>
+  <h3>Fontes consultadas</h3>
+  <ul class="src">
+    <li><a href="https://www.chemistryviews.org/?p=40537" target="_blank" rel="noopener">ChemistryViews: zonas e química da vela</a></li>
+    <li><a href="https://corpora.tika.apache.org/base/docs/govdocs1/021/021462.pdf" target="_blank" rel="noopener">Hamins, Bundy e Dillon: Characterization of Candle Flames (cópia do PDF)</a></li>
+    <li><a href="https://arxiv.org/pdf/2112.07240" target="_blank" rel="noopener">arXiv 2112.07240: bifurcação da oscilação de chamas</a></li>
+    <li><a href="https://arxiv.org/pdf/1803.10400" target="_blank" rel="noopener">arXiv 1803.10400: cintilação e dinâmica de vórtices</a></li>
+    <li><a href="https://pysanky.info/Chemistry/Candle_Flame.html" target="_blank" rel="noopener">Pysanky.info: valores de divulgação por zona</a></li>
+  </ul>
+  <p class="warn">Experiência virtual. Não serve como referência de segurança contra incêndio.</p>
+  <button data-close>Voltar à bancada</button>
+</dialog>
+
+<dialog id="dPhoto">
+  <h2>Fotografia</h2>
+  <img id="shot" alt="Fotografia capturada do laboratório">
+  <p class="note" id="nShot">Se o botão não salvar, toque e segure a imagem (ou use o botão direito).</p>
+  <div class="row"><button id="bSave">Salvar PNG</button><button data-close>Fechar</button></div>
+</dialog>
+<script>/*JS*/</script>
+</body>
+</html>

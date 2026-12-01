@@ -224,6 +224,9 @@ const CONSOLIDATION_VARIANTS = {
 
 export function applyCanonicalOverrides(apps) {
   for (const app of apps) {
+    if (app.id === '1-jogos-html-janela-de-ambar-index-html') {
+      app.collection = 'Cenas 3D';
+    }
     if (BATCH1_KIT17_IDS.has(app.id)) {
       app.kind = 'html';
       app.isConcept = false;
