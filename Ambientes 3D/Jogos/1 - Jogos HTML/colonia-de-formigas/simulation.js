@@ -1,0 +1,19 @@
+(function(root){
+'use strict';
+const nodes=[{x:0,y:.1,n:'Entrada'},{x:-2.6,y:.45,n:'Alimento oeste'},{x:2.8,y:.45,n:'Alimento leste'},{x:-1.45,y:-1.2,n:'Galeria oeste'},{x:1.55,y:-1.15,n:'Galeria leste'},{x:0,y:-2.55,n:'Câmara central'},{x:-3.1,y:-2.65,n:'Depósito'},{x:3.1,y:-2.6,n:'Berçário'},{x:-1.7,y:-4.15,n:'Reserva'},{x:1.5,y:-4.1,n:'Câmara profunda'},{x:3.9,y:-4.2,n:'Nova câmara'}];
+const edges=[[0,1],[0,2],[0,3],[0,4],[3,5],[4,5],[3,6],[4,7],[5,8],[5,9],[6,8],[7,9],[8,9],[9,10],[7,10]].map(([a,b],i)=>({a,b,i,len:Math.hypot(nodes[a].x-nodes[b].x,nodes[a].y-nodes[b].y)}));
+const defaults={count:80,evap:.095,diff:.045,explore:.23,food:120};
+function rng(seed){let s=seed>>>0;return()=>{s=(Math.imul(1664525,s)+1013904223)>>>0;return s/4294967296;}}
+function point(e,t){let a=nodes[e.a],b=nodes[e.b];return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t+.10*Math.sin(t*Math.PI),z:.13+.08*Math.sin(t*Math.PI)};}
+class Colony{constructor(seed=126,params={}){this.seed=seed;this.p={...defaults,...params};this.reset();}reset(){this.rand=rng(this.seed);this.time=0;this.delivered=0;this.visits=0;this.food=[0,this.p.food,0];this.edges=edges.map(e=>({...e,p:.035,blocked:false,open:e.i<13,traffic:0}));this.ants=Array.from({length:this.p.count},(_,i)=>({id:i,node:5,edge:-1,from:5,t:0,carry:false,speed:.48+this.rand()*.38,last:-1,wait:this.rand()*5}));this.history=[];this.nextSample=1;this.dig=0;this.lastDelivery=0;}
+ setFood(n,v){if(n!==1&&n!==2)return false;this.food[n]=Math.max(0,Math.min(999,Math.round(v)));return true;}
+ toggle(i){const e=this.edges[i];if(!e||!e.open)return false;e.blocked=!e.blocked;return true;}
+ choose(a){let opts=this.edges.filter(e=>e.open&&!e.blocked&&(e.a===a.node||e.b===a.node));if(!opts.length)return;const dest=e=>e.a===a.node?e.b:e.a;let weights=opts.map(e=>{let n=dest(e),g=nodes[n],target=a.carry?nodes[5]:null;let w=.12+this.p.explore+Math.pow(e.p+.01,1.25)*3;if(a.carry){let d=Math.hypot(g.x-target.x,g.y-target.y);w*=1/(.35+d)**2;}else{if(this.food[n]>0)w*=5;if(n===0&&(this.food[1]+this.food[2]>0))w*=1.8;}if(e.i===a.last&&opts.length>1)w*=.16;return w;});let x=this.rand()*weights.reduce((s,v)=>s+v,0),k=0;while(k<weights.length-1&&(x-=weights[k])>0)k++;let e=opts[k];a.edge=e.i;a.from=a.node;a.t=0;e.traffic++;}
+ step(dt=.05){this.time+=dt;let old=this.edges.map(e=>e.p);for(const e of this.edges){if(!e.open)continue;let neighbors=this.edges.filter(f=>f.open&&!f.blocked&&f.i!==e.i&&(f.a===e.a||f.b===e.a||f.a===e.b||f.b===e.b));let avg=neighbors.length?neighbors.reduce((s,f)=>s+old[f.i],0)/neighbors.length:old[e.i];e.p=Math.max(0,old[e.i]*Math.exp(-this.p.evap*dt)+(e.blocked?0:this.p.diff*(avg-old[e.i])*dt));}
+ for(const a of this.ants){if(a.wait>0){a.wait-=dt;continue;}if(a.edge<0){this.choose(a);continue;}let e=this.edges[a.edge];if(e.blocked){a.node=a.from;a.edge=-1;a.last=e.i;continue;}a.t+=a.speed*dt/e.len;if(a.carry)e.p=Math.min(5,e.p+.09*dt);if(a.t>=1){a.node=e.a===a.from?e.b:e.a;a.last=e.i;a.edge=-1;a.t=0;if(!a.carry&&this.food[a.node]>0){this.food[a.node]--;a.carry=true;this.visits++;}if(a.carry&&a.node===5){a.carry=false;this.delivered++;this.lastDelivery=this.time;}}}
+ if(this.delivered>=12&&!this.edges[13].open){this.dig=Math.min(1,this.dig+dt/18);if(this.dig>=1){this.edges[13].open=true;this.edges[14].open=true;}}
+ if(this.time>=this.nextSample){this.history.push({t:this.time,d:this.delivered,p:this.edges.reduce((s,e)=>s+e.p,0)});this.nextSample+=1;}}
+ position(a){if(a.edge<0)return {...nodes[a.node],z:.13};const e=this.edges[a.edge];return point(e,a.from===e.a?Math.min(1,a.t):1-Math.min(1,a.t));}
+ snapshot(){return {schemaVersion:1,experienceId:'sangi-126',seed:this.seed,params:{...this.p},food:[...this.food],blocked:this.edges.filter(e=>e.blocked).map(e=>e.i),time:this.time,delivered:this.delivered};}}
+const api={Colony,nodes,edges,point,defaults,rng};if(typeof module!=='undefined')module.exports=api;else root.AntSim=api;
+})(globalThis);
