@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Chuva na Janela — Experiência 3D Contemplativa</title>
+  <meta name="description" content="Chuva na Janela — experiência interativa 3D da coleção Ambientes avulsos no Sangi3D.">
+  <script src="../../../Sistema/shared/sangi-bridge.js"></script>
   <style>
     :root {
       --glass-bg: rgba(12, 16, 24, 0.36);
@@ -300,6 +302,34 @@
       transform: translateX(-50%) translateY(0);
     }
 
+    .scene-mark { position:fixed; top:22px; left:24px; z-index:25; display:grid; gap:4px; pointer-events:none; text-shadow:0 2px 18px rgba(0,0,0,.7); }
+    .scene-mark strong { color:rgba(246,239,226,.94); font:500 12px/1.2 Georgia,serif; letter-spacing:.19em; text-transform:uppercase; }
+    .scene-mark span { color:rgba(226,220,208,.58); font-size:9px; letter-spacing:.15em; text-transform:uppercase; }
+    .tool-dock { position:fixed; right:22px; top:50%; z-index:32; display:grid; gap:8px; transform:translateY(-50%); }
+    .tool-btn { min-width:48px; min-height:48px; padding:7px; border:1px solid rgba(236,226,210,.14); border-radius:16px; color:rgba(240,235,224,.82); background:rgba(17,19,20,.55); backdrop-filter:blur(15px); cursor:pointer; display:grid; place-items:center; gap:2px; font:inherit; font-size:10px; transition:background .2s,transform .2s,border-color .2s; }
+    .tool-btn span:first-child { font-size:17px; }
+    .tool-btn:hover,.tool-btn[aria-expanded="true"] { background:rgba(102,78,56,.68); border-color:rgba(236,195,142,.42); transform:translateY(-2px); }
+    .room-panel { position:fixed; top:50%; right:82px; z-index:31; width:min(324px,calc(100vw - 34px)); max-height:min(76vh,620px); overflow:auto; padding:18px; border:1px solid rgba(236,226,210,.14); border-radius:20px; background:rgba(18,19,19,.82); color:var(--text-main); box-shadow:0 18px 55px rgba(0,0,0,.35); backdrop-filter:blur(22px) saturate(115%); transform:translateY(-50%) translateX(8px); opacity:0; visibility:hidden; pointer-events:none; transition:opacity .22s,transform .22s,visibility .22s; }
+    .room-panel.open { opacity:1; visibility:visible; pointer-events:auto; transform:translateY(-50%) translateX(0); }
+    .panel-heading { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:12px; }
+    .panel-heading strong { font:500 15px Georgia,serif; color:#f4eadb; }
+    .panel-heading small { color:var(--text-muted); font-size:10px; letter-spacing:.12em; text-transform:uppercase; }
+    .camera-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+    .camera-option,.panel-action { min-height:39px; border:1px solid rgba(255,255,255,.08); border-radius:11px; color:rgba(235,232,223,.74); background:rgba(255,255,255,.035); text-align:left; padding:8px 10px; font:inherit; font-size:11px; cursor:pointer; transition:.2s; }
+    .camera-option:hover,.camera-option.active,.panel-action:hover { color:#f7e6ce; background:rgba(183,139,91,.18); border-color:rgba(221,180,130,.35); }
+    .panel-row { display:grid; gap:6px; margin-top:15px; }
+    .panel-row label { color:var(--text-muted); font-size:10px; letter-spacing:.12em; text-transform:uppercase; }
+    .panel-row select,.panel-row textarea { width:100%; border:1px solid rgba(255,255,255,.11); border-radius:10px; padding:10px 11px; outline:none; color:#eee9df; background:rgba(255,255,255,.055); font:inherit; font-size:12px; }
+    .panel-row select option { color:#eee9df; background:#20211f; }
+    .panel-row textarea { min-height:74px; resize:vertical; user-select:text; }
+    .panel-actions { display:flex; gap:7px; margin-top:10px; }
+    .panel-action { flex:1; text-align:center; }
+    .thought-card { margin-top:12px; padding:13px 14px; border-left:1px solid rgba(218,182,139,.52); color:rgba(244,234,218,.78); font:italic 14px/1.45 Georgia,serif; }
+    .scene-caption { position:fixed; left:24px; bottom:26px; z-index:22; color:rgba(236,228,214,.65); font:italic 12px Georgia,serif; pointer-events:none; text-shadow:0 2px 14px rgba(0,0,0,.85); transition:opacity .4s; }
+    .interaction-prompt { position:fixed; left:50%; top:50%; z-index:24; transform:translate(-50%,34px); padding:7px 12px; border-radius:999px; background:rgba(17,19,20,.65); border:1px solid rgba(236,226,210,.12); color:rgba(245,238,226,.8); font:11px Georgia,serif; opacity:0; transition:opacity .2s; pointer-events:none; }
+    .interaction-prompt.visible { opacity:1; }
+    body.photo-mode .scene-mark,body.photo-mode .scene-caption,body.photo-mode .tool-dock,body.photo-mode #top-actions,body.photo-mode #hud,body.photo-mode #hint-overlay { opacity:0; pointer-events:none; }
+
     @media (max-width: 680px) {
       #hud {
         bottom: 14px;
@@ -329,6 +359,15 @@
         white-space: normal;
         text-align: center;
       }
+
+      .scene-mark { top:max(14px,env(safe-area-inset-top)); left:14px; }
+      .scene-mark strong { font-size:10px; }
+      .scene-mark span { font-size:8px; }
+      .tool-dock { top:auto; right:10px; bottom:calc(146px + env(safe-area-inset-bottom)); display:flex; transform:none; }
+      .tool-btn { min-width:43px; min-height:43px; border-radius:14px; font-size:9px; }
+      .room-panel { top:auto; right:10px; bottom:calc(198px + env(safe-area-inset-bottom)); max-height:min(56vh,500px); transform:translateY(8px); }
+      .room-panel.open { transform:translateY(0); }
+      .scene-caption { left:14px; bottom:calc(132px + env(safe-area-inset-bottom)); max-width:52vw; line-height:1.35; }
     }
   </style>
 </head>
@@ -373,6 +412,33 @@
 
   <div id="toast" role="status" aria-live="polite"></div>
 
+  <div class="scene-mark" aria-hidden="true"><strong>Refúgio entre pensamentos</strong><span id="scene-location">Chuva na janela · 21:30</span></div>
+  <div class="scene-caption" id="scene-caption">A casa respira no ritmo da chuva.</div>
+  <div class="interaction-prompt" id="interaction-prompt">Clique para interagir</div>
+
+  <div class="tool-dock" aria-label="Ferramentas do refúgio">
+    <button class="tool-btn" id="btn-perspectives" aria-expanded="false" aria-controls="room-panel"><span aria-hidden="true">⌖</span><span>Olhar</span></button>
+    <button class="tool-btn" id="btn-thought" aria-expanded="false" aria-controls="room-panel"><span aria-hidden="true">✎</span><span>Notas</span></button>
+    <button class="tool-btn" id="btn-photo" aria-pressed="false"><span aria-hidden="true">◉</span><span>Foto</span></button>
+  </div>
+
+  <aside id="room-panel" class="room-panel" aria-label="Controles do refúgio">
+    <section id="perspective-section">
+      <div class="panel-heading"><strong>Onde repousar o olhar</strong><small>15 lugares</small></div>
+      <div id="camera-grid" class="camera-grid" role="group" aria-label="Perspectivas"></div>
+      <div class="panel-row"><label for="landscape-select">Paisagem além da casa</label><select id="landscape-select"><option value="floresta">Floresta úmida</option><option value="cidade">Cidade distante</option><option value="campo">Campo aberto</option><option value="montanha">Montanhas</option><option value="tropical">Jardim tropical</option><option value="lago">Margem do lago</option></select></div>
+      <div class="panel-row"><label for="quality-select">Detalhe visual</label><select id="quality-select"><option value="economico">Econômico</option><option value="equilibrado" selected>Equilibrado</option><option value="alto">Alto</option><option value="cinema">Cinematográfico</option></select></div>
+      <div class="panel-actions"><button class="panel-action" id="btn-window">Abrir a janela</button><button class="panel-action" id="btn-fire">Acender a lareira</button></div>
+    </section>
+    <section id="thought-section" hidden>
+      <div class="panel-heading"><strong>Pensamentos passageiros</strong><small>presença</small></div>
+      <div id="thought-card" class="thought-card" aria-live="polite"></div>
+      <div class="panel-row"><label for="personal-thought">Deixe uma frase no caderno</label><textarea id="personal-thought" maxlength="220" placeholder="O que merece ficar por um instante?"></textarea></div>
+      <div class="panel-actions"><button class="panel-action" id="btn-save-thought">Guardar no caderno</button><button class="panel-action" id="btn-next-thought">Outra reflexão</button></div>
+      <div class="panel-actions"><button class="panel-action" id="btn-read-thought">Ouvir reflexão</button><button class="panel-action" id="btn-toggle-thoughts" aria-pressed="true">Reflexões ligadas</button></div>
+    </section>
+  </aside>
+
   <aside id="hud" aria-label="Controles de atmosfera">
     <div class="hud-grid">
       <div class="weather-group" role="group" aria-label="Clima">
@@ -407,7 +473,8 @@
     </div>
   </aside>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="../../../Sistema/shared/vendor/three-r128.min.js"></script>
+  <script src="./thoughts.js"></script>
   <script>
     (function () {
       'use strict';
@@ -447,6 +514,14 @@
           cloudDarkness: 0.82,
           lightning: 1.0,
           gustiness: 0.92
+        },
+        fog: {
+          label: 'Névoa', defaultIntensity: 0.12, wind: 0.08, fogRate: 0.058,
+          cloudDarkness: 0.34, lightning: 0, gustiness: 0.08
+        },
+        postRain: {
+          label: 'Depois da chuva', defaultIntensity: 0.05, wind: 0.16, fogRate: 0.012,
+          cloudDarkness: 0.12, lightning: 0, gustiness: 0.12
         }
       };
 
@@ -465,7 +540,20 @@
         pointerY: 0,
         isDrawing: false,
         lastDrawUV: null,
-        drawVelocity: 0
+        drawVelocity: 0,
+        cameraId: 'frontal',
+        cameraTarget: new THREE.Vector3(0, 0.04, 0),
+        targetLook: new THREE.Vector3(0, 0.04, 0),
+        currentLook: new THREE.Vector3(0, 0.04, 0),
+        windowOpen: false,
+        fireLit: true,
+        reflectionsEnabled: true,
+        photoMode: false,
+        quality: 'equilibrado',
+        landscape: 'floresta',
+        exteriorView: false,
+        curtainsOpen: false,
+        radioOn: false
       };
 
       /* =========================================================
@@ -492,6 +580,14 @@
       const valFocus = document.getElementById('val-focus');
       const sliderTime = document.getElementById('slider-time');
       const valTime = document.getElementById('val-time');
+      const roomPanel = document.getElementById('room-panel');
+      const perspectiveSection = document.getElementById('perspective-section');
+      const thoughtSection = document.getElementById('thought-section');
+      const cameraGrid = document.getElementById('camera-grid');
+      const thoughtCard = document.getElementById('thought-card');
+      const sceneLocation = document.getElementById('scene-location');
+      const sceneCaption = document.getElementById('scene-caption');
+      const interactionPrompt = document.getElementById('interaction-prompt');
 
       let toastTimer = null;
       function showToast(msg) {
@@ -560,6 +656,7 @@
 
       sliderTime.addEventListener('input', () => {
         state.timeMinutes = Number(sliderTime.value);
+        autoTimeCycle = false;
         valTime.textContent = formatTime(state.timeMinutes);
         wakeHUD();
       });
@@ -577,6 +674,12 @@
           btnHideUI.click();
         } else if (e.key === 'm' || e.key === 'M') {
           btnAudio.click();
+        } else if (e.key === 'Escape') {
+          roomPanel.classList.remove('open');
+          document.body.classList.remove('photo-mode');
+          state.photoMode = false;
+        } else if (e.key === 'f' || e.key === 'F') {
+          document.getElementById('btn-photo').click();
         }
       });
 
@@ -1335,9 +1438,9 @@
 
       // Dynamic Sky Dome Shader
       const skyUniforms = {
-        uTopColor: { value: new THREE.Color('#07101f') },
-        uMidColor: { value: new THREE.Color('#132238') },
-        uHorizonColor: { value: new THREE.Color('#273549') },
+        uTopColor: { value: new Float32Array(new THREE.Color('#07101f').toArray()) },
+        uMidColor: { value: new Float32Array(new THREE.Color('#132238').toArray()) },
+        uHorizonColor: { value: new Float32Array(new THREE.Color('#273549').toArray()) },
         uTime: { value: 0 },
         uLightning: { value: 0 },
         uCloudCover: { value: 0.6 }
@@ -1479,6 +1582,242 @@
       }
       exteriorScene.add(treeGroup);
 
+      // Three-dimensional foreground garden, rain-dark earth, nearby houses and a timber facade.
+      const exteriorGroundMat = new THREE.MeshStandardMaterial({ color: 0x1c2824, roughness: 0.22, metalness: 0.08 });
+      const exteriorGround = new THREE.Mesh(new THREE.PlaneGeometry(74, 46, 32, 22), exteriorGroundMat);
+      exteriorGround.rotation.x = -Math.PI / 2;
+      exteriorGround.position.set(0, -5.1, -20);
+      exteriorGround.receiveShadow = true;
+      exteriorScene.add(exteriorGround);
+      const roadMat = new THREE.MeshStandardMaterial({ color: 0x20272b, roughness: 0.18, metalness: 0.12 });
+      const wetRoad = new THREE.Mesh(new THREE.PlaneGeometry(48, 5.4), roadMat);
+      wetRoad.rotation.x = -Math.PI / 2;
+      wetRoad.position.set(0, -5.02, -8.8);
+      exteriorScene.add(wetRoad);
+      const roadMark = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 4.9), new THREE.MeshBasicMaterial({ color: 0x81745c, transparent: true, opacity: 0.38 }));
+      roadMark.rotation.x = -Math.PI / 2;
+      roadMark.position.set(0, -5.005, -8.8);
+      exteriorScene.add(roadMark);
+
+      const outerHouse = new THREE.Group();
+      const houseWallMat = new THREE.MeshStandardMaterial({ color: 0x5b5144, roughness: 0.9 });
+      const houseTrimMat = new THREE.MeshStandardMaterial({ color: 0x342a24, roughness: 0.74 });
+      const houseRoofMat = new THREE.MeshStandardMaterial({ color: 0x252728, roughness: 0.77, metalness: 0.16 });
+      const houseWall = new THREE.Mesh(new THREE.BoxGeometry(8.2, 5.4, 0.46), houseWallMat);
+      houseWall.position.set(0, -0.55, -10.5);
+      outerHouse.add(houseWall);
+      const roofShape = new THREE.BufferGeometry();
+      const roofVertices = new Float32Array([-4.5,2.1,-10.9, 4.5,2.1,-10.9, 0,4.25,-10.9, -4.5,2.1,-9.8, 0,4.25,-9.8, 4.5,2.1,-9.8]);
+      roofShape.setAttribute('position', new THREE.BufferAttribute(roofVertices, 3));
+      roofShape.setIndex([0,1,2,3,4,5,0,3,5,0,5,1,1,5,4,1,4,2]);
+      roofShape.computeVertexNormals();
+      const roof = new THREE.Mesh(roofShape, houseRoofMat);
+      outerHouse.add(roof);
+      // Facade boards and lit windows establish house scale from exterior perspectives.
+      for (let i = 0; i < 11; i++) {
+        const board = new THREE.Mesh(new THREE.BoxGeometry(0.025, 5.1, 0.025), houseTrimMat);
+        board.position.set(-3.85 + i * 0.77, -0.55, -10.22);
+        outerHouse.add(board);
+      }
+      const facadeWindowMat = new THREE.MeshStandardMaterial({ color: 0x302b25, emissive: 0xffbd70, emissiveIntensity: 0.65, roughness: 0.4 });
+      for (const x of [-2.45, 2.45]) {
+        const pane = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.55, 0.08), facadeWindowMat);
+        pane.position.set(x, -0.25, -10.15);
+        outerHouse.add(pane);
+        addBox(outerHouse, 1.28, 0.08, 0.16, houseTrimMat, [x, -1.07, -10.05]);
+        addBox(outerHouse, 0.07, 1.64, 0.16, houseTrimMat, [x - 0.63, -0.25, -10.05]);
+        addBox(outerHouse, 0.07, 1.64, 0.16, houseTrimMat, [x + 0.63, -0.25, -10.05]);
+      }
+      const porchRoof = new THREE.Mesh(new THREE.BoxGeometry(9.7, 0.18, 2.7), houseRoofMat);
+      porchRoof.position.set(0, 1.56, -8.95);
+      outerHouse.add(porchRoof);
+      for (const x of [-4.35, -2.2, 0, 2.2, 4.35]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.5, 0.14), houseTrimMat);
+        post.position.set(x, 0.24, -7.85);
+        outerHouse.add(post);
+      }
+      exteriorScene.add(outerHouse);
+
+      const exteriorTrees = new THREE.Group();
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x33281f, roughness: 0.98 });
+      const canopyMats = [0x23352e, 0x2b3a31, 0x344238].map((color) => new THREE.MeshStandardMaterial({ color, roughness: 0.94, flatShading: true }));
+      for (let i = 0; i < 11; i++) {
+        const x = -15 + i * 1.85 + (Math.random() - 0.5) * 1.15;
+        const z = -7 - Math.random() * 15;
+        const height = 4.3 + Math.random() * 4.3;
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.24, height, 7), trunkMat);
+        trunk.position.set(x, -5 + height * 0.5, z);
+        trunk.rotation.z = (Math.random() - 0.5) * 0.16;
+        exteriorTrees.add(trunk);
+        for (let b = 0; b < 4; b++) {
+          const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.095, height * 0.39, 6), trunkMat);
+          branch.position.set(x + (Math.random() - 0.5) * 1.05, -2.2 + b * 0.58, z);
+          branch.rotation.z = (Math.random() - 0.5) * 1.15;
+          exteriorTrees.add(branch);
+        }
+        for (let c = 0; c < 4; c++) {
+          const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(0.8 + Math.random() * 1.0, 1), canopyMats[(i + c) % canopyMats.length]);
+          crown.position.set(x + (Math.random() - 0.5) * 2.0, -1 + Math.random() * height * 0.66, z + (Math.random() - 0.5) * 1.8);
+          crown.scale.y = 0.7 + Math.random() * 0.55;
+          exteriorTrees.add(crown);
+        }
+      }
+      exteriorScene.add(exteriorTrees);
+
+      // Wet stones, garden beds and puddle planes with expanding ring ripples.
+      const garden = new THREE.Group();
+      const stoneMat = new THREE.MeshStandardMaterial({ color: 0x454843, roughness: 0.64 });
+      const puddleMat = new THREE.MeshPhysicalMaterial({ color: 0x33404a, roughness: 0.08, metalness: 0.24, transparent: true, opacity: 0.72, clearcoat: 1, clearcoatRoughness: 0.03 });
+      const puddles = [];
+      for (let i = 0; i < 9; i++) {
+        const stone = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22 + Math.random() * 0.35, 0), stoneMat);
+        stone.position.set(-6 + Math.random() * 12, -4.93, -5.5 - Math.random() * 3.2);
+        stone.scale.set(1.4, 0.24, 0.7);
+        garden.add(stone);
+      }
+      for (let i = 0; i < 5; i++) {
+        const pond = new THREE.Mesh(new THREE.CircleGeometry(0.55 + Math.random() * 0.58, 28), puddleMat);
+        pond.rotation.x = -Math.PI / 2;
+        pond.position.set(-5 + Math.random() * 10, -4.985, -5.8 - Math.random() * 3.5);
+        pond.scale.set(1.5 + Math.random() * 1.6, 0.6 + Math.random(), 1);
+        pond.userData.ripple = 0;
+        garden.add(pond);
+        puddles.push(pond);
+      }
+      exteriorScene.add(garden);
+
+      const exteriorMetal = new THREE.MeshStandardMaterial({ color: 0x3b3530, roughness: 0.62, metalness: 0.72 });
+      const streetLamp = new THREE.Group();
+      const lampPost = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.075, 5.2, 10), exteriorMetal);
+      lampPost.position.set(0, -2.5, -8.4);
+      streetLamp.add(lampPost);
+      const lampArm = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.82, 8), exteriorMetal);
+      lampArm.position.set(0.34, 0.05, -8.4);
+      lampArm.rotation.z = Math.PI / 2;
+      streetLamp.add(lampArm);
+      const streetGlow = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffc986 }));
+      streetGlow.position.set(0.74, 0.05, -8.4);
+      streetLamp.add(streetGlow);
+      exteriorScene.add(streetLamp);
+
+      const passingCar = new THREE.Group();
+      const carBodyMat = new THREE.MeshStandardMaterial({ color: 0x414a4c, roughness: 0.23, metalness: 0.62 });
+      const carBody = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.45, 0.78), carBodyMat);
+      carBody.position.y = -4.65;
+      passingCar.add(carBody);
+      const carCabin = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.34, 0.68), new THREE.MeshPhysicalMaterial({ color: 0x18252b, roughness: 0.12, metalness: 0.35, transparent: true, opacity: 0.78 }));
+      carCabin.position.set(-0.08, -4.29, 0);
+      passingCar.add(carCabin);
+      for (const z of [-0.32, 0.32]) {
+        const headlamp = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd9a0 }));
+        headlamp.position.set(0.76, -4.65, z);
+        passingCar.add(headlamp);
+      }
+      passingCar.position.set(-15, 0, -8.3);
+      exteriorScene.add(passingCar);
+
+      const landscapePalettes = {
+        floresta: { ground: 0x1c2824, trees: [0x23352e, 0x2b3a31, 0x344238], horizon: '#273549' },
+        cidade: { ground: 0x25292e, trees: [0x34363a, 0x45484c, 0x30343a], horizon: '#303746' },
+        campo: { ground: 0x30382c, trees: [0x394438, 0x46523a, 0x414a35], horizon: '#48554e' },
+        montanha: { ground: 0x252b32, trees: [0x343b40, 0x42494a, 0x29353a], horizon: '#52606b' },
+        tropical: { ground: 0x1e332a, trees: [0x244532, 0x31513a, 0x536044], horizon: '#384d48' },
+        lago: { ground: 0x1b3038, trees: [0x293a3a, 0x344442, 0x40504a], horizon: '#354d59' }
+      };
+      const landscapeSets = {};
+      const cityBlocks = new THREE.Group();
+      const cityMaterials = [0x3b4148, 0x4a4540, 0x353e42].map((color) => new THREE.MeshStandardMaterial({ color, roughness: 0.86 }));
+      const darkWindowMat = new THREE.MeshBasicMaterial({ color: 0x29323a });
+      const litWindowMat = new THREE.MeshBasicMaterial({ color: 0xf5bb70 });
+      for (let i = 0; i < 8; i++) {
+        const width = 1.7 + Math.random() * 2.1, height = 3.2 + Math.random() * 7.4;
+        const building = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.BoxGeometry(width, height, 1.15), cityMaterials[i % cityMaterials.length]);
+        body.position.y = -4.95 + height * 0.5;
+        building.add(body);
+        const rows = Math.max(2, Math.floor(height / 1.25));
+        for (let row = 0; row < rows; row++) for (let col = 0; col < 3; col++) {
+          const pane = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.34), (i + row + col) % 4 === 0 ? litWindowMat : darkWindowMat);
+          pane.position.set(-width * 0.3 + col * width * 0.3, -4.45 + row * 1.08, 0.59);
+          building.add(pane);
+        }
+        building.position.set(-14 + i * 4.1, 0, -26 - (i % 3) * 3);
+        cityBlocks.add(building);
+      }
+      exteriorScene.add(cityBlocks);
+      landscapeSets.cidade = cityBlocks;
+
+      const mountainRange = new THREE.Group();
+      for (let i = 0; i < 7; i++) {
+        const height = 6 + Math.random() * 7;
+        const mountain = new THREE.Mesh(new THREE.ConeGeometry(4.2 + Math.random() * 2.2, height, 7, 2), new THREE.MeshStandardMaterial({ color: i % 2 ? 0x485457 : 0x39464d, roughness: 0.97, flatShading: true }));
+        mountain.position.set(-23 + i * 7.5, -4.9 + height * 0.5, -32 - (i % 2) * 4);
+        mountain.rotation.y = i * 0.24;
+        mountainRange.add(mountain);
+        const snow = new THREE.Mesh(new THREE.ConeGeometry(1.6 + Math.random() * 0.9, height * 0.3, 7, 1), new THREE.MeshStandardMaterial({ color: 0xb9c2c2, roughness: 0.88, flatShading: true }));
+        snow.position.set(mountain.position.x, mountain.position.y + height * 0.34, mountain.position.z + 0.03);
+        mountainRange.add(snow);
+      }
+      exteriorScene.add(mountainRange);
+      landscapeSets.montanha = mountainRange;
+
+      const fieldPlants = new THREE.Group();
+      const grassMats = [0x65704b, 0x879060, 0x596b4b, 0x8d7753].map((color) => new THREE.MeshStandardMaterial({ color, roughness: 0.96, side: THREE.DoubleSide }));
+      for (let i = 0; i < 90; i++) {
+        const stem = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.55 + Math.random() * 0.9, 4), grassMats[i % grassMats.length]);
+        stem.position.set(-12 + Math.random() * 24, -4.8 + Math.random() * 0.2, -6 - Math.random() * 12);
+        stem.rotation.z = (Math.random() - 0.5) * 0.38;
+        fieldPlants.add(stem);
+      }
+      exteriorScene.add(fieldPlants);
+      landscapeSets.campo = fieldPlants;
+
+      const tropicalCanopy = new THREE.Group();
+      const tropicalLeafMat = new THREE.MeshStandardMaterial({ color: 0x42684a, roughness: 0.88, side: THREE.DoubleSide });
+      for (let i = 0; i < 9; i++) {
+        const x = -13 + i * 3.2, z = -14 - Math.random() * 11;
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.25, 5.4, 8), trunkMat);
+        trunk.position.set(x, -2.3, z);
+        tropicalCanopy.add(trunk);
+        for (let j = 0; j < 8; j++) {
+          const frond = new THREE.Mesh(new THREE.ConeGeometry(0.2, 2.6 + Math.random() * 1.1, 6), tropicalLeafMat);
+          frond.position.set(x + Math.cos(j * Math.PI / 4) * 1.0, 0.7 + Math.sin(j * Math.PI / 4) * 0.25, z + Math.sin(j * Math.PI / 4) * 0.9);
+          frond.rotation.z = Math.cos(j * Math.PI / 4) * 0.72;
+          frond.rotation.x = Math.sin(j * Math.PI / 4) * 0.62;
+          tropicalCanopy.add(frond);
+        }
+      }
+      exteriorScene.add(tropicalCanopy);
+      landscapeSets.tropical = tropicalCanopy;
+
+      const lakeEnvironment = new THREE.Group();
+      const lakeMat = new THREE.MeshPhysicalMaterial({ color: 0x294650, roughness: 0.1, metalness: 0.18, clearcoat: 1, clearcoatRoughness: 0.04 });
+      const lakeSurface = new THREE.Mesh(new THREE.PlaneGeometry(42, 19, 1, 1), lakeMat);
+      lakeSurface.rotation.x = -Math.PI / 2;
+      lakeSurface.position.set(0, -4.97, -23);
+      lakeEnvironment.add(lakeSurface);
+      for (let i = 0; i < 36; i++) {
+        const reed = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.04, 1 + Math.random() * 1.5, 5), grassMats[i % grassMats.length]);
+        reed.position.set(-16 + Math.random() * 32, -4.45, -10 - Math.random() * 2.4);
+        reed.rotation.z = (Math.random() - 0.5) * 0.13;
+        lakeEnvironment.add(reed);
+      }
+      exteriorScene.add(lakeEnvironment);
+      landscapeSets.lago = lakeEnvironment;
+      landscapeSets.floresta = exteriorTrees;
+
+      function activateLandscape(kind) {
+        Object.values(landscapeSets).forEach((group) => { group.visible = false; });
+        if (landscapeSets[kind]) landscapeSets[kind].visible = true;
+        treeGroup.visible = kind === 'floresta' || kind === 'jardim';
+        exteriorTrees.visible = kind === 'floresta' || kind === 'jardim';
+      }
+      activateLandscape(state.landscape);
+      const landscapeRainSurface = new THREE.Mesh(new THREE.PlaneGeometry(80, 50), new THREE.MeshBasicMaterial({ color: 0x6e8392, transparent: true, opacity: 0.16 }));
+      landscapeRainSurface.rotation.x = -Math.PI / 2;
+      landscapeRainSurface.position.set(0, -4.94, -20);
+      exteriorScene.add(landscapeRainSurface);
+
       // Warm & cool glowing bokeh lights (streetlamps, distant apartments, wet road reflections)
       function createBokehTexture() {
         const c = document.createElement('canvas');
@@ -1535,6 +1874,7 @@
 
       // 3D Falling Rain Streaks outside the window
       const rainCount = 750;
+      let rainBudget = 420;
       const rainGeo = new THREE.BufferGeometry();
       const rainPos = new Float32Array(rainCount * 6); // 2 vertices per streak
       const rainMeta = [];
@@ -1567,6 +1907,9 @@
          --------------------------------------------------------- */
       const mainScene = new THREE.Scene();
       mainScene.background = new THREE.Color(0x06080c);
+      const interactables = [];
+      const curtains = [];
+      const curtainMat = new THREE.MeshStandardMaterial({ color: 0x7b786c, roughness: 0.94, side: THREE.DoubleSide });
 
       const mainCamera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 100);
       mainCamera.position.set(0, 0.15, 4.15);
@@ -1704,6 +2047,44 @@
       latchGroup.position.set(glassW * 0.5 + 0.065, -0.25, 0.13);
       windowGroup.add(latchGroup);
 
+      // Pleated cloth panels with mesh depth, mounted on a brass rod.
+      const curtainRod = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, glassW + 0.72, 12), brassMat);
+      curtainRod.rotation.z = Math.PI / 2;
+      curtainRod.position.set(0, glassH * 0.5 + 0.24, 0.22);
+      windowGroup.add(curtainRod);
+      function makeCurtain(side) {
+        const cols = 20, rows = 24;
+        const positions = [], uvs = [], indices = [];
+        for (let y = 0; y <= rows; y++) {
+          for (let x = 0; x <= cols; x++) {
+            const u = x / cols, v = y / rows;
+            const pleat = 0.035 * Math.sin(u * Math.PI * 12) * (0.58 + 0.42 * v);
+            positions.push(side * (glassW * 0.5 - 0.08 - u * 0.58), glassH * 0.5 - 0.03 - v * (glassH + 0.12), 0.16 + pleat);
+            uvs.push(u, v);
+            if (x < cols && y < rows) {
+              const a = y * (cols + 1) + x, b = a + 1, c = a + cols + 1, d = c + 1;
+              indices.push(a, c, b, b, c, d);
+            }
+          }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        geo.setIndex(indices);
+        geo.computeVertexNormals();
+        const group = new THREE.Group();
+        const fabric = new THREE.Mesh(geo, curtainMat);
+        fabric.castShadow = true;
+        group.add(fabric);
+        group.userData.interaction = { label: 'Cortina de linho', action: 'curtain' };
+        group.position.x = side * 0.18;
+        windowGroup.add(group);
+        curtains.push({ group, side, closedX: side * 0.18, openX: side * 0.98 });
+        interactables.push(group);
+      }
+      makeCurtain(-1);
+      makeCurtain(1);
+
       // 6. Cozy Interior Silhouette Object on the Sill (small ceramic cup)
       const cupMat = new THREE.MeshStandardMaterial({
         color: 0x332d2b,
@@ -1720,6 +2101,289 @@
       mainScene.add(windowGroup);
 
       /* ---------------------------------------------------------
+         REFÚGIO 3D: SALA, MOBILIÁRIO, VARANDA E OBJETOS INTERATIVOS
+         --------------------------------------------------------- */
+      const roomGroup = new THREE.Group();
+      const roomWood = new THREE.MeshStandardMaterial({ color: 0x49372b, map: woodTex, roughness: 0.78, metalness: 0.02 });
+      const roomPlaster = new THREE.MeshStandardMaterial({ color: 0x34332e, map: plasterTex, roughness: 0.94 });
+      const rugMat = new THREE.MeshStandardMaterial({ color: 0x554238, roughness: 0.99 });
+      const upholstery = new THREE.MeshStandardMaterial({ color: 0x46504c, roughness: 0.95 });
+      const upholsteryLight = new THREE.MeshStandardMaterial({ color: 0x62665a, roughness: 0.92 });
+      const darkMetal = new THREE.MeshStandardMaterial({ color: 0x3b3530, roughness: 0.62, metalness: 0.72 });
+      const ceramic = new THREE.MeshPhysicalMaterial({ color: 0xd3c0a0, roughness: 0.24, metalness: 0.02, clearcoat: 0.62, clearcoatRoughness: 0.18 });
+      const bookColors = [0x6c4438, 0x33433e, 0x8b6e49, 0x3c4650, 0x765845, 0x555141];
+
+      function addBox(parent, w, h, d, material, position, name) {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+        mesh.position.set(position[0], position[1], position[2]);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        if (name) mesh.name = name;
+        parent.add(mesh);
+        return mesh;
+      }
+
+      function addCylinder(parent, radiusTop, radiusBottom, height, material, position, segments = 14) {
+        const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radiusTop, radiusBottom, height, segments), material);
+        mesh.position.set(position[0], position[1], position[2]);
+        mesh.castShadow = true;
+        parent.add(mesh);
+        return mesh;
+      }
+
+      // A continuous floor, ceiling and side/rear walls give the existing window true room depth.
+      addBox(roomGroup, 8.1, 0.22, 10.8, roomWood, [0, -2.13, -4.5], 'floorboards');
+      addBox(roomGroup, 8.1, 0.18, 10.8, roomPlaster, [0, 3.23, -4.5]);
+      addBox(roomGroup, 0.22, 5.45, 10.8, roomPlaster, [-4.0, 0.55, -4.5]);
+      addBox(roomGroup, 0.22, 5.45, 10.8, roomPlaster, [4.0, 0.55, -4.5]);
+      addBox(roomGroup, 8.0, 5.45, 0.22, roomPlaster, [0, 0.55, -9.85]);
+      // Dark, narrow boards across the floor suggest individual aged planks.
+      for (let i = 0; i < 27; i++) {
+        const x = -3.85 + i * 0.295;
+        const seam = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.008, 10.6), darkMetal);
+        seam.position.set(x, -2.014, -4.5);
+        roomGroup.add(seam);
+      }
+      addBox(roomGroup, 3.8, 0.035, 2.45, rugMat, [0, -1.99, -4.0], 'rug');
+      for (let i = 0; i < 12; i++) {
+        const thread = new THREE.Mesh(new THREE.BoxGeometry(3.65, 0.009, 0.012), upholsteryLight);
+        thread.position.set(0, -1.965, -5.08 + i * 0.19);
+        roomGroup.add(thread);
+      }
+
+      // Sofa with separate seat, back, arms and soft asymmetric cushions.
+      const sofa = new THREE.Group();
+      addBox(sofa, 2.75, 0.28, 0.82, roomWood, [0, -1.34, 0]);
+      addBox(sofa, 2.65, 0.62, 0.3, upholstery, [0, -0.96, -0.25]);
+      addBox(sofa, 2.22, 0.25, 0.72, upholstery, [0, -1.08, 0.12]);
+      addBox(sofa, 0.31, 0.73, 0.82, upholstery, [-1.22, -0.98, 0.1]);
+      addBox(sofa, 0.31, 0.73, 0.82, upholstery, [1.22, -0.98, 0.1]);
+      for (let i = 0; i < 3; i++) {
+        const cushion = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 12), i === 1 ? upholsteryLight : upholstery);
+        cushion.scale.set(0.94, 0.54, 0.48);
+        cushion.position.set(-0.68 + i * 0.68, -0.87 + (i % 2) * 0.025, -0.12);
+        cushion.castShadow = true;
+        sofa.add(cushion);
+      }
+      for (let i = 0; i < 4; i++) addBox(sofa, 0.1, 0.36, 0.1, darkMetal, [-1.03 + (i % 2) * 2.06, -1.69, -0.18 + Math.floor(i / 2) * 0.55]);
+      sofa.position.set(0, 0, -4.25);
+      roomGroup.add(sofa);
+      sofa.userData.interaction = { label: 'Sofá de leitura', action: 'sofa' };
+      interactables.push(sofa);
+
+      // Low reading table and objects.
+      const coffeeTable = new THREE.Group();
+      addBox(coffeeTable, 1.55, 0.1, 0.72, frameMat, [0, -1.15, 0]);
+      for (const x of [-0.62, 0.62]) for (const z of [-0.25, 0.25]) addBox(coffeeTable, 0.055, 0.64, 0.055, darkMetal, [x, -1.5, z]);
+      coffeeTable.position.set(0, 0, -2.85);
+      roomGroup.add(coffeeTable);
+
+      // Reading chair, turned slightly toward the window.
+      const chair = new THREE.Group();
+      addBox(chair, 0.92, 0.2, 0.78, upholsteryLight, [0, -1.04, 0]);
+      addBox(chair, 0.92, 0.94, 0.2, upholstery, [0, -0.58, -0.28]);
+      for (const x of [-0.48, 0.48]) {
+        addBox(chair, 0.14, 0.52, 0.68, roomWood, [x, -0.78, 0.02]);
+        addBox(chair, 0.075, 0.5, 0.075, darkMetal, [x * 0.78, -1.42, -0.24]);
+        addBox(chair, 0.075, 0.5, 0.075, darkMetal, [x * 0.78, -1.42, 0.26]);
+      }
+      chair.position.set(-2.55, 0, -3.2);
+      chair.rotation.y = -0.22;
+      roomGroup.add(chair);
+      chair.userData.interaction = { label: 'Poltrona junto à janela', action: 'chair' };
+      interactables.push(chair);
+
+      // Desk, drawers, turned legs, books and a working warm desk lamp.
+      const desk = new THREE.Group();
+      addBox(desk, 2.25, 0.13, 0.82, frameMat, [0, -0.52, 0]);
+      addBox(desk, 0.64, 0.4, 0.72, roomWood, [-0.64, -0.82, -0.02], 'desk-drawer');
+      addBox(desk, 0.64, 0.4, 0.72, roomWood, [0.64, -0.82, -0.02], 'desk-drawer');
+      for (const x of [-0.94, 0.94]) for (const z of [-0.29, 0.29]) addBox(desk, 0.09, 1.0, 0.09, darkMetal, [x, -1.08, z]);
+      for (let i = 0; i < 3; i++) {
+        const book = new THREE.Group();
+        const mat = new THREE.MeshStandardMaterial({ color: bookColors[(i + 2) % bookColors.length], roughness: 0.82 });
+        addBox(book, 0.48 + i * 0.04, 0.075, 0.34, mat, [0, 0, 0]);
+        addBox(book, 0.038, 0.078, 0.344, ceramic, [-0.2 - i * 0.02, 0, 0]);
+        book.position.set(-0.3 + i * 0.04, -0.425 + i * 0.08, 0.04);
+        desk.add(book);
+      }
+      const notebook = addBox(desk, 0.52, 0.035, 0.39, new THREE.MeshStandardMaterial({ color: 0xb5a181, roughness: 0.92 }), [0.52, -0.43, 0.06], 'journal');
+      notebook.userData.interaction = { label: 'Caderno aberto', action: 'thought' };
+      interactables.push(notebook);
+      const lampBase = addCylinder(desk, 0.18, 0.22, 0.08, brassMat, [0.78, -0.4, -0.2]);
+      const lampStem = addCylinder(desk, 0.035, 0.045, 0.48, brassMat, [0.78, -0.14, -0.2]);
+      lampStem.rotation.z = -0.28;
+      const lampShade = new THREE.Mesh(new THREE.ConeGeometry(0.23, 0.26, 20, 1, true), ceramic);
+      lampShade.position.set(0.7, 0.1, -0.2);
+      lampShade.rotation.z = Math.PI;
+      desk.add(lampShade);
+      const deskLight = new THREE.PointLight(0xffc27d, 0.0, 4.4, 1.8);
+      deskLight.position.set(0.7, -0.03, -0.2);
+      desk.add(deskLight);
+      desk.userData.interaction = { label: 'Luminária da escrivaninha', action: 'lamp', light: deskLight, target: 1.35 };
+      interactables.push(desk);
+      desk.position.set(2.65, 0, -6.1);
+      roomGroup.add(desk);
+
+      // Bookcase with individual spines and a readable layered silhouette.
+      const bookcase = new THREE.Group();
+      addBox(bookcase, 2.15, 2.85, 0.38, roomWood, [0, 0, 0]);
+      for (let level = 0; level < 4; level++) {
+        addBox(bookcase, 2.08, 0.09, 0.48, frameMat, [0, -1.03 + level * 0.68, 0.05]);
+        let x = -0.93;
+        for (let i = 0; i < 8; i++) {
+          const w = 0.13 + Math.random() * 0.08;
+          const h = 0.39 + Math.random() * 0.19;
+          const bookMat = new THREE.MeshStandardMaterial({ color: bookColors[(i + level * 3) % bookColors.length], roughness: 0.86 });
+          const spine = addBox(bookcase, w, h, 0.27, bookMat, [x + w / 2, -0.78 + level * 0.68 + h / 2, 0.02]);
+          spine.userData.interaction = { label: 'Livro na biblioteca', action: 'book' };
+          interactables.push(spine);
+          x += w + 0.035;
+        }
+      }
+      bookcase.position.set(-2.85, 0.18, -8.95);
+      roomGroup.add(bookcase);
+
+      // Fireplace masonry, dark firebox, layered logs and warm animated light.
+      const fireplace = new THREE.Group();
+      const masonry = new THREE.MeshStandardMaterial({ color: 0x554a40, roughness: 0.97, map: plasterTex });
+      addBox(fireplace, 2.45, 2.0, 0.48, masonry, [0, -0.96, 0]);
+      addBox(fireplace, 1.25, 1.14, 0.12, new THREE.MeshStandardMaterial({ color: 0x100f0e, roughness: 0.9 }), [0, -1.15, 0.27]);
+      addBox(fireplace, 1.48, 0.14, 0.64, frameMat, [0, 0.12, 0.02]);
+      for (let i = 0; i < 3; i++) {
+        const log = addCylinder(fireplace, 0.075, 0.09, 0.84, roomWood, [(i - 1) * 0.1, -1.52 + i * 0.1, 0.36], 10);
+        log.rotation.z = Math.PI / 2 + (i - 1) * 0.14;
+      }
+      const flameMat = new THREE.MeshBasicMaterial({ color: 0xff7137, transparent: true, opacity: 0.8 });
+      const flames = [];
+      for (let i = 0; i < 4; i++) {
+        const flame = new THREE.Mesh(new THREE.ConeGeometry(0.15 + Math.random() * 0.08, 0.6 + Math.random() * 0.32, 9), flameMat.clone());
+        flame.position.set(-0.38 + i * 0.25, -0.98 + Math.random() * 0.12, 0.34);
+        fireplace.add(flame);
+        flames.push({ mesh: flame, phase: Math.random() * 6.28, scale: flame.scale.y });
+      }
+      const fireLight = new THREE.PointLight(0xff7c3d, 1.1, 5.4, 1.7);
+      fireLight.position.set(0, -0.93, 0.55);
+      fireplace.add(fireLight);
+      fireplace.position.set(1.3, 0.02, -9.25);
+      roomGroup.add(fireplace);
+      fireplace.userData.interaction = { label: 'Lareira', action: 'fire' };
+      interactables.push(fireplace);
+
+      // Small side table, ceramic tea cup and analogue clock.
+      const sideTable = new THREE.Group();
+      addBox(sideTable, 0.84, 0.1, 0.64, roomWood, [0, -0.68, 0]);
+      for (const x of [-0.3, 0.3]) for (const z of [-0.22, 0.22]) addBox(sideTable, 0.055, 0.67, 0.055, darkMetal, [x, -1.05, z]);
+      const cupBody = addCylinder(sideTable, 0.13, 0.105, 0.21, ceramic, [0, -0.52, 0], 24);
+      const tea = addCylinder(sideTable, 0.1, 0.1, 0.008, new THREE.MeshStandardMaterial({ color: 0x503423, roughness: 0.22 }), [0, -0.413, 0], 24);
+      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.018, 10, 22, Math.PI * 1.5), ceramic);
+      handle.position.set(0.12, -0.5, 0);
+      handle.rotation.z = -Math.PI * 0.5;
+      sideTable.add(handle);
+      sideTable.userData.interaction = { label: 'Caneca de chá', action: 'cup', target: cupBody };
+      interactables.push(sideTable);
+      sideTable.position.set(-2.9, 0, -4.65);
+      roomGroup.add(sideTable);
+
+      // Covered porch with roof thickness, rafters, posts and a wet garden edge.
+      const porch = new THREE.Group();
+      const porchWood = new THREE.MeshStandardMaterial({ color: 0x49392e, roughness: 0.87, map: woodTex });
+      addBox(porch, 5.4, 0.2, 2.5, porchWood, [0, 0.02, 0]);
+      addBox(porch, 5.6, 0.18, 2.8, roomWood, [0, 1.95, -0.22]);
+      for (const x of [-2.45, -0.85, 0.85, 2.45]) addBox(porch, 0.12, 1.9, 0.12, porchWood, [x, 0.98, -1.22]);
+      for (let i = 0; i < 9; i++) addBox(porch, 0.08, 0.1, 2.55, frameMat, [-2.55 + i * 0.64, 1.82, -0.22]);
+      const porchChair = new THREE.Group();
+      addBox(porchChair, 0.62, 0.1, 0.62, roomWood, [0, 0.5, 0]);
+      addBox(porchChair, 0.62, 0.7, 0.09, roomWood, [0, 0.84, -0.25]);
+      for (const x of [-0.26, 0.26]) addBox(porchChair, 0.06, 0.53, 0.06, darkMetal, [x, 0.25, 0.2]);
+      porchChair.position.set(1.52, -0.55, -0.35);
+      porch.add(porchChair);
+      porch.position.set(0, -0.3, -11.7);
+      roomGroup.add(porch);
+
+      // Potted foliage in distinct layers; leaves are tapered meshes rather than billboard sprites.
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x405443, roughness: 0.92, side: THREE.DoubleSide });
+      const potMat = new THREE.MeshPhysicalMaterial({ color: 0x815847, roughness: 0.38, clearcoat: 0.32 });
+      const plant = new THREE.Group();
+      addCylinder(plant, 0.28, 0.21, 0.45, potMat, [0, 0.23, 0], 18);
+      addCylinder(plant, 0.25, 0.25, 0.025, roomWood, [0, 0.46, 0], 18);
+      for (let i = 0; i < 9; i++) {
+        const angle = i * 2.399;
+        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), leafMat);
+        leaf.scale.set(0.52, 1.85, 0.18);
+        leaf.position.set(Math.cos(angle) * 0.18, 0.78 + Math.sin(i * 1.7) * 0.13, Math.sin(angle) * 0.18);
+        leaf.rotation.z = Math.cos(angle) * 0.42;
+        leaf.rotation.x = Math.sin(angle) * 0.36;
+        leaf.userData.phase = angle;
+        plant.add(leaf);
+      }
+      plant.position.set(3.05, -1.8, -4.3);
+      roomGroup.add(plant);
+      plant.userData.interaction = { label: 'Planta de interior', action: 'plant' };
+      interactables.push(plant);
+
+      // A small analog clock mounted on the back wall; hands are animated from the chosen time.
+      const clockGroup = new THREE.Group();
+      const clockFaceMat = new THREE.MeshStandardMaterial({ color: 0xc6b79c, roughness: 0.72 });
+      const clockFace = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.09, 36), darkMetal);
+      clockFace.rotation.x = Math.PI / 2;
+      clockGroup.add(clockFace);
+      const clockDial = new THREE.Mesh(new THREE.CircleGeometry(0.35, 36), clockFaceMat);
+      clockDial.position.z = 0.052;
+      clockGroup.add(clockDial);
+      const clockHands = [];
+      for (let i = 0; i < 2; i++) {
+        const hand = new THREE.Mesh(new THREE.BoxGeometry(i ? 0.025 : 0.018, i ? 0.22 : 0.29, 0.012), darkMetal);
+        hand.position.set(0, i ? 0.06 : 0.075, 0.07);
+        hand.userData.clockHand = i;
+        clockHands.push(hand);
+        clockGroup.add(hand);
+      }
+      const hub = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), brassMat);
+      hub.position.z = 0.08;
+      clockGroup.add(hub);
+      clockGroup.position.set(-0.2, 2.5, -9.67);
+      roomGroup.add(clockGroup);
+      clockGroup.userData.interaction = { label: 'Relógio de parede', action: 'clock' };
+      interactables.push(clockGroup);
+
+      // Brass reading lamp beside the armchair and a compact radio on the desk shelf.
+      const floorLamp = new THREE.Group();
+      addCylinder(floorLamp, 0.27, 0.3, 0.075, darkMetal, [0, -1.82, 0]);
+      addCylinder(floorLamp, 0.035, 0.045, 2.15, brassMat, [0, -0.72, 0]);
+      const floorShade = new THREE.Mesh(new THREE.ConeGeometry(0.31, 0.38, 20, 1, true), ceramic);
+      floorShade.position.set(0.06, 0.3, 0);
+      floorShade.rotation.z = Math.PI;
+      floorLamp.add(floorShade);
+      const floorLight = new THREE.PointLight(0xffc77d, 1.5, 5.3, 1.6);
+      floorLight.position.set(0.06, 0.19, 0);
+      floorLamp.add(floorLight);
+      floorLamp.position.set(-3.2, 0, -3.25);
+      roomGroup.add(floorLamp);
+      floorLamp.userData.interaction = { label: 'Luminária de leitura', action: 'lamp', light: floorLight, target: 1.5 };
+      interactables.push(floorLamp);
+
+      const radio = new THREE.Group();
+      const radioBody = new THREE.MeshStandardMaterial({ color: 0x574538, roughness: 0.66, map: woodTex });
+      addBox(radio, 0.58, 0.3, 0.24, radioBody, [0, 0, 0]);
+      addBox(radio, 0.23, 0.16, 0.018, darkMetal, [-0.13, 0.015, 0.13]);
+      for (let i = 0; i < 5; i++) {
+        const slot = addBox(radio, 0.015, 0.095, 0.012, brassMat, [-0.21 + i * 0.04, 0.015, 0.145]);
+        slot.material = brassMat;
+      }
+      const dial = addCylinder(radio, 0.046, 0.046, 0.04, ceramic, [0.19, 0.015, 0.14], 16);
+      dial.rotation.x = Math.PI / 2;
+      radio.position.set(2.55, -0.28, -6.08);
+      desk.add(radio);
+      radio.userData.interaction = { label: 'Rádio de ondas curtas', action: 'radio' };
+      interactables.push(radio);
+
+      mainScene.add(roomGroup);
+      function addThoughtCallbacks() {
+        return window.CHUVA_THOUGHTS || [];
+      }
+
+      /* ---------------------------------------------------------
          OPTICAL RAIN GLASS SHADER (Refraction, Bokeh DOF, Condensation, Reflections)
          --------------------------------------------------------- */
       const waterSim = new RainGlassSimulation(512);
@@ -1733,8 +2397,8 @@
         uTime: { value: 0 },
         uLightning: { value: 0 },
         uInteriorWarmth: { value: 0.85 },
-        uExteriorTint: { value: new THREE.Color('#7ca2cc') },
-        uInteriorColor: { value: new THREE.Color('#ffb870') },
+        uExteriorTint: { value: new Float32Array(new THREE.Color('#7ca2cc').toArray()) },
+        uInteriorColor: { value: new Float32Array(new THREE.Color('#ffb870').toArray()) },
         uResolution: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) }
       };
 
@@ -1909,6 +2573,303 @@
         { h: 24.0, top: '#040812', mid: '#0b1424', hor: '#162235', tint: '#5d7ea6', warm: 0.95, bokeh: 1.00, amb: 0.32 }
       ];
 
+      const PERSPECTIVES = [
+        { id:'frontal', label:'Janela frontal', pos:[0,0.15,4.15], look:[0,0.04,0], exterior:false },
+        { id:'lateral-esq', label:'Janela · lateral', pos:[-2.25,0.05,2.65], look:[0,0.1,0], exterior:false },
+        { id:'lateral-dir', label:'Janela · contraluz', pos:[2.15,0.1,2.75], look:[0,0.05,0], exterior:false },
+        { id:'macro', label:'Macro · gota', pos:[0.25,-0.12,1.72], look:[0.24,-0.13,0], exterior:false, fov:30 },
+        { id:'peitoril', label:'Peitoril e chá', pos:[0.65,-1.18,2.05], look:[0.25,-1.52,0.15], exterior:false, fov:38 },
+        { id:'sofa', label:'Do sofá', pos:[0,-0.2,-2.55], look:[0,-0.02,0], exterior:false },
+        { id:'poltrona', label:'Poltrona', pos:[-2.45,-0.36,-2.2], look:[0.25,-0.55,-7.6], exterior:false, fov:48 },
+        { id:'escrivaninha', label:'Escrivaninha', pos:[2.15,-0.78,-4.75], look:[2.45,-0.42,-6.15], exterior:false, fov:48 },
+        { id:'biblioteca', label:'Biblioteca', pos:[-1.45,0.15,-6.75], look:[-2.8,0.25,-8.9], exterior:false, fov:46 },
+        { id:'lareira', label:'Lareira', pos:[0.3,-0.25,-6.45], look:[1.3,-0.7,-9.2], exterior:false, fov:47 },
+        { id:'varanda', label:'Varanda coberta', pos:[0,-0.1,-10.35], look:[0,-0.1,-13], exterior:false, fov:52 },
+        { id:'jardim', label:'Jardim molhado', pos:[0,0.6,-15.5], look:[0,-2.2,-7.4], exterior:true, fov:55 },
+        { id:'telhado', label:'Telhado e chuva', pos:[-4.6,5.4,-15], look:[0,0.4,-9.6], exterior:true, fov:58 },
+        { id:'fachada', label:'Exterior da casa', pos:[0,0.65,2.2], look:[0,-0.2,-10.2], exterior:true, fov:48 },
+        { id:'cinema', label:'Cinematográfico', pos:[0,0.15,4.15], look:[0,0.04,0], exterior:false, fov:44, auto:true }
+      ];
+      let activePerspective = PERSPECTIVES[0];
+      let thoughtIndex = -1;
+      let cinemaClock = 0;
+      let autoTimeCycle = false;
+      let interactionToastAt = 0;
+
+      PERSPECTIVES.forEach((view) => {
+        const button = document.createElement('button');
+        button.className = 'camera-option' + (view.id === state.cameraId ? ' active' : '');
+        button.type = 'button';
+        button.textContent = view.label;
+        button.dataset.camera = view.id;
+        button.addEventListener('click', () => selectPerspective(view.id));
+        cameraGrid.appendChild(button);
+      });
+
+      function selectPerspective(id) {
+        const view = PERSPECTIVES.find((item) => item.id === id);
+        if (!view) return;
+        const wasCinematic = state.cameraId === 'cinema';
+        activePerspective = view;
+        if (!view.auto && !wasCinematic) state.cameraId = view.id;
+        if (view.auto) { state.cinematicRoute = -1; cinemaClock = 0; }
+        state.exteriorView = Boolean(view.exterior);
+        mainCamera.fov = view.fov || 44;
+        mainCamera.updateProjectionMatrix();
+        state.cameraTarget.set(view.pos[0], view.pos[1], view.pos[2]);
+        state.targetLook.set(view.look[0], view.look[1], view.look[2]);
+        cameraGrid.querySelectorAll('.camera-option').forEach((button) => button.classList.toggle('active', button.dataset.camera === id));
+        sceneLocation.textContent = view.label + ' · ' + formatTime(state.timeMinutes);
+        sceneCaption.textContent = view.auto ? 'A casa escolhe, devagar, para onde olhar.' : view.exterior ? 'Do lado de fora, a água redesenha o caminho.' : 'A casa respira no ritmo da chuva.';
+        showToast('Perspectiva: ' + view.label);
+        wakeHUD();
+      }
+
+      const perspectiveButton = document.getElementById('btn-perspectives');
+      const thoughtButton = document.getElementById('btn-thought');
+      function openPanel(section) {
+        roomPanel.classList.add('open');
+        perspectiveSection.hidden = section !== 'perspectives';
+        thoughtSection.hidden = section !== 'thoughts';
+        perspectiveButton.setAttribute('aria-expanded', String(section === 'perspectives'));
+        thoughtButton.setAttribute('aria-expanded', String(section === 'thoughts'));
+      }
+
+      roomPanel.addEventListener('click', (event) => event.stopPropagation());
+      document.addEventListener('pointerdown', (event) => {
+        if (!roomPanel.contains(event.target) && !perspectiveButton.contains(event.target) && !thoughtButton.contains(event.target)) {
+          roomPanel.classList.remove('open');
+          perspectiveButton.setAttribute('aria-expanded', 'false');
+          thoughtButton.setAttribute('aria-expanded', 'false');
+        }
+      });
+      perspectiveButton.addEventListener('click', () => {
+        const open = roomPanel.classList.contains('open') && !perspectiveSection.hidden;
+        if (open) { roomPanel.classList.remove('open'); perspectiveButton.setAttribute('aria-expanded','false'); }
+        else openPanel('perspectives');
+        wakeHUD();
+      });
+      thoughtButton.addEventListener('click', () => {
+        const open = roomPanel.classList.contains('open') && !thoughtSection.hidden;
+        if (open) { roomPanel.classList.remove('open'); thoughtButton.setAttribute('aria-expanded','false'); }
+        else { openPanel('thoughts'); if (state.reflectionsEnabled !== false) showNextThought(); }
+        wakeHUD();
+      });
+      document.querySelectorAll('.weather-btn').forEach((button) => {
+        button.addEventListener('contextmenu', (event) => {
+          event.preventDefault();
+          openPanel('perspectives');
+        });
+      });
+
+      const weatherGroup = document.querySelector('.weather-group');
+      const fogButton = document.createElement('button');
+      fogButton.className = 'weather-btn'; fogButton.type = 'button'; fogButton.textContent = 'Névoa'; fogButton.dataset.weather = 'fog';
+      const postRainButton = document.createElement('button');
+      postRainButton.className = 'weather-btn'; postRainButton.type = 'button'; postRainButton.textContent = 'Pós-chuva'; postRainButton.dataset.weather = 'postRain';
+      weatherGroup.append(fogButton, postRainButton);
+      [fogButton, postRainButton].forEach((button) => button.addEventListener('click', () => {
+        state.weather = button.dataset.weather;
+        state.intensity += (WEATHER_PRESETS[state.weather].defaultIntensity - state.intensity) * 0.55;
+        weatherButtons.forEach((item) => item.classList.toggle('active', item.dataset.weather === state.weather));
+        document.querySelectorAll('.weather-btn').forEach((item) => item.classList.toggle('active', item.dataset.weather === state.weather));
+        showToast('Clima: ' + WEATHER_PRESETS[state.weather].label);
+      }));
+
+      const cycleButton = document.createElement('button');
+      cycleButton.className = 'panel-action'; cycleButton.type = 'button'; cycleButton.textContent = 'Ciclo de 24 horas: pausado';
+      cycleButton.addEventListener('click', () => {
+        autoTimeCycle = !autoTimeCycle;
+        cycleButton.textContent = 'Ciclo de 24 horas: ' + (autoTimeCycle ? 'ativo' : 'pausado');
+        showToast(autoTimeCycle ? 'O tempo volta a caminhar' : 'O horário ficará em repouso');
+      });
+      perspectiveSection.querySelector('.panel-actions').appendChild(cycleButton);
+
+      document.getElementById('btn-photo').addEventListener('click', (event) => {
+        state.photoMode = !state.photoMode;
+        document.body.classList.toggle('photo-mode', state.photoMode);
+        event.currentTarget.setAttribute('aria-pressed', String(state.photoMode));
+        event.currentTarget.classList.toggle('active', state.photoMode);
+        if (!state.photoMode) wakeHUD();
+      });
+
+      document.getElementById('landscape-select').addEventListener('change', (event) => {
+        state.landscape = event.target.value;
+        const palette = landscapePalettes[state.landscape];
+        exteriorGroundMat.color.setHex(palette.ground);
+        roadMat.color.setHex(state.landscape === 'lago' ? 0x243a43 : state.landscape === 'cidade' ? 0x303238 : 0x20272b);
+        canopyMats.forEach((material, index) => material.color.setHex(palette.trees[index]));
+        skyUniforms.uHorizonColor.value.set(new THREE.Color(palette.horizon).toArray());
+        farHills.material.color.copy(new THREE.Color(palette.horizon)).multiplyScalar(0.52);
+        activateLandscape(state.landscape);
+        showToast('Paisagem: ' + event.target.options[event.target.selectedIndex].text);
+        wakeHUD();
+      });
+
+      document.getElementById('quality-select').addEventListener('change', (event) => {
+        state.quality = event.target.value;
+        autoQuality = false;
+        const dpr = state.quality === 'economico' ? 1 : state.quality === 'equilibrado' ? 1.35 : state.quality === 'alto' ? 1.7 : 2;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dpr, window.innerWidth < 700 ? 1.5 : 2));
+        rainMat.opacity = state.quality === 'economico' ? 0.19 : 0.28;
+        rainBudget = state.quality === 'economico' ? 240 : state.quality === 'equilibrado' ? 420 : state.quality === 'alto' ? 590 : 750;
+        showToast('Perfil gráfico: ' + event.target.options[event.target.selectedIndex].text);
+      });
+
+      const windowButton = document.getElementById('btn-window');
+      windowButton.addEventListener('click', () => {
+        state.windowOpen = !state.windowOpen;
+        windowGroup.rotation.y = state.windowOpen ? -0.12 : 0;
+        windowButton.textContent = state.windowOpen ? 'Fechar a janela' : 'Abrir a janela';
+        if (state.windowOpen) { state.targetWind = Math.min(1, state.targetWind + 0.22); if (state.audioEnabled) audio.triggerDropletTap(state.intensity); }
+        showToast(state.windowOpen ? 'O ar fresco entrou na sala' : 'A janela se fechou com cuidado');
+      });
+      const fireButton = document.getElementById('btn-fire');
+      fireButton.addEventListener('click', () => {
+        state.fireLit = !state.fireLit;
+        fireLight.intensity = state.fireLit ? 1.1 : 0;
+        flames.forEach((flame) => { flame.mesh.visible = state.fireLit; });
+        fireButton.textContent = state.fireLit ? 'Apagar a lareira' : 'Acender a lareira';
+        showToast(state.fireLit ? 'A lareira voltou a aquecer a sala' : 'O fogo repousou');
+      });
+
+      const thoughts = Array.isArray(window.CHUVA_THOUGHTS) ? window.CHUVA_THOUGHTS.slice() : [];
+      function showNextThought() {
+        if (!thoughts.length || state.reflectionsEnabled === false) {
+          thoughtCard.hidden = true;
+          sceneCaption.textContent = 'As reflexões estão em silêncio.';
+          return;
+        }
+        thoughtIndex = (thoughtIndex + 1) % thoughts.length;
+        const thought = thoughts[thoughtIndex];
+        thoughtCard.textContent = '“' + thought.text + '”';
+        thoughtCard.dataset.category = thought.category;
+        thoughtCard.hidden = false;
+        sceneCaption.textContent = thought.text;
+      }
+      document.getElementById('btn-next-thought').addEventListener('click', showNextThought);
+      document.getElementById('btn-toggle-thoughts').addEventListener('click', (event) => {
+        state.reflectionsEnabled = state.reflectionsEnabled === false;
+        event.currentTarget.textContent = state.reflectionsEnabled ? 'Reflexões ligadas' : 'Reflexões desligadas';
+        event.currentTarget.setAttribute('aria-pressed', String(state.reflectionsEnabled));
+        thoughtCard.hidden = !state.reflectionsEnabled;
+        if (state.reflectionsEnabled) showNextThought();
+        else sceneCaption.textContent = 'O silêncio também pode acompanhar.';
+      });
+      document.getElementById('btn-save-thought').addEventListener('click', () => {
+        const field = document.getElementById('personal-thought');
+        const text = field.value.trim();
+        if (!text) { showToast('Escreva uma frase antes de guardar'); return; }
+        const journal = JSON.parse(localStorage.getItem('chuva-caderno-v2') || '[]');
+        journal.push({ text, at: new Date().toISOString() });
+        localStorage.setItem('chuva-caderno-v2', JSON.stringify(journal.slice(-100)));
+        field.value = '';
+        sceneCaption.textContent = 'Sua frase encontrou lugar no caderno.';
+        showToast('Frase guardada no caderno');
+      });
+      document.getElementById('btn-read-thought').addEventListener('click', () => {
+        if (state.reflectionsEnabled === false) { showToast('Ative as reflexões para ouvi-las'); return; }
+        if (!thoughtCard.textContent) showNextThought();
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const speech = new SpeechSynthesisUtterance(thoughtCard.textContent.replace(/[“”]/g, ''));
+          speech.lang = 'pt-BR'; speech.rate = 0.82; speech.pitch = 0.92;
+          window.speechSynthesis.speak(speech);
+          showToast('Uma voz lê a reflexão em voz baixa');
+        } else showToast('Narração indisponível neste navegador');
+      });
+
+      function setInteractionPrompt(text, visible) {
+        interactionPrompt.textContent = text;
+        interactionPrompt.classList.toggle('visible', Boolean(visible));
+      }
+
+      function interactWith(object) {
+        const data = object.userData.interaction;
+        if (!data) return;
+        const time = performance.now();
+        if (time - interactionToastAt < 600) return;
+        interactionToastAt = time;
+        if (data.action === 'lamp') {
+          const target = data.light.intensity > 0.1 ? 0 : data.target;
+          data.light.intensity = target;
+          showToast(target ? data.label + ' acesa' : data.label + ' apagada');
+        } else if (data.action === 'fire') {
+          fireButton.click();
+        } else if (data.action === 'curtain') {
+          state.curtainsOpen = !state.curtainsOpen;
+          curtains.forEach((curtain) => { curtain.group.position.x = curtain.side * (state.curtainsOpen ? 0.98 : 0.18); });
+          showToast(state.curtainsOpen ? 'As cortinas abriram para a chuva' : 'O linho voltou a enquadrar a janela');
+        } else if (data.action === 'thought') {
+          openPanel('thoughts'); showNextThought(); showToast('Uma página do caderno se abriu');
+        } else if (data.action === 'book') {
+          const book = object.userData.interaction ? object : object.parent;
+          book.position.z += 0.08;
+          setTimeout(() => { book.position.z -= 0.08; }, 450);
+          showToast('Você retirou um livro da estante');
+        } else if (data.action === 'cup') {
+          object.rotation.z = object.rotation.z ? 0 : -0.08;
+          showToast('O chá ainda guarda um pouco de calor');
+        } else if (data.action === 'radio') {
+          state.radioOn = !state.radioOn;
+          showToast(state.radioOn ? 'O rádio encontrou uma estação distante' : 'O rádio voltou ao silêncio');
+          if (state.audioEnabled) audio.triggerDropletTap(0.3);
+        } else if (data.action === 'plant') {
+          plant.rotation.z = plant.rotation.z ? 0 : 0.12;
+          showToast('Algumas gotas escorrem das folhas');
+        } else if (data.action === 'clock') {
+          showToast('O relógio acompanha ' + formatTime(state.timeMinutes));
+        } else if (data.action === 'sofa' || data.action === 'chair') {
+          selectPerspective(data.action === 'sofa' ? 'sofa' : 'poltrona');
+        }
+        if (state.audioEnabled && audio.ctx) audio.triggerDropletTap(0.2 + state.intensity * 0.22);
+      }
+
+      function disposeScene(root) {
+        root.traverse((node) => {
+          if (node.geometry) node.geometry.dispose();
+          if (!node.material) return;
+          const materials = Array.isArray(node.material) ? node.material : [node.material];
+          materials.forEach((material) => {
+            Object.keys(material).forEach((key) => {
+              const value = material[key];
+              if (value && value.isTexture) value.dispose();
+            });
+            material.dispose();
+          });
+        });
+      }
+
+      // The bridge shares pause, mute, quality and disposal state with the launcher.
+      window.addEventListener('sangi:pause', () => { state.bridgePaused = true; });
+      window.addEventListener('sangi:resume', () => { state.bridgePaused = false; });
+      window.addEventListener('sangi:mute', (event) => {
+        const muted = Boolean(event.detail?.muted);
+        if (muted && state.audioEnabled) toggleAudio(false);
+      });
+      window.addEventListener('sangi:dispose', () => {
+        state.bridgePaused = true;
+        renderer.dispose();
+        if (audio.ctx) audio.ctx.close();
+      });
+      window.addEventListener('sangi:quality', (event) => {
+        const map = { low:'economico', balanced:'equilibrado', high:'alto', ultra:'cinema' };
+        const quality = map[String(event.detail?.quality || '').toLowerCase()];
+        if (quality) { state.quality = quality; document.getElementById('quality-select').value = quality; document.getElementById('quality-select').dispatchEvent(new Event('change')); }
+      });
+      window.addEventListener('sangi:reset', () => {
+        state.bridgePaused = false;
+        state.photoMode = false;
+        document.body.classList.remove('photo-mode');
+        state.weather = 'rain';
+        state.intensity = WEATHER_PRESETS.rain.defaultIntensity;
+        state.timeMinutes = 1290;
+        sliderTime.value = 1290;
+        selectPerspective('frontal');
+        waterSim.drawCtx.clearRect(0, 0, waterSim.size, waterSim.size);
+        waterSim.drawTexture.needsUpdate = true;
+      });
+
       function updateLightingForTime(minutes, cloudDarkness, lightning) {
         const hours = (minutes % 1440) / 60;
         let a = TIME_STOPS[0];
@@ -1931,9 +2892,9 @@
         const horCol = lerpColorHex(a.hor, b.hor, t).multiplyScalar(darkMul);
         const tintCol = lerpColorHex(a.tint, b.tint, t);
 
-        skyUniforms.uTopColor.value.copy(topCol);
-        skyUniforms.uMidColor.value.copy(midCol);
-        skyUniforms.uHorizonColor.value.copy(horCol);
+        skyUniforms.uTopColor.value.set(topCol.toArray());
+        skyUniforms.uMidColor.value.set(midCol.toArray());
+        skyUniforms.uHorizonColor.value.set(horCol.toArray());
         skyUniforms.uCloudCover.value = 0.35 + cloudDarkness * 0.65;
         skyUniforms.uLightning.value = lightning;
 
@@ -1941,7 +2902,7 @@
         const amb = (a.amb + (b.amb - a.amb) * t) * darkMul;
         const bokehFactor = a.bokeh + (b.bokeh - a.bokeh) * t;
 
-        glassUniforms.uExteriorTint.value.copy(tintCol);
+        glassUniforms.uExteriorTint.value.set(tintCol.toArray());
         glassUniforms.uInteriorWarmth.value = warm;
         glassUniforms.uLightning.value = lightning;
 
@@ -1980,6 +2941,22 @@
       function onPointerDown(e) {
         if (e.target !== renderer.domElement) return;
         hintOverlay.classList.add('hidden');
+        pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, mainCamera);
+        const objectHits = raycaster.intersectObjects(interactables, true);
+        const targetHit = objectHits.find((hit) => {
+          let node = hit.object;
+          while (node && !node.userData.interaction) node = node.parent;
+          if (!node) return false;
+          hit.interactionTarget = node;
+          return true;
+        });
+        if (targetHit && !state.exteriorView) {
+          state.isDrawing = false;
+          interactWith(targetHit.interactionTarget);
+          return;
+        }
         state.isDrawing = true;
         const uv = getGlassUV(e.clientX, e.clientY);
         if (uv) {
@@ -1994,6 +2971,19 @@
         const rect = renderer.domElement.getBoundingClientRect();
         state.pointerX = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
         state.pointerY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+
+        if (!state.isDrawing) {
+          pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+          pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+          raycaster.setFromCamera(pointerNDC, mainCamera);
+          const hover = raycaster.intersectObjects(interactables, true).some((hit) => {
+            let node = hit.object;
+            while (node && !node.userData.interaction) node = node.parent;
+            if (node) { setInteractionPrompt('Toque · ' + node.userData.interaction.label, true); return true; }
+            return false;
+          });
+          if (!hover) setInteractionPrompt('', false);
+        }
 
         if (state.isDrawing) {
           const uv = getGlassUV(e.clientX, e.clientY);
@@ -2033,14 +3023,18 @@
         mainCamera.aspect = aspect;
         // Adjust camera distance smoothly for narrow portrait screens so full window fits gracefully
         const targetZ = aspect < 0.85 ? (4.15 / Math.max(0.56, aspect * 0.92)) : 4.15;
-        mainCamera.position.z = Math.min(6.4, Math.max(3.9, targetZ));
+        if (state.cameraId === 'frontal') {
+          state.cameraTarget.z = Math.min(6.4, Math.max(3.9, targetZ));
+          mainCamera.position.z = state.cameraTarget.z;
+        }
         mainCamera.updateProjectionMatrix();
 
         exteriorCamera.aspect = aspect;
         exteriorCamera.position.z = mainCamera.position.z;
         exteriorCamera.updateProjectionMatrix();
 
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        const qualityCap = state.quality === 'economico' ? 1 : state.quality === 'equilibrado' ? 1.35 : state.quality === 'alto' ? 1.7 : 2;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, qualityCap, w < 700 ? 1.5 : 2));
         renderer.setSize(w, h);
         glassUniforms.uResolution.value.set(w, h);
       }
@@ -2053,14 +3047,101 @@
          ========================================================= */
       const clock = new THREE.Clock();
       let elapsed = 0;
+      let qualitySample = 0;
+      let qualitySampleFrames = 0;
+      let autoQuality = false;
 
       function animate() {
         requestAnimationFrame(animate);
 
+        if (state.bridgePaused || window.__SANGI_PAUSED__ || window.__SANGI_DISPOSED__) {
+          clock.getDelta();
+          return;
+        }
+
         const dt = Math.min(clock.getDelta(), 0.05);
         elapsed += dt;
+        qualitySample += dt;
+        qualitySampleFrames++;
+
+        // Gentle automatic quality adaptation, with hysteresis to avoid flickering profiles.
+        if (autoQuality && qualitySample >= 3) {
+          const fps = qualitySampleFrames / qualitySample;
+          if (fps < 27 && state.quality !== 'economico') {
+            state.quality = 'economico';
+            document.getElementById('quality-select').value = state.quality;
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1, window.innerWidth < 700 ? 1 : 1.25));
+          } else if (fps > 57 && state.quality === 'economico') {
+            state.quality = 'equilibrado';
+            document.getElementById('quality-select').value = state.quality;
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35, window.innerWidth < 700 ? 1.25 : 2));
+          }
+          qualitySample = 0;
+          qualitySampleFrames = 0;
+        }
+
+        if (activePerspective.auto) {
+          cinemaClock += dt;
+          if (cinemaClock >= 12) {
+            cinemaClock = 0;
+            const route = ['frontal', 'sofa', 'lareira', 'biblioteca', 'varanda'];
+            state.cinematicRoute = ((state.cinematicRoute || 0) + 1) % route.length;
+            const next = route[state.cinematicRoute];
+            selectPerspective(next);
+            activePerspective = PERSPECTIVES.find((view) => view.id === 'cinema');
+            state.cameraId = 'cinema';
+          }
+        }
+
+        if (autoTimeCycle) {
+          state.timeMinutes = (state.timeMinutes + dt * 0.18) % 1440;
+          sliderTime.value = Math.round(state.timeMinutes);
+          valTime.textContent = formatTime(state.timeMinutes);
+          sceneLocation.textContent = activePerspective.label + ' · ' + formatTime(state.timeMinutes);
+        }
 
         const preset = WEATHER_PRESETS[state.weather];
+        // Cyclic scene response: rainfall sheen, fireplace flicker, leaves, puddles and clock.
+        fireLight.intensity = state.fireLit ? (0.88 + Math.sin(elapsed * 8.3) * 0.1 + Math.sin(elapsed * 13.1) * 0.06) : 0;
+        flames.forEach((flame) => {
+          flame.mesh.visible = state.fireLit;
+          flame.mesh.scale.y = flame.scale * (0.82 + 0.16 * Math.sin(elapsed * 5.8 + flame.phase));
+          flame.mesh.rotation.z = Math.sin(elapsed * 3.2 + flame.phase) * 0.12;
+        });
+        plant.rotation.z += (Math.sin(elapsed * (0.7 + state.currentWind * 1.8)) * 0.025 - plant.rotation.z) * Math.min(1, dt * 0.75);
+        puddles.forEach((pond, index) => {
+          pond.userData.ripple += dt * (0.45 + state.intensity * 1.4);
+          if (!pond.userData.baseScaleX) { pond.userData.baseScaleX = pond.scale.x; pond.userData.baseScaleY = pond.scale.y; }
+          const pulse = 1 + Math.sin(pond.userData.ripple + index) * 0.018;
+          pond.scale.x = pond.userData.baseScaleX * pulse;
+          pond.scale.y = pond.userData.baseScaleY * (2 - pulse);
+          if (state.weather === 'drizzle') pond.material.roughness = 0.2;
+          else if (state.weather === 'storm') pond.material.roughness = 0.07;
+          else pond.material.roughness = 0.11;
+        });
+        const minuteAngle = (state.timeMinutes / 1440) * Math.PI * 2;
+        clockHands.forEach((hand) => { hand.rotation.z = hand.userData.clockHand === 0 ? -minuteAngle : -minuteAngle * 12; });
+        passingCar.position.x += dt * (1.1 + state.currentWind * 0.7);
+        if (passingCar.position.x > 16) passingCar.position.x = -16;
+
+        curtains.forEach((curtain) => {
+          const target = curtain.side * (state.curtainsOpen ? 0.98 : 0.18);
+          curtain.group.position.x += (target - curtain.group.position.x) * Math.min(1, dt * 2.8);
+        });
+
+        if (state.windowOpen) {
+          state.intensity = Math.max(state.intensity, 0.36);
+          interiorWarmLight.intensity = Math.max(0.2, interiorWarmLight.intensity - dt * 0.04);
+        }
+        if (state.weather === 'postRain') {
+          landscapeRainSurface.material.opacity = 0.11 + Math.sin(elapsed * 0.16) * 0.025;
+          exteriorGroundMat.roughness = 0.25;
+          roadMat.roughness = 0.13;
+        } else {
+          landscapeRainSurface.material.opacity = state.weather === 'fog' ? 0.08 : 0.16 + state.intensity * 0.08;
+          exteriorGroundMat.roughness = 0.34;
+          roadMat.roughness = Math.max(0.08, 0.24 - state.intensity * 0.13);
+        }
 
         // Smooth wind gusts
         const gustWave = Math.sin(elapsed * 0.55) * 0.5 + Math.cos(elapsed * 1.13) * 0.5;
@@ -2104,7 +3185,7 @@
         // Animate 3D falling rain streaks
         const rAttr = rainGeo.attributes.position;
         const arr = rAttr.array;
-        const activeRatio = 0.12 + state.intensity * 0.88;
+        const activeRatio = (0.12 + state.intensity * 0.88) * (rainBudget / rainCount);
         const windTilt = state.currentWind * 0.36;
         rainMat.opacity = (0.08 + state.intensity * 0.30) + state.lightningFlash * 0.25;
 
@@ -2139,22 +3220,31 @@
         audio.update(elapsed, state.intensity, state.currentWind, state.drawVelocity);
 
         // Subtle meditative breathing + gentle pointer parallax
-        const targetCamX = state.pointerX * 0.14 + Math.sin(elapsed * 0.28) * 0.03;
-        const targetCamY = 0.15 - state.pointerY * 0.09 + Math.cos(elapsed * 0.22) * 0.02;
-        mainCamera.position.x += (targetCamX - mainCamera.position.x) * Math.min(1, dt * 3.0);
-        mainCamera.position.y += (targetCamY - mainCamera.position.y) * Math.min(1, dt * 3.0);
-        mainCamera.lookAt(0, 0.04, 0);
+        const parallax = state.cameraId === 'frontal' || state.cameraId === 'macro';
+        const targetCamX = state.cameraTarget.x + (parallax ? state.pointerX * 0.14 + Math.sin(elapsed * 0.28) * 0.03 : 0);
+        const targetCamY = state.cameraTarget.y + (parallax ? -state.pointerY * 0.09 + Math.cos(elapsed * 0.22) * 0.02 : 0);
+        const camEase = Math.min(1, dt * 1.25);
+        mainCamera.position.x += (targetCamX - mainCamera.position.x) * camEase;
+        mainCamera.position.y += (targetCamY - mainCamera.position.y) * camEase;
+        mainCamera.position.z += (state.cameraTarget.z - mainCamera.position.z) * Math.min(1, dt * 1.35);
+        state.currentLook.lerp(state.targetLook, Math.min(1, dt * 1.5));
+        mainCamera.lookAt(state.currentLook);
 
         exteriorCamera.position.copy(mainCamera.position);
         exteriorCamera.quaternion.copy(mainCamera.quaternion);
+        // Render the architectural exterior directly for garden/facade/telhad perspectives.
+        const currentScene = state.exteriorView ? exteriorScene : mainScene;
+        const currentCamera = state.exteriorView ? exteriorCamera : mainCamera;
 
         // Pass 1: Render 3D exterior landscape into offscreen target
-        renderer.setRenderTarget(exteriorRT);
-        renderer.render(exteriorScene, exteriorCamera);
+        if (!state.exteriorView) {
+          renderer.setRenderTarget(exteriorRT);
+          renderer.render(exteriorScene, exteriorCamera);
+        }
 
         // Pass 2: Render interior window & optical rain glass to screen
         renderer.setRenderTarget(null);
-        renderer.render(mainScene, mainCamera);
+        renderer.render(currentScene, currentCamera);
       }
 
       animate();
@@ -2168,6 +3258,10 @@
         plasterTex.dispose();
         imperfectionTex.dispose();
         bokehTex.dispose();
+        waterSim.roundStamp.dispose();
+        disposeScene(mainScene);
+        disposeScene(exteriorScene);
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
         renderer.dispose();
       });
     })();

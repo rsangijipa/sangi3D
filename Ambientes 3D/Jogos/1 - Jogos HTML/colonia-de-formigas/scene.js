@@ -1,3 +1,252 @@
-const CDN='https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-try{const T=await import(CDN);init(T);}catch(e){console.warn('Three.js indisponível:',e.message);window.AntApp.fallback();}
-function init(T){const A=window.AntApp,{nodes,edges,point,rng}=AntSim,host=document.getElementById('viewport');const scene=new T.Scene();scene.background=new T.Color(0x263529);const camera=new T.PerspectiveCamera(40,1,.08,70);const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(1.65,devicePixelRatio));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;host.insertBefore(renderer.domElement,document.getElementById('viewNote'));renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();renderer.domElement.hidden=true;A.fallback();});scene.add(new T.HemisphereLight(0xe3edcc,0x583d28,2.3));let sun=new T.DirectionalLight(0xffdfac,3.2);sun.position.set(-5,8,7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-7,right:7,top:7,bottom:-7});scene.add(sun);let fill=new T.DirectionalLight(0xb5d6d1,1);fill.position.set(5,1,6);scene.add(fill);const mat=(c,r=.85)=>new T.MeshStandardMaterial({color:c,roughness:r});let soil=mat(0x795137),floor=mat(0x4b3323),stone=mat(0x8e8272),leafmat=mat(0x5c8337),dark=mat(0x2b1b15,.48),foodmat=mat(0xe0b36a);let rand=rng(126);function mesh(g,m,x,y,z,sx=1,sy=1,sz=1){let o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}const sphere=new T.SphereGeometry(1,12,8),box=new T.BoxGeometry(1,1,1);mesh(box,soil,0,-2.25,-1.12,9,5.4,1.4);mesh(box,mat(0x413323),0,-2.35,-1.8,9.3,5.5,.12);function dist(x,y,e){let a=nodes[e.a],b=nodes[e.b],dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy)));let p=point(e,t);return Math.hypot(x-p.x,y-p.y)}let geo=new T.PlaneGeometry(9,5.4,150,90),pos=geo.attributes.position,colors=[];for(let i=0;i<pos.count;i++){let x=pos.getX(i),y=pos.getY(i)-2.25,d=Math.min(...edges.slice(2,13).map(e=>dist(x,y,e)),...nodes.slice(3,10).map(n=>Math.hypot(x-n.x,(y-n.y)*1.5)*.6));let recess=Math.max(0,Math.min(1,(.31-d)/.13)),noise=(rand()-.5)*.055;pos.setXYZ(i,x,y,.37-recess*.69+noise);let c=new T.Color(recess>.4?0x493121:0x79543c);c.multiplyScalar(.82+rand()*.32+(Math.sin(y*9)*.045));colors.push(c.r,c.g,c.b)}geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.96,side:T.DoubleSide}),0,0,0);mesh(box,mat(0x515b33),0,.48,-.9,9,.14,1.3);let routeMeshes=[],barriers=[],digMeshes=[];for(let e of edges){let curve=new T.CatmullRomCurve3([0,.25,.5,.75,1].map(t=>{let p=point(e,t);return new T.Vector3(p.x,p.y,p.z)}));let tube=mesh(new T.TubeGeometry(curve,16,.026,6,false),new T.MeshStandardMaterial({color:0xc2df83,emissive:0x39561b,transparent:true,opacity:0,depthWrite:false}),0,0,0);tube.userData.edge=e.i;routeMeshes.push(tube);let p=point(e,.5),block=mesh(new T.DodecahedronGeometry(.19),mat(0xb66b4e),p.x,p.y,p.z+.1,1.2,1,1);barriers.push(block);if(e.i>=13){let tunnel=mesh(new T.TubeGeometry(curve,20,.17,9,false),floor,0,0,-.08);digMeshes.push(tunnel)}}const pebble=new T.InstancedMesh(sphere,stone,430),pd=new T.Object3D();for(let i=0;i<430;i++){let x=(rand()-.5)*8.8,y=.55+rand()*.035,z=-1.65+rand()*1.3,s=.02+rand()*.055;pd.position.set(x,y,z);pd.scale.set(s,s*.6,s*1.3);pd.updateMatrix();pebble.setMatrixAt(i,pd.matrix);pebble.setColorAt(i,new T.Color(i%3?0x92765a:0xa5a29a));}scene.add(pebble);for(let i=0;i<45;i++){let x=(rand()-.5)*8.6,z=-1.7+rand()*1.2;let h=.13+rand()*.38;let l=mesh(new T.ConeGeometry(.035,h,3),leafmat,x,.53+h/2,z);l.rotation.z=(rand()-.5)*.7;}for(let i=0;i<12;i++){let x=(rand()-.5)*8.5,z=-1.4+rand()*1.4;let l=mesh(sphere,leafmat,x,.58,z,.3+rand()*.2,.024,.12);l.rotation.y=rand()*6;}let food=[];for(let n of [1,2]){let g=new T.Group();for(let i=0;i<24;i++){let o=new T.Mesh(new T.DodecahedronGeometry(.045),foodmat);o.position.set((rand()-.5)*.55,rand()*.12,(rand()-.5)*.28);g.add(o)}g.position.set(nodes[n].x,.59,.22);scene.add(g);food.push(g)}const count=A.sim.ants.length;const body=new T.InstancedMesh(sphere,dark,count*3),legs=new T.InstancedMesh(new T.CylinderGeometry(.008,.011,1,5),dark,count*8),cargo=new T.InstancedMesh(new T.DodecahedronGeometry(.045),foodmat,count);scene.add(body,legs,cargo);body.castShadow=true;const dummy=new T.Object3D(),up=new T.Vector3(0,1,0);function put(inst,i,x,y,z,sx,sy,sz,angle=0){dummy.position.set(x,y,z);dummy.rotation.set(0,0,angle);dummy.scale.set(sx,sy,sz);dummy.updateMatrix();inst.setMatrixAt(i,dummy.matrix)}function limb(i,a,b){let v=new T.Vector3().subVectors(b,a);dummy.position.copy(a).addScaledVector(v,.5);dummy.quaternion.setFromUnitVectors(up,v.clone().normalize());dummy.scale.set(1,v.length(),1);dummy.updateMatrix();legs.setMatrixAt(i,dummy.matrix)}let target=new T.Vector3(0,-1.8,0),radius=13,az=.23,el=.2;function setView(v){if(v==='macro'){target.set(0,-2.45,.1);radius=4.3;az=.16;el=.05}else{target.set(0,-1.9,0);radius=13;az=v==='cut'?0:.27;el=v==='cut'?.025:.22}}setView(A.view);let pointers=new Map(),start=null,pinch=0;let dom=renderer.domElement;dom.addEventListener('pointerdown',e=>{dom.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);if(pointers.size===1)start=[e.clientX,e.clientY];if(pointers.size===2){let [a,b]=pointers.values();pinch=Math.hypot(a[0]-b[0],a[1]-b[1]);start=null}});dom.addEventListener('pointermove',e=>{let prev=pointers.get(e.pointerId);if(!prev)return;pointers.set(e.pointerId,[e.clientX,e.clientY]);if(pointers.size===2){let [a,b]=pointers.values(),d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch>0)radius=Math.max(2.8,Math.min(23,radius*pinch/Math.max(1,d)));pinch=d}else{az=Math.max(-.95,Math.min(.95,az-(e.clientX-prev[0])*.005));el=Math.max(-.15,Math.min(.8,el+(e.clientY-prev[1])*.005))}});let ray=new T.Raycaster();function end(e){if(start&&Math.hypot(e.clientX-start[0],e.clientY-start[1])<5){let r=dom.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),camera);let hit=ray.intersectObjects(routeMeshes.filter((m,i)=>A.sim.edges[i].open));if(hit.length)A.selectRoute(hit[0].object.userData.edge)}pointers.delete(e.pointerId);start=null;pinch=0}dom.addEventListener('pointerup',end);dom.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);start=null;pinch=0});dom.addEventListener('wheel',e=>{e.preventDefault();radius=Math.max(2.8,Math.min(23,radius*Math.exp(e.deltaY*.001)))},{passive:false});let adaptive=1.4,ema=.016,check=0,profile='';function draw(dt){if(dom.hidden)return;let w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;ema=ema*.96+dt*.04;check+=dt;if(check>2){check=0;if(ema>.032)adaptive=Math.max(.65,adaptive-.2);else if(ema<.019)adaptive=Math.min(1.65,adaptive+.1)}let ratio=A.quality==='auto'?adaptive:{low:.7,medium:1,high:1.5,cinema:2}[A.quality];let p=String(ratio);if(profile!==p){renderer.setPixelRatio(Math.min(devicePixelRatio,ratio));profile=p;renderer.shadowMap.enabled=ratio>=1;}if(dom.clientWidth!==w||dom.clientHeight!==h||camera.aspect!==w/h){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}camera.position.set(target.x+Math.sin(az)*Math.cos(el)*radius,target.y+Math.sin(el)*radius,target.z+Math.cos(az)*Math.cos(el)*radius);camera.lookAt(target);let s=A.sim;for(let e of s.edges){let m=routeMeshes[e.i];m.visible=e.open&&A.trails;m.material.opacity=Math.min(.9,.08+e.p*.25);barriers[e.i].visible=e.blocked;}digMeshes.forEach((m,i)=>m.visible=s.edges[13+i].open);food.forEach((g,i)=>{g.children.forEach((o,j)=>o.visible=j<Math.ceil(Math.min(1,s.food[i+1]/120)*24))});for(let [i,a] of s.ants.entries()){let p=s.position(a),angle=0;if(a.edge>=0){let e=s.edges[a.edge],n=nodes[a.from],dest=nodes[e.a===a.from?e.b:e.a];angle=Math.atan2(dest.y-n.y,dest.x-n.x)}let dx=Math.cos(angle),dy=Math.sin(angle),z=p.z+.12;for(let k=0;k<3;k++){let off=[-.063,0,.055][k],size=[.053,.036,.036][k];put(body,i*3+k,p.x+dx*off,p.y+dy*off,z,size,size*.67,size*.72,angle)}for(let j=0;j<8;j++){let side=j%2?1:-1,k=Math.floor(j/2),off=(k-1)*.026,phase=Math.sin(s.time*16+i+k*2)*.025;let ax=p.x+dx*off,ay=p.y+dy*off,bx=ax-dy*side*(k===3?.07:.08)+dx*phase,by=ay+dx*side*(k===3?.07:.08)+dy*phase;if(k===3){ax+=dx*.065;ay+=dy*.065;bx+=dx*.12;by+=dy*.12}limb(i*8+j,new T.Vector3(ax,ay,z),new T.Vector3(bx,by,z-.045))}put(cargo,i,p.x+dx*.09,p.y+dy*.09,z+.055,a.carry?1:0,a.carry?1:0,a.carry?1:0)}body.instanceMatrix.needsUpdate=legs.instanceMatrix.needsUpdate=cargo.instanceMatrix.needsUpdate=true;renderer.render(scene,camera)}window.AntScene={draw,setView};A.use3D();}
+import { buildNestAndEcosystem } from './nest.js';
+import { buildAntRenderer } from './ants.js';
+
+const LOCAL_THREE = '../../../Sistema/shared/vendor/three.module.js';
+const CDN_THREE = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+let T;
+try {
+  T = await import(LOCAL_THREE);
+} catch {
+  try {
+    T = await import(CDN_THREE);
+  } catch (e) {
+    console.warn('Three.js indisponível:', e.message);
+    window.AntApp.fallback();
+  }
+}
+
+if (T) init(T);
+
+function init(T) {
+  const A = window.AntApp;
+  const { nodes } = AntSim;
+  const host = document.getElementById('viewport');
+
+  const scene = new T.Scene();
+  scene.background = new T.Color('#1f2820');
+  scene.fog = new T.FogExp2('#1f2820', 0.024);
+
+  const camera = new T.PerspectiveCamera(40, 1, 0.05, 80);
+  const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(1.65, devicePixelRatio));
+  renderer.outputColorSpace = T.SRGBColorSpace;
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFShadowMap;
+
+  host.insertBefore(renderer.domElement, document.getElementById('viewNote'));
+  renderer.domElement.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    renderer.domElement.hidden = true;
+    A.fallback();
+  });
+
+  // Lighting: surface sun + sky hemisphere + warm subterranean chamber glow
+  const hemi = new T.HemisphereLight('#e6f0d4', '#4d3624', 1.85);
+  scene.add(hemi);
+
+  const sun = new T.DirectionalLight('#ffe4b5', 3.0);
+  sun.position.set(-4.5, 8.5, 6.5);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 26 });
+  scene.add(sun);
+
+  const fill = new T.DirectionalLight('#b2d4ce', 0.95);
+  fill.position.set(5, 1, 6);
+  scene.add(fill);
+
+  // Subtle warm point light inside royal nursery chamber
+  const chamberLight = new T.PointLight('#ffbe78', 1.6, 5.5, 1.5);
+  chamberLight.position.set(0, -2.35, 0.85);
+  scene.add(chamberLight);
+
+  const eco = buildNestAndEcosystem(T, scene, AntSim);
+  const antRenderer = buildAntRenderer(T, scene, A.sim.ants.length, eco.leafTex);
+
+  // Camera state for 4 3D views (global, cut, macro, follow) + 2D map mode handled by app.js
+  const target = new T.Vector3(0, -1.8, 0);
+  let radius = 12.8;
+  let az = 0.24;
+  let el = 0.22;
+  let followAntIndex = 12; // default to an active media forager
+
+  function setView(v) {
+    if (v === 'map') {
+      A.fallback(true); // show 2D functional map
+      return;
+    }
+    A.use3D();
+    if (v === 'macro') {
+      target.set(0, -2.42, 0.08);
+      radius = 3.2;
+      az = 0.12;
+      el = 0.04;
+    } else if (v === 'cut') {
+      target.set(0, -1.85, 0);
+      radius = 11.8;
+      az = 0.0;
+      el = 0.02;
+    } else if (v === 'follow') {
+      radius = 1.65;
+      az = 0.18;
+      el = 0.22;
+    } else {
+      // global (external view)
+      target.set(0, -1.5, 0);
+      radius = 12.8;
+      az = 0.34;
+      el = 0.28;
+    }
+  }
+
+  function nextFollowedAnt() {
+    const ants = A.sim.ants;
+    followAntIndex = (followAntIndex + 1) % ants.length;
+    return ants[followAntIndex];
+  }
+
+  setView(A.view);
+
+  // Pointer orbit, pinch zoom, and click-to-select route
+  const pointers = new Map();
+  let start = null;
+  let pinch = 0;
+  const dom = renderer.domElement;
+
+  dom.addEventListener('pointerdown', (e) => {
+    dom.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pointers.size === 1) start = [e.clientX, e.clientY];
+    if (pointers.size === 2) {
+      const [a, b] = pointers.values();
+      pinch = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      start = null;
+    }
+  });
+
+  dom.addEventListener('pointermove', (e) => {
+    const prev = pointers.get(e.pointerId);
+    if (!prev) return;
+    pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pointers.size === 2) {
+      const [a, b] = pointers.values();
+      const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (pinch > 0) radius = Math.max(0.9, Math.min(23, radius * pinch / Math.max(1, d)));
+      pinch = d;
+    } else {
+      az = Math.max(-1.05, Math.min(1.05, az - (e.clientX - prev[0]) * 0.005));
+      el = Math.max(-0.2, Math.min(0.85, el + (e.clientY - prev[1]) * 0.005));
+    }
+  });
+
+  const ray = new T.Raycaster();
+  function endPointer(e) {
+    if (start && Math.hypot(e.clientX - start[0], e.clientY - start[1]) < 5) {
+      const r = dom.getBoundingClientRect();
+      ray.setFromCamera(
+        new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1),
+        camera
+      );
+      const hit = ray.intersectObjects(eco.routeMeshes.filter((_, i) => A.sim.edges[i].open));
+      if (hit.length) A.selectRoute(hit[0].object.userData.edge);
+    }
+    pointers.delete(e.pointerId);
+    start = null;
+    pinch = 0;
+  }
+  dom.addEventListener('pointerup', endPointer);
+  dom.addEventListener('pointercancel', (e) => { pointers.delete(e.pointerId); start = null; pinch = 0; });
+  dom.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    radius = Math.max(0.9, Math.min(23, radius * Math.exp(e.deltaY * 0.001)));
+  }, { passive: false });
+
+  let adaptive = 1.4;
+  let ema = 0.016;
+  let check = 0;
+  let profile = '';
+
+  function draw(dt) {
+    if (dom.hidden) return;
+    const w = host.clientWidth;
+    const h = host.clientHeight;
+    if (!w || !h) return;
+
+    ema = ema * 0.96 + dt * 0.04;
+    check += dt;
+    if (check > 2) {
+      check = 0;
+      if (ema > 0.032) adaptive = Math.max(0.65, adaptive - 0.2);
+      else if (ema < 0.019) adaptive = Math.min(1.65, adaptive + 0.1);
+    }
+
+    const ratio = A.quality === 'auto' ? adaptive : { low: 0.7, medium: 1, high: 1.5, cinema: 2 }[A.quality];
+    const pStr = String(ratio);
+    if (profile !== pStr) {
+      renderer.setPixelRatio(Math.min(devicePixelRatio, ratio));
+      profile = pStr;
+      renderer.shadowMap.enabled = ratio >= 1;
+    }
+
+    if (dom.clientWidth !== w || dom.clientHeight !== h || camera.aspect !== w / h) {
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+
+    const s = A.sim;
+
+    // Follow individual ant smoothly
+    if (A.view === 'follow' && s.ants[followAntIndex]) {
+      const ant = s.ants[followAntIndex];
+      const ap = s.position(ant);
+      target.lerp(new T.Vector3(ap.x, ap.y, ap.z + 0.14), Math.min(1, dt * 8));
+      A.setFollowInfo?.(ant);
+    }
+
+    camera.position.set(
+      target.x + Math.sin(az) * Math.cos(el) * radius,
+      target.y + Math.sin(el) * radius,
+      target.z + Math.cos(az) * Math.cos(el) * radius
+    );
+    camera.lookAt(target);
+
+    // Update pheromone trails & blockades
+    for (const e of s.edges) {
+      const m = eco.routeMeshes[e.i];
+      m.visible = e.open && A.trails;
+      m.material.opacity = Math.min(0.92, 0.06 + e.p * 0.28);
+      if (e.alarm > 0.2) {
+        m.material.color.set('#e8845a');
+      } else {
+        m.material.color.set('#c2e878');
+      }
+      eco.barriers[e.i].visible = e.blocked;
+    }
+
+    // Excavation tunnel visibility
+    eco.digMeshes.forEach((m, i) => {
+      m.visible = s.edges[13 + i] && s.edges[13 + i].open;
+    });
+
+    // Food leaf piles
+    eco.foodGroups.forEach((fg, idx) => {
+      const countVis = Math.ceil(Math.min(1, s.food[idx + 1] / 140) * fg.children.length);
+      fg.children.forEach((o, j) => { o.visible = j < countVis; });
+    });
+
+    // Rain lighting dim
+    sun.intensity = 3.0 - s.rainIntensity * 1.4;
+    hemi.intensity = 1.85 - s.rainIntensity * 0.45;
+
+    eco.update(dt, s.time, s);
+    antRenderer.update(s, nodes, radius);
+    renderer.render(scene, camera);
+  }
+
+  window.AntScene = { draw, setView, nextFollowedAnt };
+  A.use3D();
+}

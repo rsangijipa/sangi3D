@@ -467,19 +467,25 @@ class MaterialFactory {
     });
 
     // True flower tube (deep crimson-magenta stalk)
-    this.flowerTubeMat = this.assets.trackMaterial(new THREE.MeshStandardMaterial({
+    this.flowerTubeMat = this.assets.trackMaterial(new THREE.MeshPhysicalMaterial({
       color: new THREE.Color("#b0144c"),
       roughness: 0.52,
-      metalness: 0.02
+      metalness: 0.02,
+      sheen: 0.45,
+      sheenRoughness: 0.55,
+      sheenColor: new THREE.Color("#e85d92")
     }));
 
     // True flower creamy-white 5-lobed star corolla
-    this.flowerTipMat = this.assets.trackMaterial(new THREE.MeshStandardMaterial({
+    this.flowerTipMat = this.assets.trackMaterial(new THREE.MeshPhysicalMaterial({
       color: new THREE.Color("#f3f1dc"),
       emissive: new THREE.Color("#423f2a"),
       emissiveIntensity: 0.18,
       roughness: 0.48,
       metalness: 0.0,
+      sheen: 0.4,
+      sheenRoughness: 0.5,
+      sheenColor: new THREE.Color("#ffffff"),
       side: THREE.DoubleSide
     }));
 

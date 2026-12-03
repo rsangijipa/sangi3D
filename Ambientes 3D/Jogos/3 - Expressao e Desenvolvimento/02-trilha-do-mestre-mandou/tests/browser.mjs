@@ -105,7 +105,8 @@ try {
     drawCalls: finalStats.drawCalls,
     triangles: finalStats.triangles,
     fps: finalStats.fps,
-    qualidade: 'alta',
+    stableFps: finalStats.stableFps,
+    qualidade: finalStats.stableFps < 25 ? 'adaptativa-baixa' : 'alta',
     timestamp: new Date().toISOString()
   };
   await writeFile(`${output}/medicoes.json`, JSON.stringify(measurements, null, 2), 'utf8');

@@ -3,6 +3,27 @@ import * as THREE from 'three';
 import { rng } from '../sim/rng.js';
 
 const texCache = new Map();
+const bumpCache = new Map();
+
+export function getProceduralBumpTexture(seed = 99) {
+  if (bumpCache.has(seed)) return bumpCache.get(seed);
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const r = rng(seed + 401);
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 6000; i++) {
+    const v = Math.floor(100 + r() * 55);
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    ctx.fillRect(r() * size, r() * size, 1.5 + r() * 3, 1.5 + r() * 3);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  bumpCache.set(seed, tex);
+  return tex;
+}
 
 export function getProceduralTexture(type, baseHex = '#76624c', seed = 99) {
   const key = `${type}:${baseHex}:${seed}`;
@@ -106,4 +127,6 @@ export function getProceduralTexture(type, baseHex = '#76624c', seed = 99) {
 export function disposeCachedTextures() {
   for (const tex of texCache.values()) tex.dispose();
   texCache.clear();
+  for (const tex of bumpCache.values()) tex.dispose();
+  bumpCache.clear();
 }

@@ -349,13 +349,17 @@ export class CondensationManager {
       return;
     }
 
-    const fogGrad = ctx.createLinearGradient(0, 0, 0, 512);
-    fogGrad.addColorStop(0, `rgba(244, 250, 248, ${level * 0.18})`);
-    fogGrad.addColorStop(0.55, `rgba(244, 250, 248, ${level * 0.30})`);
-    fogGrad.addColorStop(0.85, `rgba(244, 250, 248, ${level * 0.08})`);
-    fogGrad.addColorStop(1, 'rgba(244, 250, 248, 0)');
-    ctx.fillStyle = fogGrad;
-    ctx.fillRect(0, 0, 512, 512);
+    // Mist only builds noticeably above 0.28 and stays in the upper wall so soil & plants remain legible
+    const mistStrength = Math.max(0, (level - 0.28) / 0.72);
+    if (mistStrength > 0.01) {
+      const fogGrad = ctx.createLinearGradient(0, 0, 0, 320);
+      fogGrad.addColorStop(0, `rgba(244, 250, 248, ${mistStrength * 0.16})`);
+      fogGrad.addColorStop(0.5, `rgba(244, 250, 248, ${mistStrength * 0.22})`);
+      fogGrad.addColorStop(0.85, `rgba(244, 250, 248, ${mistStrength * 0.05})`);
+      fogGrad.addColorStop(1, 'rgba(244, 250, 248, 0)');
+      ctx.fillStyle = fogGrad;
+      ctx.fillRect(0, 0, 512, 320);
+    }
 
     for (const d of this.drops) {
       if (level < d.threshold) continue;

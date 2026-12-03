@@ -26,19 +26,17 @@ Ambientes 3D/
     9 - Arquivados/           versões antigas, guardadas para consulta
   Documentos/               ← organização, prompts e referências
     Organizacao/  Prompts/  Referencias/
-  Sistema/                  ← código 3D comum e testes (não precisa mexer)
-    shared/     código 3D comum usado pelos jogos (inclui launcher-catalog.js e launcher-curadoria.js)
-    test/       testes
-  Launcher/                 ← launcher, API, capas e scripts de catálogo/verificação/publicação
-    scripts/    generate-catalog, verify-catalog, smoke-test, prepare-online-build
-    api/        apps.json (catálogo gerado)
+  Sistema/                  ← o que faz o launcher funcionar (não precisa mexer)
+    launcher/   servidor, tela do launcher e capas
+    shared/     código 3D comum usado pelos jogos
+    scripts/    catálogo, verificação e publicação
     test/       testes automáticos
     api/        catálogo gerado (apps.json)
 ```
 
 Para incluir um jogo novo, coloque a pasta dele dentro da coleção certa em `Jogos/`. O launcher encontra sozinho.
 
-Links e favoritos antigos (`01_Jogos_HTML/...`, `Colmeia Transparente.html`, `04-tear-dos-vinculos/` etc.) continuam funcionando: o servidor redireciona conforme `Launcher/web/redirecionamentos.json`.
+Links e favoritos antigos (`01_Jogos_HTML/...`, `Colmeia Transparente.html`, `04-tear-dos-vinculos/` etc.) continuam funcionando: o servidor redireciona conforme `Sistema/launcher/redirecionamentos.json`.
 
 ## Documentos
 
@@ -52,13 +50,13 @@ Links e favoritos antigos (`01_Jogos_HTML/...`, `Colmeia Transparente.html`, `04
 Para conferir a abertura dos jogos em navegador headless e registrar erros, recursos ausentes ou falhas nos fluxos de teste:
 
 ```
-node Launcher/scripts/check-all-games.mjs
+node Sistema/scripts/check-all-games.mjs
 ```
 
-Para conferir só alguns, passe um trecho do id: `node Launcher/scripts/check-all-games.mjs vitralista`.
+Para conferir só alguns, passe um trecho do id: `node Sistema/scripts/check-all-games.mjs vitralista`.
 
 Use `--offline` para bloquear requisições fora do servidor local. O relatório `.tmp/check-all-games.json` registra o critério de abertura aplicado a cada jogo, que pode ser uma interação específica ou a presença de um canvas visível.
 
-Publicar online: `node Launcher/scripts/prepare-online-build.mjs` compila o que estiver desatualizado e monta a pasta `Launcher/publicacao/` (fora do git) com o launcher e os jogos. O `vercel.json` fica na raiz do repositório e aponta para essa pasta.
+Publicar online: `node Sistema/scripts/prepare-online-build.mjs` compila o que estiver desatualizado e monta a pasta `Publicacao_Online/` (fora do git) com o launcher e os jogos. Publique essa pasta na Vercel (ela já traz o `vercel.json`).
 
 Para incluir uma novidade na aba **Lançamentos**, registre a data, o tipo (`new` ou `updated`) e o nome da pasta do jogo em `Sistema/shared/launcher-catalog.js`.

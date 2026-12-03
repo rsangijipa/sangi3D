@@ -232,12 +232,12 @@ export class SandSystem {
         `
       );
 
-      // Smooth out normal grain slightly where wet (blend toward unperturbed view-space geometryNormal)
+      // Smooth out normal grain slightly where wet (blend toward unperturbed view-space nonPerturbedNormal)
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <normal_fragment_maps>',
         `
         #include <normal_fragment_maps>
-        normal = normalize(mix(normal, geometryNormal, clamp(vWetness, 0.0, 1.0) * 0.52));
+        normal = normalize(mix(normal, nonPerturbedNormal, clamp(vWetness, 0.0, 1.0) * 0.52));
         `
       );
 

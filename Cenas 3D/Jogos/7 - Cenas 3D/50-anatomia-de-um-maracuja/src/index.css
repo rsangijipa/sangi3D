@@ -93,6 +93,32 @@ input[type='range'].lab-slider::-moz-range-thumb {
   scrollbar-width: none;
 }
 
+@media (max-width: 640px) {
+  html,
+  body,
+  #root {
+    overflow: hidden;
+    max-width: 100vw;
+  }
+
+  button,
+  [role='button'],
+  input[type='range'] {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  button,
+  [role='button'] {
+    min-width: 44px;
+  }
+
+  .hud-hint,
+  .hud-label {
+    font-size: max(12px, 0.75rem);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

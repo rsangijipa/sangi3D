@@ -26,7 +26,6 @@
     { "source": "/configuracoes", "destination": "/index.html" },
     { "source": "/diagnostico", "destination": "/index.html" },
     { "source": "/experiencia/:id", "destination": "/index.html" },
-    { "source": "/Cenas%203D/Jogos/7%20-%20Cenas%203D/:path*", "destination": "/Ambientes%203D/Jogos/7%20-%20Cenas%203D/:path*" },
     { "source": "/api/apps", "destination": "/api/apps.json" },
     { "source": "/launcher/:path*", "destination": "/:path*" },
     { "source": "/Sistema/shared/:path*", "destination": "/Ambientes%203D/Sistema/shared/:path*" }

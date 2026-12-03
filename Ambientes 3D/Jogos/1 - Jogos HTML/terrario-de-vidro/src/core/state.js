@@ -68,6 +68,8 @@ export function createInitialState() {
       humidityPct: 62,
       condensationLevel: 0.22
     },
+    moistureGrid: Array(36).fill(0.52),
+    isolatedEntityId: null,
     plants: [],
     decors: [],
     history: [], // { hour, day, humidityPct, tempC, substrateMl, avgHealth }
@@ -93,7 +95,12 @@ export function createPlantEntity(type, x, z, seed = Math.floor(Math.random() * 
     waterReserve: 0.75,
     rootSpace: 0.85,
     prunedCount: 0,
-    phase: (seed % 100) * 0.0628
+    phase: (seed % 100) * 0.0628,
+    supportId: null,
+    relX: 0,
+    relY: 0,
+    relZ: 0,
+    relRotY: 0
   };
 }
 
@@ -104,7 +111,12 @@ export function createDecorEntity(type, x, z, rotationY = 0, scale = 1.0) {
     x,
     z,
     rotationY,
-    scale
+    scale,
+    supportId: null,
+    relX: 0,
+    relY: 0,
+    relZ: 0,
+    relRotY: 0
   };
 }
 
@@ -191,6 +203,7 @@ export function serializeTerrarium(state, layerGrids) {
     layers: { ...state.layers },
     layerGrids: serializedGrids,
     water: { ...state.water },
+    moistureGrid: Array.isArray(state.moistureGrid) ? state.moistureGrid.map((v) => Number(v.toFixed(3))) : Array(36).fill(0.52),
     plants: state.plants.map(({ mesh, ...rest }) => rest),
     decors: state.decors.map(({ mesh, ...rest }) => rest),
     history: state.history.slice(-60),

@@ -45,7 +45,21 @@ export default function App() {
     });
     experienceRef.current = exp;
 
+    const onSangiDispose = () => {
+      exp.dispose();
+    };
+    const onSangiMute = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ muted?: boolean }>).detail;
+      if (detail && typeof detail.muted === 'boolean') {
+        exp.setAudioEnabled(!detail.muted);
+      }
+    };
+    window.addEventListener('sangi:dispose', onSangiDispose);
+    window.addEventListener('sangi:mute', onSangiMute);
+
     return () => {
+      window.removeEventListener('sangi:dispose', onSangiDispose);
+      window.removeEventListener('sangi:mute', onSangiMute);
       exp.dispose();
       experienceRef.current = null;
     };

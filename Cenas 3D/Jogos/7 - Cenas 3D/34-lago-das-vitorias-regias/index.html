@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Lago das Vitórias-Régias — Ecossistema Botânico Amazônico 3D</title>
+  <meta name="description" content="Lago das Vitórias-Régias — experiência interativa 3D da coleção Cenas 3D no Sangi3D.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -567,6 +568,28 @@
       .hint-text-desktop { display: none; }
     }
   </style>
+  <script src="/Sistema/shared/sangi-bridge.js"></script>
+<!-- sangi-cenas3d-polish -->
+<style id="sangi-cenas3d-polish-css">
+@media (max-width: 640px) {
+  button, a[role="button"], select, [role="button"] {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    touch-action: manipulation;
+  }
+  input[type="range"] {
+    min-height: 44px !important;
+    touch-action: pan-x;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
 </head>
 <body>
   <div id="loading-screen">
@@ -1694,7 +1717,7 @@
         for (let i = 0; i < pos.count; i++) {
           const x = pos.getX(i);
           const y = pos.getY(i);
-          const ny = y / len; // 0 at base, 1 at tip
+          const ny = Math.max(0, Math.min(1, y / len)); // 0 at base, 1 at tip
           // Tapered lotus-petal silhouette
           const widthProfile = Math.sin(Math.pow(ny, 0.72) * Math.PI);
           const nx = x * widthProfile;
@@ -1711,9 +1734,12 @@
       const midPetalGeo = createPetalGeometry(0.32, 0.125);
       const innerPetalGeo = createPetalGeometry(0.24, 0.095);
 
-      const sepalMat = new THREE.MeshStandardMaterial({
+      const sepalMat = new THREE.MeshPhysicalMaterial({
         color: 0x563932,
         roughness: 0.65,
+        clearcoat: 0.15,
+        clearcoatRoughness: 0.5,
+        sheen: new THREE.Color(0x8a645a),
         side: THREE.DoubleSide
       });
 

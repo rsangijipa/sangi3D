@@ -78,6 +78,7 @@ export default function App() {
         setLoadPct(pct);
       },
       onReady: () => {
+        ctrl.setQualityPreset(qualityPreset);
         setIsReady(true);
       },
       onDevelopmentChange: (val) => {
@@ -95,6 +96,9 @@ export default function App() {
       },
       onContextLost: () => {
         setContextLost(true);
+      },
+      onContextRestored: () => {
+        setContextLost(false);
       },
       onError: (msg) => {
         setErrorMsg(msg);

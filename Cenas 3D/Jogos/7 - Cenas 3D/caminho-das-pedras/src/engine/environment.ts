@@ -342,7 +342,10 @@ export function buildSanctuaryEnvironment(anisotropy = 4): EnvironmentRig {
         /* glsl */ `
         #include <color_fragment>
         float shimmer = sin(vWaterUv.x * 48.0 + uTime * 1.4) * cos(vWaterUv.y * 28.0 - uTime * 1.1);
-        diffuseColor.rgb = uTint + vec3(0.03) * shimmer;
+        float bands = sin(vWaterUv.y * 110.0 + sin(vWaterUv.x * 14.0 + uTime * 0.2) * 1.8 - uTime * 0.35);
+        float flecks = sin(vWaterUv.x * 31.0 + vWaterUv.y * 8.0);
+        float glints = pow(max(0.0, bands), 12.0) * smoothstep(0.35, 0.9, flecks * flecks);
+        diffuseColor.rgb = uTint + vec3(0.03) * shimmer + vec3(0.055, 0.065, 0.060) * glints;
         `,
       );
   };
@@ -740,6 +743,36 @@ export function buildSanctuaryEnvironment(anisotropy = 4): EnvironmentRig {
   reedInst.computeBoundingSphere();
   group.add(reedInst);
   disposables.push(reedGeo, reedMat, reedDepthMat);
+
+  // Fine leaves around the existing riverside reed clusters. The small,
+  // instanced blades stay away from the central work surfaces and add no
+  // raycastable support or physics bodies.
+  const leafGeo = new THREE.BufferGeometry();
+  leafGeo.setAttribute('position', new THREE.Float32BufferAttribute([
+    -0.018, 0, 0,  0.018, 0, 0,  0.025, 0.19, 0.055,
+    -0.018, 0, 0,  0.025, 0.19, 0.055, -0.025, 0.19, 0.055,
+    -0.025, 0.19, 0.055, 0.025, 0.19, 0.055, 0, 0.38, 0.16,
+  ], 3));
+  leafGeo.computeVertexNormals();
+  const leafMat = new THREE.MeshStandardMaterial({ color: '#748559', roughness: 0.92, side: THREE.DoubleSide });
+  const leafCount = 168;
+  const leaves = new THREE.InstancedMesh(leafGeo, leafMat, leafCount);
+  const leafColors = [new THREE.Color('#9a9e71'), new THREE.Color('#6d8059'), new THREE.Color('#81905e')];
+  for (let i = 0; i < leafCount; i++) {
+    const anchor = reedAnchors[i % reedAnchors.length];
+    dummy.position.set(anchor[0] + (rand() - 0.5) * 0.8, -0.035, anchor[1] + (rand() - 0.5) * 0.7);
+    dummy.rotation.set(0, rand() * Math.PI * 2, (rand() - 0.5) * 0.28);
+    const size = 0.65 + rand() * 0.8;
+    dummy.scale.set(size, size, size);
+    dummy.updateMatrix();
+    leaves.setMatrixAt(i, dummy.matrix);
+    leaves.setColorAt(i, leafColors[i % leafColors.length]);
+  }
+  leaves.instanceMatrix.needsUpdate = true;
+  if (leaves.instanceColor) leaves.instanceColor.needsUpdate = true;
+  leaves.computeBoundingSphere();
+  group.add(leaves);
+  disposables.push(leafGeo, leafMat);
 
   // 10. Subtle Floating Sunlight Pollen/Dust Motes (GPU Points, userData.noAO)
   const moteCount = 90;

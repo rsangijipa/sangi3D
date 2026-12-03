@@ -140,8 +140,7 @@ async function runTests() {
     await page.locator('#btn-continue').click()
     await wait(300)
 
-    // Final thanks
-    await page.locator('#btn-continue').click()
+    // The terminal NPC node opens the summary directly; no extra Continue click.
     await wait(400)
 
     // Verify Summary modal

@@ -1,17 +1,42 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Rocha com sulcos</title>
+<script src="/Sistema/shared/sangi-bridge.js"></script>
 <meta name="description" content="Gire a rocha e mude a direção da luz para revelar sulcos, fissuras e áreas úmidas."><style>
 html,body{margin:0;height:100%;overflow:hidden;background:#222a2c;font:13px system-ui,sans-serif;color:#fff}canvas{display:block;touch-action:none}
 #hud{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
-button,label{min-height:44px;box-sizing:border-box;padding:0 13px;border:0;border-radius:22px;background:rgba(12,18,20,.74);color:#fff;font:inherit}
+button,label{min-height:44px;min-width:44px;box-sizing:border-box;padding:0 13px;border:0;border-radius:22px;background:rgba(12,18,20,.74);color:#fff;font:inherit;touch-action:manipulation}
 label{display:flex;align-items:center;gap:8px}input{width:150px}button:focus-visible,input:focus-visible{outline:3px solid #ffd34d}
 #hint,#err{position:fixed;left:12px;right:12px;text-align:center;pointer-events:none;text-shadow:0 1px 4px #000}#hint{top:calc(8px + env(safe-area-inset-top))}
 #err{top:40%;display:none;background:#18232e;padding:16px;border-radius:12px}.clean #hud>*:not(#view),.clean #hint{display:none}.clean #view{opacity:.45}
 button{cursor:pointer}
-#hint{margin-inline:auto;width:fit-content;max-width:calc(100% - 24px);box-sizing:border-box;padding:7px 12px;border-radius:16px;background:#101818d9;line-height:1.45}
+#hint{margin-inline:auto;width:fit-content;max-width:calc(100% - 24px);box-sizing:border-box;padding:7px 12px;border-radius:16px;background:#101818d9;line-height:1.45;font-size:14px}
 .clean #view{opacity:1}
-</style></head><body><div id="hint">Rocha com sulcos · Arraste para girar. Use a rolagem ou a pinça para aproximar.</div><div id="err" role="alert">Não foi possível abrir a cena 3D. Verifique se a aceleração gráfica está ativa no navegador.</div>
+@media (max-width: 640px){#hud{gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}button,label{min-height:44px;min-width:44px;font-size:13px;padding:0 11px}input[type=range]{width:min(130px,36vw)}#hint{font-size:14px;max-width:calc(100vw - 24px)}}
+@media (max-width: 440px){#hud{max-width:100vw;overflow-x:hidden}label{max-width:calc(100vw - 24px)}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style><!-- sangi-cenas3d-polish -->
+<style id="sangi-cenas3d-polish-css">
+@media (max-width: 640px) {
+  button, a[role="button"], select, [role="button"] {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    touch-action: manipulation;
+  }
+  input[type="range"] {
+    min-height: 44px !important;
+    touch-action: pan-x;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head><body><div id="hint">Rocha com sulcos · Arraste para girar. Use a rolagem ou a pinça para aproximar.</div><div id="err" role="alert">Não foi possível abrir a cena 3D. Verifique se a aceleração gráfica está ativa no navegador.</div>
 <div id="hud"><label>Direção da luz <input id="extra" type="range" min="-180" max="180" value="20"></label><button id="reset">Vista da foto</button><button id="move">Movimento</button><button id="q">Qualidade: auto</button><button id="view" aria-pressed="false">Contemplar</button></div>
 <script>addEventListener('error',()=>{if(!window.ready)document.getElementById('err').style.display='block'},true);</script>
 <script type="importmap">{"imports":{"three":"../../../Sistema/shared/vendor/three.module.js","three/addons/":"../../../Sistema/shared/vendor/addons/"}}</script>
@@ -102,6 +127,7 @@ function start(hooks={}){
   if(a){e.preventDefault();const s=new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
    s.theta=clamp(s.theta+a[0],controls.minAzimuthAngle,controls.maxAzimuthAngle);s.phi=clamp(s.phi+a[1],controls.minPolarAngle,controls.maxPolarAngle);camera.position.setFromSpherical(s).add(controls.target);}});
  renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();$('err').textContent='O contexto gráfico foi perdido. Recarregue a página.';$('err').style.display='block'});
+ window.addEventListener('sangi:dispose',()=>{renderer?.setAnimationLoop?.(null);controls?.dispose?.();renderer?.dispose?.()});
  let last=0,warm=0;
  renderer.setAnimationLoop(now=>{const raw=last?(now-last)/1000:0,dt=Math.min(.05,raw);last=now;if(document.hidden)return;if(moving)time.value+=dt;controls.update();hooks.tick?.(time.value);
   if(modes[mode]==='auto'&&raw<.5&&++warm>90){acc+=raw;frames++;if(acc>3){const f=frames/acc,o=['baixo','médio','alto'];let i=o.indexOf(auto);
@@ -201,7 +227,7 @@ const water=shader({},`void main(){vec2 p=vW.xy;float t=time*.55;
 // capim
 const blade=(a,b,w,z0,z1,col)=>{const A=P(a[0],a[1],z0),B=P(b[0],b[1],z1),d=B.clone().sub(A),side=V(-d.y,d.x,0).normalize(),bend=rr(-.2,.2);
  const m=grid(2,16,(u,v)=>A.clone().addScaledVector(d,v).addScaledVector(side,(u-.5)*S(w)*(1-v*v)+bend*Math.sin(v*Math.PI)).add(V(0,0,Math.sin(v*Math.PI)*.35+Math.abs(u-.5)*.05)),
-  new THREE.MeshStandardMaterial({color:col,roughness:.75,side:THREE.DoubleSide,emissive:C(col).multiplyScalar(.12)}));fg.add(m);m.castShadow=true;return m};
+  new THREE.MeshPhysicalMaterial({color:col,roughness:.75,sheen:.3,sheenRoughness:.65,sheenColor:C(col).lerp(C('#ffffff'),.35),side:THREE.DoubleSide,emissive:C(col).multiplyScalar(.12)}));fg.add(m);m.castShadow=true;return m};
 const grass=[];const zg=(x,y)=>heightAt(x,y)+.15;
 const stalk=(l,r,col)=>{fg.add(shade(tube(l.map(p=>P(p[0],p[1],zg(p[0],p[1])+.2)),S(r),new THREE.MeshStandardMaterial({color:col,roughness:.8}),null,40,6)))};
 stalk([[452,268],[420,290],[370,310],[318,318],[270,335],[232,372],[208,420]],2.2,'#7d8a34');
@@ -212,7 +238,7 @@ for(let i=0;i<150;i++){const hubs=[[205,372],[225,360],[300,322],[335,320],[405,
 function leaf(x,y,len,wid,ang,col,z){z??=heightAt(x,y)+.16;const a=ang*Math.PI/180,c=P(x,y,z),ax=V(Math.cos(a),-Math.sin(a),0),sd=V(Math.sin(a),Math.cos(a),0),L=S(len),Wd=S(wid);
  const base=C(col);fg.add(shade(grid(14,28,(u,v)=>{const s=u*2-1,w=Math.pow(Math.sin(Math.PI*clamp(v,.01,.99)),.8)*(1-.2*v)*Wd/2;
   return c.clone().addScaledVector(ax,(v-.5)*L).addScaledVector(sd,s*w).add(V(0,0,.13*s*s+.07*Math.sin(v*5+s*2)*s))},
-  new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,side:THREE.DoubleSide}),(u,v)=>{const s=Math.abs(u*2-1),vein=s<.08||Math.abs(((v*6-s*1.6)%1+1)%1-.5)<.06;return base.clone().multiplyScalar((vein?1.3:1)*(.75+.5*fbm(u*7+x,v*11)))})));
+  new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.6,sheen:.25,sheenRoughness:.7,clearcoat:.08,side:THREE.DoubleSide}),(u,v)=>{const s=Math.abs(u*2-1),vein=s<.08||Math.abs(((v*6-s*1.6)%1+1)%1-.5)<.06;return base.clone().multiplyScalar((vein?1.3:1)*(.75+.5*fbm(u*7+x,v*11)))})));
  fg.add(tube([c.clone().addScaledVector(ax,-L*.5),c.clone().addScaledVector(ax,-L*.68).add(V(0,.03,0))],.02,new THREE.MeshStandardMaterial({color:'#6b4a28'}),null,6,5));}
 leaf(354,638,66,31,12,'#d8bd78');leaf(543,303,58,29,26,'#99603a');
 [[48,512,92,28,52,'#8a6446'],[22,572,60,26,66,'#b6a286'],[40,745,48,26,-20,'#8d5c3c'],[42,776,40,20,-8,'#cfc9ae'],[46,820,72,26,78,'#7b5238'],[45,938,46,19,84,'#d6cfb2'],[82,668,26,10,70,'#cbbd9c'],[80,684,22,9,40,'#b09a78']]

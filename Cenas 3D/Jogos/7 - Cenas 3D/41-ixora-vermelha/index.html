@@ -1,4 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Ixora vermelha — cena 3D</title>
+  <meta name="description" content="Ixora vermelha — experiência interativa 3D da coleção Cenas 3D no Sangi3D.">
   <script src="/Sistema/shared/sangi-bridge.js"></script>
 <style>
 html,body{margin:0;height:100%;background:#050a03;overflow:hidden;font:14px system-ui,sans-serif;color:#fff4df}
@@ -13,7 +14,28 @@ button,select{font:inherit;color:#fff4df;background:#17200fcc;border:1px solid #
 #show{display:none;position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:48px;height:48px;padding:0;opacity:.25}
 .contemplar #panel,.contemplar #menu{display:none}.contemplar #show{display:block}
 #err{display:none;position:fixed;inset:0;place-items:center;text-align:center;padding:24px;background:#0b1006;z-index:9}
-</style></head><body>
+</style><!-- sangi-cenas3d-polish -->
+<style id="sangi-cenas3d-polish-css">
+@media (max-width: 640px) {
+  button, a[role="button"], select, [role="button"] {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    touch-action: manipulation;
+  }
+  input[type="range"] {
+    min-height: 44px !important;
+    touch-action: pan-x;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head><body>
 <main id="stage" aria-label="Cena 3D de uma inflorescência de ixora vermelha em um jardim"></main>
 <button id="menu" aria-label="Controles" aria-expanded="false">☰</button>
 <div id="panel">

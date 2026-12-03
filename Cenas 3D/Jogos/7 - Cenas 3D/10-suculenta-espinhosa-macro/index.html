@@ -5,6 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Suculenta Espinhosa · Macro 3D</title>
+  <meta name="description" content="Suculenta Espinhosa (Cenas 3D): Uma perspectiva macro, em três dimensões">
     <style>
         :root {
             color-scheme: dark;
@@ -289,6 +290,27 @@
     </style>
 <link rel="stylesheet" href="../_kit/s3d-kit.css" />
 <script src="../_kit/s3d-kit.js"></script>
+<!-- sangi-cenas3d-polish -->
+<style id="sangi-cenas3d-polish-css">
+@media (max-width: 640px) {
+  button, a[role="button"], select, [role="button"] {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    touch-action: manipulation;
+  }
+  input[type="range"] {
+    min-height: 44px !important;
+    touch-action: pan-x;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
 </head>
 
 <body>
@@ -377,11 +399,11 @@
             const background = new T.Group(); scene.add(background);
             for (let i = 0; i < 6; i++) { let g = new T.Group(); g.position.set(i % 2 === 0 ? r(-5.4, -2.1) : r(2.2, 5.8), r(-1.7, .7), r(-6.2, -2.8)); g.rotation.z = r(-.54, .55); g.rotation.y = r(-1.1, 1.1); g.scale.setScalar(r(.58, 1.08)); background.add(g); for (let a of [0, -2.1, 2.1]) { wing(g, a, i); if (a === 0) { ridgeSkin(g, a); for (let j = -2; j <= 2; j++)nodeCluster(g, j * interval + .15 * i, a, false, j) } } }
             // Lush sculpted botanical leaf clumps in background instead of plain green spheres!
-            const foliageMat = new T.MeshStandardMaterial({ map: leafMap, roughness: .88, side: T.DoubleSide }); const foliage = new T.InstancedMesh(bgLeafGeo, foliageMat, 160); const dummy = new T.Object3D(); for (let i = 0; i < 160; i++) { dummy.position.set(r(-12, 12), r(-7, 8), r(-13, -7.5)); dummy.scale.setScalar(r(1.4, 4.2)); dummy.rotation.set(r(-.7, .7), r(-2, 2), r(-.6, .6)); dummy.updateMatrix(); foliage.setMatrixAt(i, dummy.matrix); foliage.setColorAt(i, new T.Color().setHSL(r(.19, .30), r(.42, .68), r(.22, .46))) } background.add(foliage);
+            const foliageMat = new T.MeshPhysicalMaterial({ map: leafMap, roughness: .85, sheen: .3, sheenRoughness: .65, sheenColor: new T.Color(0x98c44a), side: T.DoubleSide }); const foliage = new T.InstancedMesh(bgLeafGeo, foliageMat, 160); const dummy = new T.Object3D(); for (let i = 0; i < 160; i++) { dummy.position.set(r(-12, 12), r(-7, 8), r(-13, -7.5)); dummy.scale.setScalar(r(1.4, 4.2)); dummy.rotation.set(r(-.7, .7), r(-2, 2), r(-.6, .6)); dummy.updateMatrix(); foliage.setMatrixAt(i, dummy.matrix); foliage.setColorAt(i, new T.Color().setHSL(r(.19, .30), r(.42, .68), r(.22, .46))) } background.add(foliage);
             // Floating sunlit greenhouse pollen dust
-            const motePos = new Float32Array(120); for (let i = 0; i < 40; i++) { motePos[i * 3] = r(-3, 3); motePos[i * 3 + 1] = r(-3, 3); motePos[i * 3 + 2] = r(-3, 2.5); }
+            const motePos = new Float32Array(360); for (let i = 0; i < 120; i++) { motePos[i * 3] = r(-3.5, 3.5); motePos[i * 3 + 1] = r(-3, 3); motePos[i * 3 + 2] = r(-3, 2.5); }
             const moteGeo = new T.BufferGeometry(); moteGeo.setAttribute('position', new T.BufferAttribute(motePos, 3));
-            scene.add(new T.Points(moteGeo, new T.PointsMaterial({ color: '#eef5be', size: .03, transparent: true, opacity: .5, depthWrite: false })));
+            scene.add(new T.Points(moteGeo, new T.PointsMaterial({ color: '#eef5be', size: .035, transparent: true, opacity: .55, depthWrite: false, blending: T.AdditiveBlending })));
             let target = null; const postScene = new T.Scene(), postCamera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); const post = new T.ShaderMaterial({
                 uniforms: { colorTex: { value: null }, depthTex: { value: null }, resolution: { value: new T.Vector2(1, 1) }, focus: { value: 6.5 }, near: { value: camera.near }, far: { value: camera.far }, aperture: { value: 1 }, maxBlur: { value: 15 } }, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `varying vec2 vUv;uniform sampler2D colorTex,depthTex;uniform vec2 resolution;uniform float focus,near,far,aperture,maxBlur;float viewDepth(float d){return (near*far)/(far-d*(far-near));}void main(){float dep=viewDepth(texture2D(depthTex,vUv).r);float coc=clamp(abs(dep-focus)/max(dep,.2)*aperture*2.5,0.,1.);vec3 rgb=texture2D(colorTex,vUv).rgb;float w=1.;for(int i=0;i<20;i++){float f=float(i)+.5;float a=f*2.399963;vec2 offset=vec2(cos(a),sin(a))*sqrt(f/20.)*coc*maxBlur/resolution;vec2 q=clamp(vUv+offset,vec2(0.),vec2(1.));float sd=viewDepth(texture2D(depthTex,q).r);float weight=sd<dep-.5?.14:1.;rgb+=texture2D(colorTex,q).rgb*weight;w+=weight;}gl_FragColor=vec4(rgb/w,1.);
 #include <tonemapping_fragment>

@@ -1,7 +1,7 @@
 // Complexo botânico 3D integrado: Oficina, Viveiro, Estufa, Lago, Bambuzal, Tokonoma, Cerâmica e Casa de Chá
 import * as THREE from 'three';
 import { rng, TAU } from '../sim/rng.js';
-import { getProceduralTexture } from './textures.js';
+import { getProceduralTexture, getProceduralBumpTexture } from './textures.js';
 
 export const CAMERA_PRESETS = {
   orbit: { label: 'Geral', pos: [3.0, 2.7, 5.6], target: [0, 1.85, 0] },
@@ -25,10 +25,11 @@ export function buildBotanicalComplex(scene) {
   const woodTex = getProceduralTexture('wood', '#a47c54', 12);
   const darkWoodTex = getProceduralTexture('wood', '#69553f', 7);
   const stoneTex = getProceduralTexture('stone', '#9fa198', 88);
+  const microBump = getProceduralBumpTexture(31);
 
-  const wood = new THREE.MeshStandardMaterial({ color: 0xe5c59f, roughness: 0.78, map: woodTex });
-  const darkWood = new THREE.MeshStandardMaterial({ color: 0x8e775c, roughness: 0.86, map: darkWoodTex });
-  const stone = new THREE.MeshStandardMaterial({ color: 0x9b9d90, roughness: 0.94, map: stoneTex });
+  const wood = new THREE.MeshStandardMaterial({ color: 0xe5c59f, roughness: 0.78, map: woodTex, bumpMap: microBump, bumpScale: 0.008 });
+  const darkWood = new THREE.MeshStandardMaterial({ color: 0x8e775c, roughness: 0.86, map: darkWoodTex, bumpMap: microBump, bumpScale: 0.008 });
+  const stone = new THREE.MeshStandardMaterial({ color: 0x9b9d90, roughness: 0.94, map: stoneTex, bumpMap: microBump, bumpScale: 0.015 });
   const gravelMat = new THREE.MeshStandardMaterial({ color: 0xbdb7a8, roughness: 0.98, map: stoneTex });
   gravelMat.map.repeat.set(36, 36);
   const bambooMat = new THREE.MeshStandardMaterial({ color: 0x76894f, roughness: 0.72 });
@@ -82,11 +83,20 @@ export function buildBotanicalComplex(scene) {
   box(nursery, 0, 0.85, 0, 2.6, 0.09, 0.9, wood);
   for (const x of [-1.1, 1.1]) for (const z of [-0.35, 0.35]) box(nursery, x, 0.42, z, 0.1, 0.84, 0.1, darkWood);
   const potColors = [0x6e8a77, 0x9e6249, 0x3d3933, 0x344c63];
+  const padTones = [0x3b5d2b, 0x4b7034, 0x2f4d22, 0x527739];
+  const padGeo = new THREE.DodecahedronGeometry(0.11, 1);
   for (let i = 0; i < 4; i++) {
     const bx = -0.9 + i * 0.6;
-    cyl(nursery, bx, 0.97, 0, 0.18, 0.14, 0.14, new THREE.MeshStandardMaterial({ color: potColors[i], roughness: 0.6 }), 16);
-    cyl(nursery, bx, 1.18, 0, 0.022, 0.038, 0.32, darkWood, 8);
-    add(new THREE.IcosahedronGeometry(0.18, 1), new THREE.MeshStandardMaterial({ color: 0x3f5e2e, roughness: 0.88 }), [bx, 1.38, 0], nursery);
+    const potMat = new THREE.MeshPhysicalMaterial({ color: potColors[i], roughness: 0.42, clearcoat: 0.35, bumpMap: microBump, bumpScale: 0.006 });
+    cyl(nursery, bx, 0.97, 0, 0.18, 0.14, 0.14, potMat, 20);
+    const trunk = cyl(nursery, bx, 1.16, 0, 0.018, 0.036, 0.28, darkWood, 10);
+    trunk.rotation.z = (i % 2 ? 1 : -1) * 0.14;
+    const leafMat = new THREE.MeshStandardMaterial({ color: padTones[i], roughness: 0.86, bumpMap: microBump, bumpScale: 0.012 });
+    for (let p = 0; p < 3; p++) {
+      const pad = add(padGeo, leafMat, [bx + (p - 1) * 0.10, 1.28 + p * 0.06, (p % 2 ? 0.04 : -0.04)], nursery);
+      pad.scale.set(1.25 - p * 0.15, 0.48, 1.15 - p * 0.12);
+      pad.rotation.set(0.08 * (p - 1), p * 1.1, 0.1 * (i % 2 ? 1 : -1));
+    }
   }
 
   // 3. Estufa de Propagação (esquerda-fundo)

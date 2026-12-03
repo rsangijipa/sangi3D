@@ -544,7 +544,9 @@ class ParedeLab {
 
     on(window, 'keydown', (event) => {
       const target = event.target;
-      if (target instanceof HTMLElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)) return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.key !== 'Escape' && target instanceof HTMLElement &&
+          (target.isContentEditable || target.closest('input, select, textarea, button, a, [contenteditable="true"]'))) return;
       const key = event.key.toLowerCase();
       if (key === 'p' || key === 'escape') {
         if (this.paused) this.setPaused(false);
@@ -613,6 +615,7 @@ class ParedeLab {
       if (document.hidden) this.setPaused(true);
     });
     on(window, 'pagehide', () => this.dispose());
+    on(window, 'sangi:dispose', () => this.dispose());
     on(window, 'sangi:pause', () => this.setPaused(true));
     on(window, 'sangi:resume', () => this.setPaused(false));
     on(window, 'sangi:reset', () => this.startStage(this.gecko.stage));

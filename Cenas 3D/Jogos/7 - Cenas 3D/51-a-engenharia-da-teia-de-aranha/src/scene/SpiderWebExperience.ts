@@ -142,6 +142,7 @@ function cloneLightingConfig(src: LightingPresetConfig): LightingPresetConfig {
 export interface ExperienceCallbacks {
   onProgress: (progress: number, phrase: string) => void;
   onReady: (snapshot: ExperienceStateSnapshot) => void;
+  onError: (error: unknown) => void;
   onStateChange: (snapshot: ExperienceStateSnapshot) => void;
   onContextLost: () => void;
   onContextRestored: () => void;
@@ -204,6 +205,7 @@ export class SpiderWebExperience {
   private showTension = false;
   private showDew = true;
   private paused = false;
+  private hostPaused = false;
   private reducedMotion = false;
   private contemplative = false;
 
@@ -286,7 +288,11 @@ export class SpiderWebExperience {
       this.camFlying = false;
     });
 
-    void this.initAsync();
+    void this.initAsync().catch((error: unknown) => {
+      if (this.disposed) return;
+      this.dispose();
+      this.callbacks.onError(error);
+    });
   }
 
   private async initAsync(): Promise<void> {
@@ -439,6 +445,7 @@ export class SpiderWebExperience {
     dom.addEventListener('pointerdown', this.onPointerDown);
     dom.addEventListener('pointermove', this.onPointerMove);
     window.addEventListener('pointerup', this.onPointerUp);
+    window.addEventListener('pointercancel', this.onPointerUp);
     dom.addEventListener('pointerleave', this.onPointerLeave);
     dom.addEventListener('webglcontextlost', this.onContextLostEvent, false);
     dom.addEventListener('webglcontextrestored', this.onContextRestoredEvent, false);
@@ -723,7 +730,7 @@ export class SpiderWebExperience {
       ) {
         this.camFlying = false;
       }
-    } else if (this.contemplative && !this.paused && !this.reducedMotion) {
+    } else if (this.contemplative && !this.paused && !this.hostPaused && !this.reducedMotion) {
       // Gentle cinematic macro breathing sway in contemplative mode
       const driftX = Math.sin(this.elapsedTime * 0.22) * 0.00045;
       const driftY = Math.cos(this.elapsedTime * 0.17) * 0.00025;
@@ -747,7 +754,7 @@ export class SpiderWebExperience {
     this.controls.update();
 
     // 3. Advance simulation when not paused
-    if (!this.paused) {
+    if (!this.paused && !this.hostPaused) {
       this.elapsedTime += rawDt;
       this.botanical.update(this.elapsedTime, this.windStrength, this.reducedMotion);
       this.physics.syncAnchorsWithBranches(
@@ -907,10 +914,20 @@ export class SpiderWebExperience {
   }
 
   public setPaused(paused: boolean): void {
+    if (this.hostPaused) return;
     this.paused = paused;
     this.statusMessage = paused
       ? 'Simulação pausada. A câmera continua livre para inspeção.'
       : 'Simulação retomada.';
+    this.emitState();
+  }
+
+  public setHostPaused(paused: boolean): void {
+    if (this.hostPaused === paused) return;
+    this.hostPaused = paused;
+    this.statusMessage = paused
+      ? 'Simulação pausada pelo aplicativo.'
+      : this.paused ? 'Simulação pausada. A câmera continua livre para inspeção.' : 'Simulação retomada.';
     this.emitState();
   }
 
@@ -968,7 +985,7 @@ export class SpiderWebExperience {
       showDew: this.showDew,
       lightingPreset: this.lightingPreset,
       cameraPreset: this.cameraPreset,
-      paused: this.paused,
+      paused: this.paused || this.hostPaused,
       reducedMotion: this.reducedMotion,
       contemplative: this.contemplative,
       qualitySetting: this.qualitySetting,
@@ -988,6 +1005,7 @@ export class SpiderWebExperience {
   }
 
   public dispose(): void {
+    if (this.disposed) return;
     this.disposed = true;
     cancelAnimationFrame(this.frameId);
     window.clearTimeout(this.frameId);
@@ -996,6 +1014,7 @@ export class SpiderWebExperience {
     dom.removeEventListener('pointerdown', this.onPointerDown);
     dom.removeEventListener('pointermove', this.onPointerMove);
     window.removeEventListener('pointerup', this.onPointerUp);
+    window.removeEventListener('pointercancel', this.onPointerUp);
     dom.removeEventListener('pointerleave', this.onPointerLeave);
     dom.removeEventListener('webglcontextlost', this.onContextLostEvent);
     dom.removeEventListener('webglcontextrestored', this.onContextRestoredEvent);

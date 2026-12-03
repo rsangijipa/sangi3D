@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>Tronco com Rosetas de Musgo Estrelado 3D — Three.js</title>
+  <meta name="description" content="Tronco com Rosetas de Musgo Estrelado (Cenas 3D): Casca tropical fissurada e úmida povoada por colônias de briófitas estreladas em camadas, esporófitos, líquens e esporos sob luz de sub-bosq">
 <script src="/Sistema/shared/sangi-bridge.js"></script>
 <script src="/Sistema/shared/vendor/three-r128.min.js"></script>
 <link rel="stylesheet" href="../_kit/s3d-kit.css" />
@@ -48,6 +49,27 @@
     .hint { display: none; }
     .panel { left: 12px; right: 12px; width: auto; max-height: 44dvh; overflow: auto; }
   }
+</style>
+<!-- sangi-cenas3d-polish -->
+<style id="sangi-cenas3d-polish-css">
+@media (max-width: 640px) {
+  button, a[role="button"], select, [role="button"] {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    touch-action: manipulation;
+  }
+  input[type="range"] {
+    min-height: 44px !important;
+    touch-action: pan-x;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
 </style>
 </head>
 <body>
@@ -267,8 +289,8 @@
   }
 
   const rosetteGeo = buildRosetteGeometry();
-  const rosetteMat = new THREE.MeshStandardMaterial({
-    vertexColors: true, roughness: 0.62, metalness: 0.02, side: THREE.DoubleSide, envMapIntensity: 0.85
+  const rosetteMat = new THREE.MeshPhysicalMaterial({
+    vertexColors: true, roughness: 0.62, metalness: 0.02, sheen: new THREE.Color(0x9bc456), side: THREE.DoubleSide, envMapIntensity: 0.85
   });
   // Umidade (0..1) -> abertura das rosetas no vertex shader. Seco: folhas se fecham e erguem; úmido: abrem rentes à casca.
   const humidU = { value: 0.6 };

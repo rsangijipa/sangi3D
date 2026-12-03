@@ -4,3 +4,35 @@
 @media(max-width:850px){:root{--sidebar:224px}.sidebar{transform:translateX(-102%);box-shadow:var(--shadow)}.sidebar.mobile-open{transform:none}.workspace,.sidebar.collapsed~.workspace{margin-left:0}.side-collapse{display:none}.mobile-menu{display:grid}.breadcrumbs{display:none}.global-search{width:auto;flex:1}.global-search kbd{display:none}.history-buttons{display:none}.content-scroll{padding-inline:18px}.mobile-tabs{position:fixed;z-index:20;inset:auto 0 0;display:flex;justify-content:space-around;padding:7px 5px max(7px,env(safe-area-inset-bottom));background:color-mix(in srgb,var(--surface) 96%,transparent);border-top:1px solid var(--line);backdrop-filter:blur(15px)}.mobile-tabs a,.mobile-tabs button{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:54px;border:0;background:none;color:var(--muted);font-size:18px}.mobile-tabs a.active{color:var(--accent)}.mobile-tabs small{font-size:9px}.content-scroll{padding-bottom:92px}.card-overlay{opacity:1;background:none;justify-content:end;align-items:start}.card-overlay .button:not(.primary){display:none}.details-drawer{inset:auto 0 0;width:100%;height:min(86vh,760px);border:1px solid var(--line);border-radius:18px 18px 0 0;transform:translateY(105%)}.details-drawer.open{transform:none}.drawer-backdrop{z-index:30}}
 @media(max-width:560px){.topbar{height:58px;padding-inline:12px;gap:7px}.content-scroll{padding-inline:14px}.page-head{padding-top:25px}.hero-feature{min-height:300px}.hero-feature:after{background:linear-gradient(0deg,#090d0ef0 0%,#090d0e77 62%,transparent)}.hero-copy{padding:20px}.hero-copy h1{font-size:35px}.card-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.card-grid.compact{grid-template-columns:repeat(2,minmax(0,1fr))}.card-info{padding:9px}.card-title{font-size:11px}.card-sub{font-size:9px}.card-tags{display:none}.card-list .experience-card{grid-template-columns:76px 1fr auto}.card-list .cover{width:68px}.card-list .tag{display:none}.card-list .card-sub{display:none}.section{margin:22px 0}.result-count{width:100%;margin:0}.toolbar-input{flex:1}.card-overlay{display:none}.mini-action{width:28px;height:28px}.command-dialog{margin:7vh auto auto}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+
+/* Evolução UI/UX · Ícones SVG, alvos de toque >= 44px, leitura e foco visível */
+.svg-ico{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.nav-sub{padding-left:18px;font-size:13px}
+.page-desc{font-size:15px;line-height:1.55}
+.hero-copy p{font-size:15px;line-height:1.55}
+.section-head p{font-size:12px}
+.card-sub{font-size:12px;line-height:1.35}
+.tag{font-size:12px;letter-spacing:.03em;text-transform:none}
+.button.small{min-height:38px;padding:0 12px;font-size:13px}
+.mini-action{width:38px;height:38px;font-size:15px}
+.card-actions{gap:8px}
+.tech-details{margin-top:20px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:12px 16px}
+.tech-details summary{cursor:pointer;font-weight:700;font-size:14px;min-height:36px;display:flex;align-items:center}
+@media(hover:none),(pointer:coarse),(max-width:850px){
+  .button,.button.small,.icon-button,.mini-action,.chip,.filter-select,.view-switch button{min-height:44px}
+  .icon-button,.mini-action,.view-switch button{min-width:44px}
+  .experience-card{display:flex;flex-direction:column}
+  .card-overlay{position:static;opacity:1;background:none;padding:0 10px 10px;justify-content:stretch;gap:8px;margin-top:auto}
+  .card-overlay .button{flex:1;min-height:44px}
+  .card-overlay .button.quiet{display:inline-flex}
+  .mobile-tabs a,.mobile-tabs button{min-height:44px;min-width:44px;padding:4px 6px}
+  .mobile-tabs small{font-size:12px}
+}
+@media(max-width:560px){
+  .card-info{padding:10px}
+  .card-title{font-size:14px}
+  .card-sub{font-size:12px}
+  .card-overlay{display:flex;flex-direction:column}
+}

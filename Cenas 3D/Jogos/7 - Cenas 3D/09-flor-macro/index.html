@@ -5,6 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Flor Rosa · Macro 3D</title>
+  <meta name="description" content="Flor Rosa (Cenas 3D): Uma perspectiva macro, em três dimensões">
     <style>
         :root {
             color-scheme: dark;
@@ -289,6 +290,27 @@
     </style>
 <link rel="stylesheet" href="../_kit/s3d-kit.css" />
 <script src="../_kit/s3d-kit.js"></script>
+<!-- sangi-cenas3d-polish -->
+<style id="sangi-cenas3d-polish-css">
+@media (max-width: 640px) {
+  button, a[role="button"], select, [role="button"] {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    touch-action: manipulation;
+  }
+  input[type="range"] {
+    min-height: 44px !important;
+    touch-action: pan-x;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
 </head>
 
 <body>
@@ -348,13 +370,17 @@
             const pm = new T.MeshPhysicalMaterial({ map: petalMap, bumpMap: petalBump, roughnessMap: petalRough, bumpScale: .032, roughness: .72, clearcoat: .22, clearcoatRoughness: .45, side: T.DoubleSide, sheen: .52, sheenColor: new T.Color('#f7a9da'), sheenRoughness: .62, emissive: '#6d164e', emissiveIntensity: .085 });
             function petalGeometry(length, width, phase, lift, twist) { const p = [], uv = [], idx = [], N = 64, M = 34; for (let i = 0; i <= N; i++) { let t = i / N; let w = width * (.035 + .965 * Math.pow(Math.sin(Math.PI * Math.pow(t, 1.22)), .57)); for (let j = 0; j <= M; j++) { let u = j / M, s = 2 * u - 1; let wav = 1 + .025 * Math.sin(t * 21 + phase) + .017 * Math.sin(t * 44 + s * 5 + phase); let x = s * w * wav + .085 * Math.sin(t * 3.1 + phase) * t; let y = .12 + length * t - .10 * s * s * Math.pow(t, 7); let z = .05 + .57 * Math.sin(t * Math.PI * .83) + lift * t * t + (.14 + .12 * t) * s * s * Math.sin(t * Math.PI) + twist * s * t + .021 * Math.sin(s * 15 + t * 13 + phase) * Math.sin(t * Math.PI) + .013 * Math.cos(s * 39 + t * 8) * Math.sin(t * Math.PI); p.push(x, y, z); uv.push(u, t); if (i < N && j < M) { let a = i * (M + 1) + j, b = a + M + 1; idx.push(a, b, a + 1, b, b + 1, a + 1) } } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g }
             const spec = [[83, 2.55, .51, -.62, .08], [29, 2.86, .58, -.36, -.04], [-4, 2.83, .65, .04, .13], [-88, 2.72, .82, .38, -.06], [-166, 2.57, .69, .22, .07], [132, 2.87, .67, -.37, -.09]];
-            const dewMat = new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: .03, metalness: .05, clearcoat: 1, transparent: true, opacity: .48, depthWrite: false, envMapIntensity: 2.2 });
+            const dewMat = new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: .03, metalness: .02, ior: 1.333, transmission: .9, thickness: .08, reflectivity: .9, clearcoat: 1, transparent: true, opacity: .62, depthWrite: false, envMapIntensity: 2.2 });
             const dewGeo = new T.SphereGeometry(.032, 12, 8);
             spec.forEach(([a, l, w, h, tw], i) => { let pivot = new T.Group(); pivot.rotation.z = (a - 90) * Math.PI / 180; let pg = petalGeometry(l, w, i * 2.1, h, tw); let m = new T.Mesh(pg, pm); m.position.z = i === 3 ? .07 : i === 4 ? .04 : 0; m.castShadow = true; m.receiveShadow = true; for (let d = 0; d < 3; d++) { let k = Math.floor(pg.attributes.position.count * r(.25, .78)); let dr = new T.Mesh(dewGeo, dewMat); dr.position.set(pg.attributes.position.getX(k), pg.attributes.position.getY(k), pg.attributes.position.getZ(k) + .018); dr.scale.set(r(.55, 1.25), r(.55, 1.25), r(.4, .65)); m.add(dr) } pivot.add(m); flower.add(pivot); petals.push({ pivot, m, base: pivot.rotation.z, phase: i * 1.71, len: l }) });
             function tube(points, radius, mat, parent = flower, segments = 48) { const curve = new T.CatmullRomCurve3(points); const mesh = new T.Mesh(new T.TubeGeometry(curve, segments, radius, 9, false), mat); mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return { mesh, curve } }
             const green = new T.MeshStandardMaterial({ color: '#687e20', roughness: .84 }); const stemMat = new T.MeshStandardMaterial({ color: '#354d18', roughness: .80 }); const center = new T.Mesh(new T.SphereGeometry(.235, 40, 24), green); center.scale.set(1, 1, .55); center.position.z = .09; flower.add(center); const calyx = new T.Mesh(new T.SphereGeometry(.27, 32, 20), stemMat); calyx.scale.set(.83, .86, 1.65); calyx.position.z = -.24; flower.add(calyx);
             tube([V(0, 0, -.28), V(.04, -.45, -.72), V(-.14, -1.65, -1.05), V(-.42, -3.9, -1.5)], .09, stemMat);
             const filamentMat = new T.MeshPhysicalMaterial({ color: '#e5d8b4', roughness: .66, sheen: .28, side: T.DoubleSide }); const antherMat = new T.MeshStandardMaterial({ color: '#dc9b14', roughness: .85 }); const pollenMat = new T.MeshStandardMaterial({ color: '#eeb329', roughness: .88, flatShading: true }); const pollen = new T.InstancedMesh(new T.IcosahedronGeometry(.015, 1), pollenMat, 1500); const dummy = new T.Object3D(); let pollenN = 0;
+            // Floating golden pollen motes around the flower
+            const airPollenPos = new Float32Array(240); for (let i = 0; i < 80; i++) { airPollenPos[i * 3] = r(-3.2, 3.2); airPollenPos[i * 3 + 1] = r(-2.2, 2.8); airPollenPos[i * 3 + 2] = r(-2.2, 2.5); }
+            const airPollenGeo = new T.BufferGeometry(); airPollenGeo.setAttribute('position', new T.BufferAttribute(airPollenPos, 3));
+            scene.add(new T.Points(airPollenGeo, new T.PointsMaterial({ color: '#ffe588', size: .035, transparent: true, opacity: .55, depthWrite: false, blending: T.AdditiveBlending })));
             const stamens = [[-.56, 1.07, .74, -.37, .42, .85], [.34, 1.24, .61, .20, .60, .67], [.49, .91, .82, .31, .34, .86], [.78, .54, 1.06, .43, .20, .98], [-.13, .17, 1.20, -.26, .38, 1.16], [.23, .22, 1.26, .10, .12, 1.15]];
             for (let i = 0; i < stamens.length; i++) { const [x, y, z, bx, by, bz] = stamens[i], base = V((i - 2.5) * .038, -.04, .17), tip = V(bx, by, bz); tube([base, V(bx * .42, by * .3, .46), V(bx * .75, by * .72, bz * .88), tip], .023, filamentMat); let end = V(x, y, z); let mid = tip.clone().lerp(end, .55).add(V(i === 0 ? -.07 : .035, .045, .025)); const an = tube([tip, mid, end], i < 4 ? .049 : .060, antherMat, flower, 32); for (let n = 0; n < 240; n++) { let t = r(.015, .99), pos = an.curve.getPointAt(t), tangent = an.curve.getTangentAt(t), axis = V(0, 0, 1).cross(tangent).normalize(), axis2 = tangent.clone().cross(axis).normalize(), a = r(0, Math.PI * 2), rad = r(.043, .063); pos.addScaledVector(axis, Math.cos(a) * rad).addScaledVector(axis2, Math.sin(a) * rad); dummy.position.copy(pos); dummy.rotation.set(r(0, 6), r(0, 6), r(0, 6)); dummy.scale.setScalar(r(.48, 1.35)); dummy.updateMatrix(); pollen.setMatrixAt(pollenN, dummy.matrix); pollen.setColorAt(pollenN, new T.Color().setHSL(r(.09, .13), r(.72, .97), r(.39, .64))); pollenN++ } } pollen.count = pollenN; pollen.castShadow = true; flower.add(pollen);
             const styleMat = new T.MeshPhysicalMaterial({ color: '#bf559b', roughness: .60, sheen: .65, sheenColor: new T.Color('#f7b8df') }); const stigmaMat = new T.MeshPhysicalMaterial({ color: '#f2c0df', roughness: .70, bumpMap: petalBump, bumpScale: .018, sheen: .55 }); const junction = V(.83, .35, 1.42); tube([V(.02, -.07, .22), V(.27, -.02, .72), V(.60, .17, 1.19), junction], .043, styleMat); for (const tip of [V(.77, .85, 1.49), V(1.13, .71, 1.51), V(.91, .17, 1.66)]) { let mid = junction.clone().lerp(tip, .55); mid.z += .04; tube([junction, mid, tip], .034, stigmaMat, flower, 24); for (let k = 0; k < 7; k++) { let s = new T.Mesh(new T.SphereGeometry(.024, 10, 8), stigmaMat); s.position.copy(tip).add(V(r(-.025, .025), r(-.025, .025), r(-.02, .025))); flower.add(s) } }

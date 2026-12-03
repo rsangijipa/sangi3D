@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Jardim Zen — Areia, Pedras e Silêncio</title>
+  <meta name="description" content="Jardim Zen — experiência interativa 3D da coleção Cenas 3D no Sangi3D.">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&display=swap" rel="stylesheet" />
@@ -443,6 +444,28 @@
       }
     }
   </style>
+  <script src="/Sistema/shared/sangi-bridge.js"></script>
+<!-- sangi-cenas3d-polish -->
+<style id="sangi-cenas3d-polish-css">
+@media (max-width: 640px) {
+  button, a[role="button"], select, [role="button"] {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    touch-action: manipulation;
+  }
+  input[type="range"] {
+    min-height: 44px !important;
+    touch-action: pan-x;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
 </head>
 <body>
   <div id="canvas-wrap" aria-label="Jardim Zen tridimensional interativo"></div>
@@ -744,13 +767,13 @@
             const idx = (y * size + x) * 4;
             const n1 = hash2(x * 0.7, y * 0.7);
             const n2 = hash2(x * 1.9 + 13.7, y * 1.9 + 5.1);
-            const speckle = n2 > 0.955 ? -26 : (n2 < 0.045 ? 16 : 0);
-            const grain = (n1 - 0.5) * 18 + speckle;
+            const speckle = n2 > 0.955 ? -25 : (n2 < 0.045 ? 13 : 0);
+            const grain = (n1 - 0.5) * 23 + speckle;
 
             // Shirakawa-suna warm silver-ivory granite sand
-            imgA.data[idx]     = Math.min(255, Math.max(0, 224 + grain));
-            imgA.data[idx + 1] = Math.min(255, Math.max(0, 217 + grain * 0.95));
-            imgA.data[idx + 2] = Math.min(255, Math.max(0, 204 + grain * 0.9));
+            imgA.data[idx]     = Math.min(255, Math.max(0, 191 + grain));
+            imgA.data[idx + 1] = Math.min(255, Math.max(0, 181 + grain * 0.95));
+            imgA.data[idx + 2] = Math.min(255, Math.max(0, 163 + grain * 0.9));
             imgA.data[idx + 3] = 255;
 
             const b = Math.min(255, Math.max(0, 128 + (n1 - 0.5) * 130 + speckle * 1.4));
@@ -879,9 +902,9 @@
             const idx = (y * size + x) * 4;
             const n = fbm3D(x * 0.08, y * 0.08, 7.1, 4);
             const tuft = hash2(x * 2.1, y * 2.1);
-            img.data[idx]     = Math.min(255, 58 + n * 48 + tuft * 18);
-            img.data[idx + 1] = Math.min(255, 92 + n * 62 + tuft * 24);
-            img.data[idx + 2] = Math.min(255, 42 + n * 28 + tuft * 12);
+            img.data[idx]     = Math.min(255, 36 + n * 39 + tuft * 12);
+            img.data[idx + 1] = Math.min(255, 56 + n * 49 + tuft * 18);
+            img.data[idx + 2] = Math.min(255, 30 + n * 27 + tuft * 10);
             img.data[idx + 3] = 255;
 
             const bv = Math.min(255, (n * 0.6 + tuft * 0.4) * 255);
@@ -1143,6 +1166,15 @@
 
       const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
 
+      // Em retrato, preserve mais largura do jardim sem alterar o zoom escolhido.
+      function updateCameraFraming() {
+        const aspect = container.clientWidth / Math.max(container.clientHeight, 1);
+        camera.aspect = aspect;
+        camera.fov = aspect < 1 ? 42 + (1 - aspect) * 55 : 42;
+        camera.updateProjectionMatrix();
+      }
+      updateCameraFraming();
+
       // Custom Smooth Spherical Orbit Camera Controller
       const camCtrl = {
         target: new THREE.Vector3(0, 0.15, 0),
@@ -1355,7 +1387,7 @@
             pos[i * 3 + 1] = BASE_SAND_Y + h;
 
             // Subtle crevice shading: valleys slightly cooler/darker, ridges warm & bright
-            const shade = Math.max(0.80, Math.min(1.08, 0.96 + h * 1.45));
+            const shade = Math.max(0.68, Math.min(1.0, 0.91 + h * 3.1));
             col[i * 3]     = Math.min(1, shade * 1.01);
             col[i * 3 + 1] = Math.min(1, shade * 0.99);
             col[i * 3 + 2] = Math.min(1, shade * 0.96);
@@ -1378,15 +1410,15 @@
             const d1 = Math.hypot(x + 2.4, z + 0.9);
             const d2 = Math.hypot(x - 2.1, z - 1.1);
 
-            let h = Math.sin(z * 11.5 + Math.sin(x * 0.65) * 0.85) * 0.028;
+            let h = Math.sin(z * 11.5 + Math.sin(x * 0.65) * 0.85) * 0.045;
             if (d1 < 2.2) {
               const blend = Math.max(0, 1 - d1 / 2.2);
-              const ring = Math.sin(d1 * 16.0) * 0.036;
+              const ring = Math.sin(d1 * 16.0) * 0.050;
               h = h * (1 - blend) + ring * blend;
             }
             if (d2 < 1.85) {
               const blend = Math.max(0, 1 - d2 / 1.85);
-              const ring = Math.sin(d2 * 16.0) * 0.032;
+              const ring = Math.sin(d2 * 16.0) * 0.047;
               h = h * (1 - blend) + ring * blend;
             }
             // Taper smoothly at wooden frame edges
@@ -2881,8 +2913,7 @@
       window.addEventListener('resize', () => {
         const w = container.clientWidth;
         const h = container.clientHeight;
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
+        updateCameraFraming();
         renderer.setSize(w, h);
       });
 

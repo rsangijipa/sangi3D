@@ -230,11 +230,11 @@ export function createHammeredCopperTextures(
     size,
     height,
     (_u, _v, h) => {
-      const warm = 0.88 + h * 0.18;
-      return [205 * warm, 132 * warm, 88 * warm];
+      const warm = 0.84 + h * 0.24;
+      return [208 * warm, 128 * warm, 82 * warm];
     },
-    (_u, _v, h) => 0.24 + (1 - h) * 0.18,
-    2.6,
+    (_u, _v, h) => 0.20 + (1 - h) * 0.20,
+    3.1,
     anisotropy,
     2,
     2,
@@ -251,8 +251,9 @@ export function createBeeswaxTextures(
     for (let x = 0; x < size; x += 1) {
       const u = x / size;
       const strata = periodicFbm(u, v, 6, 4, 521);
+      const pourRing = Math.sin(v * Math.PI * 12 + strata * 2.4) * 0.08;
       const micro = periodicValueNoise(u, v, 24, 613) * 0.14;
-      height[y * size + x] = strata * 0.86 + micro;
+      height[y * size + x] = strata * 0.78 + pourRing + micro;
     }
   }
 
@@ -260,11 +261,11 @@ export function createBeeswaxTextures(
     size,
     height,
     (_u, _v, h) => {
-      const lum = 235 + h * 18;
-      return [lum, lum - 2, lum - 6];
+      const lum = 232 + h * 20;
+      return [lum, lum - 3, lum - 10];
     },
-    (_u, _v, h) => 0.56 + (1 - h) * 0.18,
-    1.1,
+    (_u, _v, h) => 0.52 + (1 - h) * 0.20,
+    1.45,
     anisotropy,
     2,
     2,
@@ -281,7 +282,7 @@ export function createSiliconeMoldTextures(
     for (let x = 0; x < size; x += 1) {
       const u = x / size;
       const micro = periodicFbm(u, v, 8, 2, 709);
-      const rib = Math.sin(v * Math.PI * 16) * 0.06;
+      const rib = Math.sin(v * Math.PI * 16) * 0.11;
       height[y * size + x] = micro * 0.85 + rib;
     }
   }
@@ -293,8 +294,8 @@ export function createSiliconeMoldTextures(
       const shade = 0.92 + h * 0.08;
       return [196 * shade, 189 * shade, 179 * shade];
     },
-    () => 0.62,
-    0.8,
+    () => 0.60,
+    1.25,
     anisotropy,
     1,
     1,

@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>Folhagem Reticulada & Inflorescências 3D — Three.js</title>
+  <meta name="description" content="Folhagem Reticulada & Inflorescências (Cenas 3D): Roseta tropical com folhas buladas em alto relevo, orvalho cristalino e panículas florais vermelhas visitadas por polinizadores.">
 <script src="/Sistema/shared/sangi-bridge.js"></script>
 <script src="/Sistema/shared/vendor/three-r128.min.js"></script>
 <link rel="stylesheet" href="../_kit/s3d-kit.css" />
@@ -48,6 +49,27 @@
     .hint { display: none; }
     .panel { left: 12px; right: 12px; width: auto; max-height: 44dvh; overflow: auto; }
   }
+</style>
+<!-- sangi-cenas3d-polish -->
+<style id="sangi-cenas3d-polish-css">
+@media (max-width: 640px) {
+  button, a[role="button"], select, [role="button"] {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    touch-action: manipulation;
+  }
+  input[type="range"] {
+    min-height: 44px !important;
+    touch-action: pan-x;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
 </style>
 </head>
 <body>
@@ -306,8 +328,8 @@
 
   const midribMat = new THREE.MeshStandardMaterial({ color: 0x456b2e, roughness: 0.72 });
   const dewMat = new THREE.MeshPhysicalMaterial({
-    color: 0xf4fff5, roughness: 0.03, metalness: 0.05, clearcoat: 1.0, clearcoatRoughness: 0.02,
-    transparent: true, opacity: 0.52, depthWrite: false, envMapIntensity: 2.2
+    color: 0xf4fff5, roughness: 0.03, metalness: 0.02, ior: 1.333, transmission: 0.9, thickness: 0.1, reflectivity: 0.9,
+    clearcoat: 1.0, clearcoatRoughness: 0.02, transparent: true, opacity: 0.65, depthWrite: false, envMapIntensity: 2.2
   });
   const dewGeo = new THREE.SphereGeometry(1, 14, 10);
   const dewMatrices = [];

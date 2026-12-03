@@ -66,6 +66,9 @@ export default function App() {
     if (!mountEl) return;
 
     let cancelled = false;
+    let ready = false;
+    let hostPaused = Boolean((window as Window & { __SANGI_PAUSED__?: boolean }).__SANGI_PAUSED__);
+    let pendingReset = false;
 
     const boot = async () => {
       try {
@@ -79,9 +82,17 @@ export default function App() {
             setLoadProgress(progress);
             setLoadPhrase(phrase);
           },
-          onReady: (snap) => {
+          onReady: () => {
             if (cancelled) return;
-            setSnapshot(snap);
+            ready = true;
+            exp.setHostPaused(hostPaused);
+            if (pendingReset) exp.resetExperience();
+            setSnapshot(exp.getSnapshot());
+            setLoading(false);
+          },
+          onError: (err) => {
+            if (cancelled) return;
+            setLoadError(err instanceof Error ? err.message : 'Falha ao inicializar a cena.');
             setLoading(false);
           },
           onStateChange: (snap) => {
@@ -111,11 +122,48 @@ export default function App() {
     const onFullscreenChange = () => {
       setIsFullscreen(Boolean(document.fullscreenElement));
     };
+    const onSangiPause = () => {
+      hostPaused = true;
+      if (ready) experienceRef.current?.setHostPaused(true);
+    };
+    const onSangiResume = () => {
+      hostPaused = false;
+      if (ready) experienceRef.current?.setHostPaused(false);
+    };
+    const onSangiReset = () => {
+      hostPaused = false;
+      if (ready && experienceRef.current) {
+        experienceRef.current.setHostPaused(false);
+        experienceRef.current.resetExperience();
+      } else {
+        pendingReset = true;
+      }
+    };
+    const onSangiDispose = () => {
+      cancelled = true;
+      experienceRef.current?.dispose();
+    };
+    const onSangiMute = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ muted?: boolean }>).detail;
+      if (detail && typeof detail.muted === 'boolean') {
+        experienceRef.current?.setAudioEnabled(!detail.muted);
+      }
+    };
     document.addEventListener('fullscreenchange', onFullscreenChange);
+    window.addEventListener('sangi:pause', onSangiPause);
+    window.addEventListener('sangi:resume', onSangiResume);
+    window.addEventListener('sangi:reset', onSangiReset);
+    window.addEventListener('sangi:dispose', onSangiDispose);
+    window.addEventListener('sangi:mute', onSangiMute);
 
     return () => {
       cancelled = true;
       document.removeEventListener('fullscreenchange', onFullscreenChange);
+      window.removeEventListener('sangi:pause', onSangiPause);
+      window.removeEventListener('sangi:resume', onSangiResume);
+      window.removeEventListener('sangi:reset', onSangiReset);
+      window.removeEventListener('sangi:dispose', onSangiDispose);
+      window.removeEventListener('sangi:mute', onSangiMute);
       experienceRef.current?.dispose();
       experienceRef.current = null;
     };
@@ -149,11 +197,6 @@ export default function App() {
     } else {
       void document.exitFullscreen?.().catch(() => {});
     }
-  }, []);
-
-  const handleRecoverLightMode = useCallback(() => {
-    setContextLost(false);
-    experienceRef.current?.setQualitySetting('leve');
   }, []);
 
   return (
@@ -228,17 +271,10 @@ export default function App() {
               Contexto gráfico interrompido
             </h2>
             <p className="text-sm text-[#cbc5b8] leading-relaxed">
-              A GPU suspendeu temporariamente o contexto WebGL. Você pode retomar no modo Leve para
-              reduzir o consumo de memória gráfica ou recarregar a experiência.
+              A GPU suspendeu temporariamente o contexto WebGL. A cena será retomada se o navegador
+              restaurar o contexto; você também pode recarregar a experiência.
             </p>
             <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={handleRecoverLightMode}
-                className="min-h-[44px] px-4 py-2 rounded-lg bg-[#e6ba74] text-[#101713] text-sm font-medium hover:bg-[#f0c783] transition-colors"
-              >
-                Continuar em qualidade Leve
-              </button>
               <button
                 type="button"
                 onClick={() => window.location.reload()}

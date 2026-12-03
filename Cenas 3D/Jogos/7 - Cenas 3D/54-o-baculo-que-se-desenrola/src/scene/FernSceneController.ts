@@ -98,6 +98,7 @@ export interface ControllerCallbacks {
   onStructureHover: (id: StructureId | null) => void;
   onQualityResolved: (tier: ResolvedQualityTier) => void;
   onContextLost: () => void;
+  onContextRestored: () => void;
   onError: (msg: string) => void;
 }
 
@@ -396,6 +397,8 @@ export class FernSceneController {
   private onWebGlContextRestored = (): void => {
     this.isContextLost = false;
     this.refreshShadows(true);
+    this.callbacks.onContextRestored();
+    this.lastTickMs = performance.now();
     this.scheduleNextFrame();
   };
 

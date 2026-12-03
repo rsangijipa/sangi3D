@@ -1,6 +1,7 @@
 // Raízes do projeto 3D: a pasta-mãe "3D" guarda as pastas de conteúdo e a pasta Launcher.
 // Cada pasta de conteúdo tem a mesma estrutura: Jogos/<n> - <Coleção>/ e Sistema/shared.
 import { dirname, join, resolve } from 'node:path';
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { scanCatalog } from './catalog.mjs';
 
@@ -11,8 +12,7 @@ export const COVER_DIR = join(WEB, 'capas');
 export const CATALOG_FILE = join(LAUNCHER, 'api', 'apps.json');
 export const ONLINE_DIR = join(LAUNCHER, 'publicacao');
 // Pastas de conteúdo (ordem = ordem de varredura). Nova pasta? Basta incluir aqui.
-// 'Cenas 3D' removido após migração para 'Ambientes 3D/Jogos/7 - Cenas 3D' (fonte canônica).
-export const CONTENT_ROOTS = ['Ambientes 3D'];
+export const CONTENT_ROOTS = ['Ambientes 3D', 'Cenas 3D'];
 
 const enc = (folder) => '/' + encodeURIComponent(folder);
 const pre = (folder, url) => (typeof url === 'string' && url.startsWith('/') && !url.startsWith('/launcher/') && !url.startsWith('/play/') ? enc(folder) + url : url);
@@ -40,6 +40,45 @@ export async function scanAll({ base = BASE, staticMode = false, existingCatalog
     for (const a of res.apps) apps.push(map(a, (u) => pre(folder, u), (p) => prePath(folder, p)));
     for (const [id, p] of res.projects) projects.set(id, { ...p, appUrl: pre(folder, p.appUrl) });
   }
+
+  // Varre também arquivos HTML avulsos em "Novos/"
+  const { readdir, stat } = await import('node:fs/promises');
+  const novosDir = join(base, 'Novos');
+  try {
+    const entries = await readdir(novosDir, { withFileTypes: true });
+    for (const ent of entries) {
+      if (!ent.isFile() || !ent.name.toLowerCase().endsWith('.html')) continue;
+      const fullPath = join(novosDir, ent.name);
+      const st = await stat(fullPath);
+      const baseName = ent.name.replace(/\.html$/i, '');
+      const slug = baseName
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      const url = '/Novos/' + encodeURIComponent(ent.name);
+      const title = baseName.replace(/^\d+-/, '');
+      const name = apps.some((app) => app.name === title) ? `${title} — Novos Estudos 3D` : title;
+      const cover = `novos-${slug}.webp`;
+      apps.push({
+        id: `novos-${slug}`,
+        name,
+        fullTitle: baseName,
+        collection: 'Novos Estudos 3D',
+        kind: 'html',
+        status: 'ready',
+        engine: 'Three.js',
+        description: 'Estudo 3D interativo em botânica, materiais e geometria orgânica.',
+        url,
+        direct: url,
+        ...(existsSync(join(base, 'Launcher', 'web', 'capas', cover)) ? { thumb: `/launcher/capas/${cover}` } : {}),
+        path: `Novos/${ent.name}`,
+        mtime: st.mtimeMs
+      });
+    }
+  } catch (error) {
+    // A pasta é opcional; outras falhas devem interromper a geração.
+    if (error.code !== 'ENOENT' || error.path !== novosDir) throw error;
+  }
+
   const ids = new Set();
   for (const a of apps) if (ids.has(a.id)) throw new Error(`id duplicado no catálogo: ${a.id}`);
   else ids.add(a.id);

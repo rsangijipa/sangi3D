@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Copa &amp; Nuvens — Bosque Vivo 2.0</title>
+  <meta name="description" content="Copa & Nuvens — experiência interativa 3D da coleção Cenas 3D no Sangi3D.">
   <script src="/Sistema/shared/sangi-bridge.js"></script>
   <script src="/Sistema/shared/vendor/three-r128.min.js"></script>
   <style>
@@ -447,6 +448,27 @@
   </style>
 <link rel="stylesheet" href="../_kit/s3d-kit.css" />
 <script src="../_kit/s3d-kit.js"></script>
+<!-- sangi-cenas3d-polish -->
+<style id="sangi-cenas3d-polish-css">
+@media (max-width: 640px) {
+  button, a[role="button"], select, [role="button"] {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    touch-action: manipulation;
+  }
+  input[type="range"] {
+    min-height: 44px !important;
+    touch-action: pan-x;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
 </head>
 <body>
   <div id="loader" aria-live="polite">
@@ -1477,7 +1499,7 @@
         }
       }
       const leafGeo=new THREE.BufferGeometry();leafGeo.setAttribute('position',new THREE.Float32BufferAttribute(lp,3));leafGeo.setAttribute('uv',new THREE.Float32BufferAttribute(lu,2));leafGeo.setAttribute('aSway',new THREE.Float32BufferAttribute(ls,3));leafGeo.setAttribute('color',new THREE.Float32BufferAttribute(lcol,3));leafGeo.setIndex(li);leafGeo.computeVertexNormals();leafGeo.computeBoundingSphere();
-      const leafMat=new THREE.MeshStandardMaterial({map:leafTex,vertexColors:true,side:THREE.DoubleSide,roughness:.74,metalness:0,envMapIntensity:.7,emissive:0x46641b,emissiveIntensity:.15});
+      const leafMat=new THREE.MeshPhysicalMaterial({map:leafTex,vertexColors:true,side:THREE.DoubleSide,roughness:.74,metalness:0,sheen:new THREE.Color(0x98c44a),envMapIntensity:.7,emissive:0x46641b,emissiveIntensity:.15});
       leafMat.onBeforeCompile=barkMaterial.onBeforeCompile;
       const foliage=new THREE.Mesh(leafGeo,leafMat);foliage.castShadow=true;foliage.receiveShadow=true;foliage.customDepthMaterial=windDepth;scene.add(foliage);
       const indicesPerLeaf=(rings-1)*12;
@@ -1508,6 +1530,12 @@
       forestRoot.add(forestTrunk, forestCrown);
       scene.fog=new THREE.FogExp2(0x8bb1bb,.017);
       const ground=new THREE.Mesh(new THREE.CircleGeometry(70,64),new THREE.MeshStandardMaterial({color:0x4d543a,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-12.1;scene.add(ground);
+      // Floating canopy pollen/mist motes for atmospheric depth
+      const moteCount=180,motePos=new Float32Array(moteCount*3);
+      for(let i=0;i<moteCount;i++){const a=forestRnd()*Math.PI*2,r=2+forestRnd()*16;motePos[i*3]=Math.cos(a)*r;motePos[i*3+1]=-4+forestRnd()*12;motePos[i*3+2]=Math.sin(a)*r;}
+      const moteGeo=new THREE.BufferGeometry();moteGeo.setAttribute('position',new THREE.Float32BufferAttribute(motePos,3));
+      const canopyMotes=new THREE.Points(moteGeo,new THREE.PointsMaterial({color:0xfff4d6,size:0.09,transparent:true,opacity:0.42,depthWrite:false,blending:THREE.AdditiveBlending}));
+      scene.add(canopyMotes);
 
       // A small flock with articulated wings, flying on individual smooth paths.
       const birds=[];const birdMat=new THREE.MeshStandardMaterial({color:0x333c40,roughness:.87,side:THREE.DoubleSide});
