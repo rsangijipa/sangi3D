@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Folha em Contraluz — Cena 3D Realista</title>
+  <meta name="description" content="Folha em Contraluz — experiência interativa 3D da coleção Cenas 3D no Sangi3D.">
   <script src="/Sistema/shared/sangi-bridge.js"></script>
   <style>
     *, *::before, *::after {
@@ -436,6 +437,27 @@
       #shutter-flash.on { opacity: 0.25; }
     }
   </style>
+<!-- sangi-cenas3d-polish -->
+<style id="sangi-cenas3d-polish-css">
+@media (max-width: 640px) {
+  button, a[role="button"], select, [role="button"] {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    touch-action: manipulation;
+  }
+  input[type="range"] {
+    min-height: 44px !important;
+    touch-action: pan-x;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
 </head>
 <body>
   <div id="loading-veil" aria-live="polite">
@@ -1289,10 +1311,14 @@
       // Morning dewdrops clinging to the translucent blade
       var dewMat = new THREE.MeshPhysicalMaterial({
         color: 0xfff8ea,
-        roughness: 0.04,
-        metalness: 0.05,
+        roughness: 0.03,
+        metalness: 0.02,
+        ior: 1.333,
+        transmission: 0.92,
+        reflectivity: 0.9,
+        envMapIntensity: 1.4,
         transparent: true,
-        opacity: 0.82,
+        opacity: 0.88,
         clearcoat: 1.0,
         clearcoatRoughness: 0.02
       });
@@ -1616,13 +1642,14 @@
       scene.add(grassGroup);
       var grassBlades = [];
 
-      var grassMat = new THREE.MeshStandardMaterial({
+      var grassMat = new THREE.MeshPhysicalMaterial({
         map: grassTex,
         color: 0xffffff,
         emissive: 0x2a4006,
         emissiveIntensity: 0.42,
-        roughness: 0.34,
-        metalness: 0.04,
+        roughness: 0.38,
+        metalness: 0.02,
+        sheen: new THREE.Color(0x9ec94a),
         side: THREE.DoubleSide
       });
 

@@ -4,6 +4,11 @@ import * as THREE from 'three'
  * Procedural canvas textures and PBR materials for the warm miniature diorama town
  */
 export function createProceduralTextures() {
+  let seed = 170412
+  const random = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0
+    return seed / 4294967296
+  }
   // 1. Honey Oak Wood Texture (prateleiras, balcão, placas, vigas)
   const woodCanvas = document.createElement('canvas')
   woodCanvas.width = 512
@@ -14,7 +19,7 @@ export function createProceduralTextures() {
   for (let y = 0; y < 512; y++) {
     const grain = Math.sin(y * 0.08) * 12 + Math.sin(y * 0.22) * 4
     for (let x = 0; x < 512; x += 4) {
-      const n = Math.random()
+      const n = random()
       if (n > 0.5) {
         wctx.fillStyle = n > 0.85 ? 'rgba(145, 98, 48, 0.45)' : 'rgba(235, 198, 145, 0.38)'
         wctx.fillRect(x + grain, y, 4, 1)
@@ -37,8 +42,8 @@ export function createProceduralTextures() {
   for (let y = 0; y < 512; y += 48) {
     for (let x = 0; x < 512; x += 64) {
       const offset = (y / 48) % 2 === 0 ? 0 : 32
-      const cx = x + offset + (Math.random() * 4 - 2)
-      const cy = y + (Math.random() * 4 - 2)
+      const cx = x + offset + (random() * 4 - 2)
+      const cy = y + (random() * 4 - 2)
       cctx.fillStyle = (x + y) % 3 === 0 ? '#CDC5B5' : (x + y) % 3 === 1 ? '#BEB5A4' : '#D4CCA3'
       cctx.beginPath()
       cctx.roundRect(cx + 4, cy + 4, 56, 40, 12)
@@ -111,7 +116,30 @@ export function createProceduralTextures() {
   knitTex.wrapT = THREE.RepeatWrapping
   knitTex.repeat.set(6, 6)
 
-  return { woodTex, cobbleTex, awningTex, tileTex, knitTex }
+  const detailCanvas = document.createElement('canvas')
+  detailCanvas.width = 256
+  detailCanvas.height = 256
+  const dctx = detailCanvas.getContext('2d')!
+  const detail = dctx.createImageData(256, 256)
+  for (let i = 0; i < detail.data.length; i += 4) {
+    const value = 108 + Math.floor(random() * 40)
+    detail.data[i] = value
+    detail.data[i + 1] = value
+    detail.data[i + 2] = value
+    detail.data[i + 3] = 255
+  }
+  dctx.putImageData(detail, 0, 0)
+  const detailTex = new THREE.CanvasTexture(detailCanvas)
+  detailTex.wrapS = THREE.RepeatWrapping
+  detailTex.wrapT = THREE.RepeatWrapping
+  detailTex.repeat.set(3, 3)
+
+  for (const texture of [woodTex, cobbleTex, awningTex, tileTex, knitTex]) {
+    texture.colorSpace = THREE.SRGBColorSpace
+    texture.anisotropy = 4
+  }
+
+  return { woodTex, cobbleTex, awningTex, tileTex, knitTex, detailTex }
 }
 
 export function createMaterials(tex?: ReturnType<typeof createProceduralTextures>) {
@@ -122,30 +150,38 @@ export function createMaterials(tex?: ReturnType<typeof createProceduralTextures
     color: 0xc89d66,
     map: textures.woodTex,
     roughness: 0.72,
-    metalness: 0.04
+    bumpMap: textures.detailTex,
+    bumpScale: 0.018,
+    metalness: 0
   })
 
   // Darker walnut / counter top wood
   const darkWoodMat = new THREE.MeshStandardMaterial({
     color: 0x825434,
     map: textures.woodTex,
-    roughness: 0.65,
-    metalness: 0.05
+    roughness: 0.72,
+    bumpMap: textures.detailTex,
+    bumpScale: 0.012,
+    metalness: 0
   })
 
   // Cobblestone street
   const cobbleMat = new THREE.MeshStandardMaterial({
     color: 0xcdc4b5,
     map: textures.cobbleTex,
-    roughness: 0.85,
-    metalness: 0.02
+    roughness: 0.91,
+    bumpMap: textures.detailTex,
+    bumpScale: 0.028,
+    metalness: 0
   })
 
   // Striped awning
   const awningMat = new THREE.MeshStandardMaterial({
     map: textures.awningTex,
-    roughness: 0.78,
-    metalness: 0.02
+    roughness: 0.88,
+    bumpMap: textures.detailTex,
+    bumpScale: 0.012,
+    metalness: 0
   })
 
   // Terracotta roof tiles
@@ -153,7 +189,9 @@ export function createMaterials(tex?: ReturnType<typeof createProceduralTextures
     color: 0xba5f3e,
     map: textures.tileTex,
     roughness: 0.8,
-    metalness: 0.02
+    bumpMap: textures.detailTex,
+    bumpScale: 0.015,
+    metalness: 0
   })
 
   // Terracotta sweater knit
@@ -161,42 +199,50 @@ export function createMaterials(tex?: ReturnType<typeof createProceduralTextures
     color: 0xb85e3b,
     map: textures.knitTex,
     roughness: 0.9,
+    bumpMap: textures.detailTex,
+    bumpScale: 0.01,
     metalness: 0.0
   })
 
   // Clay / stop-motion hair (player curls and baker bun)
   const hairMat = new THREE.MeshStandardMaterial({
-    color: 0x583420,
-    roughness: 0.68,
-    metalness: 0.05
+    color: 0x583c2c,
+    roughness: 0.86,
+    metalness: 0
   })
 
   // Clay / stop-motion skin
   const skinMat = new THREE.MeshStandardMaterial({
-    color: 0xedd1b6,
-    roughness: 0.65,
-    metalness: 0.04
+    color: 0xe4bea0,
+    roughness: 0.74,
+    bumpMap: textures.detailTex,
+    bumpScale: 0.006,
+    metalness: 0
   })
 
   // Linen / canvas backpack & baker shirt
   const linenMat = new THREE.MeshStandardMaterial({
     color: 0xe6dcce,
     roughness: 0.88,
-    metalness: 0.02
+    bumpMap: textures.detailTex,
+    bumpScale: 0.009,
+    metalness: 0
   })
 
   // Baker dark green apron
   const apronMat = new THREE.MeshStandardMaterial({
     color: 0x3d5c45,
     roughness: 0.82,
-    metalness: 0.03
+    bumpMap: textures.detailTex,
+    bumpScale: 0.01,
+    metalness: 0
   })
 
   // Golden crust bread & pastries
   const breadCrustMat = new THREE.MeshStandardMaterial({
     color: 0xc47b3b,
     roughness: 0.75,
-    metalness: 0.02
+    metalness: 0
   })
 
   // Fluffy green foliage for rolling hills and trees

@@ -175,6 +175,68 @@ describe('SangiBridge (shared/sangi-bridge.js)', () => {
 });
 
 describe('LifecycleManager (shared/engine/lifecycle.js)', () => {
+  it('combines host pause and page visibility without resuming in the background', async () => {
+    const env = createDomEnv();
+    const previous = { window: globalThis.window, document: globalThis.document };
+    globalThis.window = env.window;
+    globalThis.document = env.document;
+    try {
+      const { LifecycleManager } = await import('../../shared/engine/lifecycle.js');
+      const calls = [];
+      const mgr = new LifecycleManager({
+        onPause: () => calls.push('pause'),
+        onResume: () => calls.push('resume'),
+        onReset: () => calls.push('reset'),
+        dispose: () => calls.push('dispose')
+      }, { autoReady: false });
+      const host = (command) => env.sendMessage({ type: 'SANGI_COMMAND', command });
+      const visible = (hidden) => {
+        env.document.hidden = hidden;
+        env.document.dispatchEvent({ type: 'visibilitychange' });
+      };
+
+      host('PAUSE');
+      visible(true);
+      visible(false);
+      assert.equal(mgr.isPaused, true, 'host pause survives returning to the tab');
+      assert.deepEqual(calls, ['pause']);
+
+      visible(true);
+      host('RESUME');
+      assert.equal(mgr.isPaused, true, 'host resume cannot wake a hidden tab');
+      assert.deepEqual(calls, ['pause']);
+      visible(false);
+      assert.equal(mgr.isPaused, false);
+      assert.deepEqual(calls, ['pause', 'resume']);
+
+      host('PAUSE');
+      host('RESET');
+      assert.equal(mgr.isPaused, false, 'reset clears the host pause');
+      assert.deepEqual(calls.slice(-2), ['pause', 'reset']);
+      visible(true);
+      host('RESET');
+      assert.equal(mgr.isPaused, true, 'reset keeps a hidden tab paused');
+      visible(false);
+      assert.equal(mgr.isPaused, false);
+      mgr.dispose();
+      visible(true);
+      host('RESUME');
+      assert.equal(env.docListenerCount(), 0);
+      assert.equal(env.winListenerCount(), 0);
+      assert.equal(calls.at(-1), 'dispose');
+
+      env.window.__SANGI_PAUSED__ = true;
+      env.document.hidden = false;
+      const initialCalls = [];
+      const initial = new LifecycleManager({ onPause: () => initialCalls.push('pause') }, { autoReady: false });
+      assert.equal(initial.isPaused, true, 'initial bridge pause is honored');
+      assert.deepEqual(initialCalls, ['pause']);
+      initial.dispose();
+    } finally {
+      globalThis.window = previous.window;
+      globalThis.document = previous.document;
+    }
+  });
   it('cancels ready timer on early dispose, handles RESET/SET_QUALITY/UNMUTE, and removes all listeners', async () => {
     const env = createDomEnv({ inIframe: true });
     const prevWin = globalThis.window;

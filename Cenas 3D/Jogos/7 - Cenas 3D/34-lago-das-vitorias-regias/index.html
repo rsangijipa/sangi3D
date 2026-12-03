@@ -4,10 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Lago das Vitórias-Régias — Ecossistema Botânico Amazônico 3D</title>
+  <meta name="description" content="Lago das Vitórias-Régias — experiência interativa 3D da coleção Cenas 3D no Sangi3D.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="../../../Sistema/shared/vendor/three-r128.min.js"></script>
   <style>
     :root {
       --bg-glass: rgba(9, 23, 20, 0.72);
@@ -567,6 +568,28 @@
       .hint-text-desktop { display: none; }
     }
   </style>
+  <script src="/Sistema/shared/sangi-bridge.js"></script>
+<!-- sangi-cenas3d-polish -->
+<style id="sangi-cenas3d-polish-css">
+@media (max-width: 640px) {
+  button, a[role="button"], select, [role="button"] {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    touch-action: manipulation;
+  }
+  input[type="range"] {
+    min-height: 44px !important;
+    touch-action: pan-x;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
 </head>
 <body>
   <div id="loading-screen">
@@ -1315,7 +1338,9 @@
               fresnel = clamp(0.08 + fresnel * 0.86, 0.08, 0.94);
 
               vec3 waterTint = mix(uWaterShallow, uWaterDeep, smoothstep(2.0, 15.0, distFromCenter));
-              vec3 reflCol = mix(uSkyColor, uWaterShallow * 1.35, 0.22);
+              // Low frequency reflected canopy breaks up the uniform sky tint.
+              float canopy = smoothstep(0.05, 0.75, sin(vWorldPos.x * 0.31 + N.x * 4.0) * cos(vWorldPos.z * 0.24 + N.z * 4.0));
+              vec3 reflCol = mix(uSkyColor, uWaterShallow * 0.68, 0.18 + canopy * 0.3);
               vec3 col = mix(waterTint, reflCol, fresnel);
 
               // Crisp sun specular reflection
@@ -1327,7 +1352,8 @@
               // Subtle ripple crest highlight
               col += vec3(0.75, 0.95, 0.92) * vRippleGlow * 0.25;
 
-              float edgeFade = smoothstep(22.0, 18.5, distFromCenter);
+              // GLSL requires edge0 < edge1: invert the result for the shoreline fade.
+              float edgeFade = 1.0 - smoothstep(18.5, 22.0, distFromCenter);
               float alpha = mix(0.86 - uClarity * 0.36, 0.95, fresnel) * edgeFade;
               gl_FragColor = vec4(col, alpha);
             } else {
@@ -1694,7 +1720,7 @@
         for (let i = 0; i < pos.count; i++) {
           const x = pos.getX(i);
           const y = pos.getY(i);
-          const ny = y / len; // 0 at base, 1 at tip
+          const ny = Math.max(0, Math.min(1, y / len)); // 0 at base, 1 at tip
           // Tapered lotus-petal silhouette
           const widthProfile = Math.sin(Math.pow(ny, 0.72) * Math.PI);
           const nx = x * widthProfile;
@@ -1711,9 +1737,12 @@
       const midPetalGeo = createPetalGeometry(0.32, 0.125);
       const innerPetalGeo = createPetalGeometry(0.24, 0.095);
 
-      const sepalMat = new THREE.MeshStandardMaterial({
+      const sepalMat = new THREE.MeshPhysicalMaterial({
         color: 0x563932,
         roughness: 0.65,
+        clearcoat: 0.15,
+        clearcoatRoughness: 0.5,
+        sheen: new THREE.Color(0x8a645a),
         side: THREE.DoubleSide
       });
 
@@ -2375,6 +2404,10 @@
           handleTapOrClick(e.clientX, e.clientY);
         }
       });
+
+      domEl.addEventListener('pointercancel', () => { isDragging = false; pinchStartDist = 0; });
+      domEl.addEventListener('lostpointercapture', () => { isDragging = false; });
+      window.addEventListener('blur', () => { isDragging = false; Object.keys(keysDown).forEach(key => { keysDown[key] = false; }); });
 
       domEl.addEventListener('contextmenu', (e) => e.preventDefault());
 

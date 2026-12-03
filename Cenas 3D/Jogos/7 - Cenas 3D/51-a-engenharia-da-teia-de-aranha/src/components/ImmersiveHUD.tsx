@@ -94,11 +94,14 @@ export const ImmersiveHUD: React.FC<ImmersiveHUDProps> = ({
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
+      // Preserve browser and assistive-technology shortcuts and native controls.
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (
         target &&
         (target.tagName === 'INPUT' ||
           target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT')
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
       ) {
         if (e.key === 'Escape') {
           target.blur();
@@ -116,6 +119,8 @@ export const ImmersiveHUD: React.FC<ImmersiveHUDProps> = ({
         }
         return;
       }
+
+      if (target?.closest('button, a, [role="button"]')) return;
 
       const k = e.key.toLowerCase();
       if (k === 'h') {

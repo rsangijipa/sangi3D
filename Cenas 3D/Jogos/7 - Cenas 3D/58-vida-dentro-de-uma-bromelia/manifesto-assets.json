@@ -1,0 +1,11 @@
+{
+  "experienceId": "sangi-139", "units": "unidades virtuais ilustrativas, sem conversão métrica validada",
+  "assets": [
+    {"id":"leaf","count":27,"description":"três anéis de folhas e nervuras trianguladas","material":"verde fosco, variação procedural","dimensions":"comprimento 1.04–2.55 antes de variação","origin":"procedural original","collider":"nenhum; não manipulável","lod":"resolução gráfica adaptativa","status":"implementado"},
+    {"id":"basin/cut-basin","description":"reservatório cônico e meia seção fixa","dimensions":"raio 0.13–0.64, altura 0.76","material":"vegetal fosco","origin":"procedural original","collider":"limite analítico radial","lod":"fixo","status":"implementado"},
+    {"id":"water/ripple","description":"superfície transparente e ondas","dimensions":"raio 0.13–0.64","material":"translúcido verde-azulado","origin":"procedural original","collider":"nível analítico","lod":"fixo","status":"implementado; sem refração física"},
+    {"id":"larva/copepod","count":20,"description":"microfauna ilustrativa de formas segmentadas","dimensions":"segmento 0.025–0.035 de raio","material":"âmbar e creme","origin":"procedural original","collider":"restrição radial","lod":"fixo","status":"implementado; taxonomia não validada"},
+    {"id":"detritus","count":25,"description":"fragmentos vegetais","material":"marrom fosco","origin":"procedural original","collider":"nenhum","lod":"visibilidade por recurso","status":"implementado"},
+    {"id":"drop","count":38,"description":"gotas de chuva","material":"translúcido","origin":"procedural original","collider":"nenhum; efeito visual","lod":"14 ou 38 partículas","status":"implementado"}
+  ]
+}

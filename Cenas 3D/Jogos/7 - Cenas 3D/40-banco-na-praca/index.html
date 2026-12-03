@@ -3,37 +3,32 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Banco na Praça — Reconstrução 3D (Three.js)</title>
+  <title>Banco na Praça — Experiência 3D Fotorrealista (Three.js)</title>
+  <meta name="description" content="Banco na Praça — praça brasileira fotorrealista, viva e contemplativa em Three.js no Sangi3D.">
   <style>
     :root {
       --bg: #0c0d0c;
-      --panel-bg: rgba(16, 18, 16, 0.78);
+      --panel-bg: rgba(16, 18, 16, 0.72);
       --panel-border: rgba(255, 245, 232, 0.14);
-      --text: #f3efe8;
-      --text-muted: #b9b2a7;
-      --accent: #c97246;
-      --accent-soft: rgba(201, 114, 70, 0.22);
+      --text: #f4f0e8;
+      --text-muted: #b7b0a4;
+      --accent: #cf7a4c;
+      --accent-soft: rgba(207, 122, 76, 0.22);
       --ok: #78b97c;
       --warn: #e0a852;
       --radius: 14px;
-      --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      --shadow: 0 12px 36px rgba(0, 0, 0, 0.48);
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-right: env(safe-area-inset-right, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
       --safe-left: env(safe-area-inset-left, 0px);
     }
 
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
     html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100vh;
-      height: 100dvh;
+      margin: 0; padding: 0;
+      width: 100%; height: 100vh; height: 100dvh;
       overflow: hidden;
       background: var(--bg);
       color: var(--text);
@@ -42,131 +37,73 @@
     }
 
     #viewport {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
+      position: fixed; inset: 0; width: 100%; height: 100%;
       overflow: hidden;
       background: radial-gradient(circle at 50% 42%, #242923 0%, #090a09 100%);
     }
 
     #scene-canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-      touch-action: none;
-      cursor: grab;
+      display: block; width: 100%; height: 100%;
+      touch-action: none; cursor: grab;
     }
+    #scene-canvas:active { cursor: grabbing; }
 
-    #scene-canvas:active {
-      cursor: grabbing;
-    }
-
-    /* Subtle optical vignette matching the shaded tree-arch photograph */
     #optical-vignette {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
+      position: fixed; inset: 0; pointer-events: none;
       background: radial-gradient(
-        ellipse 66% 62% at 50% 54%,
-        rgba(0, 0, 0, 0) 48%,
-        rgba(8, 10, 7, 0.28) 78%,
-        rgba(4, 5, 4, 0.62) 100%
+        ellipse 68% 64% at 50% 54%,
+        rgba(0, 0, 0, 0) 52%,
+        rgba(8, 10, 7, 0.22) 82%,
+        rgba(4, 5, 4, 0.52) 100%
       );
       transition: opacity 0.35s ease;
     }
 
-    /* Optional 3:4 reference frame guide */
     #frame-guide {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 5;
+      position: fixed; inset: 0; pointer-events: none;
+      display: none; align-items: center; justify-content: center; z-index: 5;
     }
-
-    #frame-guide.active {
-      display: flex;
-    }
-
+    #frame-guide.active { display: flex; }
     #frame-guide .guide-box {
-      height: min(92dvh, 92vh);
-      aspect-ratio: 3 / 4;
-      max-width: 94vw;
+      height: min(92dvh, 92vh); aspect-ratio: 3 / 4; max-width: 94vw;
       border: 1.5px dashed rgba(243, 239, 232, 0.55);
       box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.42);
-      border-radius: 6px;
-      position: relative;
+      border-radius: 6px; position: relative;
     }
-
     #frame-guide .guide-label {
-      position: absolute;
-      top: 10px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(14, 15, 14, 0.78);
-      color: var(--text);
-      font-size: 11px;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      padding: 4px 10px;
-      border-radius: 999px;
-      border: 1px solid var(--panel-border);
+      position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+      background: rgba(14, 15, 14, 0.78); color: var(--text);
+      font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase;
+      padding: 4px 10px; border-radius: 999px; border: 1px solid var(--panel-border);
       white-space: nowrap;
     }
 
-    /* HUD */
     #hud {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 10;
-      transition: opacity 0.3s ease;
+      position: fixed; inset: 0; pointer-events: none; z-index: 10;
+      transition: opacity 0.35s ease;
     }
-
-    body.contemplation #hud {
-      opacity: 0;
-      pointer-events: none;
-    }
+    body.contemplation #hud { opacity: 0; pointer-events: none; }
 
     #restore-hud-btn {
       position: fixed;
       top: calc(14px + var(--safe-top));
       right: calc(14px + var(--safe-right));
-      z-index: 20;
-      display: none;
-      pointer-events: auto;
-      min-height: 44px;
-      padding: 0 14px;
-      border-radius: 999px;
+      z-index: 20; display: none; pointer-events: auto;
+      min-height: 44px; padding: 0 14px; border-radius: 999px;
       border: 1px solid var(--panel-border);
-      background: var(--panel-bg);
-      color: var(--text);
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      background: var(--panel-bg); color: var(--text);
+      font-size: 13px; font-weight: 500; cursor: pointer;
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
       box-shadow: var(--shadow);
     }
-
-    body.contemplation #restore-hud-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
+    body.contemplation #restore-hud-btn { display: inline-flex; align-items: center; gap: 8px; }
 
     .top-bar {
       position: absolute;
       top: calc(14px + var(--safe-top));
       left: calc(14px + var(--safe-left));
       right: calc(14px + var(--safe-right));
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
       pointer-events: none;
     }
 
@@ -175,368 +112,186 @@
       background: var(--panel-bg);
       border: 1px solid var(--panel-border);
       border-radius: var(--radius);
-      padding: 10px 14px;
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      padding: 10px 15px;
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
       box-shadow: var(--shadow);
-      max-width: min(320px, 62vw);
+      max-width: min(360px, 56vw);
     }
+    .title-card h1 { margin: 0; font-size: clamp(14px, 2vw, 17px); font-weight: 600; letter-spacing: 0.01em; }
+    .title-card p { margin: 2px 0 0; font-size: 12px; color: var(--text-muted); }
 
-    .title-card h1 {
-      margin: 0;
-      font-size: 14px;
-      font-weight: 600;
-      letter-spacing: 0.01em;
-    }
-
-    .title-card p {
-      margin: 2px 0 0;
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    .top-actions {
-      pointer-events: auto;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: flex-end;
-      gap: 8px;
-    }
+    .top-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; pointer-events: auto; }
 
     .btn {
       appearance: none;
       border: 1px solid var(--panel-border);
       background: var(--panel-bg);
       color: var(--text);
-      border-radius: 11px;
-      min-height: 44px;
-      min-width: 44px;
-      padding: 0 12px;
-      font-size: 13px;
-      font-weight: 500;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
+      min-height: 42px; min-width: 42px;
+      padding: 0 13px; border-radius: 999px;
+      font-size: 13px; font-weight: 500;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
       cursor: pointer;
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
       transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+      white-space: nowrap;
+    }
+    .btn:hover { background: rgba(34, 38, 34, 0.88); border-color: rgba(255, 245, 232, 0.28); }
+    .btn:active { transform: scale(0.97); }
+    .btn.active { background: var(--accent-soft); border-color: var(--accent); color: #fff4ec; }
+    .btn:focus-visible, select:focus-visible, input:focus-visible {
+      outline: 2px solid var(--accent); outline-offset: 2px;
     }
 
-    .btn:hover {
-      background: rgba(34, 37, 33, 0.9);
-      border-color: rgba(255, 245, 232, 0.28);
-    }
-
-    .btn:active {
-      transform: scale(0.97);
-    }
-
-    .btn:focus-visible,
-    select:focus-visible,
-    input:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
-    }
-
-    .btn.active {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-      color: #fff6ee;
-    }
-
-    /* Bottom camera bar */
     .bottom-bar {
       position: absolute;
-      bottom: calc(14px + var(--safe-bottom));
       left: calc(14px + var(--safe-left));
       right: calc(14px + var(--safe-right));
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: 10px;
+      bottom: calc(14px + var(--safe-bottom));
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
       pointer-events: none;
     }
 
     .camera-pills {
-      pointer-events: auto;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      background: var(--panel-bg);
-      border: 1px solid var(--panel-border);
-      border-radius: var(--radius);
-      padding: 6px;
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      box-shadow: var(--shadow);
+      display: flex; gap: 6px; pointer-events: auto;
+      overflow-x: auto; max-width: 100%; padding-bottom: 2px;
+      scrollbar-width: none;
     }
-
-    .camera-pills .btn {
-      min-height: 38px;
-      padding: 0 11px;
-      font-size: 12px;
-      box-shadow: none;
-      background: transparent;
-      border-color: transparent;
-    }
-
-    .camera-pills .btn.active {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-    }
+    .camera-pills::-webkit-scrollbar { display: none; }
 
     .status-pill {
       pointer-events: auto;
       background: var(--panel-bg);
       border: 1px solid var(--panel-border);
       border-radius: 999px;
-      padding: 8px 12px;
-      font-size: 11.5px;
-      color: var(--text-muted);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      padding: 8px 14px;
+      font-size: 12px; color: var(--text-muted);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      display: inline-flex; align-items: center; gap: 8px;
       box-shadow: var(--shadow);
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
     }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: 0 0 auto; }
 
-    .status-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--ok);
-    }
-
-    /* Side Drawer */
     #drawer {
       position: fixed;
-      top: calc(70px + var(--safe-top));
+      top: calc(68px + var(--safe-top));
       right: calc(14px + var(--safe-right));
-      bottom: calc(74px + var(--safe-bottom));
-      width: min(320px, calc(100vw - 28px));
-      background: rgba(14, 16, 14, 0.9);
+      width: min(350px, calc(100vw - 28px));
+      max-height: calc(100dvh - 150px - var(--safe-top) - var(--safe-bottom));
+      overflow-y: auto;
+      background: rgba(15, 17, 15, 0.90);
       border: 1px solid var(--panel-border);
       border-radius: var(--radius);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      padding: 16px;
       box-shadow: var(--shadow);
-      padding: 14px;
-      overflow-y: auto;
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
       pointer-events: auto;
+      transform: translateY(-8px) scale(0.98);
+      opacity: 0; visibility: hidden;
+      transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
       z-index: 15;
-      display: none;
-      flex-direction: column;
-      gap: 14px;
     }
+    #drawer.open { opacity: 1; transform: translateY(0) scale(1); visibility: visible; }
 
-    #drawer.open {
-      display: flex;
+    .drawer-section + .drawer-section {
+      margin-top: 14px; padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
     }
-
-    .drawer-section {
-      border-bottom: 1px solid rgba(255, 245, 232, 0.09);
-      padding-bottom: 12px;
-    }
-
-    .drawer-section:last-child {
-      border-bottom: none;
-      padding-bottom: 0;
-    }
-
     .drawer-section h2 {
-      margin: 0 0 8px;
-      font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: 0.07em;
-      color: var(--text-muted);
+      margin: 0 0 10px; font-size: 11px; text-transform: uppercase;
+      letter-spacing: 0.09em; color: var(--text-muted); font-weight: 600;
     }
-
     .control-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 8px;
-      font-size: 13px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 9px; font-size: 13px;
     }
-
-    .control-row:last-child {
-      margin-bottom: 0;
+    .control-row:last-child { margin-bottom: 0; }
+    .control-row select, .control-row input[type="range"] { width: 152px; accent-color: var(--accent); }
+    .control-row select {
+      background: rgba(255, 255, 255, 0.08); color: var(--text);
+      border: 1px solid var(--panel-border); border-radius: 8px; padding: 6px 10px; font-size: 13px;
     }
+    .control-row select option { background: #181a18; color: #f4f0e8; }
 
-    select {
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--text);
-      border: 1px solid var(--panel-border);
-      border-radius: 8px;
-      padding: 7px 10px;
-      font-size: 13px;
-      min-height: 36px;
+    .spot-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
     }
+    .spot-grid .btn { min-height: 36px; border-radius: 10px; font-size: 12px; }
 
-    select option {
-      background: #171917;
-      color: var(--text);
-    }
-
-    input[type="range"] {
-      width: 130px;
-      accent-color: var(--accent);
-    }
-
-    .kbd-list {
-      margin: 0;
-      padding: 0;
-      list-style: none;
-      display: grid;
-      gap: 6px;
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    .kbd-list li {
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    kbd {
-      background: rgba(255, 255, 255, 0.1);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 5px;
-      padding: 1px 6px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11px;
-      color: var(--text);
-    }
-
-    .metrics-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 6px;
-      font-size: 11.5px;
-    }
-
+    .metrics-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     .metric-box {
       background: rgba(255, 255, 255, 0.04);
       border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 8px;
-      padding: 6px 8px;
+      border-radius: 10px; padding: 8px 10px;
+    }
+    .metric-box span { display: block; font-size: 11px; color: var(--text-muted); }
+    .metric-box strong { font-size: 14px; font-weight: 600; }
+
+    .kbd-list { margin: 0; padding: 0; list-style: none; font-size: 12px; color: var(--text-muted); display: grid; gap: 5px; }
+    .kbd-list li { display: flex; justify-content: space-between; gap: 8px; }
+    kbd {
+      background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 5px; padding: 1px 6px; font-size: 11px; color: var(--text); font-family: inherit;
     }
 
-    .metric-box span {
-      display: block;
-      color: var(--text-muted);
-      font-size: 10.5px;
-    }
-
-    .metric-box strong {
-      font-size: 13px;
-      color: var(--text);
-    }
-
-    /* Loading & Error Overlays */
-    #status-overlay {
+    /* Mobile walk D-pad */
+    #walk-pad {
       position: fixed;
-      inset: 0;
-      z-index: 30;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: radial-gradient(circle at 50% 45%, #1c211b 0%, #0a0b0a 100%);
-      padding: 20px;
-      transition: opacity 0.4s ease;
+      left: calc(16px + var(--safe-left));
+      bottom: calc(76px + var(--safe-bottom));
+      z-index: 12;
+      display: none;
+      grid-template-columns: repeat(3, 44px);
+      grid-template-rows: repeat(2, 44px);
+      gap: 4px;
+      pointer-events: auto;
     }
-
-    #status-overlay.hidden {
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    .overlay-card {
-      max-width: 440px;
-      width: 100%;
-      background: rgba(18, 20, 18, 0.92);
-      border: 1px solid var(--panel-border);
-      border-radius: 18px;
-      padding: 22px;
-      box-shadow: var(--shadow);
-      text-align: center;
-    }
-
-    .overlay-card h2 {
-      margin: 0 0 8px;
-      font-size: 18px;
-    }
-
-    .overlay-card p {
-      margin: 0;
-      font-size: 13.5px;
-      color: var(--text-muted);
-    }
-
-    .spinner {
-      width: 34px;
-      height: 34px;
-      margin: 0 auto 14px;
-      border-radius: 50%;
-      border: 3px solid rgba(255, 255, 255, 0.14);
-      border-top-color: var(--accent);
-      animation: spin 0.9s linear infinite;
-    }
-
-    @keyframes spin {
-      to { transform: rotate(360deg); }
+    #walk-pad.visible { display: grid; }
+    #walk-pad button {
+      border-radius: 10px; border: 1px solid var(--panel-border);
+      background: var(--panel-bg); color: var(--text);
+      font-size: 16px; cursor: pointer;
     }
 
     #toast {
-      position: fixed;
-      bottom: calc(74px + var(--safe-bottom));
-      left: 50%;
-      transform: translateX(-50%) translateY(12px);
-      background: rgba(16, 18, 16, 0.92);
-      color: var(--text);
+      position: fixed; left: 50%; bottom: calc(74px + var(--safe-bottom));
+      transform: translateX(-50%) translateY(10px);
+      background: rgba(15, 17, 15, 0.90);
       border: 1px solid var(--panel-border);
-      border-radius: 999px;
-      padding: 8px 16px;
-      font-size: 12.5px;
-      opacity: 0;
-      pointer-events: none;
-      z-index: 25;
-      transition: opacity 0.25s ease, transform 0.25s ease;
+      color: var(--text); padding: 8px 14px; border-radius: 999px; font-size: 12.5px;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 30; backdrop-filter: blur(10px);
     }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    #toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
+    #status-overlay {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      padding: 24px; background: rgba(9, 10, 9, 0.88); z-index: 50;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
     }
-
-    @media (max-width: 680px) {
-      .title-card p {
-        display: none;
-      }
-      .status-pill {
-        display: none;
-      }
-      .btn-label {
-        display: none;
-      }
-      .camera-pills .btn-label {
-        display: inline;
-      }
+    #status-overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .overlay-card {
+      max-width: 440px; width: 100%;
+      background: rgba(20, 22, 20, 0.95);
+      border: 1px solid var(--panel-border); border-radius: 18px;
+      padding: 24px; text-align: center; box-shadow: var(--shadow);
     }
+    .overlay-card h2 { margin: 0 0 8px; font-size: 18px; }
+    .overlay-card p { margin: 0; font-size: 14px; color: var(--text-muted); }
+    .spinner {
+      width: 34px; height: 34px; margin: 0 auto 14px;
+      border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.14);
+      border-top-color: var(--accent); animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
-    @media (prefers-reduced-motion: reduce) {
-      .spinner {
-        animation: none;
-      }
-      * {
-        transition-duration: 0.01ms !important;
-      }
+    @media (max-width: 640px) {
+      .title-card { padding: 8px 11px; max-width: 52vw; }
+      .title-card p { display: none; }
+      .btn .btn-label { display: none; }
+      .camera-pills .btn .btn-label { display: inline; font-size: 12px; }
+      .status-pill { display: none; }
     }
   </style>
 
@@ -548,15 +303,14 @@
       }
     }
   </script>
+  <script src="/Sistema/shared/sangi-bridge.js"></script>
 </head>
 <body>
-  <main id="viewport" aria-label="Cena 3D interativa de um banco de madeira sob árvores em uma praça">
-    <canvas id="scene-canvas" tabindex="0" aria-label="Canvas 3D interativo. Arraste para orbitar, role para aproximar, pressione R para restaurar a câmera."></canvas>
+  <main id="viewport" aria-label="Cena 3D interativa de uma praça brasileira com banco de madeira">
+    <canvas id="scene-canvas" tabindex="0" aria-label="Canvas 3D interativo. Arraste para explorar, clique na fonte ou nas folhas para interagir, pressione R para restaurar a vista original."></canvas>
     <div id="optical-vignette" aria-hidden="true"></div>
     <div id="frame-guide" aria-hidden="true">
-      <div class="guide-box">
-        <div class="guide-label">Enquadramento de Referência 3:4</div>
-      </div>
+      <div class="guide-box"><div class="guide-label">Enquadramento de Referência 3:4</div></div>
     </div>
   </main>
 
@@ -568,26 +322,90 @@
     <header class="top-bar">
       <div class="title-card">
         <h1>Banco na Praça</h1>
-        <p>Reconstrução 3D procedural em Three.js</p>
+        <p>Praça brasileira viva e fotorrealista</p>
       </div>
 
       <div class="top-actions" role="toolbar" aria-label="Controles principais">
-        <button id="btn-reset" class="btn" type="button" title="Restaurar câmera de referência (R)" aria-label="Restaurar câmera de referência">
+        <button id="btn-reset" class="btn" type="button" title="Restaurar vista original (R)" aria-label="Restaurar vista original">
           <span aria-hidden="true">↺</span><span class="btn-label">Referência</span>
         </button>
-        <button id="btn-audio" class="btn" type="button" title="Ativar/desativar som ambiente da praça (M)" aria-label="Ativar som ambiente" aria-pressed="false">
+        <button id="btn-audio" class="btn" type="button" title="Ativar/desativar som espacial (M)" aria-label="Ativar som ambiente" aria-pressed="false">
           <span aria-hidden="true">🔇</span><span class="btn-label">Áudio</span>
         </button>
-        <button id="btn-contemplate" class="btn" type="button" title="Modo contemplação — ocultar interface (H)" aria-label="Modo contemplação" aria-pressed="false">
+        <button id="btn-contemplate" class="btn" type="button" title="Modo contemplativo — ocultar interface (H)" aria-label="Modo contemplação" aria-pressed="false">
           <span aria-hidden="true">◉</span><span class="btn-label">Contemplar</span>
         </button>
-        <button id="btn-drawer" class="btn" type="button" title="Abrir painel de ajustes e instruções" aria-label="Abrir ajustes" aria-expanded="false" aria-controls="drawer">
+        <button id="btn-drawer" class="btn" type="button" title="Abrir painel de ajustes" aria-label="Abrir ajustes" aria-expanded="false" aria-controls="drawer">
           <span aria-hidden="true">☰</span><span class="btn-label">Ajustes</span>
         </button>
       </div>
     </header>
 
     <aside id="drawer" aria-label="Ajustes da cena e instruções">
+      <section class="drawer-section">
+        <h2>Clima e Horário</h2>
+        <div class="control-row">
+          <label for="weather-select">Condição</label>
+          <select id="weather-select">
+            <option value="amanhecer">Amanhecer</option>
+            <option value="manha">Manhã</option>
+            <option value="meio_dia">Meio-dia</option>
+            <option value="fim_de_tarde" selected>Fim de tarde</option>
+            <option value="anoitecer">Anoitecer</option>
+            <option value="noite">Noite</option>
+            <option value="chuva_leve">Chuva leve</option>
+            <option value="pos_chuva">Depois da chuva</option>
+            <option value="nublado">Dia nublado</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="drawer-section">
+        <h2>Ambiente</h2>
+        <div class="control-row">
+          <label for="wind-strength">Intensidade do vento</label>
+          <input id="wind-strength" type="range" min="0" max="1" step="0.05" value="0.38" aria-label="Intensidade do vento" />
+        </div>
+        <div class="control-row">
+          <label for="toggle-lamps">Iluminação da praça</label>
+          <button id="toggle-lamps" class="btn" style="min-height:36px;padding:0 12px;" type="button">Auto</button>
+        </div>
+        <div class="control-row">
+          <label for="toggle-motion">Brisa e vida</label>
+          <button id="toggle-motion" class="btn" style="min-height:36px;padding:0 12px;" type="button" aria-pressed="true">Ativo</button>
+        </div>
+      </section>
+
+      <section class="drawer-section">
+        <h2>Explorar Pontos</h2>
+        <div class="spot-grid">
+          <button class="btn" type="button" data-spot="bench">Banco Central</button>
+          <button class="btn" type="button" data-spot="fountain">Fonte de Pedra</button>
+          <button class="btn" type="button" data-spot="coreto">Coreto</button>
+          <button class="btn" type="button" data-spot="pergola">Pergolado</button>
+        </div>
+      </section>
+
+      <section class="drawer-section">
+        <h2>Fotografia & Áudio</h2>
+        <div class="control-row">
+          <label for="exposure">Exposição</label>
+          <input id="exposure" type="range" min="0.7" max="1.5" step="0.02" value="1.08" aria-label="Exposição" />
+        </div>
+        <div class="control-row">
+          <label for="toggle-guide">Moldura 3:4</label>
+          <button id="toggle-guide" class="btn" style="min-height:36px;padding:0 12px;" type="button" aria-pressed="false">Oculta</button>
+        </div>
+        <div class="control-row">
+          <label for="audio-volume">Volume espacial</label>
+          <input id="audio-volume" type="range" min="0" max="1" step="0.05" value="0.35" aria-label="Volume do áudio" />
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <button id="btn-screenshot" class="btn" style="flex:1;min-height:38px;" type="button">Capturar PNG</button>
+          <button id="btn-fullscreen" class="btn" style="flex:1;min-height:38px;" type="button">Tela cheia</button>
+        </div>
+      </section>
+
       <section class="drawer-section">
         <h2>Qualidade Gráfica</h2>
         <div class="control-row">
@@ -600,47 +418,6 @@
             <option value="ultra">Ultra</option>
           </select>
         </div>
-        <div class="control-row">
-          <label for="toggle-motion">Brisa e movimento</label>
-          <button id="toggle-motion" class="btn" style="min-height:36px;padding:0 12px;" type="button" aria-pressed="true">Ativo</button>
-        </div>
-        <div class="control-row">
-          <label for="toggle-guide">Moldura 3:4</label>
-          <button id="toggle-guide" class="btn" style="min-height:36px;padding:0 12px;" type="button" aria-pressed="false">Oculta</button>
-        </div>
-        <div class="control-row">
-          <label for="audio-volume">Volume ambiente</label>
-          <input id="audio-volume" type="range" min="0" max="1" step="0.05" value="0.35" aria-label="Volume do áudio ambiente" />
-        </div>
-        <div class="control-row">
-          <label for="exposure">Exposição</label>
-          <input id="exposure" type="range" min="0.6" max="1.6" step="0.02" value="1.08" aria-label="Exposição do tone mapping" />
-        </div>
-      </section>
-
-      <section class="drawer-section">
-        <h2>Ações</h2>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button id="btn-screenshot" class="btn" style="flex:1;min-height:40px;" type="button">Capturar PNG</button>
-          <button id="btn-fullscreen" class="btn" style="flex:1;min-height:40px;" type="button">Tela cheia</button>
-        </div>
-      </section>
-
-      <section class="drawer-section">
-        <h2>Controles e Atalhos</h2>
-        <ul class="kbd-list">
-          <li><span>Orbitar / Zoom / Mover</span><span>Arrastar / Roda / Dir.</span></li>
-          <li><span>Toque (mobile)</span><span>1 dedo / Pinça / 2 dedos</span></li>
-          <li><span>Câmera de referência</span><kbd>R</kbd></li>
-          <li><span>Vistas (Ref / Lateral / Detalhe)</span><span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></span></li>
-          <li><span>Pausar brisa</span><kbd>Espaço</kbd></li>
-          <li><span>Ocultar interface</span><kbd>H</kbd></li>
-          <li><span>Áudio ambiente</span><kbd>M</kbd></li>
-        </ul>
-      </section>
-
-      <section class="drawer-section">
-        <h2>Telemetria WebGL</h2>
         <div class="metrics-grid">
           <div class="metric-box"><span>FPS</span><strong id="m-fps">--</strong></div>
           <div class="metric-box"><span>Perfil ativo</span><strong id="m-tier">--</strong></div>
@@ -648,17 +425,38 @@
           <div class="metric-box"><span>Triângulos</span><strong id="m-tris">--</strong></div>
         </div>
       </section>
+
+      <section class="drawer-section">
+        <h2>Atalhos</h2>
+        <ul class="kbd-list">
+          <li><span>Vista original / Modos</span><span><kbd>R</kbd> <kbd>1</kbd>–<kbd>7</kbd></span></li>
+          <li><span>Caminhar (modo Caminhar)</span><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span></li>
+          <li><span>Pausar brisa / Ocultar HUD</span><span><kbd>Espaço</kbd> <kbd>H</kbd></span></li>
+          <li><span>Áudio / Postes</span><span><kbd>M</kbd> <kbd>L</kbd></span></li>
+        </ul>
+      </section>
     </aside>
 
+    <div id="walk-pad" aria-label="Controles de caminhada">
+      <span></span><button type="button" data-walk="w" aria-label="Avançar">▲</button><span></span>
+      <button type="button" data-walk="a" aria-label="Esquerda">◀</button>
+      <button type="button" data-walk="s" aria-label="Recuar">▼</button>
+      <button type="button" data-walk="d" aria-label="Direita">▶</button>
+    </div>
+
     <footer class="bottom-bar">
-      <nav class="camera-pills" aria-label="Presets de câmera">
-        <button id="cam-ref" class="btn active" type="button" aria-pressed="true"><span class="btn-label">1 · Referência</span></button>
-        <button id="cam-side" class="btn" type="button" aria-pressed="false"><span class="btn-label">2 · Lateral 3D</span></button>
-        <button id="cam-macro" class="btn" type="button" aria-pressed="false"><span class="btn-label">3 · Madeira</span></button>
+      <nav class="camera-pills" aria-label="Modos de exploração">
+        <button id="cam-ref" class="btn active" type="button" aria-pressed="true"><span class="btn-label">1 · Original</span></button>
+        <button id="cam-sit" class="btn" type="button" aria-pressed="false"><span class="btn-label">2 · Sentar</span></button>
+        <button id="cam-walk" class="btn" type="button" aria-pressed="false"><span class="btn-label">3 · Caminhar</span></button>
+        <button id="cam-canopy" class="btn" type="button" aria-pressed="false"><span class="btn-label">4 · Copas</span></button>
+        <button id="cam-macro" class="btn" type="button" aria-pressed="false"><span class="btn-label">5 · Macro</span></button>
+        <button id="cam-aerial" class="btn" type="button" aria-pressed="false"><span class="btn-label">6 · Aérea</span></button>
+        <button id="cam-tour" class="btn" type="button" aria-pressed="false"><span class="btn-label">7 · Passeio</span></button>
       </nav>
       <div class="status-pill" aria-live="polite">
         <span class="status-dot" id="status-dot"></span>
-        <span id="status-text">Arraste para explorar em 3D</span>
+        <span id="status-text">Clique na fonte ou folhas • Arraste para explorar</span>
       </div>
     </footer>
   </div>
@@ -668,12 +466,25 @@
   <div id="status-overlay" role="status" aria-live="polite">
     <div class="overlay-card" id="overlay-content">
       <div class="spinner" aria-hidden="true"></div>
-      <h2>Construindo cena 3D...</h2>
-      <p>Gerando geometria procedural, texturas PBR de madeira e folhagem em Three.js.</p>
+      <h2>Construindo praça 3D...</h2>
+      <p>Gerando texturas PBR, botânica procedural, fonte e ecossistema.</p>
     </div>
   </div>
 
   <script type="module">
+    import { WindSystem } from './js/wind.js';
+    import { TextureGenerator } from './js/textures.js';
+    import { AmbientAudioSystem } from './js/audio.js';
+    import { buildHeroBench } from './js/bench.js';
+    import { buildPlazaTrees } from './js/trees.js';
+    import { buildTerrainAndFlora, getGroundHeight } from './js/terrain.js';
+    import { buildPlazaFountain } from './js/fountain.js';
+    import { buildPlazaArchitecture } from './js/plaza.js';
+    import { buildUrbanSurroundings } from './js/city.js';
+    import { buildWildlifeEcosystem } from './js/wildlife.js';
+    import { buildEnvironmentAndWeather, WEATHER_PRESETS } from './js/environment.js';
+    import { setupCameraAndInteractions } from './js/camera.js';
+
     const overlay = document.getElementById('status-overlay');
     const overlayContent = document.getElementById('overlay-content');
 
@@ -689,624 +500,20 @@
       overlayContent.append(h, p);
     }
 
-    function clearFatalError() {
-      overlay.setAttribute('role', 'status');
-    }
-
-    // Dynamic import with graceful failure when the vendored copy cannot be resolved
     let THREE, OrbitControls;
     try {
       [THREE, { OrbitControls }] = await Promise.all([
         import('three'),
         import('three/addons/controls/OrbitControls.js')
       ]);
-      clearFatalError();
     } catch (err) {
       showFatalError(
         'Não foi possível carregar o Three.js',
-        'Esta cena usa a cópia local do Three.js em Sistema/shared/vendor e precisa ser aberta por um servidor HTTP (ex.: python -m http.server) ou por um navegador com suporte a importmap. Abrir o arquivo via file:// bloqueia módulos ES.'
+        'Esta cena usa a cópia local do Three.js em Sistema/shared/vendor e precisa ser aberta por um servidor HTTP.'
       );
       throw err;
     }
 
-    // -------------------------------------------------------------------------
-    // 1. Seeded PRNG & Noise Utilities (reproducible procedural detail)
-    // -------------------------------------------------------------------------
-    class SeededRNG {
-      constructor(seed = 20261129) {
-        this.state = seed >>> 0;
-      }
-      next() {
-        let t = (this.state += 0x6D2B79F5);
-        t = Math.imul(t ^ (t >>> 15), t | 1);
-        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-      }
-      range(min, max) {
-        return min + (max - min) * this.next();
-      }
-      int(min, max) {
-        return Math.floor(this.range(min, max + 1));
-      }
-    }
-
-    function valueNoise2D(x, y, seed = 1337) {
-      const xi = Math.floor(x);
-      const yi = Math.floor(y);
-      const xf = x - xi;
-      const yf = y - yi;
-      const u = xf * xf * (3 - 2 * xf);
-      const v = yf * yf * (3 - 2 * yf);
-      const hash = (ix, iy) => {
-        let h = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041);
-        h = (h ^ (h >>> 13)) * 1274126177;
-        return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-      };
-      const a = hash(xi, yi);
-      const b = hash(xi + 1, yi);
-      const c = hash(xi, yi + 1);
-      const d = hash(xi + 1, yi + 1);
-      return (a + (b - a) * u) + ((c - a) + (a - b - c + d) * u) * v;
-    }
-
-    function fbm2D(x, y, octaves = 4, seed = 1337) {
-      let val = 0;
-      let amp = 0.5;
-      let freq = 1;
-      for (let i = 0; i < octaves; i++) {
-        val += amp * valueNoise2D(x * freq, y * freq, seed + i * 97);
-        freq *= 2.02;
-        amp *= 0.5;
-      }
-      return val;
-    }
-
-    // -------------------------------------------------------------------------
-    // 2. Procedural PBR TextureGenerator
-    // -------------------------------------------------------------------------
-    class TextureGenerator {
-      constructor(maxAnisotropy = 4) {
-        this.maxAnisotropy = Math.min(maxAnisotropy, 8);
-        this.textures = [];
-      }
-
-      register(tex, isColor = true) {
-        tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-        tex.anisotropy = this.maxAnisotropy;
-        tex.needsUpdate = true;
-        this.textures.push(tex);
-        return tex;
-      }
-
-      createWoodTextures(variantSeed = 11, tintShift = 0) {
-        const w = 512;
-        const h = 256;
-        const cColor = document.createElement('canvas');
-        const cRough = document.createElement('canvas');
-        const cBump = document.createElement('canvas');
-        cColor.width = cRough.width = cBump.width = w;
-        cColor.height = cRough.height = cBump.height = h;
-
-        const ctxC = cColor.getContext('2d');
-        const ctxR = cRough.getContext('2d');
-        const ctxB = cBump.getContext('2d');
-
-        const imgC = ctxC.createImageData(w, h);
-        const imgR = ctxR.createImageData(w, h);
-        const imgB = ctxB.createImageData(w, h);
-
-        // Warm tropical hardwood (ipê / jatobá / mogno avermelhado), muted so the
-        // varnish reads as aged wood instead of plastic red.
-        const baseR = 104 + tintShift * 22;
-        const baseG = 56 + tintShift * 14;
-        const baseB = 37 + tintShift * 8;
-
-        // U runs along the plank length, V across it: the noise is stretched
-        // along U so the grain reads as long fibres, not blotches.
-        for (let y = 0; y < h; y++) {
-          for (let x = 0; x < w; x++) {
-            const nx = x / w;
-            const ny = y / h;
-            const warp = fbm2D(nx * 1.4, ny * 7.0, 4, variantSeed) * 1.4;
-            const rings = Math.sin((ny * 34.0 + warp * 5.0) * Math.PI);
-            const grain = 0.5 + 0.5 * rings;
-            const fineFiber = valueNoise2D(nx * 22, ny * 180, variantSeed + 31);
-            const pore = valueNoise2D(nx * 40, ny * 260, variantSeed + 71) > 0.88 ? -0.12 : 0;
-            const macroTone = fbm2D(nx * 1.0, ny * 3.0, 3, variantSeed + 109) - 0.5;
-
-            const shade = 0.74 + grain * 0.24 + (fineFiber - 0.5) * 0.10 + macroTone * 0.18 + pore;
-
-            const idx = (y * w + x) * 4;
-            imgC.data[idx] = Math.max(18, Math.min(245, baseR * shade));
-            imgC.data[idx + 1] = Math.max(10, Math.min(220, baseG * shade * (0.94 + grain * 0.1)));
-            imgC.data[idx + 2] = Math.max(6, Math.min(200, baseB * shade * 0.92));
-            imgC.data[idx + 3] = 255;
-
-            // Varnished satin roughness: smoother on ridges, slightly rougher in pores
-            const roughVal = Math.max(45, Math.min(185, (0.36 + (1 - grain) * 0.16 - pore * 1.4) * 255));
-            imgR.data[idx] = imgR.data[idx + 1] = imgR.data[idx + 2] = roughVal;
-            imgR.data[idx + 3] = 255;
-
-            const bumpVal = Math.max(0, Math.min(255, (0.5 + (grain - 0.5) * 0.45 + (fineFiber - 0.5) * 0.25 + pore * 1.8) * 255));
-            imgB.data[idx] = imgB.data[idx + 1] = imgB.data[idx + 2] = bumpVal;
-            imgB.data[idx + 3] = 255;
-          }
-        }
-
-        ctxC.putImageData(imgC, 0, 0);
-        ctxR.putImageData(imgR, 0, 0);
-        ctxB.putImageData(imgB, 0, 0);
-
-        const map = this.register(new THREE.CanvasTexture(cColor), true);
-        const roughnessMap = this.register(new THREE.CanvasTexture(cRough), false);
-        const bumpMap = this.register(new THREE.CanvasTexture(cBump), false);
-        [map, roughnessMap, bumpMap].forEach((t) => {
-          t.wrapS = t.wrapT = THREE.RepeatWrapping;
-        });
-        return { map, roughnessMap, bumpMap };
-      }
-
-      createBarkTextures() {
-        // Tiled bark only needs a small map: 256 keeps generation fast.
-        const size = 256;
-        const cColor = document.createElement('canvas');
-        const cBump = document.createElement('canvas');
-        cColor.width = cBump.width = size;
-        cColor.height = cBump.height = size;
-        const ctxC = cColor.getContext('2d');
-        const ctxB = cBump.getContext('2d');
-        const imgC = ctxC.createImageData(size, size);
-        const imgB = ctxB.createImageData(size, size);
-
-        for (let y = 0; y < size; y++) {
-          for (let x = 0; x < size; x++) {
-            const nx = x / size;
-            const ny = y / size;
-            const ridge = fbm2D(nx * 14, ny * 3.5, 4, 401);
-            const crack = Math.abs(fbm2D(nx * 24, ny * 7, 3, 509) - 0.5);
-            const furrow = Math.min(1, crack * 3.2);
-            const moss = fbm2D(nx * 6, ny * 6, 3, 613);
-            const hVal = ridge * 0.65 + furrow * 0.35;
-
-            const idx = (y * size + x) * 4;
-            let r = 34 + hVal * 32;
-            let g = 29 + hVal * 28;
-            let b = 24 + hVal * 22;
-            if (moss > 0.67) {
-              const m = (moss - 0.67) * 2.2;
-              r = r * (1 - m * 0.25) + 28 * m * 0.25;
-              g = g * (1 - m * 0.3) + 46 * m * 0.3;
-              b = b * (1 - m * 0.25) + 22 * m * 0.25;
-            }
-            imgC.data[idx] = Math.min(255, r);
-            imgC.data[idx + 1] = Math.min(255, g);
-            imgC.data[idx + 2] = Math.min(255, b);
-            imgC.data[idx + 3] = 255;
-
-            const bv = Math.max(0, Math.min(255, hVal * 255));
-            imgB.data[idx] = imgB.data[idx + 1] = imgB.data[idx + 2] = bv;
-            imgB.data[idx + 3] = 255;
-          }
-        }
-        ctxC.putImageData(imgC, 0, 0);
-        ctxB.putImageData(imgB, 0, 0);
-
-        const map = this.register(new THREE.CanvasTexture(cColor), true);
-        const bumpMap = this.register(new THREE.CanvasTexture(cBump), false);
-        [map, bumpMap].forEach((t) => {
-          t.wrapS = t.wrapT = THREE.RepeatWrapping;
-          t.repeat.set(2, 5);
-        });
-        return { map, bumpMap };
-      }
-
-      createDirtTextures() {
-        // Tiled soil map: 256 is enough and cuts generation time by 4x.
-        const size = 256;
-        const cColor = document.createElement('canvas');
-        const cBump = document.createElement('canvas');
-        cColor.width = cBump.width = size;
-        cColor.height = cBump.height = size;
-        const ctxC = cColor.getContext('2d');
-        const ctxB = cBump.getContext('2d');
-        const imgC = ctxC.createImageData(size, size);
-        const imgB = ctxB.createImageData(size, size);
-
-        // Reddish-brown compacted Brazilian soil (terra batida)
-        for (let y = 0; y < size; y++) {
-          for (let x = 0; x < size; x++) {
-            const nx = x / size;
-            const ny = y / size;
-            const nMacro = fbm2D(nx * 5, ny * 5, 4, 811);
-            const nGran = fbm2D(nx * 36, ny * 36, 3, 919);
-            const pebble = valueNoise2D(nx * 85, ny * 85, 1021) > 0.91 ? 0.24 : 0;
-            const shade = 0.65 + nMacro * 0.42 + (nGran - 0.5) * 0.24 + pebble;
-
-            const idx = (y * size + x) * 4;
-            imgC.data[idx] = Math.max(20, Math.min(255, 86 * shade));
-            imgC.data[idx + 1] = Math.max(14, Math.min(255, 55 * shade));
-            imgC.data[idx + 2] = Math.max(10, Math.min(255, 36 * shade));
-            imgC.data[idx + 3] = 255;
-
-            const bv = Math.max(0, Math.min(255, (nGran * 0.7 + pebble * 1.4) * 255));
-            imgB.data[idx] = imgB.data[idx + 1] = imgB.data[idx + 2] = bv;
-            imgB.data[idx + 3] = 255;
-          }
-        }
-        ctxC.putImageData(imgC, 0, 0);
-        ctxB.putImageData(imgB, 0, 0);
-
-        const map = this.register(new THREE.CanvasTexture(cColor), true);
-        const bumpMap = this.register(new THREE.CanvasTexture(cBump), false);
-        [map, bumpMap].forEach((t) => {
-          t.wrapS = t.wrapT = THREE.RepeatWrapping;
-          t.repeat.set(5, 5);
-        });
-        return { map, bumpMap };
-      }
-
-      createConcreteTextures(baseRGB = [122, 114, 102], repeat = [3, 2]) {
-        // Tiled concrete map: 256 keeps the load snappy without visible loss.
-        const size = 256;
-        const cColor = document.createElement('canvas');
-        const cBump = document.createElement('canvas');
-        cColor.width = cBump.width = size;
-        cColor.height = cBump.height = size;
-        const ctxC = cColor.getContext('2d');
-        const ctxB = cBump.getContext('2d');
-        const imgC = ctxC.createImageData(size, size);
-        const imgB = ctxB.createImageData(size, size);
-
-        for (let y = 0; y < size; y++) {
-          for (let x = 0; x < size; x++) {
-            const nx = x / size;
-            const ny = y / size;
-            const stain = fbm2D(nx * 4, ny * 4, 4, 1201);
-            const grit = fbm2D(nx * 44, ny * 44, 3, 1303);
-            const shade = 0.76 + stain * 0.34 + (grit - 0.5) * 0.16;
-
-            const idx = (y * size + x) * 4;
-            imgC.data[idx] = Math.min(255, baseRGB[0] * shade);
-            imgC.data[idx + 1] = Math.min(255, baseRGB[1] * shade);
-            imgC.data[idx + 2] = Math.min(255, baseRGB[2] * shade);
-            imgC.data[idx + 3] = 255;
-
-            const bv = Math.max(0, Math.min(255, (0.4 + grit * 0.5) * 255));
-            imgB.data[idx] = imgB.data[idx + 1] = imgB.data[idx + 2] = bv;
-            imgB.data[idx + 3] = 255;
-          }
-        }
-        ctxC.putImageData(imgC, 0, 0);
-        ctxB.putImageData(imgB, 0, 0);
-
-        const map = this.register(new THREE.CanvasTexture(cColor), true);
-        const bumpMap = this.register(new THREE.CanvasTexture(cBump), false);
-        [map, bumpMap].forEach((t) => {
-          t.wrapS = t.wrapT = THREE.RepeatWrapping;
-          t.repeat.set(repeat[0], repeat[1]);
-        });
-        return { map, bumpMap };
-      }
-
-      createFoliageClusterTexture(isBackground = false) {
-        const size = 256;
-        const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = size;
-        const ctx = canvas.getContext('2d');
-        const rng = new SeededRNG(isBackground ? 7711 : 3319);
-
-        ctx.clearRect(0, 0, size, size);
-
-        // Delicate twigs radiating from center
-        ctx.strokeStyle = isBackground ? 'rgba(34, 46, 26, 0.7)' : 'rgba(26, 22, 17, 0.85)';
-        ctx.lineWidth = 2.4;
-        for (let b = 0; b < 5; b++) {
-          const ang = (b / 5) * Math.PI * 2 + rng.range(-0.3, 0.3);
-          ctx.beginPath();
-          ctx.moveTo(size * 0.5, size * 0.5);
-          ctx.quadraticCurveTo(
-            size * 0.5 + Math.cos(ang + 0.25) * 44,
-            size * 0.5 + Math.sin(ang + 0.25) * 44,
-            size * 0.5 + Math.cos(ang) * 92,
-            size * 0.5 + Math.sin(ang) * 92
-          );
-          ctx.stroke();
-        }
-
-        // Fine tropical leaves (small compound leaflets like oiti/sibipiruna)
-        const leafCount = isBackground ? 95 : 135;
-        for (let i = 0; i < leafCount; i++) {
-          const r = Math.pow(rng.next(), 0.62) * (size * 0.43);
-          const theta = rng.range(0, Math.PI * 2);
-          const cx = size * 0.5 + Math.cos(theta) * r;
-          const cy = size * 0.5 + Math.sin(theta) * r;
-          const lw = rng.range(isBackground ? 14 : 9, isBackground ? 26 : 19);
-          const lh = lw * rng.range(0.42, 0.58);
-          const rot = theta + rng.range(-0.7, 0.7);
-
-          ctx.save();
-          ctx.translate(cx, cy);
-          ctx.rotate(rot);
-
-          const shade = rng.range(0.75, 1.25);
-          const gR = Math.round((isBackground ? 44 : 26) * shade);
-          const gG = Math.round((isBackground ? 74 : 44) * shade);
-          const gB = Math.round((isBackground ? 30 : 20) * shade);
-          ctx.fillStyle = `rgb(${gR}, ${gG}, ${gB})`;
-
-          ctx.beginPath();
-          ctx.ellipse(0, 0, lw * 0.5, lh * 0.5, 0, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Subtle midrib highlight
-          ctx.strokeStyle = `rgba(${Math.min(255, gR + 28)}, ${Math.min(255, gG + 36)}, ${Math.min(255, gB + 14)}, 0.45)`;
-          ctx.lineWidth = 0.8;
-          ctx.beginPath();
-          ctx.moveTo(-lw * 0.4, 0);
-          ctx.lineTo(lw * 0.4, 0);
-          ctx.stroke();
-          ctx.restore();
-        }
-
-        const tex = this.register(new THREE.CanvasTexture(canvas), true);
-        tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
-        return tex;
-      }
-
-      createBokehRingTexture() {
-        const size = 128;
-        const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = size;
-        const ctx = canvas.getContext('2d');
-        const c = size / 2;
-
-        // Characteristic soft soap-bubble ring bokeh seen in background canopy
-        const grad = ctx.createRadialGradient(c, c, 0, c, c, c);
-        grad.addColorStop(0.0, 'rgba(235, 244, 255, 0.08)');
-        grad.addColorStop(0.55, 'rgba(225, 238, 255, 0.16)');
-        grad.addColorStop(0.78, 'rgba(245, 250, 255, 0.52)');
-        grad.addColorStop(0.88, 'rgba(218, 224, 255, 0.35)');
-        grad.addColorStop(1.0, 'rgba(218, 224, 255, 0.0)');
-
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, size, size);
-
-        return this.register(new THREE.CanvasTexture(canvas), true);
-      }
-
-      dispose() {
-        for (const t of this.textures) t.dispose();
-        this.textures.length = 0;
-      }
-    }
-
-    // -------------------------------------------------------------------------
-    // 3. GeometryFactory & MaterialFactory (Bench, Trees, Ground, Street, Sky)
-    // -------------------------------------------------------------------------
-    function createRoundedPlankGeometry(length, height, depth, radius = 0.0045) {
-      const shape = new THREE.Shape();
-      const hw = height / 2;
-      const hd = depth / 2;
-      const r = Math.min(radius, hw * 0.45, hd * 0.45);
-
-      shape.moveTo(-hd + r, -hw);
-      shape.lineTo(hd - r, -hw);
-      shape.quadraticCurveTo(hd, -hw, hd, -hw + r);
-      shape.lineTo(hd, hw - r);
-      shape.quadraticCurveTo(hd, hw, hd - r, hw);
-      shape.lineTo(-hd + r, hw);
-      shape.quadraticCurveTo(-hd, hw, -hd, hw - r);
-      shape.lineTo(-hd, -hw + r);
-      shape.quadraticCurveTo(-hd, -hw, -hd + r, -hw);
-
-      const geom = new THREE.ExtrudeGeometry(shape, {
-        depth: length,
-        bevelEnabled: true,
-        bevelThickness: 0.0025,
-        bevelSize: 0.002,
-        bevelSegments: 2,
-        curveSegments: 4
-      });
-      // Custom plank UVs: U follows the length, V wraps the profile. The default
-      // extrude UVs scramble the wood grain into blotches.
-      const pos = geom.attributes.position;
-      const uv = new Float32Array(pos.count * 2);
-      for (let i = 0; i < pos.count; i++) {
-        const px = pos.getX(i);
-        const py = pos.getY(i);
-        const pz = pos.getZ(i);
-        let ang = Math.atan2(py, px);
-        if (ang < 0) ang += Math.PI * 2;
-        uv[i * 2] = (pz + length / 2) / length;
-        uv[i * 2 + 1] = ang / (Math.PI * 2);
-      }
-      geom.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-      // Center along length and align length along X axis
-      geom.translate(0, 0, -length / 2);
-      geom.rotateY(Math.PI / 2);
-      geom.computeVertexNormals();
-      return geom;
-    }
-
-    function createTaperedBranchGeometry(points, radiusStart, radiusEnd, tubularSegments = 20, radialSegments = 10, seed = 1) {
-      const curve = new THREE.CatmullRomCurve3(points);
-      const geom = new THREE.TubeGeometry(curve, tubularSegments, 1, radialSegments, false);
-      const pos = geom.attributes.position;
-      const center = new THREE.Vector3();
-      const vertex = new THREE.Vector3();
-
-      for (let i = 0; i <= tubularSegments; i++) {
-        const t = i / tubularSegments;
-        curve.getPointAt(t, center);
-        // Root flare at very bottom
-        const flare = t < 0.14 ? Math.pow((0.14 - t) / 0.14, 2) * radiusStart * 0.48 : 0;
-        const baseR = THREE.MathUtils.lerp(radiusStart, radiusEnd, Math.pow(t, 0.85)) + flare;
-
-        for (let j = 0; j <= radialSegments; j++) {
-          const idx = i * (radialSegments + 1) + j;
-          vertex.fromBufferAttribute(pos, idx);
-          const dir = vertex.clone().sub(center);
-          const ang = (j / radialSegments) * Math.PI * 2;
-          const gnarl = 1 + (Math.sin(ang * 3 + t * 9 + seed) * 0.07 + Math.cos(ang * 5 - t * 6 + seed * 2) * 0.05);
-          vertex.copy(center).addScaledVector(dir, baseR * gnarl);
-          pos.setXYZ(idx, vertex.x, vertex.y, vertex.z);
-        }
-      }
-      geom.computeVertexNormals();
-      return geom;
-    }
-
-    // -------------------------------------------------------------------------
-    // 4. Web Audio Procedural Ambient Soundscape (User-gesture gated)
-    // -------------------------------------------------------------------------
-    class AmbientAudioSystem {
-      constructor() {
-        this.ctx = null;
-        this.masterGain = null;
-        this.enabled = false;
-        this.volume = 0.35;
-        this.birdTimer = null;
-      }
-
-      init() {
-        if (this.ctx) return true;
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return false;
-        this.ctx = new AudioCtx();
-        this.masterGain = this.ctx.createGain();
-        this.masterGain.gain.value = 0.0001;
-        this.masterGain.connect(this.ctx.destination);
-
-        // Filtered pink-ish breeze through leaves
-        const bufferSize = this.ctx.sampleRate * 3;
-        const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-        const data = noiseBuffer.getChannelData(0);
-        let b0 = 0, b1 = 0, b2 = 0;
-        for (let i = 0; i < bufferSize; i++) {
-          const white = Math.random() * 2 - 1;
-          b0 = 0.997 * b0 + white * 0.029;
-          b1 = 0.985 * b1 + white * 0.032;
-          b2 = 0.950 * b2 + white * 0.048;
-          data[i] = (b0 + b1 + b2 + white * 0.015) * 0.45;
-        }
-
-        const windSrc = this.ctx.createBufferSource();
-        windSrc.buffer = noiseBuffer;
-        windSrc.loop = true;
-
-        const windFilter = this.ctx.createBiquadFilter();
-        windFilter.type = 'bandpass';
-        windFilter.frequency.value = 420;
-        windFilter.Q.value = 0.7;
-
-        // Subtle LFO modulating breeze swell
-        const lfo = this.ctx.createOscillator();
-        const lfoGain = this.ctx.createGain();
-        lfo.frequency.value = 0.11;
-        lfoGain.gain.value = 180;
-        lfo.connect(lfoGain);
-        lfoGain.connect(windFilter.frequency);
-        lfo.start();
-
-        const windGain = this.ctx.createGain();
-        windGain.gain.value = 0.38;
-
-        windSrc.connect(windFilter);
-        windFilter.connect(windGain);
-        windGain.connect(this.masterGain);
-        windSrc.start();
-
-        // Distant soft urban plaza bed
-        const rumbleFilter = this.ctx.createBiquadFilter();
-        rumbleFilter.type = 'lowpass';
-        rumbleFilter.frequency.value = 140;
-        const rumbleGain = this.ctx.createGain();
-        rumbleGain.gain.value = 0.16;
-        windSrc.connect(rumbleFilter);
-        rumbleFilter.connect(rumbleGain);
-        rumbleGain.connect(this.masterGain);
-
-        this.scheduleBirdChirp();
-        return true;
-      }
-
-      scheduleBirdChirp() {
-        clearTimeout(this.birdTimer);
-        const delay = 3500 + Math.random() * 6500;
-        this.birdTimer = setTimeout(() => {
-          if (this.enabled && this.ctx && this.ctx.state === 'running') {
-            this.playSoftChirp();
-          }
-          this.scheduleBirdChirp();
-        }, delay);
-      }
-
-      playSoftChirp() {
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        const baseFreq = 2600 + Math.random() * 1400;
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(baseFreq, now);
-        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.24, now + 0.07);
-        osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.92, now + 0.16);
-
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(0.035, now + 0.03);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
-
-        osc.connect(gain);
-        gain.connect(this.masterGain);
-        osc.start(now);
-        osc.stop(now + 0.2);
-      }
-
-      async setEnabled(on) {
-        if (on && !this.ctx) {
-          if (!this.init()) return false;
-        }
-        if (!this.ctx) return false;
-        this.enabled = on;
-        if (on && this.ctx.state === 'suspended') {
-          await this.ctx.resume();
-        }
-        const now = this.ctx.currentTime;
-        this.masterGain.gain.cancelScheduledValues(now);
-        this.masterGain.gain.setTargetAtTime(on ? this.volume : 0.0001, now, 0.18);
-        return this.enabled;
-      }
-
-      setVolume(v) {
-        this.volume = v;
-        if (this.enabled && this.ctx && this.masterGain) {
-          this.masterGain.gain.setTargetAtTime(v, this.ctx.currentTime, 0.12);
-        }
-      }
-
-      suspend() {
-        if (this.ctx && this.ctx.state === 'running') {
-          this.ctx.suspend();
-        }
-      }
-
-      resume() {
-        if (this.enabled && this.ctx && this.ctx.state === 'suspended') {
-          this.ctx.resume();
-        }
-      }
-
-      dispose() {
-        clearTimeout(this.birdTimer);
-        if (this.ctx) {
-          this.ctx.close();
-          this.ctx = null;
-        }
-      }
-    }
-
-    // -------------------------------------------------------------------------
-    // 5. Main Scene Application Controller
-    // -------------------------------------------------------------------------
     class PlazaBenchApp {
       constructor() {
         this.canvas = document.getElementById('scene-canvas');
@@ -1317,10 +524,10 @@
         this.elapsed = 0;
 
         this.qualityProfiles = {
-          low:    { label: 'Baixo',  dpr: 1.0,  shadowSize: 512,  foliageRatio: 0.45, grassRatio: 0.4,  bokehVisible: false },
-          medium: { label: 'Médio',  dpr: 1.25, shadowSize: 1024, foliageRatio: 0.72, grassRatio: 0.7,  bokehVisible: true },
-          high:   { label: 'Alto',   dpr: 1.5,  shadowSize: 2048, foliageRatio: 0.92, grassRatio: 0.9,  bokehVisible: true },
-          ultra:  { label: 'Ultra',  dpr: 2.0,  shadowSize: 2048, foliageRatio: 1.0,  grassRatio: 1.0,  bokehVisible: true }
+          low:    { label: 'Baixo',  dpr: 1.0,  shadowSize: 512,  foliageRatio: 0.45, grassRatio: 0.35 },
+          medium: { label: 'Médio',  dpr: 1.25, shadowSize: 1024, foliageRatio: 0.72, grassRatio: 0.65 },
+          high:   { label: 'Alto',   dpr: 1.5,  shadowSize: 2048, foliageRatio: 0.92, grassRatio: 0.90 },
+          ultra:  { label: 'Ultra',  dpr: 2.0,  shadowSize: 2048, foliageRatio: 1.0,  grassRatio: 1.0 }
         };
         this.qualityMode = 'auto';
         this.activeTier = this.detectInitialTier();
@@ -1328,52 +535,39 @@
         this.lastPerfAdjust = performance.now();
         this.lastTelemetryUpdate = 0;
 
-        this.cameraPresets = {
-          ref: {
-            pos: new THREE.Vector3(0.0, 0.96, 3.85),
-            target: new THREE.Vector3(0.0, 0.74, -0.35),
-            fov: 46
-          },
-          side: {
-            pos: new THREE.Vector3(2.85, 1.38, 2.55),
-            target: new THREE.Vector3(-0.1, 0.62, -0.15),
-            fov: 45
-          },
-          macro: {
-            pos: new THREE.Vector3(0.68, 0.94, 1.32),
-            target: new THREE.Vector3(-0.08, 0.56, -0.05),
-            fov: 38
-          }
-        };
-        this.camAnim = null;
-
         this.instancedFoliage = [];
         this.instancedGrass = null;
-        this.bokehGroup = null;
-        this.fallingLeaves = null;
+        this.groundDetails = [];
+        this.wettableMaterials = [];
         this.disposables = { geometries: [], materials: [] };
 
+        this.wind = new WindSystem();
         this.audio = new AmbientAudioSystem();
 
         this.initRenderer();
         this.initSceneAndCamera();
-        this.texGen = new TextureGenerator(this.renderer.capabilities.getMaxAnisotropy());
+        this.texGen = new TextureGenerator(THREE, this.renderer.capabilities.getMaxAnisotropy());
         this.bindUI();
         this.bindEvents();
         this.boot();
       }
 
-      // Staged construction: each step yields to the browser so the loading
-      // overlay actually paints instead of freezing on a blank screen.
       async boot() {
         const steps = [
-          ['Preparando céu, sol e sombras...', () => this.buildEnvironmentAndLighting()],
-          ['Gerando solo, calçada e rua...', () => this.buildGroundAndStreet()],
-          ['Modelando o banco de madeira...', () => this.buildHeroBench()],
-          ['Cultivando árvores e folhagem...', () => this.buildFramingTrees()],
-          ['Montando o fundo da praça...', () => this.buildBackgroundLandscape()],
-          ['Espalhando folhas, grama e poeira...', () => this.buildOrganicDetails()]
+          ['Preparando céu, luz e clima...', () => buildEnvironmentAndWeather(THREE, this)],
+          ['Reconstruindo terreno e flora...', () => buildTerrainAndFlora(THREE, this)],
+          ['Modelando banco de madeira e ferro...', () => buildHeroBench(THREE, this)],
+          ['Cultivando árvores botânicas...', () => buildPlazaTrees(THREE, this)],
+          ['Construindo praça e fonte de pedra...', () => {
+            buildPlazaArchitecture(THREE, this);
+            buildPlazaFountain(THREE, this);
+          }],
+          ['Montando bairro e ecossistema vivo...', () => {
+            buildUrbanSurroundings(THREE, this);
+            buildWildlifeEcosystem(THREE, this);
+          }]
         ];
+
         try {
           for (const [label, work] of steps) {
             await this.stage(label, work);
@@ -1390,18 +584,11 @@
 
       stage(label, work) {
         const h2 = overlayContent.querySelector('h2');
-        const p = overlayContent.querySelector('p');
         if (h2) h2.textContent = label;
-        if (p) p.textContent = 'Etapa procedural em andamento...';
         return new Promise((resolve) => {
           requestAnimationFrame(() => setTimeout(() => {
-            try {
-              work();
-              resolve();
-            } catch (err) {
-              showFatalError('Falha ao construir a cena', (err && err.message) || String(err));
-              resolve();
-            }
+            work();
+            resolve();
           }, 0));
         });
       }
@@ -1417,12 +604,11 @@
       trackMat(m) { this.disposables.materials.push(m); return m; }
 
       initRenderer() {
-        const glTest = document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl');
-        if (!glTest) {
-          showFatalError('WebGL indisponível', 'Seu navegador ou dispositivo não oferece suporte ativo a WebGL para renderizar esta cena 3D.');
+        const gl = document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl');
+        if (!gl) {
+          showFatalError('WebGL indisponível', 'Seu navegador não oferece suporte ativo a WebGL.');
           throw new Error('WebGL unavailable');
         }
-
         this.renderer = new THREE.WebGLRenderer({
           canvas: this.canvas,
           antialias: true,
@@ -1439,907 +625,28 @@
 
       initSceneAndCamera() {
         this.scene = new THREE.Scene();
-        this.scene.background = new THREE.Color('#c9e0f2');
-        this.scene.fog = new THREE.FogExp2('#c6d7de', 0.014);
+        this.scene.background = new THREE.Color('#d8d5cc');
+        this.scene.fog = new THREE.FogExp2('#d8d5cc', 0.013);
+
+        setupCameraAndInteractions(THREE, this);
+        this.camAnim = null;
+        this.activePreset = 'ref';
 
         const p = this.cameraPresets.ref;
-        this.camera = new THREE.PerspectiveCamera(p.fov, window.innerWidth / window.innerHeight, 0.08, 120);
+        this.camera = new THREE.PerspectiveCamera(this.presetFov('ref'), window.innerWidth / window.innerHeight, 0.06, 140);
         this.camera.position.copy(p.pos);
 
         this.controls = new OrbitControls(this.camera, this.canvas);
         this.controls.target.copy(p.target);
         this.controls.enableDamping = true;
         this.controls.dampingFactor = 0.06;
-        this.controls.maxPolarAngle = Math.PI * 0.495;
-        this.controls.minPolarAngle = 0.18;
-        this.controls.minDistance = 0.85;
-        this.controls.maxDistance = 12.5;
-        this.controls.panSpeed = 0.65;
+        this.controls.maxPolarAngle = Math.PI * 0.62;
+        this.controls.minPolarAngle = 0.12;
+        this.controls.minDistance = 0.45;
+        this.controls.maxDistance = 26.0;
+        this.controls.panSpeed = 0.68;
         this.controls.rotateSpeed = 0.72;
         this.controls.update();
-      }
-
-      buildEnvironmentAndLighting() {
-        // Custom procedural outdoor environment map via PMREM (bright sky above, dark canopy sides, warm sunlit street behind)
-        const pmrem = new THREE.PMREMGenerator(this.renderer);
-        const envScene = new THREE.Scene();
-
-        const skyGeo = new THREE.SphereGeometry(20, 24, 16);
-        const skyMat = new THREE.ShaderMaterial({
-          side: THREE.BackSide,
-          uniforms: {
-            topColor: { value: new THREE.Color('#b8daf6') },
-            midColor: { value: new THREE.Color('#eef7ff') },
-            groundColor: { value: new THREE.Color('#2c1d13') }
-          },
-          vertexShader: `
-            varying vec3 vPos;
-            void main() {
-              vPos = normalize(position);
-              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-            }
-          `,
-          fragmentShader: `
-            uniform vec3 topColor;
-            uniform vec3 midColor;
-            uniform vec3 groundColor;
-            varying vec3 vPos;
-            void main() {
-              float y = vPos.y;
-              vec3 col = y > 0.0
-                ? mix(midColor, topColor, pow(y, 0.6))
-                : mix(midColor * 0.55, groundColor, pow(-y, 0.45));
-              gl_FragColor = vec4(col, 1.0);
-            }
-          `
-        });
-        envScene.add(new THREE.Mesh(skyGeo, skyMat));
-
-        // Dark canopy overhang in env map so varnished wood gets realistic sky-window reflection
-        const canopyDarkMat = new THREE.MeshBasicMaterial({ color: '#0d150b', side: THREE.DoubleSide });
-        const canopyArc = new THREE.Mesh(new THREE.CylinderGeometry(12, 12, 10, 16, 1, true, -Math.PI * 0.35, Math.PI * 0.7), canopyDarkMat);
-        canopyArc.position.set(0, 3, 2);
-        envScene.add(canopyArc);
-
-        // Bright sunlit street band behind bench (-Z)
-        const streetGlow = new THREE.Mesh(
-          new THREE.PlaneGeometry(24, 5),
-          new THREE.MeshBasicMaterial({ color: '#f5e4c8' })
-        );
-        streetGlow.position.set(0, -1.2, -14);
-        envScene.add(streetGlow);
-
-        const envRT = pmrem.fromScene(envScene, 0.04);
-        this.scene.environment = envRT.texture;
-        this.envRT = envRT;
-        skyGeo.dispose();
-        skyMat.dispose();
-        canopyDarkMat.dispose();
-        pmrem.dispose();
-
-        // Visible sky dome
-        const domeGeo = this.trackGeo(new THREE.SphereGeometry(68, 32, 20));
-        const domeMat = this.trackMat(new THREE.ShaderMaterial({
-          side: THREE.BackSide,
-          depthWrite: false,
-          uniforms: {
-            zenith: { value: new THREE.Color('#9bc7ed') },
-            horizon: { value: new THREE.Color('#eff7fc') },
-            lower: { value: new THREE.Color('#8ea5b4') }
-          },
-          vertexShader: `
-            varying vec3 vDir;
-            void main() {
-              vDir = normalize(position);
-              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-            }
-          `,
-          fragmentShader: `
-            uniform vec3 zenith;
-            uniform vec3 horizon;
-            uniform vec3 lower;
-            varying vec3 vDir;
-            void main() {
-              float y = vDir.y;
-              vec3 c = y >= 0.0
-                ? mix(horizon, zenith, pow(clamp(y, 0.0, 1.0), 0.55))
-                : mix(horizon, lower, clamp(-y * 3.0, 0.0, 1.0));
-              gl_FragColor = vec4(c, 1.0);
-            }
-          `
-        }));
-        this.scene.add(new THREE.Mesh(domeGeo, domeMat));
-
-        // Primary Afternoon Sun (casts deep canopy shadow over bench & soil, illuminates street behind)
-        this.sunLight = new THREE.DirectionalLight('#fff4de', 3.4);
-        this.sunLight.position.set(-4.5, 11.5, -5.8);
-        this.sunLight.castShadow = true;
-        this.sunLight.shadow.camera.near = 1;
-        this.sunLight.shadow.camera.far = 34;
-        this.sunLight.shadow.camera.left = -7.5;
-        this.sunLight.shadow.camera.right = 7.5;
-        this.sunLight.shadow.camera.top = 7.5;
-        this.sunLight.shadow.camera.bottom = -7.5;
-        this.sunLight.shadow.bias = -0.0005;
-        this.sunLight.shadow.normalBias = 0.025;
-        this.scene.add(this.sunLight);
-
-        // Sky-to-earth hemisphere fill (gives crisp sky sheen on bench slats in shade)
-        this.hemiLight = new THREE.HemisphereLight('#d7ecff', '#3a2417', 0.82);
-        this.scene.add(this.hemiLight);
-
-        // Warm street bounce light coming from behind the bench (-Z)
-        this.bounceLight = new THREE.DirectionalLight('#ffdfba', 0.72);
-        this.bounceLight.position.set(0.4, 2.2, -8.5);
-        this.scene.add(this.bounceLight);
-
-        // Subtle cool-sky overhead soft fill on bench slats (simulating sky opening above front edge)
-        this.skyFill = new THREE.SpotLight('#d8ecff', 0.95, 9.5, Math.PI * 0.34, 0.85, 1.4);
-        this.skyFill.position.set(0.0, 4.2, 1.4);
-        this.skyFill.target.position.set(0, 0.5, 0);
-        this.scene.add(this.skyFill);
-        this.scene.add(this.skyFill.target);
-      }
-
-      buildGroundAndStreet() {
-        const dirtTex = this.texGen.createDirtTextures();
-        const concTex = this.texGen.createConcreteTextures([102, 92, 80], [3, 2]);
-        const asphaltTex = this.texGen.createConcreteTextures([168, 158, 144], [6, 3]);
-        const curbTex = this.texGen.createConcreteTextures([198, 194, 184], [8, 1]);
-
-        // 1. Dirt plaza area (under bench & framing trees) with subtle organic micro-relief
-        const dirtGeo = this.trackGeo(new THREE.PlaneGeometry(18, 8.2, 48, 28));
-        dirtGeo.rotateX(-Math.PI / 2);
-        const dPos = dirtGeo.attributes.position;
-        for (let i = 0; i < dPos.count; i++) {
-          const x = dPos.getX(i);
-          const z = dPos.getZ(i);
-          let y = (fbm2D(x * 0.45 + 10, z * 0.45 + 10, 3, 223) - 0.5) * 0.07;
-          // Gentle mound around tree roots
-          const distL = Math.hypot(x + 2.35, z - 0.55);
-          const distR = Math.hypot(x - 2.45, z - 0.45);
-          y += Math.max(0, 0.14 - distL * 0.08);
-          y += Math.max(0, 0.14 - distR * 0.08);
-          // Flat under bench legs
-          const benchDist = Math.hypot(x * 0.7, z);
-          if (benchDist < 1.1) y *= THREE.MathUtils.smoothstep(benchDist, 0.4, 1.1);
-          dPos.setY(i, y);
-        }
-        dirtGeo.computeVertexNormals();
-
-        const dirtMat = this.trackMat(new THREE.MeshStandardMaterial({
-          map: dirtTex.map,
-          bumpMap: dirtTex.bumpMap,
-          bumpScale: 0.035,
-          roughness: 0.96,
-          metalness: 0.0
-        }));
-        const dirtMesh = new THREE.Mesh(dirtGeo, dirtMat);
-        dirtMesh.position.set(0, 0, 0.6);
-        dirtMesh.receiveShadow = true;
-        this.scene.add(dirtMesh);
-
-        // 2. Foreground weathered concrete sidewalk slab (bottom of reference photo)
-        const fgGeo = this.trackGeo(new THREE.BoxGeometry(16, 0.08, 3.2, 16, 1, 8));
-        const fgMat = this.trackMat(new THREE.MeshStandardMaterial({
-          map: concTex.map,
-          bumpMap: concTex.bumpMap,
-          bumpScale: 0.018,
-          roughness: 0.9,
-          metalness: 0.02
-        }));
-        const fgSlab = new THREE.Mesh(fgGeo, fgMat);
-        // Raised slightly so the concrete band reads in the foreground instead
-        // of being buried by the displaced dirt plane.
-        fgSlab.position.set(0, 0.028, 3.35);
-        fgSlab.receiveShadow = true;
-        this.scene.add(fgSlab);
-
-        // 3. Concrete curb separating dirt plaza from sunlit street
-        const curbMat = this.trackMat(new THREE.MeshStandardMaterial({
-          map: curbTex.map,
-          bumpMap: curbTex.bumpMap,
-          bumpScale: 0.015,
-          roughness: 0.85
-        }));
-        const nearCurb = new THREE.Mesh(this.trackGeo(new THREE.BoxGeometry(24, 0.16, 0.22)), curbMat);
-        nearCurb.position.set(0, 0.03, -2.25);
-        nearCurb.receiveShadow = true;
-        nearCurb.castShadow = true;
-        this.scene.add(nearCurb);
-
-        // 4. Sunlit asphalt street running horizontally behind bench
-        const streetGeo = this.trackGeo(new THREE.PlaneGeometry(36, 6.8));
-        streetGeo.rotateX(-Math.PI / 2);
-        const streetMat = this.trackMat(new THREE.MeshStandardMaterial({
-          map: asphaltTex.map,
-          bumpMap: asphaltTex.bumpMap,
-          bumpScale: 0.015,
-          roughness: 0.9,
-          metalness: 0.02,
-          color: '#b9ad99'
-        }));
-        const streetMesh = new THREE.Mesh(streetGeo, streetMat);
-        streetMesh.position.set(0, -0.04, -5.75);
-        streetMesh.receiveShadow = true;
-        this.scene.add(streetMesh);
-
-        // 5. Far curb & sidewalk across the street
-        const farCurb = new THREE.Mesh(this.trackGeo(new THREE.BoxGeometry(36, 0.2, 0.35)), curbMat);
-        farCurb.position.set(0, 0.04, -9.15);
-        farCurb.receiveShadow = true;
-        this.scene.add(farCurb);
-
-        const farGround = new THREE.Mesh(
-          this.trackGeo(new THREE.PlaneGeometry(50, 26)).rotateX(-Math.PI / 2),
-          this.trackMat(new THREE.MeshStandardMaterial({ color: '#3b372c', roughness: 0.96 }))
-        );
-        farGround.position.set(0, 0.02, -22.2);
-        farGround.receiveShadow = true;
-        this.scene.add(farGround);
-      }
-
-      buildHeroBench() {
-        const bench = new THREE.Group();
-        bench.name = 'hero_wooden_bench';
-
-        // 4 subtle wood finish variations across slats (as observed in the photo)
-        const woodMats = [0.22, -0.14, 0.08, -0.26].map((shift, idx) => {
-          const tex = this.texGen.createWoodTextures(101 + idx * 37, shift);
-          return this.trackMat(new THREE.MeshPhysicalMaterial({
-            map: tex.map,
-            roughnessMap: tex.roughnessMap,
-            bumpMap: tex.bumpMap,
-            bumpScale: 0.014,
-            roughness: 0.55,
-            metalness: 0.0,
-            clearcoat: 0.22,
-            clearcoatRoughness: 0.42,
-            envMapIntensity: 1.0
-          }));
-        });
-
-        const frameWoodTex = this.texGen.createWoodTextures(777, -0.35);
-        const frameMat = this.trackMat(new THREE.MeshStandardMaterial({
-          map: frameWoodTex.map,
-          roughnessMap: frameWoodTex.roughnessMap,
-          bumpMap: frameWoodTex.bumpMap,
-          bumpScale: 0.01,
-          roughness: 0.72,
-          metalness: 0.02,
-          color: '#7a523e'
-        }));
-
-        const boltMat = this.trackMat(new THREE.MeshStandardMaterial({
-          color: '#e6eaee',
-          metalness: 0.88,
-          roughness: 0.22
-        }));
-
-        const width = 1.66;
-        const slatGeo = this.trackGeo(createRoundedPlankGeometry(width, 0.056, 0.022, 0.0045));
-        const boltGeo = this.trackGeo(new THREE.SphereGeometry(0.0072, 10, 8));
-        boltGeo.scale(1, 1, 0.45);
-
-        // --- BACKREST (6 horizontal slats tilted ~13 deg backward) ---
-        const backrestGroup = new THREE.Group();
-        backrestGroup.position.set(0, 0.43, -0.23);
-        backrestGroup.rotation.x = -0.215; // tilted back naturally
-
-        const backSlatCount = 6;
-        const backPitch = 0.074;
-        const boltCols = [-0.71, 0.0, 0.71];
-        const slatPattern = [0, 2, 1, 3, 2, 0];
-
-        for (let i = 0; i < backSlatCount; i++) {
-          const y = 0.055 + i * backPitch;
-          const slat = new THREE.Mesh(slatGeo, woodMats[slatPattern[i]]);
-          slat.position.set(0, y, 0.014);
-          slat.castShadow = true;
-          slat.receiveShadow = true;
-          backrestGroup.add(slat);
-
-          // 3 carriage bolts per slat (left, center, right — clearly visible in photo)
-          for (const bx of boltCols) {
-            const bolt = new THREE.Mesh(boltGeo, boltMat);
-            bolt.position.set(bx, y, 0.027);
-            backrestGroup.add(bolt);
-          }
-        }
-
-        // 3 vertical backrest support posts behind the slats
-        const postGeo = this.trackGeo(new THREE.BoxGeometry(0.044, 0.50, 0.036));
-        for (const bx of boltCols) {
-          const post = new THREE.Mesh(postGeo, frameMat);
-          post.position.set(bx, 0.23, -0.016);
-          post.castShadow = true;
-          post.receiveShadow = true;
-          backrestGroup.add(post);
-        }
-        bench.add(backrestGroup);
-
-        // --- SEAT (5 horizontal slats + rounded front bullnose lip) ---
-        const seatSlatGeo = this.trackGeo(createRoundedPlankGeometry(width + 0.02, 0.022, 0.068, 0.0045));
-        const seatZPositions = [-0.16, -0.078, 0.004, 0.086, 0.168];
-        seatZPositions.forEach((sz, idx) => {
-          const slat = new THREE.Mesh(seatSlatGeo, woodMats[(idx + 1) % woodMats.length]);
-          // Subtle ergonomic curve toward front lip
-          const yOff = idx === 4 ? -0.008 : (idx === 0 ? -0.006 : 0.0);
-          slat.position.set(0, 0.445 + yOff, sz);
-          if (idx === 4) slat.rotation.x = 0.14;
-          slat.castShadow = true;
-          slat.receiveShadow = true;
-          bench.add(slat);
-        });
-
-        // Front fascia / apron beam right beneath the front seat edge
-        const frontApronGeo = this.trackGeo(createRoundedPlankGeometry(width + 0.05, 0.062, 0.032, 0.004));
-        const frontApron = new THREE.Mesh(frontApronGeo, woodMats[1]);
-        frontApron.position.set(0, 0.398, 0.215);
-        frontApron.castShadow = true;
-        frontApron.receiveShadow = true;
-        bench.add(frontApron);
-
-        // Side & center seat bearer rails
-        const bearerGeo = this.trackGeo(new THREE.BoxGeometry(0.045, 0.052, 0.46));
-        for (const bx of boltCols) {
-          const bearer = new THREE.Mesh(bearerGeo, frameMat);
-          bearer.position.set(bx, 0.405, -0.01);
-          bearer.castShadow = true;
-          bearer.receiveShadow = true;
-          bench.add(bearer);
-        }
-
-        // --- 4 LEGS planted into compacted dirt ---
-        // The legs run below the soil line so the bench reads as planted,
-        // never as hovering above the plaza.
-        const legGeo = this.trackGeo(new THREE.BoxGeometry(0.064, 0.56, 0.064));
-        const legCoords = [
-          [-0.71, 0.17, 0.15],
-          [ 0.71, 0.17, 0.15],
-          [-0.71, 0.17, -0.22],
-          [ 0.71, 0.17, -0.22]
-        ];
-        for (const [lx, ly, lz] of legCoords) {
-          const leg = new THREE.Mesh(legGeo, frameMat);
-          leg.position.set(lx, ly, lz);
-          leg.castShadow = true;
-          leg.receiveShadow = true;
-          bench.add(leg);
-        }
-
-        // Lower side stretchers & rear brace (inferred structural stability)
-        const sideStretcherGeo = this.trackGeo(new THREE.BoxGeometry(0.036, 0.044, 0.36));
-        [-0.71, 0.71].forEach((sx) => {
-          const st = new THREE.Mesh(sideStretcherGeo, frameMat);
-          st.position.set(sx, 0.16, -0.035);
-          st.castShadow = true;
-          bench.add(st);
-        });
-
-        const rearRail = new THREE.Mesh(this.trackGeo(new THREE.BoxGeometry(1.42, 0.046, 0.032)), frameMat);
-        rearRail.position.set(0, 0.36, -0.22);
-        rearRail.castShadow = true;
-        bench.add(rearRail);
-
-        // Compacted soil mounds where each leg enters the ground: this is what
-        // visually anchors the bench instead of letting it float.
-        const moundGeo = this.trackGeo(new THREE.SphereGeometry(0.15, 16, 9, 0, Math.PI * 2, 0, Math.PI * 0.5));
-        const moundMat = this.trackMat(new THREE.MeshStandardMaterial({
-          color: '#5b4130',
-          roughness: 0.99,
-          metalness: 0.0
-        }));
-        for (const [lx, , lz] of legCoords) {
-          const mound = new THREE.Mesh(moundGeo, moundMat);
-          mound.position.set(lx, -0.022, lz);
-          mound.scale.set(1, 0.38, 1);
-          mound.receiveShadow = true;
-          mound.castShadow = true;
-          bench.add(mound);
-        }
-
-        // Soft contact shadow decal directly beneath the bench
-        const shadowCanvas = document.createElement('canvas');
-        shadowCanvas.width = shadowCanvas.height = 128;
-        const sctx = shadowCanvas.getContext('2d');
-        const sg = sctx.createRadialGradient(64, 64, 10, 64, 64, 60);
-        sg.addColorStop(0, 'rgba(8, 5, 3, 0.65)');
-        sg.addColorStop(0.65, 'rgba(8, 5, 3, 0.28)');
-        sg.addColorStop(1, 'rgba(8, 5, 3, 0)');
-        sctx.fillStyle = sg;
-        sctx.fillRect(0, 0, 128, 128);
-        const contactTex = this.texGen.register(new THREE.CanvasTexture(shadowCanvas), true);
-        const contactPlane = new THREE.Mesh(
-          this.trackGeo(new THREE.PlaneGeometry(2.15, 1.15)).rotateX(-Math.PI / 2),
-          this.trackMat(new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, depthWrite: false }))
-        );
-        contactPlane.position.set(0, 0.012, 0.0);
-        bench.add(contactPlane);
-
-        this.scene.add(bench);
-        this.bench = bench;
-      }
-
-      buildFramingTrees() {
-        const barkTex = this.texGen.createBarkTextures();
-        const barkMat = this.trackMat(new THREE.MeshStandardMaterial({
-          map: barkTex.map,
-          bumpMap: barkTex.bumpMap,
-          bumpScale: 0.032,
-          roughness: 0.92,
-          metalness: 0.0,
-          color: '#4b3c31'
-        }));
-
-        const leafTex = this.texGen.createFoliageClusterTexture(false);
-        const leafMat = this.trackMat(new THREE.MeshStandardMaterial({
-          map: leafTex,
-          alphaTest: 0.38,
-          side: THREE.DoubleSide,
-          roughness: 0.82,
-          metalness: 0.0,
-          color: '#25391e'
-        }));
-
-        // Alpha-tested depth material so foliage casts leaf-shaped shadows
-        // instead of solid rectangular cards.
-        const leafDepthMat = this.trackMat(new THREE.MeshDepthMaterial({
-          depthPacking: THREE.RGBADepthPacking,
-          map: leafTex,
-          alphaTest: 0.38
-        }));
-
-        const rng = new SeededRNG(90210);
-        const clusterCenters = [];
-
-        const addBranch = (pts, r0, r1, segs, seed, addLeaves = false, leafRadius = 0.9) => {
-          const geo = this.trackGeo(createTaperedBranchGeometry(pts, r0, r1, segs, 10, seed));
-          const mesh = new THREE.Mesh(geo, barkMat);
-          mesh.castShadow = true;
-          mesh.receiveShadow = true;
-          this.scene.add(mesh);
-
-          if (addLeaves) {
-            const curve = new THREE.CatmullRomCurve3(pts);
-            const steps = 6;
-            for (let s = 2; s <= steps; s++) {
-              const p = curve.getPointAt(s / steps);
-              clusterCenters.push({ center: p, radius: leafRadius });
-            }
-          }
-        };
-
-        // --- LEFT FRAMING TREE (curving organically upward & arching over top-left) ---
-        addBranch([
-          new THREE.Vector3(-2.35, -0.15, 0.60),
-          new THREE.Vector3(-2.22, 0.85, 0.55),
-          new THREE.Vector3(-2.12, 1.72, 0.45),
-          new THREE.Vector3(-2.35, 2.55, 0.32),
-          new THREE.Vector3(-2.65, 3.55, 0.25)
-        ], 0.28, 0.14, 22, 11, false);
-
-        // Main left-to-center arching bough (creates the dark arch above bench)
-        addBranch([
-          new THREE.Vector3(-2.14, 1.65, 0.46),
-          new THREE.Vector3(-1.62, 2.25, 0.30),
-          new THREE.Vector3(-0.95, 2.85, 0.15),
-          new THREE.Vector3(-0.15, 3.35, 0.08),
-          new THREE.Vector3(0.75, 3.65, 0.0)
-        ], 0.16, 0.045, 20, 23, true, 1.15);
-
-        // Secondary left twisting limb visible against the bright sky gap
-        addBranch([
-          new THREE.Vector3(-1.72, 2.15, 0.34),
-          new THREE.Vector3(-1.35, 2.52, 0.18),
-          new THREE.Vector3(-0.82, 2.58, -0.05),
-          new THREE.Vector3(-0.42, 2.85, -0.22)
-        ], 0.085, 0.025, 16, 37, true, 0.72);
-
-        // Outer left canopy branch
-        addBranch([
-          new THREE.Vector3(-2.30, 2.25, 0.38),
-          new THREE.Vector3(-2.85, 2.85, 0.45),
-          new THREE.Vector3(-3.35, 3.40, 0.20)
-        ], 0.12, 0.035, 14, 41, true, 1.1);
-
-        // --- RIGHT FRAMING TREE (curving inward-upward & arching over top-right) ---
-        addBranch([
-          new THREE.Vector3(2.42, -0.15, 0.52),
-          new THREE.Vector3(2.36, 0.85, 0.48),
-          new THREE.Vector3(2.15, 1.75, 0.38),
-          new THREE.Vector3(2.22, 2.68, 0.24),
-          new THREE.Vector3(2.55, 3.65, 0.15)
-        ], 0.29, 0.14, 22, 53, false);
-
-        // Main right-to-center arching bough
-        addBranch([
-          new THREE.Vector3(2.18, 1.70, 0.38),
-          new THREE.Vector3(1.62, 2.35, 0.22),
-          new THREE.Vector3(0.95, 2.95, 0.10),
-          new THREE.Vector3(0.15, 3.45, 0.05),
-          new THREE.Vector3(-0.65, 3.72, 0.12)
-        ], 0.16, 0.045, 20, 67, true, 1.2);
-
-        // Lower-right inner branch framing the right sky edge
-        addBranch([
-          new THREE.Vector3(2.12, 1.95, 0.36),
-          new THREE.Vector3(1.52, 2.25, 0.12),
-          new THREE.Vector3(1.08, 2.48, -0.15)
-        ], 0.08, 0.024, 14, 79, true, 0.75);
-
-        // Outer right canopy branch
-        addBranch([
-          new THREE.Vector3(2.26, 2.35, 0.28),
-          new THREE.Vector3(2.92, 2.95, 0.35),
-          new THREE.Vector3(3.45, 3.55, 0.15)
-        ], 0.12, 0.035, 14, 83, true, 1.1);
-
-        // Additional upper canopy volume centers to form dense overhanging dark ceiling
-        const extraCanopy = [
-          { center: new THREE.Vector3(-2.1, 3.55, 1.15), radius: 1.45 },
-          { center: new THREE.Vector3(-0.9, 3.80, 1.05), radius: 1.45 },
-          { center: new THREE.Vector3( 0.2, 3.92, 1.10), radius: 1.45 },
-          { center: new THREE.Vector3( 1.2, 3.75, 1.05), radius: 1.45 },
-          { center: new THREE.Vector3( 2.2, 3.48, 1.15), radius: 1.45 },
-          { center: new THREE.Vector3(-2.6, 2.95, 0.95), radius: 1.20 },
-          { center: new THREE.Vector3( 2.6, 2.95, 0.95), radius: 1.20 },
-          { center: new THREE.Vector3( 0.0, 4.15, 2.10), radius: 1.65 }
-        ];
-        clusterCenters.push(...extraCanopy);
-
-        // Build crossed-plane foliage cards via InstancedMesh for rich 3D parallax & airy silhouette
-        const cardGeo = this.trackGeo(new THREE.PlaneGeometry(0.72, 0.72));
-        const maxCards = 620;
-        const foliageMesh = new THREE.InstancedMesh(cardGeo, leafMat, maxCards);
-        foliageMesh.castShadow = true;
-        foliageMesh.receiveShadow = true;
-        foliageMesh.customDepthMaterial = leafDepthMat;
-
-        const dummy = new THREE.Object3D();
-        const color = new THREE.Color();
-        const baseTransforms = [];
-
-        for (let i = 0; i < maxCards; i++) {
-          const anchor = clusterCenters[i % clusterCenters.length];
-          const r = Math.pow(rng.next(), 0.55) * anchor.radius;
-          const theta = rng.range(0, Math.PI * 2);
-          const phi = Math.acos(rng.range(-0.7, 0.9));
-
-          const px = anchor.center.x + r * Math.sin(phi) * Math.cos(theta);
-          const py = anchor.center.y + r * Math.cos(phi) * 0.65;
-          const pz = anchor.center.z + r * Math.sin(phi) * Math.sin(theta);
-
-          dummy.position.set(px, py, pz);
-          dummy.rotation.set(
-            rng.range(-0.9, 0.9),
-            rng.range(0, Math.PI * 2),
-            rng.range(-0.9, 0.9)
-          );
-          const sc = rng.range(0.68, 1.42);
-          dummy.scale.setScalar(sc);
-          dummy.updateMatrix();
-          foliageMesh.setMatrixAt(i, dummy.matrix);
-
-          // Darker undersides, slightly brighter sunlit outer-top leaves
-          const lum = THREE.MathUtils.clamp(0.48 + (py - 2.2) * 0.16 + rng.range(-0.12, 0.14), 0.36, 1.05);
-          color.setRGB(0.68 * lum, 0.95 * lum, 0.62 * lum);
-          foliageMesh.setColorAt(i, color);
-
-          baseTransforms.push({
-            pos: dummy.position.clone(),
-            rot: dummy.rotation.clone(),
-            scale: sc,
-            phase: rng.range(0, Math.PI * 2)
-          });
-        }
-        foliageMesh.instanceMatrix.needsUpdate = true;
-        if (foliageMesh.instanceColor) foliageMesh.instanceColor.needsUpdate = true;
-
-        this.scene.add(foliageMesh);
-        this.instancedFoliage.push({ mesh: foliageMesh, maxCount: maxCards, baseTransforms, swayAmp: 0.032 });
-      }
-
-      buildBackgroundLandscape() {
-        const rng = new SeededRNG(44551);
-        const bgLeafTex = this.texGen.createFoliageClusterTexture(true);
-        const bgLeafMat = this.trackMat(new THREE.MeshStandardMaterial({
-          map: bgLeafTex,
-          alphaTest: 0.34,
-          side: THREE.DoubleSide,
-          roughness: 0.86,
-          color: '#3e5e32'
-        }));
-        const bgLeafDepthMat = this.trackMat(new THREE.MeshDepthMaterial({
-          depthPacking: THREE.RGBADepthPacking,
-          map: bgLeafTex,
-          alphaTest: 0.34
-        }));
-        this.bgLeafTex = bgLeafTex;
-
-        // 1. Large rounded background tree crown centered behind the bench (matches photo mass)
-        const bgCrowns = [
-          { cx: 0.65, cy: 3.1, cz: -14.2, rx: 3.8, ry: 2.85, rz: 3.2, count: 190 },
-          { cx: -6.2, cy: 2.6, cz: -13.5, rx: 3.1, ry: 2.1, rz: 2.6, count: 110 },
-          { cx: 7.4,  cy: 2.8, cz: -14.8, rx: 3.2, ry: 2.3, rz: 2.8, count: 90 }
-        ];
-
-        const totalBgCards = bgCrowns.reduce((acc, c) => acc + c.count, 0);
-        const bgCardGeo = this.trackGeo(new THREE.PlaneGeometry(1.65, 1.65));
-        const bgFoliage = new THREE.InstancedMesh(bgCardGeo, bgLeafMat, totalBgCards);
-        bgFoliage.castShadow = true;
-        bgFoliage.customDepthMaterial = bgLeafDepthMat;
-        const dummy = new THREE.Object3D();
-        const col = new THREE.Color();
-        const baseTransforms = [];
-        let idx = 0;
-
-        for (const crown of bgCrowns) {
-          // Distant trunk base
-          const trunk = new THREE.Mesh(
-            this.trackGeo(new THREE.CylinderGeometry(0.28, 0.42, 3.0, 8)),
-            this.trackMat(new THREE.MeshStandardMaterial({ color: '#2b241d', roughness: 0.95 }))
-          );
-          trunk.position.set(crown.cx, 1.3, crown.cz);
-          this.scene.add(trunk);
-
-          for (let i = 0; i < crown.count; i++) {
-            const u = rng.next();
-            const v = rng.next();
-            const theta = u * 2.0 * Math.PI;
-            const phi = Math.acos(2.0 * v - 1.0);
-            const r = Math.pow(rng.next(), 0.42);
-            const px = crown.cx + r * crown.rx * Math.sin(phi) * Math.cos(theta);
-            const py = crown.cy + r * crown.ry * Math.cos(phi);
-            const pz = crown.cz + r * crown.rz * Math.sin(phi) * Math.sin(theta);
-
-            dummy.position.set(px, Math.max(1.0, py), pz);
-            dummy.rotation.set(rng.range(-0.6, 0.6), rng.range(0, Math.PI * 2), rng.range(-0.6, 0.6));
-            const sc = rng.range(0.75, 1.35);
-            dummy.scale.setScalar(sc);
-            dummy.updateMatrix();
-            bgFoliage.setMatrixAt(idx, dummy.matrix);
-
-            const shade = THREE.MathUtils.clamp(0.55 + (py - 1.4) * 0.14 + rng.range(-0.1, 0.15), 0.42, 1.15);
-            col.setRGB(0.76 * shade, 0.96 * shade, 0.66 * shade);
-            bgFoliage.setColorAt(idx, col);
-
-            baseTransforms.push({
-              pos: dummy.position.clone(),
-              rot: dummy.rotation.clone(),
-              scale: sc,
-              phase: rng.range(0, Math.PI * 2)
-            });
-            idx++;
-          }
-        }
-        bgFoliage.instanceMatrix.needsUpdate = true;
-        if (bgFoliage.instanceColor) bgFoliage.instanceColor.needsUpdate = true;
-        this.scene.add(bgFoliage);
-        this.instancedFoliage.push({ mesh: bgFoliage, maxCount: totalBgCards, baseTransforms, swayAmp: 0.018 });
-
-        // 2. Distant neighborhood: facades with window bands, varied heights and
-        //    roofs, so the skyline reads as a street instead of gray boxes.
-        const wallMatLight = this.trackMat(new THREE.MeshStandardMaterial({ color: '#cfc4b4', roughness: 0.93 }));
-        const wallMatShade = this.trackMat(new THREE.MeshStandardMaterial({ color: '#6b5a4c', roughness: 0.94 }));
-        const wallMatMid = this.trackMat(new THREE.MeshStandardMaterial({ color: '#8c7f70', roughness: 0.93 }));
-        const roofMat = this.trackMat(new THREE.MeshStandardMaterial({ color: '#6b4234', roughness: 0.9 }));
-        const glassMat = this.trackMat(new THREE.MeshStandardMaterial({
-          color: '#2c3a45',
-          roughness: 0.16,
-          metalness: 0.35,
-          envMapIntensity: 1.4
-        }));
-        const glassGeo = this.trackGeo(new THREE.BoxGeometry(0.52, 0.62, 0.06));
-
-        const addFacade = (group, body, width, height, depth, z, rows, cols) => {
-          const b = new THREE.Mesh(this.trackGeo(new THREE.BoxGeometry(width, height, depth)), body);
-          b.position.set(group.x, height / 2, z);
-          this.scene.add(b);
-
-          const roof = new THREE.Mesh(this.trackGeo(new THREE.ConeGeometry(width * 0.78, 1.15, 4)), roofMat);
-          roof.rotation.y = Math.PI / 4;
-          roof.position.set(group.x, height + 0.55, z);
-          this.scene.add(roof);
-
-          // Window grid on the street-facing facade
-          const spanX = width * 0.78;
-          const startY = height * 0.42;
-          const rowGap = height * 0.34;
-          for (let r = 0; r < rows; r++) {
-            for (let c = 0; c < cols; c++) {
-              const win = new THREE.Mesh(glassGeo, glassMat);
-              win.position.set(
-                group.x - spanX / 2 + (spanX / Math.max(1, cols - 1)) * c,
-                startY + r * rowGap,
-                z + depth / 2 + 0.04
-              );
-              this.scene.add(win);
-            }
-          }
-        };
-
-        // Light facade glimpse at the far left edge of the frame
-        addFacade({ x: -11.4 }, wallMatLight, 4.6, 3.4, 3.4, -16.4, 2, 3);
-        // Shaded low houses beneath the distant trees
-        addFacade({ x: -4.6 }, wallMatShade, 3.6, 2.6, 3.2, -19.2, 2, 3);
-        addFacade({ x: 0.4 }, wallMatMid, 4.2, 3.1, 3.2, -20.4, 2, 4);
-        addFacade({ x: 5.2 }, wallMatShade, 3.4, 2.4, 3.2, -19.6, 1, 3);
-
-        // 3. Optical bokeh filtering through the distant canopy: kept faint and
-        //    small so it reads as light, not as hard circles.
-        const bokehTex = this.texGen.createBokehRingTexture();
-        const bokehMat = this.trackMat(new THREE.SpriteMaterial({
-          map: bokehTex,
-          transparent: true,
-          opacity: 0.16,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending
-        }));
-
-        this.bokehGroup = new THREE.Group();
-        const bokehRng = new SeededRNG(12345);
-        for (let i = 0; i < 22; i++) {
-          const sp = new THREE.Sprite(bokehMat);
-          sp.position.set(
-            bokehRng.range(-4.8, 4.6),
-            bokehRng.range(1.15, 3.65),
-            bokehRng.range(-12.2, -10.5)
-          );
-          const s = bokehRng.range(0.09, 0.24);
-          sp.scale.set(s, s, 1);
-          sp.userData.baseScale = s;
-          sp.userData.phase = bokehRng.range(0, Math.PI * 2);
-          this.bokehGroup.add(sp);
-        }
-        this.scene.add(this.bokehGroup);
-      }
-
-      buildOrganicDetails() {
-        const rng = new SeededRNG(67890);
-
-        // 1. Sparse dark-green grass tufts near tree roots & bench base (InstancedMesh)
-        const bladeGeo = this.trackGeo(new THREE.ConeGeometry(0.010, 0.12, 3));
-        bladeGeo.translate(0, 0.06, 0);
-        const grassMat = this.trackMat(new THREE.MeshStandardMaterial({
-          color: '#22391a',
-          roughness: 0.92
-        }));
-
-        const maxGrass = 320;
-        const grassMesh = new THREE.InstancedMesh(bladeGeo, grassMat, maxGrass);
-        const dummy = new THREE.Object3D();
-        const col = new THREE.Color();
-
-        // Cluster zones matching sparse grass patches in the photo
-        const patchZones = [
-          { x: -1.7, z: 0.25, r: 0.85 },
-          { x: -1.05, z: -0.1, r: 0.55 },
-          { x: 1.55, z: 0.2, r: 0.85 },
-          { x: 0.95, z: -0.25, r: 0.55 },
-          { x: -0.72, z: 0.22, r: 0.22 },
-          { x: 0.72, z: 0.18, r: 0.22 }
-        ];
-
-        for (let i = 0; i < maxGrass; i++) {
-          const zone = patchZones[i % patchZones.length];
-          const rad = Math.sqrt(rng.next()) * zone.r;
-          const ang = rng.range(0, Math.PI * 2);
-          dummy.position.set(zone.x + Math.cos(ang) * rad, 0.0, zone.z + Math.sin(ang) * rad);
-          dummy.rotation.set(rng.range(-0.35, 0.35), rng.range(0, Math.PI * 2), rng.range(-0.35, 0.35));
-          dummy.scale.set(rng.range(0.7, 1.3), rng.range(0.65, 1.45), rng.range(0.7, 1.3));
-          dummy.updateMatrix();
-          grassMesh.setMatrixAt(i, dummy.matrix);
-
-          const shade = rng.range(0.62, 1.18);
-          col.setRGB(0.58 * shade, 0.88 * shade, 0.46 * shade);
-          grassMesh.setColorAt(i, col);
-        }
-        grassMesh.instanceMatrix.needsUpdate = true;
-        if (grassMesh.instanceColor) grassMesh.instanceColor.needsUpdate = true;
-        this.scene.add(grassMesh);
-        this.instancedGrass = { mesh: grassMesh, maxCount: maxGrass };
-
-        // 2. Scattered dry leaves & twigs on dirt & foreground concrete
-        const dryLeafGeo = this.trackGeo(new THREE.CircleGeometry(0.026, 5));
-        dryLeafGeo.rotateX(-Math.PI / 2);
-        const dryLeafMat = this.trackMat(new THREE.MeshStandardMaterial({
-          color: '#7a5a3a',
-          roughness: 0.92,
-          side: THREE.DoubleSide
-        }));
-        const dryLeaves = new THREE.InstancedMesh(dryLeafGeo, dryLeafMat, 90);
-        for (let i = 0; i < 90; i++) {
-          dummy.position.set(rng.range(-2.6, 2.6), 0.018, rng.range(-1.6, 2.6));
-          dummy.rotation.set(rng.range(-0.1, 0.1), rng.range(0, Math.PI * 2), rng.range(-0.1, 0.1));
-          dummy.scale.set(rng.range(0.6, 1.4), 1, rng.range(0.5, 1.1));
-          dummy.updateMatrix();
-          dryLeaves.setMatrixAt(i, dummy.matrix);
-
-          const s = rng.range(0.65, 1.35);
-          col.setRGB(0.88 * s, 0.72 * s, 0.50 * s);
-          dryLeaves.setColorAt(i, col);
-        }
-        dryLeaves.instanceMatrix.needsUpdate = true;
-        if (dryLeaves.instanceColor) dryLeaves.instanceColor.needsUpdate = true;
-        this.scene.add(dryLeaves);
-
-        // 3. Gentle drifting afternoon pollen / dust motes in the sunbeam behind the bench
-        const moteCount = 36;
-        const motePos = new Float32Array(moteCount * 3);
-        const moteMeta = [];
-        for (let i = 0; i < moteCount; i++) {
-          const x = rng.range(-2.5, 2.5);
-          const y = rng.range(0.3, 2.8);
-          const z = rng.range(-3.2, 1.5);
-          motePos[i * 3] = x;
-          motePos[i * 3 + 1] = y;
-          motePos[i * 3 + 2] = z;
-          moteMeta.push({ x, y, z, phase: rng.range(0, Math.PI * 2), speed: rng.range(0.25, 0.65) });
-        }
-        const moteGeo = this.trackGeo(new THREE.BufferGeometry());
-        moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
-        const moteMat = this.trackMat(new THREE.PointsMaterial({
-          color: '#fff3d6',
-          size: 0.025,
-          transparent: true,
-          opacity: 0.45,
-          depthWrite: false
-        }));
-        this.motes = new THREE.Points(moteGeo, moteMat);
-        this.motes.userData.meta = moteMeta;
-        this.scene.add(this.motes);
-
-        // 4. Low hedge along the curb: separates plaza from street and gives the
-        //    middle distance a readable layer instead of a flat ground band.
-        if (this.bgLeafTex) {
-          const hedgeMat = this.trackMat(new THREE.MeshStandardMaterial({
-            map: this.bgLeafTex,
-            alphaTest: 0.36,
-            side: THREE.DoubleSide,
-            roughness: 0.88,
-            color: '#31482a'
-          }));
-          const hedgeDepthMat = this.trackMat(new THREE.MeshDepthMaterial({
-            depthPacking: THREE.RGBADepthPacking,
-            map: this.bgLeafTex,
-            alphaTest: 0.36
-          }));
-          const hedgeGeo = this.trackGeo(new THREE.PlaneGeometry(0.85, 0.85));
-          const hedgeCount = 150;
-          const hedge = new THREE.InstancedMesh(hedgeGeo, hedgeMat, hedgeCount);
-          hedge.castShadow = true;
-          hedge.receiveShadow = true;
-          hedge.customDepthMaterial = hedgeDepthMat;
-
-          const baseTransforms = [];
-          for (let i = 0; i < hedgeCount; i++) {
-            const x = rng.range(-8.4, 8.4);
-            const z = -2.42 + rng.range(-0.28, 0.12);
-            const y = 0.16 + rng.range(0, 0.2);
-            dummy.position.set(x, y, z);
-            dummy.rotation.set(rng.range(-0.25, 0.25), rng.range(0, Math.PI * 2), rng.range(-0.2, 0.2));
-            const sc = rng.range(0.55, 1.15);
-            dummy.scale.set(sc, sc * rng.range(0.8, 1.2), sc);
-            dummy.updateMatrix();
-            hedge.setMatrixAt(i, dummy.matrix);
-
-            const shade = rng.range(0.58, 1.05);
-            col.setRGB(0.62 * shade, 0.9 * shade, 0.55 * shade);
-            hedge.setColorAt(i, col);
-
-            baseTransforms.push({
-              pos: dummy.position.clone(),
-              rot: dummy.rotation.clone(),
-              scale: sc,
-              phase: rng.range(0, Math.PI * 2)
-            });
-          }
-          hedge.instanceMatrix.needsUpdate = true;
-          if (hedge.instanceColor) hedge.instanceColor.needsUpdate = true;
-          this.scene.add(hedge);
-          this.instancedFoliage.push({ mesh: hedge, maxCount: hedgeCount, baseTransforms, swayAmp: 0.022 });
-        }
       }
 
       applyQualityTier(tierKey, initial = false) {
@@ -2361,40 +668,51 @@
         }
 
         for (const f of this.instancedFoliage) {
-          f.mesh.count = Math.max(40, Math.floor(f.maxCount * profile.foliageRatio));
+          f.mesh.count = Math.max(20, Math.floor(f.maxCount * profile.foliageRatio));
         }
         if (this.instancedGrass) {
-          this.instancedGrass.mesh.count = Math.max(40, Math.floor(this.instancedGrass.maxCount * profile.grassRatio));
+          this.instancedGrass.mesh.count = Math.max(60, Math.floor(this.instancedGrass.maxCount * profile.grassRatio));
         }
-        if (this.bokehGroup) {
-          this.bokehGroup.visible = profile.bokehVisible;
+        for (const mesh of this.groundDetails) {
+          mesh.count = Math.floor(mesh.instanceMatrix.count * profile.grassRatio);
         }
 
         const tierEl = document.getElementById('m-tier');
         if (tierEl) {
           tierEl.textContent = this.qualityMode === 'auto' ? `Auto (${profile.label})` : profile.label;
         }
-        if (!initial) {
-          this.showToast(`Perfil gráfico: ${profile.label}`);
-        }
+        if (!initial) this.showToast(`Perfil gráfico: ${profile.label}`);
+      }
+
+      presetFov(presetKey) {
+        const base = this.cameraPresets[presetKey].fov;
+        if (presetKey !== 'ref') return base;
+        const aspect = window.innerWidth / window.innerHeight;
+        const multiplier = Math.max(1, 0.62 / Math.max(aspect, 0.32));
+        return THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(base) / 2) * multiplier));
       }
 
       transitionToPreset(presetKey, instant = false) {
         const preset = this.cameraPresets[presetKey];
         if (!preset) return;
+        this.activePreset = presetKey;
+        const presetFov = this.presetFov(presetKey);
 
-        ['ref', 'side', 'macro'].forEach((k) => {
+        Object.keys(this.cameraPresets).forEach((k) => {
           const el = document.getElementById(`cam-${k}`);
           if (!el) return;
           el.classList.toggle('active', k === presetKey);
           el.setAttribute('aria-pressed', String(k === presetKey));
         });
 
+        const walkPad = document.getElementById('walk-pad');
+        if (walkPad) walkPad.classList.toggle('visible', presetKey === 'walk');
+
         if (instant || !this.motionEnabled) {
           this.camAnim = null;
           this.camera.position.copy(preset.pos);
           this.controls.target.copy(preset.target);
-          this.camera.fov = preset.fov;
+          this.camera.fov = presetFov;
           this.camera.updateProjectionMatrix();
           this.controls.update();
           return;
@@ -2406,9 +724,31 @@
           startTarget: this.controls.target.clone(),
           endTarget: preset.target.clone(),
           startFov: this.camera.fov,
-          endFov: preset.fov,
+          endFov: presetFov,
           t: 0,
-          duration: 0.85
+          duration: 0.9
+        };
+      }
+
+      focusSpot(spotKey) {
+        const spots = {
+          bench:    { pos: [0.0, 0.96, 3.85],   target: [0.0, 0.74, -0.35] },
+          fountain: { pos: [4.8, 1.65, 4.1],    target: [7.2, 0.75, 1.6] },
+          coreto:   { pos: [-4.2, 1.85, 5.2],   target: [-7.5, 1.6, 8.8] },
+          pergola:  { pos: [6.5, 1.7, 5.4],     target: [9.8, 1.5, 7.8] }
+        };
+        const sp = spots[spotKey];
+        if (!sp) return;
+        this.activePreset = 'custom';
+        this.camAnim = {
+          startPos: this.camera.position.clone(),
+          endPos: new THREE.Vector3(...sp.pos),
+          startTarget: this.controls.target.clone(),
+          endTarget: new THREE.Vector3(...sp.target),
+          startFov: this.camera.fov,
+          endFov: 48,
+          t: 0,
+          duration: 0.95
         };
       }
 
@@ -2417,10 +757,7 @@
           this.renderer.render(this.scene, this.camera);
           const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
           this.canvas.toBlob((blob) => {
-            if (!blob) {
-              this.showToast('Não foi possível capturar o canvas');
-              return;
-            }
+            if (!blob) return this.showToast('Não foi possível capturar o canvas');
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
@@ -2431,7 +768,7 @@
             setTimeout(() => URL.revokeObjectURL(url), 1000);
             this.showToast('Captura PNG salva');
           }, 'image/png');
-        } catch (err) {
+        } catch {
           this.showToast('Não foi possível capturar o canvas');
         }
       }
@@ -2452,6 +789,9 @@
         const btnContemplate = document.getElementById('btn-contemplate');
         const btnRestoreHud = document.getElementById('restore-hud-btn');
         const qualitySelect = document.getElementById('quality-select');
+        const weatherSelect = document.getElementById('weather-select');
+        const windSlider = document.getElementById('wind-strength');
+        const toggleLamps = document.getElementById('toggle-lamps');
         const toggleMotion = document.getElementById('toggle-motion');
         const toggleGuide = document.getElementById('toggle-guide');
         const audioVolume = document.getElementById('audio-volume');
@@ -2459,84 +799,73 @@
         const btnScreenshot = document.getElementById('btn-screenshot');
         const btnFullscreen = document.getElementById('btn-fullscreen');
 
-        toggleMotion.textContent = this.motionEnabled ? 'Ativo' : 'Pausado';
-        toggleMotion.setAttribute('aria-pressed', String(this.motionEnabled));
-        toggleMotion.classList.toggle('active', this.motionEnabled);
-
         btnDrawer.addEventListener('click', () => {
           const open = drawer.classList.toggle('open');
           btnDrawer.setAttribute('aria-expanded', String(open));
           btnDrawer.classList.toggle('active', open);
-          if (open) {
-            drawer.querySelector('select, button, input')?.focus();
-          } else {
-            btnDrawer.focus();
+        });
+
+        btnReset.addEventListener('click', () => this.transitionToPreset('ref'));
+
+        Object.keys(this.cameraPresets).forEach((k) => {
+          const el = document.getElementById(`cam-${k}`);
+          if (el) el.addEventListener('click', () => this.transitionToPreset(k));
+        });
+
+        document.querySelectorAll('[data-spot]').forEach((btn) => {
+          btn.addEventListener('click', () => this.focusSpot(btn.dataset.spot));
+        });
+
+        weatherSelect.addEventListener('change', (e) => {
+          const key = e.target.value;
+          if (this.weatherSystem) {
+            this.weatherSystem.setPreset(key);
+            this.showToast(`Clima: ${WEATHER_PRESETS[key].label}`);
           }
         });
 
-        btnReset.addEventListener('click', () => {
-          this.transitionToPreset('ref');
-          this.showToast('Câmera restaurada para o enquadramento de referência');
+        windSlider.addEventListener('input', (e) => {
+          this.wind.setBaseStrength(parseFloat(e.target.value));
         });
 
-        document.getElementById('cam-ref').addEventListener('click', () => this.transitionToPreset('ref'));
-        document.getElementById('cam-side').addEventListener('click', () => this.transitionToPreset('side'));
-        document.getElementById('cam-macro').addEventListener('click', () => this.transitionToPreset('macro'));
-
-        btnAudio.addEventListener('click', async () => {
-          const nextState = !this.audio.enabled;
-          const ok = await this.audio.setEnabled(nextState);
-          btnAudio.setAttribute('aria-pressed', String(ok));
-          btnAudio.classList.toggle('active', ok);
-          btnAudio.querySelector('span[aria-hidden]').textContent = ok ? '🔊' : '🔇';
-          this.showToast(ok ? 'Áudio ambiente da praça ativado' : 'Áudio ambiente desativado');
+        toggleLamps.addEventListener('click', () => {
+          if (!this.weatherSystem) return;
+          const cur = this.weatherSystem.manualLampOverride;
+          const next = cur === null ? true : cur === true ? false : null;
+          this.weatherSystem.manualLampOverride = next;
+          toggleLamps.textContent = next === null ? 'Auto' : next ? 'Acesos' : 'Apagados';
+          toggleLamps.classList.toggle('active', next === true);
         });
 
-        audioVolume.addEventListener('input', (e) => {
-          this.audio.setVolume(parseFloat(e.target.value));
-        });
+        const toggleAudio = async () => {
+          const next = !this.audio.enabled;
+          await this.audio.setEnabled(next);
+          btnAudio.setAttribute('aria-pressed', String(next));
+          btnAudio.classList.toggle('active', next);
+          btnAudio.querySelector('span[aria-hidden="true"]').textContent = next ? '🔊' : '🔇';
+          this.showToast(next ? 'Som espacial ativado' : 'Som silenciado');
+        };
+        btnAudio.addEventListener('click', toggleAudio);
+        this.toggleAudio = toggleAudio;
 
-        exposure.addEventListener('input', (e) => {
-          this.renderer.toneMappingExposure = parseFloat(e.target.value);
-        });
-
-        // Single source of truth for the HUD-hidden state (button, shortcut and
-        // restore button all go through here so the UI never desynchronizes).
-        this.setContemplation = (on) => {
-          this.contemplation = on;
+        const toggleContemplate = (force) => {
+          const on = typeof force === 'boolean' ? force : !document.body.classList.contains('contemplation');
           document.body.classList.toggle('contemplation', on);
           btnContemplate.setAttribute('aria-pressed', String(on));
           btnContemplate.classList.toggle('active', on);
           if (on) {
             drawer.classList.remove('open');
             btnDrawer.setAttribute('aria-expanded', 'false');
-            btnDrawer.classList.remove('active');
           }
         };
-        btnContemplate.addEventListener('click', () => this.setContemplation(true));
-        btnRestoreHud.addEventListener('click', () => this.setContemplation(false));
-
-        this._onEscape = (e) => {
-          if (e.key !== 'Escape') return;
-          if (drawer.classList.contains('open')) {
-            drawer.classList.remove('open');
-            btnDrawer.setAttribute('aria-expanded', 'false');
-            btnDrawer.classList.remove('active');
-            btnDrawer.focus();
-          } else if (this.contemplation) {
-            this.setContemplation(false);
-            btnContemplate.focus();
-          }
-        };
-        document.addEventListener('keydown', this._onEscape);
+        btnContemplate.addEventListener('click', () => toggleContemplate());
+        btnRestoreHud.addEventListener('click', () => toggleContemplate(false));
+        this.toggleContemplate = toggleContemplate;
 
         qualitySelect.addEventListener('change', (e) => {
           this.qualityMode = e.target.value;
-          if (this.qualityMode === 'auto') {
-            this.applyQualityTier(this.detectInitialTier());
-          } else {
-            this.applyQualityTier(this.qualityMode);
-          }
+          const tier = this.qualityMode === 'auto' ? this.detectInitialTier() : this.qualityMode;
+          this.applyQualityTier(tier);
         });
 
         toggleMotion.addEventListener('click', () => {
@@ -2544,82 +873,80 @@
           toggleMotion.textContent = this.motionEnabled ? 'Ativo' : 'Pausado';
           toggleMotion.setAttribute('aria-pressed', String(this.motionEnabled));
           toggleMotion.classList.toggle('active', this.motionEnabled);
-          this.showToast(this.motionEnabled ? 'Brisa ativada' : 'Movimento pausado');
+          this.showToast(this.motionEnabled ? 'Movimento natural ativo' : 'Movimento pausado');
         });
 
         toggleGuide.addEventListener('click', () => {
-          const active = document.getElementById('frame-guide').classList.toggle('active');
+          const guide = document.getElementById('frame-guide');
+          const active = guide.classList.toggle('active');
           toggleGuide.textContent = active ? 'Visível' : 'Oculta';
           toggleGuide.setAttribute('aria-pressed', String(active));
           toggleGuide.classList.toggle('active', active);
         });
 
-        btnScreenshot.addEventListener('click', () => this.captureScreenshot());
+        audioVolume.addEventListener('input', (e) => this.audio.setVolume(parseFloat(e.target.value)));
+        exposure.addEventListener('input', (e) => { this.renderer.toneMappingExposure = parseFloat(e.target.value); });
 
-        btnFullscreen.addEventListener('click', async () => {
-          try {
-            if (!document.fullscreenElement) {
-              await document.documentElement.requestFullscreen();
-            } else {
-              await document.exitFullscreen();
-            }
-          } catch (err) {
-            this.showToast('Tela cheia bloqueada pelo navegador');
-          }
+        btnScreenshot.addEventListener('click', () => this.captureScreenshot());
+        btnFullscreen.addEventListener('click', () => {
+          if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+          else document.exitFullscreen?.().catch(() => {});
         });
 
-        // Cancel smooth transition if user starts dragging manually
-        this.controls.addEventListener('start', () => {
-          this.camAnim = null;
+        // Mobile walk D-pad bindings
+        document.querySelectorAll('[data-walk]').forEach((btn) => {
+          const k = btn.dataset.walk;
+          const setK = (v) => { this.walkKeys[k] = v; };
+          btn.addEventListener('pointerdown', (e) => { e.preventDefault(); setK(true); });
+          btn.addEventListener('pointerup', () => setK(false));
+          btn.addEventListener('pointerleave', () => setK(false));
+          btn.addEventListener('pointercancel', () => setK(false));
         });
       }
 
       bindEvents() {
-        this._onResize = () => {
+        this.onResize = () => {
           const w = window.innerWidth;
           const h = window.innerHeight;
           this.camera.aspect = w / h;
+          if (this.activePreset === 'ref') this.camera.fov = this.presetFov('ref');
           this.camera.updateProjectionMatrix();
           this.renderer.setSize(w, h, false);
         };
-        window.addEventListener('resize', this._onResize);
+        window.addEventListener('resize', this.onResize);
 
-        this._onKeyDown = (e) => {
-          if (e.target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
-          const k = e.key.toLowerCase();
-          if (k === 'r' || k === '1') this.transitionToPreset('ref');
-          else if (k === '2') this.transitionToPreset('side');
-          else if (k === '3') this.transitionToPreset('macro');
-          else if (k === 'h' && this.setContemplation) this.setContemplation(!this.contemplation);
-          else if (k === 'm') document.getElementById('btn-audio').click();
-          else if (e.code === 'Space') {
-            e.preventDefault();
-            document.getElementById('toggle-motion').click();
-          }
-        };
-        window.addEventListener('keydown', this._onKeyDown);
-
-        this._onVisChange = () => {
+        this.onVisibility = () => {
           this.isHidden = document.hidden;
-          if (this.isHidden) {
-            this.clock.stop();
-            this.audio.suspend();
-          } else {
-            this.clock.start();
-            this.audio.resume();
-          }
+          if (!document.hidden) this.clock.getDelta();
         };
-        document.addEventListener('visibilitychange', this._onVisChange);
+        document.addEventListener('visibilitychange', this.onVisibility);
 
-        this._onContextLost = (e) => {
-          e.preventDefault();
-          showFatalError('Contexto WebGL perdido', 'O driver gráfico suspendeu o WebGL. Recarregue a página para restaurar a cena.');
+        const presetOrder = ['ref', 'sit', 'walk', 'canopy', 'macro', 'aerial', 'tour'];
+        this.onKeyDown = (e) => {
+          if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+          const k = e.key.toLowerCase();
+          if (k === 'w' || k === 'arrowup') this.walkKeys.w = true;
+          else if (k === 's' || k === 'arrowdown') this.walkKeys.s = true;
+          else if (k === 'a' || k === 'arrowleft') this.walkKeys.a = true;
+          else if (k === 'd' || k === 'arrowright') this.walkKeys.d = true;
+          else if (k === 'r') this.transitionToPreset('ref');
+          else if (k >= '1' && k <= '7') this.transitionToPreset(presetOrder[parseInt(k, 10) - 1]);
+          else if (k === ' ') { e.preventDefault(); document.getElementById('toggle-motion').click(); }
+          else if (k === 'h') this.toggleContemplate();
+          else if (k === 'm') this.toggleAudio();
+          else if (k === 'l') document.getElementById('toggle-lamps').click();
+          else if (k === 'escape' && document.body.classList.contains('contemplation')) this.toggleContemplate(false);
         };
-        this._onContextRestored = () => {
-          overlay.classList.add('hidden');
+        this.onKeyUp = (e) => {
+          const k = e.key.toLowerCase();
+          if (k === 'w' || k === 'arrowup') this.walkKeys.w = false;
+          else if (k === 's' || k === 'arrowdown') this.walkKeys.s = false;
+          else if (k === 'a' || k === 'arrowleft') this.walkKeys.a = false;
+          else if (k === 'd' || k === 'arrowright') this.walkKeys.d = false;
         };
-        this.canvas.addEventListener('webglcontextlost', this._onContextLost);
-        this.canvas.addEventListener('webglcontextrestored', this._onContextRestored);
+        window.addEventListener('keydown', this.onKeyDown);
+        window.addEventListener('keyup', this.onKeyUp);
+        window.addEventListener('beforeunload', () => this.dispose());
       }
 
       updatePerformanceAuto(dt) {
@@ -2629,155 +956,157 @@
         if (this.fpsSamples.length > 45) this.fpsSamples.shift();
 
         const now = performance.now();
-        if (now - this.lastTelemetryUpdate > 450) {
+        if (now - this.lastTelemetryUpdate > 500 && this.fpsSamples.length > 4) {
           this.lastTelemetryUpdate = now;
-          const avgFps = this.fpsSamples.reduce((a, b) => a + b, 0) / this.fpsSamples.length;
-          document.getElementById('m-fps').textContent = Math.round(avgFps);
+          const avg = this.fpsSamples.reduce((a, b) => a + b, 0) / this.fpsSamples.length;
+          document.getElementById('m-fps').textContent = Math.round(avg);
           document.getElementById('m-calls').textContent = this.renderer.info.render.calls;
           document.getElementById('m-tris').textContent = this.renderer.info.render.triangles.toLocaleString('pt-BR');
+        }
 
-          // Adaptive Auto mode with hysteresis (3s downgrade, 12s upgrade)
-          if (this.qualityMode === 'auto' && this.fpsSamples.length >= 30) {
-            const tiers = ['low', 'medium', 'high', 'ultra'];
-            const idx = tiers.indexOf(this.activeTier);
-            if (avgFps < 28 && idx > 0 && now - this.lastPerfAdjust > 3000) {
-              this.lastPerfAdjust = now;
-              this.applyQualityTier(tiers[idx - 1], true);
-            } else if (avgFps > 55 && idx < tiers.length - 1 && now - this.lastPerfAdjust > 12000) {
-              this.lastPerfAdjust = now;
-              this.applyQualityTier(tiers[idx + 1], true);
+        if (this.qualityMode !== 'auto' || this.fpsSamples.length < 35) return;
+        if (now - this.lastPerfAdjust < 4500) return;
+
+        const avgFps = this.fpsSamples.reduce((a, b) => a + b, 0) / this.fpsSamples.length;
+        const order = ['low', 'medium', 'high', 'ultra'];
+        const idx = order.indexOf(this.activeTier);
+        if (avgFps < 28 && idx > 0) {
+          this.lastPerfAdjust = now;
+          this.applyQualityTier(order[idx - 1]);
+        } else if (avgFps > 56 && idx < order.length - 1) {
+          this.lastPerfAdjust = now;
+          this.applyQualityTier(order[idx + 1]);
+        }
+      }
+
+      updateFoliageAndLeaves(dt) {
+        if (!this.motionEnabled) return;
+        const wind = this.wind;
+        const t = this.elapsed;
+        const dummy = this._tmpDummy || (this._tmpDummy = new THREE.Object3D());
+        const speed = wind.currentSpeed;
+
+        // Sway tree canopy clusters
+        for (const f of this.instancedFoliage) {
+          const lim = f.mesh.count;
+          for (let i = 0; i < lim; i++) {
+            const tr = f.baseTransforms[i];
+            const sway = Math.sin(t * (1.2 + speed * 1.4) + tr.phase + tr.pos.x * 0.4) * f.swayAmp * (0.3 + speed * 1.5);
+            dummy.position.set(tr.pos.x + sway * wind.direction.x * 1.5, tr.pos.y, tr.pos.z + sway * wind.direction.z * 1.5);
+            dummy.rotation.set(tr.rot.x + sway * 0.6, tr.rot.y, tr.rot.z + sway * 0.8);
+            dummy.scale.setScalar(tr.scale);
+            dummy.updateMatrix();
+            f.mesh.setMatrixAt(i, dummy.matrix);
+          }
+          f.mesh.instanceMatrix.needsUpdate = true;
+        }
+
+        // Sway grass blades
+        if (this.instancedGrass) {
+          const g = this.instancedGrass;
+          const lim = g.mesh.count;
+          for (let i = 0; i < lim; i++) {
+            const tr = g.baseTransforms[i];
+            const bend = Math.sin(t * (1.8 + speed * 2.2) + tr.phase + tr.pos.x * 0.7) * 0.14 * (0.2 + speed * 1.8);
+            dummy.position.copy(tr.pos);
+            dummy.rotation.set(tr.rot.x + bend * wind.direction.z, tr.rot.y, tr.rot.z - bend * wind.direction.x);
+            dummy.scale.set(tr.scaleX, tr.scaleY, 1);
+            dummy.updateMatrix();
+            g.mesh.setMatrixAt(i, dummy.matrix);
+          }
+          g.mesh.instanceMatrix.needsUpdate = true;
+        }
+
+        // Interactive ground leaves physics
+        if (this.groundLeaves) {
+          const gl = this.groundLeaves;
+          let dirty = false;
+          for (let i = 0; i < gl.mesh.count; i++) {
+            const ld = gl.data[i];
+            if (ld.kickVel.lengthSq() > 0.0001) {
+              ld.pos.addScaledVector(ld.kickVel, dt);
+              ld.kickVel.y -= 1.8 * dt;
+              const gy = getGroundHeight(ld.pos.x, ld.pos.z) + 0.016;
+              if (ld.pos.y <= gy) {
+                ld.pos.y = gy;
+                ld.kickVel.multiplyScalar(0.5);
+                ld.kickVel.y = 0;
+              }
+              ld.rot.z += dt * 3.0;
+              dummy.position.copy(ld.pos);
+              dummy.rotation.copy(ld.rot);
+              dummy.scale.setScalar(ld.scale);
+              dummy.updateMatrix();
+              gl.mesh.setMatrixAt(i, dummy.matrix);
+              dirty = true;
             }
           }
+          if (dirty) gl.mesh.instanceMatrix.needsUpdate = true;
         }
       }
 
-      updateOrganicMotion(dt) {
-        if (!this.motionEnabled) return;
-        this.elapsed += dt;
-        const t = this.elapsed;
-
-        // Subtle wind sway on every foliage card (reusing a single dummy object)
-        if (!this._swayDummy) this._swayDummy = new THREE.Object3D();
-        const dummy = this._swayDummy;
-
-        // Every instance is updated: skipping odd indices left half the canopy
-        // visibly frozen while the other half moved.
-        for (const group of this.instancedFoliage) {
-          const count = group.mesh.count;
-          for (let i = 0; i < count; i++) {
-            const b = group.baseTransforms[i];
-            const sway = Math.sin(t * 1.15 + b.phase) * group.swayAmp;
-            dummy.position.set(b.pos.x + sway, b.pos.y + Math.cos(t * 0.9 + b.phase) * 0.012, b.pos.z);
-            dummy.rotation.set(b.rot.x + sway * 0.6, b.rot.y, b.rot.z + sway * 0.8);
-            dummy.scale.setScalar(b.scale);
-            dummy.updateMatrix();
-            group.mesh.setMatrixAt(i, dummy.matrix);
-          }
-          group.mesh.instanceMatrix.needsUpdate = true;
-        }
-
-        // Gentle shimmer on distant canopy bokeh
-        if (this.bokehGroup && this.bokehGroup.visible) {
-          for (const sp of this.bokehGroup.children) {
-            const pulse = 1 + Math.sin(t * 1.4 + sp.userData.phase) * 0.08;
-            const s = sp.userData.baseScale * pulse;
-            sp.scale.set(s, s, 1);
-          }
-        }
-
-        // Floating afternoon dust motes
-        if (this.motes) {
-          const pos = this.motes.geometry.attributes.position;
-          const meta = this.motes.userData.meta;
-          for (let i = 0; i < meta.length; i++) {
-            const m = meta[i];
-            pos.setXYZ(
-              i,
-              m.x + Math.sin(t * m.speed + m.phase) * 0.14,
-              m.y + Math.cos(t * m.speed * 0.8 + m.phase) * 0.09,
-              m.z + Math.sin(t * m.speed * 0.6 + m.phase * 1.3) * 0.1
-            );
-          }
-          pos.needsUpdate = true;
-        }
-      }
-
-      animate = () => {
+      animate() {
         if (this.disposed) return;
-        this.rafId = requestAnimationFrame(this.animate);
+        this.rafId = requestAnimationFrame(() => this.animate());
         if (this.isHidden) return;
 
         const dt = Math.min(this.clock.getDelta(), 0.05);
+        this.elapsed += dt;
 
         if (this.camAnim) {
-          this.camAnim.t += dt / this.camAnim.duration;
-          const u = Math.min(1, this.camAnim.t);
-          const ease = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
-
+          this.camAnim.t += dt;
+          const p = Math.min(1, this.camAnim.t / this.camAnim.duration);
+          const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
           this.camera.position.lerpVectors(this.camAnim.startPos, this.camAnim.endPos, ease);
           this.controls.target.lerpVectors(this.camAnim.startTarget, this.camAnim.endTarget, ease);
           this.camera.fov = THREE.MathUtils.lerp(this.camAnim.startFov, this.camAnim.endFov, ease);
           this.camera.updateProjectionMatrix();
-
-          if (u >= 1) this.camAnim = null;
+          if (p >= 1) this.camAnim = null;
         }
 
-        this.updateOrganicMotion(dt);
+        this.wind.update(dt, this.motionEnabled);
+        this.updateExploration(dt);
+        this.updateFoliageAndLeaves(dt);
+
+        if (this.weatherSystem) this.weatherSystem.update(dt, this.elapsed, this.motionEnabled);
+        if (this.fountainSystem) this.fountainSystem.update(dt, this.elapsed, this.wind);
+        if (this.trafficSystem) this.trafficSystem.update(dt, this.motionEnabled);
+        if (this.wildlifeSystem && this.weatherSystem) {
+          this.wildlifeSystem.update(dt, this.elapsed, this.motionEnabled, this.weatherSystem.getTargetKey());
+        }
+        if (this.audio && this.fountainSystem && this.weatherSystem) {
+          this.audio.updateSpatial(
+            this.wind.currentSpeed,
+            this.camera.position,
+            this.fountainSystem.worldCenter,
+            this.weatherSystem.getTargetKey()
+          );
+        }
+
         this.controls.update();
         this.renderer.render(this.scene, this.camera);
         this.updatePerformanceAuto(dt);
-      };
+      }
 
       dispose() {
+        if (this.disposed) return;
         this.disposed = true;
-        cancelAnimationFrame(this.rafId);
-        window.removeEventListener('resize', this._onResize);
-        window.removeEventListener('keydown', this._onKeyDown);
-        document.removeEventListener('visibilitychange', this._onVisChange);
-        document.removeEventListener('keydown', this._onEscape);
-        this.canvas.removeEventListener('webglcontextlost', this._onContextLost);
-        this.canvas.removeEventListener('webglcontextrestored', this._onContextRestored);
-
-        this.controls.dispose();
+        if (this.rafId) cancelAnimationFrame(this.rafId);
+        window.removeEventListener('resize', this.onResize);
+        document.removeEventListener('visibilitychange', this.onVisibility);
+        window.removeEventListener('keydown', this.onKeyDown);
+        window.removeEventListener('keyup', this.onKeyUp);
         this.audio.dispose();
         this.texGen.dispose();
         if (this.envRT) this.envRT.dispose();
-        for (const g of this.disposables.geometries) g.dispose();
-        for (const m of this.disposables.materials) m.dispose();
-        this.renderer.dispose();
+        for (const g of this.disposables.geometries) g?.dispose?.();
+        for (const m of this.disposables.materials) m?.dispose?.();
+        this.controls?.dispose();
+        this.renderer?.dispose();
       }
     }
 
-    const app = new PlazaBenchApp();
-    window.addEventListener('beforeunload', () => app.dispose());
-
-    // Read-only diagnostic contract for local QA.
-    window.Sangi3D = {
-      getState: () => ({
-        tier: app.activeTier,
-        qualityMode: app.qualityMode,
-        motionEnabled: app.motionEnabled,
-        contemplation: !!app.contemplation,
-        exposure: app.renderer ? app.renderer.toneMappingExposure : null,
-        camera: app.camera ? app.camera.position.toArray() : null,
-        target: app.controls ? app.controls.target.toArray() : null
-      }),
-      getRenderInfo: () => (app.renderer ? { ...app.renderer.info.render } : null),
-      getGeometry: () => ({
-        foliageCards: app.instancedFoliage.map((f) => f.mesh.count),
-        grass: app.instancedGrass ? app.instancedGrass.mesh.count : 0,
-        textures: app.texGen ? app.texGen.textures.length : 0
-      }),
-      getSceneSummary: () => (app.bench ? app.bench.children.map((c) => ({
-        type: c.type,
-        geometry: c.geometry ? c.geometry.type : null,
-        position: c.position.toArray().map((v) => +v.toFixed(3)),
-        scale: c.scale.toArray().map((v) => +v.toFixed(2))
-      })) : null),
-      setPreset: (key) => app.transitionToPreset(key, true),
-      setTier: (tier) => app.applyQualityTier(tier),
-      capture: () => app.captureScreenshot()
-    };
+    window.plazaApp = new PlazaBenchApp();
   </script>
 </body>
 </html>

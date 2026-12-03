@@ -71,12 +71,24 @@ export function createMaterials(THREE, renderer) {
       }
     } else if (type === 'cream') {
       // Soft spatula streaks & creamy micro-sheen
-      for (let i = 0; i < 4200; i++) {
+      for (let i = 0; i < 3600; i++) {
         const x = random() * 256;
         const y = random() * 256;
-        const r = 0.2 + random() * 0.7;
-        ctx.fillStyle = random() > 0.5 ? '#ffffff28' : '#3b24161a';
-        ctx.fillRect(x, y, r * 2.8, r * 0.8);
+        const r = 0.25 + random() * 0.7;
+        ctx.fillStyle = random() > 0.5 ? (relief ? '#dcdcdc26' : '#ffffff26') : (relief ? '#60606024' : '#3b241618');
+        ctx.fillRect(x, y, r * 3.0, r * 0.85);
+      }
+      // Curved buttercream swirl strokes for tactile spatula finish
+      for (let i = 0; i < 42; i++) {
+        const sx = random() * 256;
+        const sy = random() * 256;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.quadraticCurveTo(sx + 18 + random() * 24, sy + (random() - 0.5) * 14, sx + 38 + random() * 28, sy + (random() - 0.5) * 10);
+        ctx.strokeStyle = relief ? (i % 2 ? '#e2e2e233' : '#58585828') : (i % 2 ? '#ffffff22' : '#4a2c1814');
+        ctx.lineWidth = 1.6 + random() * 2.2;
+        ctx.lineCap = 'round';
+        ctx.stroke();
       }
     } else if (type === 'tile') {
       ctx.strokeStyle = '#d9c6b4';
@@ -118,20 +130,32 @@ export function createMaterials(THREE, renderer) {
     const options = { color: type ? '#ffffff' : color, roughness, metalness };
     if (type) options.map = makeTexture(type, color);
 
-    if (type === 'cake' || type === 'cream') {
+    if (type === 'cake' || type === 'cream' || type === 'grain' || type === 'tile' || type === 'marble') {
       options.bumpMap = makeTexture(type, '#989898', true);
-      options.bumpScale = type === 'cake' ? 0.026 : 0.0055;
+      options.bumpScale = type === 'cake' ? 0.026 : type === 'tile' ? 0.012 : type === 'grain' ? 0.008 : type === 'cream' ? 0.007 : 0.003;
     }
 
     let material;
     if (type === 'cream') {
       material = new THREE.MeshPhysicalMaterial({
         ...options,
-        clearcoat: 0.16,
-        clearcoatRoughness: 0.45,
-        sheen: 0.35,
-        sheenRoughness: 0.65,
+        clearcoat: 0.18,
+        clearcoatRoughness: 0.42,
+        sheen: 0.38,
+        sheenRoughness: 0.62,
         sheenColor: new THREE.Color('#fff7ee'),
+      });
+    } else if (type === 'marble') {
+      material = new THREE.MeshPhysicalMaterial({
+        ...options,
+        clearcoat: 0.48,
+        clearcoatRoughness: 0.18,
+      });
+    } else if (type === 'tile') {
+      material = new THREE.MeshPhysicalMaterial({
+        ...options,
+        clearcoat: 0.62,
+        clearcoatRoughness: 0.14,
       });
     } else if (type === 'chocolate_melted') {
       material = new THREE.MeshPhysicalMaterial({
@@ -157,17 +181,17 @@ export function createMaterials(THREE, renderer) {
     return material;
   }
 
-  function glassMat(tint = '#eef6f8', opacity = 0.34) {
+  function glassMat(tint = '#eef6f8', opacity = 0.24) {
     const key = `glass:${tint}:${opacity}`;
     if (mats.has(key)) return mats.get(key);
     const m = new THREE.MeshPhysicalMaterial({
       color: tint,
-      roughness: 0.08,
+      roughness: 0.05,
       metalness: 0.0,
       transparent: true,
       opacity,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.06,
+      clearcoatRoughness: 0.04,
       depthWrite: false,
     });
     mats.set(key, m);

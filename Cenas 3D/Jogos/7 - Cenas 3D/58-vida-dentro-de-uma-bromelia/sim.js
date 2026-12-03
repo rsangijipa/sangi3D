@@ -1,0 +1,7 @@
+// Modelo adimensional, determinístico, desacoplado do renderizador.
+const CFG={seed:139,initialWater:.38,initialFood:.76,initialRain:.30,capacity:1,dt:.1,rainRate:.018,evapRate:.0045,fauna:20};
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function makeState(seed=CFG.seed){const r=rng(seed);return {schemaVersion:1,experienceId:'sangi-139',seed,time:0,water:CFG.initialWater,food:CFG.initialFood,rain:CFG.initialRain,overflow:0,paused:false,fauna:Array.from({length:CFG.fauna},(_,i)=>{let a=r()*Math.PI*2,d=.12+r()*.34;return {id:i,type:i<12?'larva':'copepod',x:Math.cos(a)*d,z:Math.sin(a)*d,phase:r()*6.28}})}}
+function step(s,dt=CFG.dt){if(s.paused)return;let inflow=s.rain*CFG.rainRate*dt,loss=Math.min(s.water+inflow,CFG.evapRate*(1-.55*s.rain)*dt),next=s.water+inflow-loss;s.overflow+=Math.max(0,next-1);s.water=clamp(next,0,1);s.food=clamp(s.food+(.001*s.rain-.0009*s.water)*dt,0,1);s.time+=dt;for(const f of s.fauna){let a=f.phase+s.time*.12,resourceAngle=(f.id%4)*Math.PI/2,attract=.25*s.food,tx=attract*Math.cos(resourceAngle)+.12*Math.cos(a)+.06*Math.cos(s.time*.7+f.id),tz=attract*Math.sin(resourceAngle)+.12*Math.sin(a)+.06*Math.sin(s.time*.6+f.id);let k=(.18+.5*s.food)*dt;f.x+=(tx-f.x)*k;f.z+=(tz-f.z)*k;let radius=Math.max(.04,.13+.51*s.water-.045),d=Math.hypot(f.x,f.z);if(d>radius){f.x*=radius/d;f.z*=radius/d}}}
+if(typeof module!=='undefined')module.exports={CFG,makeState,step};

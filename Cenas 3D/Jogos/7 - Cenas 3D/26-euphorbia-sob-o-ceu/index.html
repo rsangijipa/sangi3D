@@ -2,8 +2,9 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Euphorbia sob o Céu — Reconstrução 3D Realista</title>
+  <meta name="description" content="Euphorbia sob o Céu — experiência interativa 3D da coleção Cenas 3D no Sangi3D.">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -482,6 +483,47 @@
       .fps-badge { display: none; }
     }
   </style>
+  <script src="/Sistema/shared/sangi-bridge.js"></script>
+<!-- sangi-cenas3d-polish -->
+<style id="sangi-cenas3d-polish-css">
+@media (max-width: 640px) {
+  button, a[role="button"], select, [role="button"] {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    touch-action: manipulation;
+  }
+  input[type="range"] {
+    min-height: 44px !important;
+    touch-action: pan-x;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+
+<style id="natureza-mobile-refinement">
+button:focus-visible,input:focus-visible { outline: 2px solid #f4d49a; outline-offset: 3px; }
+.studio-panel,.controls-panel { max-height: min(58dvh, 480px); overflow-y: auto; overscroll-behavior: contain; }
+@media (pointer:coarse) {
+ .icon-btn,.pill-btn,.dock-btn,.seg-btn { min-height:44px; min-width:44px; }
+ input[type="range"] { min-height:36px; }
+}
+@media (max-width:640px) {
+ .studio-panel { grid-template-columns:1fr; max-height:46dvh; }
+ .controls-panel { max-height:52dvh; bottom:calc(84px + env(safe-area-inset-bottom)); }
+ .bottom-dock-wrap { bottom:calc(12px + env(safe-area-inset-bottom)); }
+ .top-hud { top:calc(10px + env(safe-area-inset-top)); }
+}
+@media (max-height:500px) and (pointer:coarse) {
+ .brand-sub,.brand-meta,.hint-chip { display:none; }
+ .studio-panel,.controls-panel { max-height:48dvh; }
+}
+</style>
 </head>
 <body>
   <div id="loader">
@@ -601,12 +643,12 @@
       <button class="dock-btn" type="button" data-cam="orbit">3 • Candelabro 360°</button>
       <button class="dock-btn" type="button" data-cam="crown">4 • Topo Solar</button>
       <span class="dock-divider"></span>
-      <button class="dock-btn" type="button" id="btn-toggle-panel">⚙ Estúdio</button>
+      <button class="dock-btn" type="button" aria-expanded="false" aria-controls="studio-panel" id="btn-toggle-panel">⚙ Estúdio</button>
       <button class="dock-btn" type="button" id="btn-reset-cam" title="Resetar câmera (Tecla R)">↺</button>
     </nav>
   </footer>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="../../../Sistema/shared/vendor/three-r128.min.js"></script>
   <script>
     (function () {
       'use strict';
@@ -1071,7 +1113,7 @@
       scene.add(fillLight);
 
       // Backlit warm rim light to enhance botanical translucency
-      const rimLight = new THREE.DirectionalLight('#f1f7b0', 1.1);
+      const rimLight = new THREE.DirectionalLight('#fff0d0', 0.62);
       rimLight.position.set(-4, 5, -6);
       scene.add(rimLight);
 
@@ -1937,6 +1979,11 @@
         hemiLight.intensity = m.hemiIntensity;
         fillLight.color.copy(m.fillColor);
         fillLight.intensity = m.fillIntensity;
+        // Keep cuticle highlights and soil bounce consistent with the selected sky.
+        rimLight.color.copy(m.sunColor);
+        rimLight.intensity = m.sunIntensity * 0.24;
+        bounceLight.color.copy(m.hemiGround).lerp(m.sunColor, 0.45);
+        bounceLight.intensity = m.hemiIntensity * 0.30;
         renderer.toneMappingExposure = m.exposure;
         if (scene.fog) scene.fog.color.copy(m.horizon);
 
@@ -2066,6 +2113,7 @@
         const panel = document.getElementById('studio-panel');
         const isOpen = panel.classList.toggle('open');
         e.currentTarget.classList.toggle('active', isOpen);
+        e.currentTarget.setAttribute('aria-expanded', String(isOpen));
       });
 
       document.getElementById('btn-reset-cam').addEventListener('click', () => {

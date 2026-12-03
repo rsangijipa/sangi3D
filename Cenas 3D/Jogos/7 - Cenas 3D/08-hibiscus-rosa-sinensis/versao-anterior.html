@@ -6,6 +6,7 @@
   <meta name="viewport"
     content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Hibiscus Rosa-Sinensis — Macro Botânico</title>
+  <meta name="description" content="Inspeção botânica macro em 3D de Hibiscus rosa-sinensis com pétalas nervuradas, coluna estaminal e pontos anatômicos." />
   <link rel="icon" href="data:,">
   <script src="/Sistema/shared/sangi-bridge.js"></script>
   <script src="/Sistema/shared/vendor/three-r128.min.js"></script>
@@ -649,6 +650,27 @@
       }
     }
   </style>
+<!-- sangi-cenas3d-polish -->
+<style id="sangi-cenas3d-polish-css">
+@media (max-width: 640px) {
+  button, a[role="button"], select, [role="button"] {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    touch-action: manipulation;
+  }
+  input[type="range"] {
+    min-height: 44px !important;
+    touch-action: pan-x;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
 </head>
 
 <body>
@@ -988,9 +1010,21 @@
           vctx.fillStyle = thickGrad;
           vctx.fillRect(0, 0, w, h);
 
-          // Roughness base (velvety satin: 0.42 - 0.65)
-          rctx.fillStyle = '#8e8e8e';
+          // Roughness gradient (velvety satin near throat 0.42 -> slightly matte ruffled edge 0.68)
+          const roughGrad = rctx.createLinearGradient(0, h, 0, 0);
+          roughGrad.addColorStop(0.0, '#6e6e6e');
+          roughGrad.addColorStop(0.45, '#8a8a8a');
+          roughGrad.addColorStop(1.0, '#aeaeae');
+          rctx.fillStyle = roughGrad;
           rctx.fillRect(0, 0, w, h);
+          for (let i = 0; i < 42; i++) {
+            const rx = rand() * w, ry = rand() * h, rr = size * (0.04 + rand() * 0.10);
+            const rg = rctx.createRadialGradient(rx, ry, 0, rx, ry, rr);
+            rg.addColorStop(0, rand() > 0.5 ? 'rgba(210,210,210,0.08)' : 'rgba(95,95,95,0.08)');
+            rg.addColorStop(1, 'rgba(0,0,0,0)');
+            rctx.fillStyle = rg;
+            rctx.fillRect(rx - rr, ry - rr, rr * 2, rr * 2);
+          }
 
           // 3. Procedural Branching Hibiscus Venation (Primary, Secondary, Tertiary veins)
           const drawVein = (x0, y0, angle, length, width, depth) => {
@@ -1061,22 +1095,26 @@
             drawVein(startX, startY, baseAngle, len, wid, 0);
           }
 
-          // Fine longitudinal crepe/wrinkle micro-ridges (distinctive hibiscus petal texture!)
-          for (let i = 0; i < 65; i++) {
+          // Fine organic crepe micro-ridges (curved & low-contrast to avoid artificial stripes)
+          for (let i = 0; i < 48; i++) {
             const fx = rand() * w;
-            const fy0 = h * (0.1 + rand() * 0.75);
-            const flen = h * (0.08 + rand() * 0.22);
-            const ang = -Math.PI * 0.5 + ((fx / w) - 0.5) * 0.7 + (rand() - 0.5) * 0.12;
+            const fy0 = h * (0.08 + rand() * 0.72);
+            const flen = h * (0.06 + rand() * 0.16);
+            const ang = -Math.PI * 0.5 + ((fx / w) - 0.5) * 0.62 + (rand() - 0.5) * 0.24;
+            const ex = fx + Math.cos(ang) * flen;
+            const ey = fy0 + Math.sin(ang) * flen;
+            const cx = (fx + ex) * 0.5 + (rand() - 0.5) * size * 0.035;
+            const cy = (fy0 + ey) * 0.5 + (rand() - 0.5) * size * 0.02;
             vctx.beginPath();
             vctx.moveTo(fx, fy0);
-            vctx.lineTo(fx + Math.cos(ang) * flen, fy0 + Math.sin(ang) * flen);
-            vctx.strokeStyle = rand() > 0.5 ? 'rgba(255,255,255,0.16)' : 'rgba(30,30,30,0.16)';
-            vctx.lineWidth = 1.2 + rand() * 1.4;
+            vctx.quadraticCurveTo(cx, cy, ex, ey);
+            vctx.strokeStyle = rand() > 0.5 ? 'rgba(255,255,255,0.09)' : 'rgba(30,30,30,0.09)';
+            vctx.lineWidth = 0.9 + rand() * 1.1;
             vctx.stroke();
           }
 
           // 4. Compute Tangent-Space Normal Map from veinCanvas via Sobel operator
-          const normalCanvas = this._heightToNormalCanvas(veinCanvas, 2.8);
+          const normalCanvas = this._heightToNormalCanvas(veinCanvas, 1.85);
 
           const albedoTex = this.assets.trackTexture(new THREE.CanvasTexture(albedoCanvas));
           albedoTex.encoding = THREE.sRGBEncoding;
@@ -2021,14 +2059,15 @@
           this.flowerPivot.add(stamenGroup);
 
           const colPoints = [
-            new THREE.Vector3(0.02, -0.22, -0.26),
+            new THREE.Vector3(0.01, -0.06, -0.22),
+            new THREE.Vector3(0.02, -0.30, -0.27),
             new THREE.Vector3(-0.02, -0.88, -0.34),
             new THREE.Vector3(-0.05, -1.52, -0.36),
             new THREE.Vector3(-0.08, -2.08, -0.34),
             new THREE.Vector3(-0.12, -2.32, -0.30)
           ];
           const colCurve = new THREE.CatmullRomCurve3(colPoints);
-          const colGeo = this.geomFactory.createTaperedTube(colPoints, 0.055, 0.024, 30, 12, 0.0);
+          const colGeo = this.geomFactory.createTaperedTube(colPoints, 0.082, 0.024, 34, 14, 0.0);
           const colMat = this.matFactory.createStamenColumnMaterial();
           const colMesh = new THREE.Mesh(colGeo, colMat);
           colMesh.castShadow = true;
@@ -2047,7 +2086,7 @@
           filGeo.translate(0, 0.5, 0);
 
           const randA = seededRandom(909);
-          const numAnthers = 22;
+          const numAnthers = 32;
           const filInst = new THREE.InstancedMesh(filGeo, colMat, numAnthers);
           const antInst = new THREE.InstancedMesh(antherGeo, antherMat, numAnthers);
           antInst.userData = {
@@ -2057,13 +2096,13 @@
           const stDummy = new THREE.Object3D();
           const upVec = new THREE.Vector3(0, 1, 0);
           for (let i = 0; i < numAnthers; i++) {
-            const t = 0.72 + (i / numAnthers) * 0.25;
+            const t = 0.68 + (i / numAnthers) * 0.29;
             const basePt = colCurve.getPointAt(t);
-            const phi = i * 2.39996 + randA() * 0.35; // golden angle spiral
-            const filLen = 0.11 + randA() * 0.085;
+            const phi = i * 2.39996 + randA() * 0.42; // golden angle spiral
+            const filLen = 0.095 + randA() * 0.095;
             const dir = new THREE.Vector3(
               Math.cos(phi) * 0.88,
-              -0.38 - randA() * 0.25,
+              -0.34 - randA() * 0.28,
               Math.sin(phi) * 0.88
             ).normalize();
 
@@ -2074,10 +2113,11 @@
             stDummy.updateMatrix();
             filInst.setMatrixAt(i, stDummy.matrix);
 
-            // Golden-orange pollen anther sac instance
+            // Golden-orange pollen anther sac instance with organic scale variation
             stDummy.position.copy(basePt).addScaledVector(dir, filLen);
             stDummy.rotation.set(randA() * 3, randA() * 3, randA() * 3);
-            stDummy.scale.set(1, 1, 1);
+            const aScale = 0.82 + randA() * 0.36;
+            stDummy.scale.set(aScale * 1.1, aScale * 0.9, aScale);
             stDummy.updateMatrix();
             antInst.setMatrixAt(i, stDummy.matrix);
           }

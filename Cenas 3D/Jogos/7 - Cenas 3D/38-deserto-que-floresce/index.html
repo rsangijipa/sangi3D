@@ -2,10 +2,11 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Deserto que Floresce | Ecossistema 3D</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <meta name="description" content="Deserto que Floresce — experiência interativa 3D da coleção Cenas 3D no Sangi3D.">
+  <link rel="stylesheet" href="./ui-local.css">
+  <script src="../../../Sistema/shared/vendor/three-r128.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
@@ -170,7 +171,34 @@
       animation: pulseSoft 2.4s ease-in-out infinite;
     }
   </style>
-</head>
+  <script src="/Sistema/shared/sangi-bridge.js"></script>
+<!-- sangi-cenas3d-polish -->
+<style id="sangi-cenas3d-polish-css">
+@media (max-width: 640px) {
+  button, a[role="button"], select, [role="button"] {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    touch-action: manipulation;
+  }
+  input[type="range"] {
+    min-height: 44px !important;
+    touch-action: pan-x;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+<style id="paisagens-accessible-controls">
+ button:focus-visible,input:focus-visible{outline:2px solid #f4d49a;outline-offset:3px}
+ @media(pointer:coarse){button{min-width:44px;min-height:44px}input[type=range]{min-height:32px}}
+ @media(max-width:640px){#control-panel{top:auto;bottom:calc(88px + env(safe-area-inset-bottom));max-height:48dvh}header{top:calc(10px + env(safe-area-inset-top))!important}.bottom-dock-wrap{bottom:calc(12px + env(safe-area-inset-bottom))}.popover{max-height:48dvh;overflow-y:auto}.top-bar{flex-wrap:wrap}.top-controls{max-width:100%;flex-wrap:wrap}.sub-dock{max-width:calc(100vw - 20px);overflow-x:auto;justify-content:flex-start}}
+ @media(max-height:500px) and (pointer:coarse){.brand-sub,.kbd-hints{display:none}#control-panel,.popover{max-height:42dvh}}
+ </style></head>
 <body>
   <div id="canvas-container">
     <canvas id="webgl-canvas"></canvas>
@@ -214,7 +242,7 @@
         <span id="audio-icon">🔇</span>
         <span class="hidden sm:inline">Som</span>
       </button>
-      <button id="btn-panel-toggle" type="button" title="Abrir/Fechar painel de controle" class="glass-pill btn-touch flex items-center gap-1.5 rounded-xl px-3 text-xs font-medium text-amber-100 hover:bg-amber-500/20">
+      <button aria-controls="control-panel" aria-expanded="false" id="btn-panel-toggle" type="button" title="Abrir/Fechar painel de controle" class="glass-pill btn-touch flex items-center gap-1.5 rounded-xl px-3 text-xs font-medium text-amber-100 hover:bg-amber-500/20">
         <span>⚙️</span>
         <span class="hidden sm:inline">Painel</span>
       </button>
@@ -1134,10 +1162,14 @@
     // Ephemeral Wadi Water Pool (appears during & after rain)
     const waterGeo = new THREE.CircleGeometry(14, 40);
     waterGeo.rotateX(-Math.PI / 2);
-    const waterMat = new THREE.MeshStandardMaterial({
+    const waterMat = new THREE.MeshPhysicalMaterial({
       color: 0x3b7a8c,
-      roughness: 0.12,
-      metalness: 0.25,
+      roughness: 0.1,
+      metalness: 0.1,
+      ior: 1.333,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.06,
+      reflectivity: 0.9,
       transparent: true,
       opacity: 0.0
     });
@@ -1312,11 +1344,12 @@
 
     function createBloomCrown(radius, count, colorHex) {
       const crown = new THREE.Group();
-      const petalMat = new THREE.MeshStandardMaterial({
+      const petalMat = new THREE.MeshPhysicalMaterial({
         color: colorHex,
         emissive: colorHex,
         emissiveIntensity: 0.14,
-        roughness: 0.45
+        roughness: 0.45,
+        sheen: new THREE.Color(colorHex)
       });
       for (let i = 0; i < count; i++) {
         const ang = (i / count) * Math.PI * 2;
@@ -1989,14 +2022,16 @@
       const sunCol = new THREE.Color(0xfff1d2).lerp(new THREE.Color(0xff9c54), golden * 0.75);
       sunLight.color.copy(sunCol);
       sunLight.intensity = Math.max(0.18, daylight * 2.25 * (1 - state.rainIntensity * 0.58) * (1 - state.dustDensity * 0.42));
-      hemiLight.intensity = 0.25 + daylight * 0.52;
+      hemiLight.intensity = 0.22 + daylight * 0.52;
+      hemiLight.groundColor.setHex(0x8e6040).lerp(new THREE.Color(0x343749), 1 - daylight);
       hemiLight.color.copy(horCol).lerp(new THREE.Color(0xffffff), 0.35);
 
       starMat.opacity = THREE.MathUtils.clamp((0.25 - daylight) * 3.5, 0, 0.9) * (1 - state.rainIntensity) * (1 - state.dustDensity);
 
       // Terrain wetness PBR response
       const wet = state.soilMoisture / 100;
-      terrainMat.roughness = THREE.MathUtils.lerp(0.93, 0.42, wet * 0.85);
+      terrainMat.roughness = THREE.MathUtils.lerp(0.96, 0.68, wet);
+      terrainMat.metalness = 0;
       const sandTint = new THREE.Color(0xffffff).lerp(new THREE.Color(0xa67e58), wet * 0.48);
       terrainMat.color.copy(sandTint);
 
@@ -2334,6 +2369,8 @@
       camState.desiredDistance = THREE.MathUtils.clamp(camState.desiredDistance + e.deltaY * 0.025, 9, 68);
     }, { passive: false });
 
+    window.addEventListener('pointercancel', () => { camState.isDragging = false; camState.dragMoved = true; });
+
     // Touch pinch zoom
     canvas.addEventListener('touchstart', (e) => {
       if (e.touches.length === 2) {
@@ -2390,6 +2427,8 @@
     function setPanelOpen(open) {
       state.panelOpen = open;
       const panel = document.getElementById('control-panel');
+      panel.inert = !open;
+      document.getElementById('btn-panel-toggle').setAttribute('aria-expanded', String(open));
       panel.style.transform = open ? 'translateX(0)' : 'translateX(calc(100% + 24px))';
     }
 

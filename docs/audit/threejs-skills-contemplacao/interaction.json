@@ -1,0 +1,345 @@
+{
+  "gpuMode": "chrome-swiftshader",
+  "results": [
+    {
+      "scene": "40-banco-na-praca",
+      "mobile": false,
+      "errors": [],
+      "checks": [
+        "clicked btn-drawer",
+        "clicked cam-macro",
+        "clicked btn-reset",
+        "pointer cancellation and blur dispatched",
+        "orientation/resize"
+      ],
+      "buttons": [
+        {
+          "id": "btn-reset",
+          "text": "↺Referência"
+        },
+        {
+          "id": "btn-audio",
+          "text": "🔇Áudio"
+        },
+        {
+          "id": "btn-contemplate",
+          "text": "◉Contemplar"
+        },
+        {
+          "id": "btn-drawer",
+          "text": "☰Ajustes"
+        },
+        {
+          "id": "cam-ref",
+          "text": "1 · Original"
+        },
+        {
+          "id": "cam-sit",
+          "text": "2 · Sentar"
+        },
+        {
+          "id": "cam-walk",
+          "text": "3 · Caminhar"
+        },
+        {
+          "id": "cam-canopy",
+          "text": "4 · Copas"
+        },
+        {
+          "id": "cam-macro",
+          "text": "5 · Macro"
+        },
+        {
+          "id": "cam-aerial",
+          "text": "6 · Aérea"
+        },
+        {
+          "id": "cam-tour",
+          "text": "7 · Passeio"
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "scene": "33-arvore-fractal-viva",
+      "mobile": false,
+      "errors": [],
+      "checks": [
+        "clicked btn-toggle-drawer",
+        "clicked btn-toggle-drawer",
+        "clicked btn-play-growth",
+        "pointer cancellation and blur dispatched",
+        "orientation/resize"
+      ],
+      "buttons": [
+        {
+          "id": "btn-quick-seed",
+          "text": "Sortear"
+        },
+        {
+          "id": "btn-quick-photo",
+          "text": "Foto"
+        },
+        {
+          "id": "btn-quick-glb",
+          "text": "GLB"
+        },
+        {
+          "id": "btn-audio-toggle",
+          "text": ""
+        },
+        {
+          "id": "btn-toggle-drawer",
+          "text": "Estúdio"
+        },
+        {
+          "id": "",
+          "text": "Geral"
+        },
+        {
+          "id": "",
+          "text": "Copa"
+        },
+        {
+          "id": "",
+          "text": "Raízes"
+        },
+        {
+          "id": "btn-autorotate",
+          "text": "Órbita: On"
+        },
+        {
+          "id": "btn-immersive",
+          "text": "Cinema"
+        },
+        {
+          "id": "",
+          "text": "Estrutura"
+        },
+        {
+          "id": "",
+          "text": "Botânica"
+        },
+        {
+          "id": "",
+          "text": "Estilos"
+        },
+        {
+          "id": "",
+          "text": "Exportar"
+        },
+        {
+          "id": "btn-copy-seed",
+          "text": "Copiar"
+        },
+        {
+          "id": "btn-apply-seed",
+          "text": "Aplicar"
+        },
+        {
+          "id": "btn-random-seed",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": "Ipê Dourado\n              Copa ampla e floral"
+        },
+        {
+          "id": "",
+          "text": "Bonsai Sinuoso\n              Curvatura escultórica"
+        },
+        {
+          "id": "",
+          "text": "Cerejeira Aquarela\n              Florescimento suave"
+        },
+        {
+          "id": "",
+          "text": "Árvore Ancestral\n              Raízes profundas"
+        },
+        {
+          "id": "btn-play-growth",
+          "text": ""
+        },
+        {
+          "id": "btn-regrow",
+          "text": ""
+        },
+        {
+          "id": "btn-speed",
+          "text": "1.0x"
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "scene": "40-banco-na-praca",
+      "mobile": true,
+      "errors": [],
+      "checks": [
+        "clicked btn-drawer",
+        "clicked cam-macro",
+        "clicked btn-reset",
+        "pointer cancellation and blur dispatched",
+        "orientation/resize"
+      ],
+      "buttons": [
+        {
+          "id": "btn-reset",
+          "text": "↺Referência"
+        },
+        {
+          "id": "btn-audio",
+          "text": "🔇Áudio"
+        },
+        {
+          "id": "btn-contemplate",
+          "text": "◉Contemplar"
+        },
+        {
+          "id": "btn-drawer",
+          "text": "☰Ajustes"
+        },
+        {
+          "id": "cam-ref",
+          "text": "1 · Original"
+        },
+        {
+          "id": "cam-sit",
+          "text": "2 · Sentar"
+        },
+        {
+          "id": "cam-walk",
+          "text": "3 · Caminhar"
+        },
+        {
+          "id": "cam-canopy",
+          "text": "4 · Copas"
+        },
+        {
+          "id": "cam-macro",
+          "text": "5 · Macro"
+        },
+        {
+          "id": "cam-aerial",
+          "text": "6 · Aérea"
+        },
+        {
+          "id": "cam-tour",
+          "text": "7 · Passeio"
+        }
+      ],
+      "overflow": false
+    },
+    {
+      "scene": "33-arvore-fractal-viva",
+      "mobile": true,
+      "errors": [],
+      "checks": [
+        "clicked btn-toggle-drawer",
+        "clicked btn-toggle-drawer",
+        "clicked btn-play-growth",
+        "pointer cancellation and blur dispatched",
+        "orientation/resize"
+      ],
+      "buttons": [
+        {
+          "id": "btn-quick-seed",
+          "text": "Sortear"
+        },
+        {
+          "id": "btn-quick-photo",
+          "text": "Foto"
+        },
+        {
+          "id": "btn-quick-glb",
+          "text": "GLB"
+        },
+        {
+          "id": "btn-audio-toggle",
+          "text": ""
+        },
+        {
+          "id": "btn-toggle-drawer",
+          "text": "Estúdio"
+        },
+        {
+          "id": "",
+          "text": "Geral"
+        },
+        {
+          "id": "",
+          "text": "Copa"
+        },
+        {
+          "id": "",
+          "text": "Raízes"
+        },
+        {
+          "id": "btn-autorotate",
+          "text": "Órbita: On"
+        },
+        {
+          "id": "btn-immersive",
+          "text": "Cinema"
+        },
+        {
+          "id": "",
+          "text": "Estrutura"
+        },
+        {
+          "id": "",
+          "text": "Botânica"
+        },
+        {
+          "id": "",
+          "text": "Estilos"
+        },
+        {
+          "id": "",
+          "text": "Exportar"
+        },
+        {
+          "id": "btn-copy-seed",
+          "text": "Copiar"
+        },
+        {
+          "id": "btn-apply-seed",
+          "text": "Aplicar"
+        },
+        {
+          "id": "btn-random-seed",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": "Ipê Dourado\n              Copa ampla e floral"
+        },
+        {
+          "id": "",
+          "text": "Bonsai Sinuoso\n              Curvatura escultórica"
+        },
+        {
+          "id": "",
+          "text": "Cerejeira Aquarela\n              Florescimento suave"
+        },
+        {
+          "id": "",
+          "text": "Árvore Ancestral\n              Raízes profundas"
+        },
+        {
+          "id": "btn-play-growth",
+          "text": ""
+        },
+        {
+          "id": "btn-regrow",
+          "text": ""
+        },
+        {
+          "id": "btn-speed",
+          "text": "1.0x"
+        }
+      ],
+      "overflow": false
+    }
+  ]
+}

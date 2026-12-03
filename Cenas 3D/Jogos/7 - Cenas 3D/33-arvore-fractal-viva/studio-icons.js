@@ -1,0 +1,10 @@
+// Small local SVG icons; labels and accessible names stay on the existing controls.
+window.lucide = { createIcons() { document.querySelectorAll('[data-lucide]').forEach(el => {
+const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+for(const [k,v] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))svg.setAttribute(k,v);
+svg.setAttribute('class',el.getAttribute('class')||'');svg.id=el.id;
+const paths={trees:'M12 3 4 15h5v6h6v-6h5L12 3Z',sprout:'M12 21v-9M12 14C3 14 3 5 3 5s9 0 9 9ZM12 10c0-7 9-7 9-7s0 9-9 9',camera:'M3 7h5l2-3h4l2 3h5v13H3ZM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0',pause:'M8 5v14M16 5v14',play:'m8 4 12 8-12 8Z',download:'M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4','sliders-horizontal':'M3 6h18M3 12h18M3 18h18M8 3v6m8 0v6m-6 0v6',leaf:'M4 20C-2 4 12 2 21 3c1 12-4 18-17 17Zm0 0L16 8',box:'m3 7 9-4 9 4v11l-9 4-9-4Zm0 0 9 5 9-5M12 12v10'};
+Object.assign(paths,{'volume-x':'M11 4 6 8H2v8h4l5 4ZM16 9l6 6m0-6-6 6','volume-2':'M11 4 6 8H2v8h4l5 4ZM15 8q5 4 0 8m3-12q9 8 0 16',dices:'M3 3h13v13H3ZM8 8h1m2 3h1M19 8h3v14H8v-3',orbit:'M4 4c-8 8 8 24 16 16S12-4 4 4ZM12 9v6m-3-3h6','rotate-ccw':'M3 3v6h6M3 9a9 9 0 1 1 0 8','maximize-2':'M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6','minimize-2':'M9 3v6H3m12-6v6h6M3 15h6v6m12-6h-6v6',copy:'M8 8h13v13H8ZM3 16V3h13'});
+Object.assign(paths,{'scan':'M3 8V3h5m8 0h5v5m0 8v5h-5M8 21H3v-5','git-fork':'M6 3v5q0 4 6 4m6-9v5q0 4-6 4v9','git-branch':'M6 3v18M6 15q12 0 12-12','flower-2':'M12 8c-8-12-16 2-5 4-12 8 2 16 5 5 8 12 16-2 5-5 12-8-2-16-5-4ZM10 12h4','palette':'M20 15C28 1 2-6 2 12c0 8 10 12 12 6 0-5 3-3 6-3ZM7 8h1m4-3h1m4 3h1M5 13h1',sparkles:'m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3Z','file-json':'M5 2h10l5 5v15H5ZM15 2v6h5M9 11l-2 3 2 3m7-6 2 3-2 3',aperture:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM8 4l6 11m6-9H8m-4 9h13M8 20l6-11',shuffle:'M3 6h4l10 12h4m-4-3 4 3-4 3M3 18h4L17 6h4m-4-3 4 3-4 3'});
+const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',paths[el.dataset.lucide]||'M4 12h16M12 4v16');svg.append(path);el.replaceWith(svg);
+});}};

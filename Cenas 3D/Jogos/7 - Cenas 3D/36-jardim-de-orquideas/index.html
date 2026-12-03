@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Jardim de Orquídeas Tropicais 3D — Estufa Botânica Interativa</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <meta name="description" content="Jardim de Orquídeas Tropicais — experiência interativa 3D da coleção Cenas 3D no Sangi3D.">
+  <script src="../../../Sistema/shared/vendor/three-r128.min.js"></script>
   <style>
     :root {
       --bg-deep: #07110d;
@@ -780,6 +781,29 @@
       }
     }
   </style>
+  <script src="/Sistema/shared/sangi-bridge.js"></script>
+<!-- sangi-cenas3d-polish -->
+<style id="sangi-cenas3d-polish-css">
+@media (max-width: 640px) {
+  button, a[role="button"], select, [role="button"] {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    touch-action: manipulation;
+  }
+  input[type="range"] {
+    min-height: 44px !important;
+    touch-action: pan-x;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+<style>@media(max-width:640px){.dock-btn{flex:0 0 auto;white-space:nowrap}.telemetry-bar{top:124px}}</style>
 </head>
 <body>
   <!-- Loading Screen -->
@@ -1840,7 +1864,7 @@
       const grp = new THREE.Group();
       grp.position.copy(p);
 
-      const copper = new THREE.MeshStandardMaterial({ color: '#b8743f', roughness: 0.3, metalness: 0.9 });
+      const copper = new THREE.MeshPhysicalMaterial({ color: '#b8743f', roughness: 0.28, metalness: 0.9, clearcoat: 0.35, clearcoatRoughness: 0.25, reflectivity: 0.9 });
       const cap = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.1, 14), copper);
       cap.position.y = 0.11;
       cap.castShadow = true;
@@ -2399,7 +2423,7 @@
         map: textures.mossColor,
         color: '#93a385',
         normalMap: textures.mossNormal,
-        normalScale: new THREE.Vector2(1.5, 1.5),
+        normalScale: new THREE.Vector2(0.65, 0.65),
         roughnessMap: textures.mossRough,
         roughness: 0.96
       });
@@ -2732,7 +2756,7 @@
         const nx = x * (0.18 + silhouette * 0.92);
         const cup = (1 - u * u) * Math.sin(v * Math.PI) * cupDepth;
         const curl = Math.pow(v, 2.2) * curlTip;
-        pos.setXYZ(i, nx, y, cup - curl);
+        pos.setXYZ(i, nx, y, cup - curl + Math.sin(u * 9) * Math.sin(v * Math.PI) * width * 0.025);
       }
       geo.computeVertexNormals();
       return geo;
@@ -2793,12 +2817,12 @@
         normalMap: petalNormal,
         normalScale: new THREE.Vector2(0.5, 0.5),
         roughnessMap: petalRough,
-        roughness: 0.46,
+        roughness: speciesId === 'vanda' ? 0.52 : 0.62,
         metalness: 0.0,
-        clearcoat: 0.38,
+        clearcoat: speciesId === 'paphiopedilum' ? 0.18 : 0.08,
         clearcoatRoughness: 0.32,
         emissive: new THREE.Color(petalGlow),
-        emissiveIntensity: 0.09,
+        emissiveIntensity: 0.025,
         side: THREE.DoubleSide
       });
 
@@ -2807,7 +2831,7 @@
         roughness: isSlipper ? 0.18 : 0.36,
         roughnessMap: petalRough,
         metalness: 0.0,
-        clearcoat: isSlipper ? 0.85 : 0.3,
+        clearcoat: isSlipper ? 0.42 : 0.12,
         clearcoatRoughness: 0.2,
         emissive: new THREE.Color(petalGlow),
         emissiveIntensity: 0.07,
@@ -3436,6 +3460,14 @@
 
     const domEl = renderer.domElement;
     const activePointers = new Map();
+    function fitPortrait() {
+      camera.zoom = Math.min(1, (innerWidth / innerHeight) * 1.45);
+      camera.updateProjectionMatrix();
+    }
+    fitPortrait(); window.addEventListener('resize', fitPortrait);
+    window.addEventListener('pointercancel', (e) => {
+      activePointers.delete(e.pointerId); camRig.dragging = false; camRig.movedDistance = 10;
+    });
 
     domEl.addEventListener('pointerdown', (e) => {
       activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -3461,6 +3493,7 @@
         const delta = (camRig.pinchDist - dist) * 0.01;
         camRig.goalSpherical.radius = THREE.MathUtils.clamp(camRig.goalSpherical.radius + delta, 0.55, 8.2);
         camRig.pinchDist = dist;
+        camRig.movedDistance = 10;
         return;
       }
 
@@ -3478,6 +3511,11 @@
       const wasTap = camRig.dragging && camRig.movedDistance < 7 && activePointers.size === 1;
       activePointers.delete(e.pointerId);
       if (activePointers.size === 0) camRig.dragging = false;
+      else if (activePointers.size === 1) {
+        const remaining = activePointers.values().next().value;
+        camRig.lastPointer = { x: remaining.x, y: remaining.y };
+        camRig.movedDistance = 10;
+      }
       if (wasTap) handleCanvasTap(e.clientX, e.clientY);
     });
 
@@ -3708,7 +3746,7 @@
         sunLight.intensity = 0.42;
       }
 
-      hemiLight.intensity = 0.14 + dayBlend * 0.26 * (0.4 + lightFactor * 0.6);
+      hemiLight.intensity = 0.18 + dayBlend * 0.34 * (0.4 + lightFactor * 0.6);
       rimLight.intensity = 0.4 + (1 - dayBlend) * 0.45;
       skyFill.intensity = (0.05 + dayBlend * 0.2) * (0.4 + lightFactor * 0.6);
       keyFill.intensity = 0.09 + dayBlend * 0.15;

@@ -4,10 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Cosmo Laranja 3D — Estúdio Botânico Fotorrealista</title>
+  <meta name="description" content="Cosmo Laranja — experiência interativa 3D da coleção Cenas 3D no Sangi3D.">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="../../../Sistema/shared/vendor/three-r128.min.js"></script>
   <style>
     :root {
       --bg-dark: #141811;
@@ -562,6 +563,34 @@
       }
     }
   </style>
+  <script src="/Sistema/shared/sangi-bridge.js"></script>
+<!-- sangi-cenas3d-polish -->
+<style id="sangi-cenas3d-polish-css">
+@media (max-width: 640px) {
+  button, a[role="button"], select, [role="button"] {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    touch-action: manipulation;
+  }
+  input[type="range"] {
+    min-height: 44px !important;
+    touch-action: pan-x;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+<style>
+@media (max-width: 640px) {
+  .camera-strip .pill-btn, .cam-btn { flex: 0 0 auto; white-space: nowrap; }
+  .camera-strip { max-width: calc(100vw - 20px); overflow-x: auto; }
+}
+</style>
 </head>
 <body>
   <div id="loader" role="status" aria-live="polite">
@@ -1230,12 +1259,12 @@
           bumpMap: petalTextures.bumpMap,
           bumpScale: 0.038,
           roughnessMap: petalTextures.roughnessMap,
-          roughness: 0.48,
+          roughness: 0.61,
           metalness: 0.0,
-          clearcoat: 0.08,
+          clearcoat: 0.025,
           clearcoatRoughness: 0.65,
           emissive: new THREE.Color(0xff5e00),
-          emissiveIntensity: 0.14,
+          emissiveIntensity: 0.055,
           side: THREE.DoubleSide
         }));
         petalMaterials.push(mat);
@@ -1243,7 +1272,7 @@
         const geo = createCosmosPetalGeometry(101 + idx * 37, spec.len, spec.wid);
         const mesh = new THREE.Mesh(geo, mat);
         mesh.position.z = 0.22; // anchored neatly under the disc rim
-        mesh.rotation.x = spec.tilt;
+        mesh.rotation.x = spec.tilt + Math.sin(idx * 2.3) * 0.024;
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         mesh.userData = {
@@ -1795,6 +1824,13 @@
       let pinchStartDist = 0;
       let pinchStartRadius = 0;
 
+      function fitBotanicalPortrait() {
+        camera.zoom = Math.min(1, (window.innerWidth / window.innerHeight) * 1.25);
+        camera.updateProjectionMatrix();
+      }
+      fitBotanicalPortrait();
+      window.addEventListener('resize', fitBotanicalPortrait);
+
       const domEl = renderer.domElement;
 
       domEl.addEventListener('pointerdown', (e) => {
@@ -1817,6 +1853,8 @@
         camRig.goalPhi = THREE.MathUtils.clamp(camRig.goalPhi - dy * 0.0065, 0.08, Math.PI * 0.72);
       });
 
+      window.addEventListener('pointercancel', () => { isDragging = false; dragMoved = true; pinchStartDist = 0; });
+
       window.addEventListener('pointerup', (e) => {
         if (isDragging && !dragMoved) {
           handleTapInspect(e.clientX, e.clientY);
@@ -1832,6 +1870,7 @@
       // Touch pinch-to-zoom support
       domEl.addEventListener('touchstart', (e) => {
         if (e.touches.length === 2) {
+          dragMoved = true;
           isDragging = false;
           const dx = e.touches[0].clientX - e.touches[1].clientX;
           const dy = e.touches[0].clientY - e.touches[1].clientY;

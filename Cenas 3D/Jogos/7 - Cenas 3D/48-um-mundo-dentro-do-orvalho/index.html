@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Um Mundo Dentro do Orvalho</title>
+  <meta name="description" content="Um Mundo Dentro do Orvalho — experiência interativa 3D da coleção Cenas 3D no Sangi3D.">
   <script src="/Sistema/shared/sangi-bridge.js"></script>
 <style>:root{--ink:#eef6ef;--mute:#b4c8bd;--glass:rgba(9,22,19,.68);--line:rgba(200,236,222,.17);--real:#7fe0b8;--ilus:#ffcb72;--fic:#c8a8ff;--acc:var(--real);
   --sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px);--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif}
@@ -128,6 +129,27 @@ body.reduced *{transition:none!important;animation:none!important}
 @media (max-height:520px) and (min-width:760px){#rail{transform:translateY(-50%) scale(.82);transform-origin:left}#card{max-height:calc(100vh - 170px)}#flight{bottom:86px}}
 #veil::after{content:none}
 body::after{content:"";position:fixed;left:0;right:0;top:0;height:150px;background:linear-gradient(rgba(3,12,10,.62),transparent);pointer-events:none;z-index:0}
+</style>
+<!-- sangi-cenas3d-polish -->
+<style id="sangi-cenas3d-polish-css">
+@media (max-width: 640px) {
+  button, a[role="button"], select, [role="button"] {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    touch-action: manipulation;
+  }
+  input[type="range"] {
+    min-height: 44px !important;
+    touch-action: pan-x;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
 </style>
 </head>
 <body data-realm="real">

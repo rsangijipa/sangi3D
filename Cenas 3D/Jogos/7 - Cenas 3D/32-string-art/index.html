@@ -4,10 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>String Art — Oficina de Geometria Imersiva 3D</title>
+  <meta name="description" content="String Art — experiência interativa 3D da coleção Cenas 3D no Sangi3D.">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="../../../Sistema/shared/vendor/three-r128.min.js"></script>
   <style>
     :root {
       --bg-panel: rgba(15, 17, 24, 0.82);
@@ -721,6 +722,28 @@
       }
     }
   </style>
+  <script src="/Sistema/shared/sangi-bridge.js"></script>
+<!-- sangi-cenas3d-polish -->
+<style id="sangi-cenas3d-polish-css">
+@media (max-width: 640px) {
+  button, a[role="button"], select, [role="button"] {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    touch-action: manipulation;
+  }
+  input[type="range"] {
+    min-height: 44px !important;
+    touch-action: pan-x;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
 </head>
 <body>
   <div id="canvas-container" aria-label="Estúdio 3D interativo de String Art"></div>
@@ -1401,10 +1424,16 @@
     // 5. STRUCTURAL FRAME & FLOATING INTERACTIVE RING
     // =========================================================================
     const woodTex = createWoodTexture(true);
+    // A separate linear texture keeps the wood relief independent of color encoding.
+    const woodRelief = woodTex.clone();
+    woodRelief.encoding = THREE.LinearEncoding;
+    woodRelief.needsUpdate = true;
     const boardMat = new THREE.MeshStandardMaterial({
       map: woodTex,
-      roughness: 0.72,
-      metalness: 0.06
+      bumpMap: woodRelief,
+      bumpScale: 0.025,
+      roughness: 0.82,
+      metalness: 0.0
     });
     const rimMetalMat = new THREE.MeshStandardMaterial({
       color: 0x333846,
@@ -2997,6 +3026,8 @@
     renderer.domElement.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+    window.addEventListener('blur', onPointerUp);
     renderer.domElement.addEventListener('wheel', onWheel, { passive: false });
     renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
 

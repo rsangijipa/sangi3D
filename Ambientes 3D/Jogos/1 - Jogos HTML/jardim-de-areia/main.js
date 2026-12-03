@@ -515,8 +515,7 @@ if (mobileCamPad) {
 // TECLADO & CONTEXTO WEBGL
 // ============================================================================
 window.addEventListener('keydown', (e) => {
-  keysHeld.add(e.code);
-  if (e.target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+  if (e.target && (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName) || e.target.isContentEditable)) return;
 
   if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') {
     e.preventDefault();
@@ -527,6 +526,10 @@ window.addEventListener('keydown', (e) => {
     }
     return;
   }
+
+  // Preserve browser and assistive-technology shortcuts such as Ctrl+R.
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  keysHeld.add(e.code);
 
   if (e.code === 'KeyZ') {
     if (sand.undo()) {
@@ -567,6 +570,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('keyup', (e) => keysHeld.delete(e.code));
+window.addEventListener('blur', () => keysHeld.clear());
 
 canvas.addEventListener('webglcontextlost', (e) => {
   e.preventDefault();

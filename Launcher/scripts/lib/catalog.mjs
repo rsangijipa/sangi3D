@@ -100,6 +100,7 @@ const DISTINCT_ENTRY_IDS = new Set([
   '1-jogos-html-estufa-das-borboletas-estufa-das-borboletas-simulador-html',
   '1-jogos-html-colmeia-transparente-colmeia-transparente-html',
   '1-jogos-html-colmeia-transparente-index-html',
+  '1-jogos-html-chuva-na-janela-index-html',
   '1-jogos-html-confeitaria-de-bolos-3d',
   '5-sangi3d-15-experiencias-05-trem-sem-destino',
   '1-jogos-html-trem-sem-destino-trem-sem-destino-html',
@@ -213,11 +214,16 @@ const CONSOLIDATION_VARIANTS = {
   '1-jogos-html-colmeia-transparente-colmeia-transparente-html': {
     name: 'Colmeia Transparente (premium)', canonicalRole: 'variant', variantOf: '1-jogos-html-colmeia-transparente-index-html',
   },
+  '1-jogos-html-chuva-na-janela-index-html': {
+    name: 'Chuva na Janela 2.0', subtitle: 'Refúgio entre pensamentos · casa 3D interativa', canonicalRole: 'variant',
+    variantOf: '5-sangi3d-15-experiencias-14-refugio-da-chuva',
+  },
   '1-jogos-html-confeitaria-de-bolos-3d': {
     name: 'Confeitaria de Bolos 3D', subtitle: 'Maison Amélie 2.0 — simulador modular', canonicalRole: 'canonical',
   },
   '1-jogos-html-casinha-dos-gatinhos-index-html': { name: 'Casinha dos Gatinhos', subtitle: 'Casinha 3D para brincar com os gatinhos', canonicalRole: 'canonical' },
   '1-jogos-html-cidade-das-conexoes-index-html': { name: 'Cidade das Conexões', subtitle: 'Edição infantil — construa, conecte e brinque', canonicalRole: 'canonical' },
+  '1-jogos-html-jardim-de-areia-index-html': { name: 'Jardim de Areia', subtitle: '# 053' },
   '1-jogos-html-terrario-de-vidro-terrario_de_vidro_2-html': { name: 'Terrário de Vidro', subtitle: 'Verde Miúdo Plantas — Living Ecosystem Simulator', canonicalRole: 'canonical' },
   '1-jogos-html-oficina-de-bonsais-oficina-de-bonsais-2-0-html': { name: 'Oficina de Bonsais', subtitle: 'The Art of Time', canonicalRole: 'canonical' },
 };

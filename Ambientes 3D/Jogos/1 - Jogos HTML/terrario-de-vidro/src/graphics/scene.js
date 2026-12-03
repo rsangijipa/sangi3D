@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { MARCA_PRESETS } from '../core/presets.js';
+import { createGlassMaterial } from '../../../../../Sistema/shared/procedural/glass.js';
 import {
   createRoundedBoxGeometry,
   createStudioEnvironment,
@@ -308,33 +309,7 @@ export class TerrariumScene {
   }
 
   buildGlassMaterial() {
-    const high = ['ultra', 'alta'].includes(this.state.effectiveQuality);
-    if (high) {
-      return new THREE.MeshPhysicalMaterial({
-        color: '#FAFFFC',
-        transmission: 0.92,
-        opacity: 1,
-        transparent: false,
-        roughness: 0.045,
-        ior: 1.52,
-        thickness: 0.24,
-        envMapIntensity: 1.15,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.04,
-        attenuationColor: new THREE.Color('#E3F4EB'),
-        attenuationDistance: 4.2,
-        side: THREE.FrontSide
-      });
-    }
-    return new THREE.MeshPhysicalMaterial({
-      color: '#F2FAF6',
-      transparent: true,
-      opacity: 0.24,
-      roughness: 0.06,
-      clearcoat: 1.0,
-      depthWrite: false,
-      side: THREE.FrontSide
-    });
+    return createGlassMaterial(THREE, { quality: this.state.effectiveQuality });
   }
 
   buildWorkbenchProps() {
@@ -616,22 +591,25 @@ export class TerrariumScene {
       const count = Math.floor(150 * Math.min(1, mFill) * lodFactor);
       const topLayerIdx = LAYER_ORDER.indexOf('musgo');
       for (let i = 0; i < count; i++) {
-        const a = i * 2.39996;
-        const radNorm = Math.sqrt((i + 0.5) / count) * 0.92;
+        // Deterministic clumping: skip ~28% of spiral slots for natural moss clearings
+        if (((i * 37 + 11) % 100) < 28) continue;
+        const jitterA = (((i * 53) % 100) / 100 - 0.5) * 0.42;
+        const a = i * 2.39996 + jitterA;
+        const radNorm = Math.min(0.91, Math.sqrt((i + 0.5) / count) * 0.90);
         const topY = this.getCumulativeHeight(
           topLayerIdx,
           Math.min(NR, Math.round(radNorm * NR)),
-          Math.floor(((a % (Math.PI * 2)) / (Math.PI * 2)) * NT)
+          Math.floor((((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) / (Math.PI * 2)) * NT)
         );
         const rMax = Math.max(0.12, jarInnerRadius(this.state.jarShape, topY) - 0.07);
         const r = radNorm * rMax;
-        this.dummy.position.set(Math.cos(a) * r, topY - 0.015, Math.sin(a) * r);
-        this.dummy.rotation.set(0, a, 0);
-        const sc = 0.75 + ((i * 29) % 10) * 0.08;
-        this.dummy.scale.set(sc * 1.15, sc * 0.75, sc * 1.15);
+        this.dummy.position.set(Math.cos(a) * r, topY - 0.018, Math.sin(a) * r);
+        this.dummy.rotation.set((((i * 17) % 10) - 5) * 0.03, a, (((i * 23) % 10) - 5) * 0.03);
+        const sc = 0.58 + ((i * 29) % 10) * 0.085;
+        this.dummy.scale.set(sc * 1.28, sc * 0.48, sc * 0.95);
         this.dummy.updateMatrix();
         this.mossTuftMesh.setMatrixAt(mIdx, this.dummy.matrix);
-        this.tmpColor.setHSL(0.25 + ((i * 13) % 7) * 0.012, 0.48, 0.3 + ((i * 19) % 8) * 0.022);
+        this.tmpColor.setHSL(0.255 + ((i * 13) % 7) * 0.01, 0.42, 0.28 + ((i * 19) % 8) * 0.018);
         this.mossTuftMesh.setColorAt(mIdx, this.tmpColor);
         mIdx++;
       }
@@ -895,9 +873,12 @@ export class TerrariumScene {
     const maxDpr = tier === 'ultra' ? 2 : tier === 'alta' ? 1.75 : tier === 'equilibrada' ? 1.25 : 1;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
 
-    this.camera.aspect = w / h;
+    const aspect = w / h;
+    this.camera.aspect = aspect;
+    // Widen vertical FOV on portrait mobile screens so the entire jar + rim fit horizontally
+    this.camera.fov = aspect < 1 ? Math.min(54, Math.max(34, 34 / Math.pow(aspect, 0.58))) : 34;
     if (w <= 820) {
-      this.camera.setViewOffset(w, h, 0, h * 0.08, w, h);
+      this.camera.setViewOffset(w, h, 0, h * 0.02, w, h);
     } else {
       this.camera.setViewOffset(w, h, -w * 0.06, h * 0.02, w, h);
     }

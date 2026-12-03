@@ -81,7 +81,12 @@ export function createBlueBell() {
   const clapperGeo = new THREE.SphereGeometry(0.12, 16, 16);
   const clapper = new THREE.Mesh(clapperGeo, goldMat);
   clapper.position.set(0, -1.05, 0);
-  bellPivot.add(clapper);
+  const clapperPivot = new THREE.Group();
+  clapperPivot.name = 'badalo_articulado';
+  clapperPivot.position.set(0, -0.12, 0);
+  clapper.position.y = -0.88;
+  clapperPivot.add(clapper);
+  bellPivot.add(clapperPivot);
 
   group.add(bellPivot);
 
@@ -96,20 +101,26 @@ export function createBlueBell() {
   // Estado de animação de balanço
   let swingEnergy = 0;
   let swingTime = 0;
+  let clapperVelocity = 0;
+  let clapperAngle = 0;
 
   function strike() {
     swingEnergy = 1.0;
     swingTime = 0;
+    clapperVelocity += 4.8;
   }
 
   function update(dt: number) {
     if (swingEnergy > 0.005) {
       swingTime += dt * 6.5;
-      swingEnergy = Math.max(0, swingEnergy - dt * 0.45);
+      swingEnergy = Math.max(0, swingEnergy - dt * 1.2);
       bellPivot.rotation.z = Math.sin(swingTime) * swingEnergy * 0.45;
     } else {
       bellPivot.rotation.z = 0;
     }
+    clapperVelocity += (-clapperAngle * 28 - clapperVelocity * 3.8) * dt;
+    clapperAngle += clapperVelocity * dt;
+    clapperPivot.rotation.z = THREE.MathUtils.clamp(clapperAngle, -0.42, 0.42);
   }
 
   return { group, bellMesh, hitbox, strike, update };
@@ -124,7 +135,10 @@ export function createDrum() {
   group.position.set(10.0, 0.8, 12.0);
 
   // Corpo de madeira maciça torneada
-  const bodyGeo = new THREE.CylinderGeometry(0.75, 0.65, 0.9, 24);
+  const bodyGeo = new THREE.LatheGeometry([
+    new THREE.Vector2(0.58, -0.45), new THREE.Vector2(0.69, -0.34), new THREE.Vector2(0.74, -0.12),
+    new THREE.Vector2(0.7, 0.16), new THREE.Vector2(0.62, 0.38), new THREE.Vector2(0.55, 0.45)
+  ], 32);
   const bodyMat = new THREE.MeshStandardMaterial({
     color: 0x8a5538,
     roughness: 0.68,
@@ -134,6 +148,11 @@ export function createDrum() {
   body.castShadow = true;
   body.receiveShadow = true;
   group.add(body);
+
+  const lowerBand = new THREE.Mesh(new THREE.TorusGeometry(0.67, 0.055, 8, 32), new THREE.MeshStandardMaterial({ color: 0x493526, roughness: 0.72 }));
+  lowerBand.rotation.x = Math.PI / 2; lowerBand.position.y = -0.3; group.add(lowerBand);
+  const upperBand = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.045, 8, 32), lowerBand.material);
+  upperBand.rotation.x = Math.PI / 2; upperBand.position.y = 0.35; group.add(upperBand);
 
   // Pele de couro com tom terracota
   const skinGeo = new THREE.CircleGeometry(0.74, 24);
@@ -148,6 +167,9 @@ export function createDrum() {
   skin.receiveShadow = true;
   skin.name = 'tambor';
   group.add(skin);
+
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.055, 10, 32), new THREE.MeshStandardMaterial({ color: 0xc59869, roughness: 0.62 }));
+  rim.rotation.x = Math.PI / 2; rim.position.y = 0.46; rim.castShadow = true; group.add(rim);
 
   // Cordas de amarração laterais
   const cordMat = new THREE.MeshStandardMaterial({ color: 0xdec699, roughness: 0.8 });
@@ -265,20 +287,24 @@ export function createWaterWheel() {
   hitbox.name = 'hitbox_roda_dagua';
   group.add(hitbox);
 
-  let angularVelocity = 1.2; // velocidade constante da correnteza
+  let angularVelocity = 0.38;
+  let targetVelocity = 0.38;
   let boostTimer = 0;
 
   function boost() {
     boostTimer = 3.5;
+    targetVelocity = 4.1;
   }
 
   function update(dt: number) {
     if (boostTimer > 0) {
       boostTimer = Math.max(0, boostTimer - dt);
-      angularVelocity = 3.8;
+      targetVelocity = 4.1;
     } else {
-      angularVelocity = 1.2;
+      targetVelocity = 0.38;
     }
+    // Inertia and bearing friction make the wheel ease into and out of motion.
+    angularVelocity += (targetVelocity - angularVelocity) * Math.min(1, dt * 0.85);
     wheelPivot.rotation.z -= angularVelocity * dt;
   }
 

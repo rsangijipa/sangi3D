@@ -2,7 +2,7 @@ const KEYS = { favorites:'sangi3d.favorites', recent:'sangi3d.recent', collectio
 function read(key, fallback) { try { const v=JSON.parse(localStorage.getItem(key)); return v ?? fallback; } catch { return fallback; } }
 function write(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} }
 function initialSet(key, legacyKey) { const value=read(key, null); if(Array.isArray(value))return new Set(value); const old=read(legacyKey,[]); return new Set(Array.isArray(old)?old:[]); }
-let favorites=initialSet(KEYS.favorites,'jogos.fav');let recent=read(KEYS.recent,null);if(!Array.isArray(recent)){recent=(read('jogos.recent',[])||[]).map(id=>({id,at:0}));}
+let favorites=initialSet(KEYS.favorites,'jogos.fav');let recent=read(KEYS.recent,null);if(!Array.isArray(recent)){const legacy=read('jogos.recent',[]);recent=Array.isArray(legacy)?legacy.filter(id=>typeof id==='string').map(id=>({id,at:0})):[];}
 let collections=read(KEYS.collections,[]);if(!Array.isArray(collections))collections=[];
 let preferences=read(KEYS.prefs,{view:'grid',density:'comfortable',theme:'dark',sidebarCollapsed:false,hiddenSections:[]});
 let searches=read(KEYS.searches,[]);if(!Array.isArray(searches))searches=[];

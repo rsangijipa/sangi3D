@@ -1,4 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
+import { createFoliageMaterial, createTerrainMaterial } from './materials.js';
 
 export function roundedBox(width, height, depth, radius) {
   const x = width / 2 - radius;
@@ -47,7 +48,7 @@ export function makePlant(parent, x, z, scale, seed, potMaterial, y = 0) {
   const pot = profile([[0, 0], [.21, 0], [.24, .024], [.29, .33], [.30, .34],
     [.30, .38], [.28, .39], [.265, .35], [.24, .12], [0, .11]]);
   mesh(plant, pot, potMaterial, 0, 0, 0);
-  const soil = new THREE.MeshStandardMaterial({ color: 0x3d2a1e, roughness: 1 });
+  const soil = createTerrainMaterial({ color: 0x3d2a1e, moisture: 0.35, roughness: 0.92, repeat: [1, 1] });
   mesh(plant, new THREE.CylinderGeometry(.266, .263, .025, 28), soil, 0, .327, 0);
 
   const leaf = new THREE.Shape();
@@ -61,7 +62,7 @@ export function makePlant(parent, x, z, scale, seed, potMaterial, y = 0) {
     vertices.setZ(i, Math.sin(vertices.getY(i) * 7) * .08 - Math.abs(vertices.getX(i)) * .22);
   }
   geometry.computeVertexNormals();
-  const material = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .6 });
+  const material = createFoliageMaterial({ color: 0xffffff, roughness: 0.62, sheen: 0.35, doubleSide: true });
   const leaves = new THREE.InstancedMesh(geometry, material, 30);
   const stem = new THREE.MeshStandardMaterial({ color: 0x726238, roughness: .82 });
   const color = new THREE.Color();

@@ -2,12 +2,13 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Jardim Zen — Areia, Pedras e Silêncio</title>
+  <meta name="description" content="Jardim Zen — experiência interativa 3D da coleção Cenas 3D no Sangi3D.">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&display=swap" rel="stylesheet" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="../../../Sistema/shared/vendor/three-r128.min.js"></script>
   <style>
     :root {
       --bg-panel: rgba(24, 26, 23, 0.72);
@@ -443,7 +444,34 @@
       }
     }
   </style>
-</head>
+  <script src="/Sistema/shared/sangi-bridge.js"></script>
+<!-- sangi-cenas3d-polish -->
+<style id="sangi-cenas3d-polish-css">
+@media (max-width: 640px) {
+  button, a[role="button"], select, [role="button"] {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    touch-action: manipulation;
+  }
+  input[type="range"] {
+    min-height: 44px !important;
+    touch-action: pan-x;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+<style id="paisagens-accessible-controls">
+ button:focus-visible,input:focus-visible{outline:2px solid #f4d49a;outline-offset:3px}
+ @media(pointer:coarse){button{min-width:44px;min-height:44px}input[type=range]{min-height:32px}}
+ @media(max-width:640px){#control-panel{top:auto;bottom:calc(88px + env(safe-area-inset-bottom));max-height:48dvh}header{top:calc(10px + env(safe-area-inset-top))!important}.bottom-dock-wrap{bottom:calc(12px + env(safe-area-inset-bottom))}.popover{max-height:48dvh;overflow-y:auto}.top-bar{flex-wrap:wrap}.top-controls{max-width:100%;flex-wrap:wrap}.sub-dock{max-width:calc(100vw - 20px);overflow-x:auto;justify-content:flex-start}}
+ @media(max-height:500px) and (pointer:coarse){.brand-sub,.kbd-hints{display:none}#control-panel,.popover{max-height:42dvh}}
+ </style></head>
 <body>
   <div id="canvas-wrap" aria-label="Jardim Zen tridimensional interativo"></div>
 
@@ -744,13 +772,13 @@
             const idx = (y * size + x) * 4;
             const n1 = hash2(x * 0.7, y * 0.7);
             const n2 = hash2(x * 1.9 + 13.7, y * 1.9 + 5.1);
-            const speckle = n2 > 0.955 ? -26 : (n2 < 0.045 ? 16 : 0);
-            const grain = (n1 - 0.5) * 18 + speckle;
+            const speckle = n2 > 0.955 ? -25 : (n2 < 0.045 ? 13 : 0);
+            const grain = (n1 - 0.5) * 23 + speckle;
 
             // Shirakawa-suna warm silver-ivory granite sand
-            imgA.data[idx]     = Math.min(255, Math.max(0, 224 + grain));
-            imgA.data[idx + 1] = Math.min(255, Math.max(0, 217 + grain * 0.95));
-            imgA.data[idx + 2] = Math.min(255, Math.max(0, 204 + grain * 0.9));
+            imgA.data[idx]     = Math.min(255, Math.max(0, 191 + grain));
+            imgA.data[idx + 1] = Math.min(255, Math.max(0, 181 + grain * 0.95));
+            imgA.data[idx + 2] = Math.min(255, Math.max(0, 163 + grain * 0.9));
             imgA.data[idx + 3] = 255;
 
             const b = Math.min(255, Math.max(0, 128 + (n1 - 0.5) * 130 + speckle * 1.4));
@@ -879,9 +907,9 @@
             const idx = (y * size + x) * 4;
             const n = fbm3D(x * 0.08, y * 0.08, 7.1, 4);
             const tuft = hash2(x * 2.1, y * 2.1);
-            img.data[idx]     = Math.min(255, 58 + n * 48 + tuft * 18);
-            img.data[idx + 1] = Math.min(255, 92 + n * 62 + tuft * 24);
-            img.data[idx + 2] = Math.min(255, 42 + n * 28 + tuft * 12);
+            img.data[idx]     = Math.min(255, 36 + n * 39 + tuft * 12);
+            img.data[idx + 1] = Math.min(255, 56 + n * 49 + tuft * 18);
+            img.data[idx + 2] = Math.min(255, 30 + n * 27 + tuft * 10);
             img.data[idx + 3] = 255;
 
             const bv = Math.min(255, (n * 0.6 + tuft * 0.4) * 255);
@@ -1143,6 +1171,15 @@
 
       const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
 
+      // Em retrato, preserve mais largura do jardim sem alterar o zoom escolhido.
+      function updateCameraFraming() {
+        const aspect = container.clientWidth / Math.max(container.clientHeight, 1);
+        camera.aspect = aspect;
+        camera.fov = aspect < 1 ? 42 + (1 - aspect) * 55 : 42;
+        camera.updateProjectionMatrix();
+      }
+      updateCameraFraming();
+
       // Custom Smooth Spherical Orbit Camera Controller
       const camCtrl = {
         target: new THREE.Vector3(0, 0.15, 0),
@@ -1231,8 +1268,8 @@
         },
         noon: {
           bg: 0xdfe6e3, fog: 0xdfe6e3, fogD: 0.020,
-          sunColor: 0xfff8ec, sunInt: 1.38, sunPos: [7.5, 12.0, 6.0],
-          hemiSky: 0xf7fbff, hemiGnd: 0x8c816f, hemiInt: 0.82,
+          sunColor: 0xfff8ec, sunInt: 1.32, sunPos: [8.5, 9.0, 5.0],
+          hemiSky: 0xf7fbff, hemiGnd: 0x8c816f, hemiInt: 0.76,
           fillColor: 0xc9dce6, fillInt: 0.38,
           lanternInt: 0.0, exposure: 1.06
         },
@@ -1306,7 +1343,7 @@
       const sandMat = new THREE.MeshStandardMaterial({
         map: sandTex.map,
         bumpMap: sandTex.bumpMap,
-        bumpScale: 0.018,
+        bumpScale: 0.012,
         roughness: 0.94,
         metalness: 0.0,
         vertexColors: true
@@ -1355,7 +1392,7 @@
             pos[i * 3 + 1] = BASE_SAND_Y + h;
 
             // Subtle crevice shading: valleys slightly cooler/darker, ridges warm & bright
-            const shade = Math.max(0.80, Math.min(1.08, 0.96 + h * 1.45));
+            const shade = Math.max(0.68, Math.min(1.0, 0.91 + h * 3.1));
             col[i * 3]     = Math.min(1, shade * 1.01);
             col[i * 3 + 1] = Math.min(1, shade * 0.99);
             col[i * 3 + 2] = Math.min(1, shade * 0.96);
@@ -1378,15 +1415,15 @@
             const d1 = Math.hypot(x + 2.4, z + 0.9);
             const d2 = Math.hypot(x - 2.1, z - 1.1);
 
-            let h = Math.sin(z * 11.5 + Math.sin(x * 0.65) * 0.85) * 0.028;
+            let h = Math.sin(z * 11.5 + Math.sin(x * 0.65) * 0.85) * 0.045;
             if (d1 < 2.2) {
               const blend = Math.max(0, 1 - d1 / 2.2);
-              const ring = Math.sin(d1 * 16.0) * 0.036;
+              const ring = Math.sin(d1 * 16.0) * 0.050;
               h = h * (1 - blend) + ring * blend;
             }
             if (d2 < 1.85) {
               const blend = Math.max(0, 1 - d2 / 1.85);
-              const ring = Math.sin(d2 * 16.0) * 0.032;
+              const ring = Math.sin(d2 * 16.0) * 0.047;
               h = h * (1 - blend) + ring * blend;
             }
             // Taper smoothly at wooden frame edges
@@ -1515,7 +1552,7 @@
         bumpMap: woodTex.bumpMap,
         bumpScale: 0.015,
         roughness: 0.78,
-        metalness: 0.04
+        metalness: 0.0
       });
 
       const darkWoodMat = new THREE.MeshStandardMaterial({
@@ -1524,7 +1561,7 @@
         bumpScale: 0.015,
         color: 0x9c8b78,
         roughness: 0.82,
-        metalness: 0.05
+        metalness: 0.0
       });
 
       // Outer Zen courtyard ground (dark compacted earth / river gravel)
@@ -1676,7 +1713,7 @@
       const bambooCulmMat = new THREE.MeshStandardMaterial({
         color: 0x6f8b52,
         roughness: 0.48,
-        metalness: 0.04
+        metalness: 0.0
       });
       const bambooNodeMat = new THREE.MeshStandardMaterial({
         color: 0x8da065,
@@ -1778,7 +1815,7 @@
         bumpMap: basinTex.bumpMap,
         bumpScale: 0.03,
         roughness: 0.76,
-        metalness: 0.05
+        metalness: 0.0
       });
 
       // Carved stone basin (Tsukubai)
@@ -1799,7 +1836,7 @@
       const waterMat = new THREE.MeshPhysicalMaterial({
         color: 0x4b747a,
         roughness: 0.08,
-        metalness: 0.05,
+        metalness: 0.0,
         clearcoat: 1.0,
         clearcoatRoughness: 0.06,
         transparent: true,
@@ -1956,7 +1993,7 @@
           bumpMap: t.bumpMap,
           bumpScale: 0.025,
           roughness: p.rough,
-          metalness: 0.05
+          metalness: 0.0
         });
       });
 
@@ -2881,8 +2918,7 @@
       window.addEventListener('resize', () => {
         const w = container.clientWidth;
         const h = container.clientHeight;
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
+        updateCameraFraming();
         renderer.setSize(w, h);
       });
 

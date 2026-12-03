@@ -2,9 +2,10 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Beira do Igarapé — Estúdio 3D Realista</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <meta name="description" content="Beira do Igarapé — experiência interativa 3D da coleção Cenas 3D no Sangi3D.">
+  <script src="../../../Sistema/shared/vendor/three-r128.min.js"></script>
   <style>
     :root {
       --glass-bg: rgba(14, 21, 24, 0.62);
@@ -365,7 +366,48 @@
       .hint-chip { font-size: 0.65rem; }
     }
   </style>
-</head>
+  <script src="/Sistema/shared/sangi-bridge.js"></script>
+<!-- sangi-cenas3d-polish -->
+<style id="sangi-cenas3d-polish-css">
+@media (max-width: 640px) {
+  button, a[role="button"], select, [role="button"] {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    touch-action: manipulation;
+  }
+  input[type="range"] {
+    min-height: 44px !important;
+    touch-action: pan-x;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+
+<style id="natureza-mobile-refinement">
+button:focus-visible,input:focus-visible { outline: 2px solid #f4d49a; outline-offset: 3px; }
+.studio-panel,.controls-panel { max-height: min(58dvh, 480px); overflow-y: auto; overscroll-behavior: contain; }
+@media (pointer:coarse) {
+ .icon-btn,.pill-btn,.dock-btn,.seg-btn { min-height:44px; min-width:44px; }
+ input[type="range"] { min-height:36px; }
+}
+@media (max-width:640px) {
+ .studio-panel { grid-template-columns:1fr; max-height:46dvh; }
+ .controls-panel { max-height:52dvh; bottom:calc(84px + env(safe-area-inset-bottom)); }
+ .bottom-dock-wrap { bottom:calc(12px + env(safe-area-inset-bottom)); }
+ .top-hud { top:calc(10px + env(safe-area-inset-top)); }
+}
+@media (max-height:500px) and (pointer:coarse) {
+ .brand-sub,.brand-meta,.hint-chip { display:none; }
+ .studio-panel,.controls-panel { max-height:48dvh; }
+}
+</style>
+<style>@media(max-width:640px){.top-hud{flex-direction:column}.top-actions{display:flex;flex-wrap:wrap;max-width:100%;gap:6px}.brand-sub{display:none}.fps-badge{display:none}.dock{scrollbar-width:thin}.hint-chip{max-width:100%;white-space:normal;text-align:center}}</style></head>
 <body>
   <div id="loader" role="status" aria-live="polite">
     <div class="spinner"></div>
@@ -881,12 +923,12 @@
 
       sandTex.map.encoding = THREE.sRGBEncoding;
       const sandMat = new THREE.MeshStandardMaterial({
-        color: 0xf2e6cc,
+        color: 0xd8ccb2,
         map: sandTex.map,
         bumpMap: sandTex.bumpMap,
         bumpScale: 0.032,
         roughness: 0.9,
-        metalness: 0.02
+        metalness: 0.0
       });
       const sandMesh = new THREE.Mesh(sandGeo, sandMat);
       sandMesh.receiveShadow = true;
@@ -1057,12 +1099,13 @@
       }
       cangaGeo.computeVertexNormals();
 
-      const cangaMat = new THREE.MeshStandardMaterial({
+      const cangaMat = new THREE.MeshPhysicalMaterial({
         map: cangaTex.map,
         bumpMap: cangaTex.bumpMap,
         bumpScale: 0.014,
         roughness: 0.92,
         metalness: 0.0,
+        sheen: new THREE.Color(0x8aa8c8),
         side: THREE.DoubleSide
       });
       const cangaMesh = new THREE.Mesh(cangaGeo, cangaMat);
@@ -1487,7 +1530,10 @@
         hemiLight.intensity = m.hemiIntensity;
 
         rimLight.color.setHex(m.rimColor);
-        rimLight.intensity = m.rimIntensity;
+        rimLight.intensity = m.rimIntensity * 0.72;
+        // Warm bank bounce fades with daylight instead of illuminating night scenes.
+        bounceLight.color.setHex(m.hemiGround);
+        bounceLight.intensity = m.hemiIntensity * 0.25;
 
         lanternLight.intensity = m.lanternIntensity;
         renderer.toneMappingExposure = m.exposure;

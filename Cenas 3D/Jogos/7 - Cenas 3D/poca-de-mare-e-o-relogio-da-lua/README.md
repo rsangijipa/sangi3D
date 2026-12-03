@@ -3,10 +3,10 @@
 Experiência educativa 3D (Three.js **0.187.0**, WebGPU + TSL): uma poça de maré encaixada entre rochas com estrela-do-mar, anêmonas, cracas, algas e um caranguejo discreto; no canto, um relógio astronômico de latão (instrumento didático) mostra Sol–Terra–Lua e a maré do momento. Mova a fase da Lua e a hora (relógio de 48 h) e observe a linha da maré, a poça retida e quem fica exposto.
 
 ## Executar
-1. Servir a pasta por HTTP (importmap com versão fixada exige **rede no primeiro carregamento** para baixar Three.js do CDN):
+1. Servir a pasta por HTTP (Three.js 0.187.0 e OrbitControls estão no vendor local, com licença e hashes):
    `node Launcher/server.mjs` (raiz do repositório) e abrir a rota da cena pelo launcher, ou qualquer servidor estático nesta pasta.
 2. Requisitos: navegador com WebGPU (Chrome/Edge ≥ 113; *flag* pode ser necessária). Sem WebGPU, o app mostra tela explicativa — WebGL2 só roda mediante escolha explícita.
-3. Onde diz "offline": **não testado sem rede** (importmap remoto). Execução direta (abrir o arquivo) também exige rede e `http(s)` para módulos.
+3. A página não solicita recursos externos. Testada com rede externa bloqueada por interceptação Playwright em desktop e retrato; abrir o arquivo diretamente continua sem suporte, pois módulos precisam de HTTP. WebGPU físico não foi validado; o Chrome de testes usou a compatibilidade WebGL2 já existente.
 
 ## Arquivos
 - `index.html` — app completo em um arquivo (seções: config, estado, simulação, geometria, materiais, luz, input, áudio, UI, ciclo de vida).

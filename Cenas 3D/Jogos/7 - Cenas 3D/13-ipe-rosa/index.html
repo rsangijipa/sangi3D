@@ -627,6 +627,27 @@
       #settings-drawer { max-height: calc(100dvh - 105px - env(safe-area-inset-bottom)); }
     }
   </style>
+<!-- sangi-cenas3d-polish -->
+<style id="sangi-cenas3d-polish-css">
+@media (max-width: 640px) {
+  button, a[role="button"], select, [role="button"] {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    touch-action: manipulation;
+  }
+  input[type="range"] {
+    min-height: 44px !important;
+    touch-action: pan-x;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
 </head>
 <body>
   <div id="loading-screen" role="status" aria-live="polite">
@@ -1329,7 +1350,7 @@
           const x = pos.getX(i);
           const y = pos.getY(i);
           // Taper base, round & ruffle tip
-          const ny = (y + 0.11) / 0.22; // 0 bottom -> 1 top
+          const ny = Math.max(0, Math.min(1, (y + 0.11) / 0.22)); // 0 bottom -> 1 top
           const widthScale = Math.sin(Math.pow(ny, 0.72) * Math.PI);
           const nx = x * Math.max(0.18, widthScale);
           const cup = (nx * nx * 2.2) + Math.sin(nx * 24 + ny * 6) * 0.014;
@@ -1348,7 +1369,7 @@
         for (let i = 0; i < pos.count; i++) {
           const x = pos.getX(i);
           const y = pos.getY(i);
-          const ny = (y + length * 0.5) / length; // 0 base -> 1 tip
+          const ny = Math.max(0, Math.min(1, (y + length * 0.5) / length)); // 0 base -> 1 tip
           const profile = Math.sin(Math.pow(ny, 0.78) * Math.PI);
           const nx = x * Math.max(0.05, profile);
           const archZ = -Math.pow(ny, 1.7) * curl * 1.4 + Math.abs(nx) * curl * 1.1;
@@ -1981,10 +2002,11 @@
         this.activeCount = 65;
 
         const petalGeo = geoFactory.createSinglePetalGeometry();
-        this.petalMat = new THREE.MeshStandardMaterial({
+        this.petalMat = new THREE.MeshPhysicalMaterial({
           color: 0xf4c4d2,
           roughness: 0.62,
           metalness: 0.0,
+          sheen: new THREE.Color(0xffdde8),
           emissive: 0x451b28,
           emissiveIntensity: 0.22,
           side: THREE.DoubleSide

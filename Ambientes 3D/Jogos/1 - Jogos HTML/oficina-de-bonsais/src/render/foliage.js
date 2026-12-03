@@ -3,6 +3,20 @@ import * as THREE from 'three';
 
 const geoCache = new Map();
 
+function curveLeafGeometry(geo, { arch = 0.006, cup = 0.0025, twist = 0.003, length = 0.036 } = {}) {
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const t = Math.max(0, Math.min(1, y / length));
+    const z = Math.sin(t * Math.PI) * arch - t * t * arch * 0.55 - Math.abs(x) * cup + x * t * twist;
+    pos.setZ(i, z);
+  }
+  pos.needsUpdate = true;
+  geo.computeVertexNormals();
+  return geo;
+}
+
 function buildPinePairGeometry() {
   // Fascículo de 2 agulhas em V
   const pos = [];
@@ -39,15 +53,30 @@ function buildPalmateLeafGeometry() {
   ];
   for (const [x, y] of lobes) shape.lineTo(x, y);
   shape.closePath();
-  const g = new THREE.ShapeGeometry(shape, 2);
+  const g = new THREE.ShapeGeometry(shape, 3);
+  curveLeafGeometry(g, { arch: 0.007, cup: 0.08, twist: 0.14, length: 0.042 });
   g.rotateX(-Math.PI * 0.42);
   return g;
 }
 
 function buildScaleFoliageGeometry() {
-  // Tufo escamiforme de Junípero
-  const g = new THREE.ConeGeometry(0.014, 0.026, 4);
-  g.translate(0, 0.012, 0);
+  // Tufo escamiforme composto de Junípero (3 escamas em leque orgânico)
+  const pos = [];
+  const addFrond = (ox, oz, tiltX, tiltZ, h, w) => {
+    const cx = Math.sin(tiltZ) * h;
+    const cy = Math.cos(tiltX) * h;
+    const cz = Math.sin(tiltX) * h;
+    pos.push(
+      ox - w, 0, oz,  ox + w, 0, oz,  ox + cx, cy, oz + cz,
+      ox, 0, oz - w,  ox, 0, oz + w,  ox + cx, cy, oz + cz
+    );
+  };
+  addFrond(0, 0, 0.12, 0, 0.028, 0.007);
+  addFrond(-0.006, 0.004, 0.35, -0.32, 0.024, 0.006);
+  addFrond(0.006, -0.003, -0.25, 0.30, 0.023, 0.006);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
   return g;
 }
 
@@ -56,7 +85,8 @@ function buildOvalLeafGeometry(aspect = 1.0) {
   shape.moveTo(0, 0);
   shape.quadraticCurveTo(0.014 * aspect, 0.015, 0, 0.034);
   shape.quadraticCurveTo(-0.014 * aspect, 0.015, 0, 0);
-  const g = new THREE.ShapeGeometry(shape, 3);
+  const g = new THREE.ShapeGeometry(shape, 4);
+  curveLeafGeometry(g, { arch: 0.0055, cup: 0.12, twist: 0.12, length: 0.034 });
   g.rotateX(-Math.PI * 0.44);
   return g;
 }
@@ -69,13 +99,14 @@ function buildGinkgoFanGeometry() {
   shape.lineTo(0.001, 0.024);
   shape.quadraticCurveTo(0.010, 0.036, 0.018, 0.026);
   shape.closePath();
-  const g = new THREE.ShapeGeometry(shape, 3);
+  const g = new THREE.ShapeGeometry(shape, 4);
+  curveLeafGeometry(g, { arch: 0.004, cup: 0.09, twist: 0.10, length: 0.036 });
   g.rotateX(-Math.PI * 0.42);
   return g;
 }
 
 function buildFlowerBlossomGeometry() {
-  // Flor de 5 pétalas (Azaleia / Bougainvillea)
+  // Flor de 5 pétalas com concavidade orgânica (Azaleia / Bougainvillea)
   const shape = new THREE.Shape();
   for (let i = 0; i < 5; i++) {
     const a0 = (i / 5) * Math.PI * 2;
@@ -87,7 +118,14 @@ function buildFlowerBlossomGeometry() {
       Math.cos(a2) * 0.004, Math.sin(a2) * 0.004
     );
   }
-  const g = new THREE.ShapeGeometry(shape, 2);
+  const g = new THREE.ShapeGeometry(shape, 3);
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const r = Math.hypot(pos.getX(i), pos.getY(i));
+    pos.setZ(i, (r / 0.024) * 0.005);
+  }
+  pos.needsUpdate = true;
+  g.computeVertexNormals();
   g.rotateX(-Math.PI * 0.35);
   return g;
 }

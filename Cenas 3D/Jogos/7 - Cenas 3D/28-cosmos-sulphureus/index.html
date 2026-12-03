@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Cosmos Sulphureus — Estúdio Macro 3D</title>
+  <meta name="description" content="Cosmos Sulphureus — experiência interativa 3D da coleção Cenas 3D no Sangi3D.">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -552,6 +553,34 @@
       .botanical-card { bottom: 76px; }
     }
   </style>
+  <script src="/Sistema/shared/sangi-bridge.js"></script>
+<!-- sangi-cenas3d-polish -->
+<style id="sangi-cenas3d-polish-css">
+@media (max-width: 640px) {
+  button, a[role="button"], select, [role="button"] {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    touch-action: manipulation;
+  }
+  input[type="range"] {
+    min-height: 44px !important;
+    touch-action: pan-x;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+<style>
+@media (max-width: 640px) {
+  .camera-strip .pill-btn, .cam-btn { flex: 0 0 auto; white-space: nowrap; }
+  .camera-strip { max-width: calc(100vw - 20px); overflow-x: auto; }
+}
+</style>
 </head>
 <body>
   <div id="loader">
@@ -661,7 +690,7 @@
     </nav>
   </div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="../../../Sistema/shared/vendor/three-r128.min.js"></script>
   <script>
     (function () {
       'use strict';
@@ -1283,7 +1312,7 @@
         const indices = [];
 
         const length = 2.65 + (Math.sin(seed * 13.7) * 0.12);
-        const maxWidth = 1.48 + (Math.cos(seed * 9.3) * 0.08);
+        const maxWidth = 1.40 + (Math.cos(seed * 9.3) * 0.13);
         const arch = 0.24 + (Math.sin(seed * 5.1) * 0.05);
         const twist = Math.sin(seed * 7.7) * 0.06;
 
@@ -1427,8 +1456,8 @@
           map: petalTex.map,
           bumpMap: petalTex.bumpMap,
           bumpScale: 0.032,
-          roughness: 0.52,
-          metalness: 0.02,
+          roughness: 0.64,
+          metalness: 0.0,
           side: THREE.DoubleSide
         });
 
@@ -1452,7 +1481,7 @@
         // Stagger height slightly so adjacent petals overlap cleanly without z-fighting
         const layerOffset = (i % 2) * 0.035 + Math.sin(i * 2.1) * 0.012;
         const pivot = new THREE.Group();
-        pivot.rotation.y = angle;
+        pivot.rotation.y = angle + Math.sin(i * 4.7) * 0.025;
         petal.position.set(0, 0.05 + layerOffset, 0.24);
         petal.rotation.x = -0.08 + (i % 2 === 0 ? 0.03 : -0.02);
         pivot.add(petal);
@@ -1867,6 +1896,13 @@
         });
       }
 
+      function fitBotanicalPortrait() {
+        camera.zoom = Math.min(1, (window.innerWidth / window.innerHeight) * 1.25);
+        camera.updateProjectionMatrix();
+      }
+      fitBotanicalPortrait();
+      window.addEventListener('resize', fitBotanicalPortrait);
+
       const domEl = renderer.domElement;
       const activePointers = new Map();
 
@@ -1911,9 +1947,14 @@
       });
 
       function onPointerUp(e) {
-        const wasSingleClick = activePointers.size === 1 && !orbit.pointerMoved;
+        const wasSingleClick = e.type === 'pointerup' && activePointers.size === 1 && !orbit.pointerMoved;
         activePointers.delete(e.pointerId);
         if (activePointers.size === 0) orbit.isDragging = false;
+        else if (activePointers.size === 1) {
+          const remaining = activePointers.values().next().value;
+          orbit.lastX = remaining.x; orbit.lastY = remaining.y;
+          orbit.pointerMoved = true;
+        }
         if (wasSingleClick) handleFlowerClick(e.clientX, e.clientY);
       }
 

@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Ateliê de Aquarela Tridimensional</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <meta name="description" content="Ateliê de Aquarela Tridimensional — experiência interativa 3D da coleção Cenas 3D no Sangi3D.">
+  <script src="../../../Sistema/shared/vendor/three-r128.min.js"></script>
   <style>
     :root {
       --bg-paper: #f6f2ea;
@@ -691,6 +692,28 @@
       display: none;
     }
   </style>
+  <script src="/Sistema/shared/sangi-bridge.js"></script>
+<!-- sangi-cenas3d-polish -->
+<style id="sangi-cenas3d-polish-css">
+@media (max-width: 640px) {
+  button, a[role="button"], select, [role="button"] {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    touch-action: manipulation;
+  }
+  input[type="range"] {
+    min-height: 44px !important;
+    touch-action: pan-x;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
 </head>
 <body>
   <div id="canvas-container"></div>
@@ -1770,6 +1793,9 @@
       const deskWoodTex = createWoodTexture('#cbb396', '#8d6e4c');
       deskWoodTex.repeat.set(2, 2);
       const boardWoodTex = createWoodTexture('#b6936c', '#745435');
+      const deskRelief = deskWoodTex.clone();
+      deskRelief.encoding = THREE.LinearEncoding;
+      deskRelief.needsUpdate = true;
 
       // Studio Group (hidden softly in sculpture/landscape modes)
       const studioPropsGroup = new THREE.Group();
@@ -1778,7 +1804,7 @@
       // Atelier Desk
       const deskMesh = new THREE.Mesh(
         new THREE.BoxGeometry(14, 0.35, 9),
-        new THREE.MeshStandardMaterial({ map: deskWoodTex, roughness: 0.78, metalness: 0.02 })
+        new THREE.MeshStandardMaterial({ map: deskWoodTex, bumpMap: deskRelief, bumpScale: 0.018, roughness: 0.84, metalness: 0 })
       );
       deskMesh.position.set(0, -0.35, 0);
       deskMesh.receiveShadow = true;
@@ -1821,6 +1847,20 @@
       paletteGroup.position.set(-3.45, -0.11, 0.55);
       paletteGroup.rotation.y = 0.16;
       studioPropsGroup.add(paletteGroup);
+
+      // A folded cotton rag gives the working palette a grounded studio setting.
+      const rag = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.035, 2.8),
+        new THREE.MeshStandardMaterial({ color: 0xd8d0bd, roughness: 1.0 }));
+      rag.position.set(-3.45, -0.152, 0.55);
+      rag.rotation.y = 0.12;
+      rag.receiveShadow = true;
+      studioPropsGroup.add(rag);
+      const seamMat = new THREE.MeshStandardMaterial({ color: 0xb6ac98, roughness: 1 });
+      for (let i = 0; i < 5; i++) {
+        const fold = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.006, 2.65), seamMat);
+        fold.position.set(-0.78 + i * 0.035, 0.02, 0);
+        rag.add(fold);
+      }
 
       const ceramicMat = new THREE.MeshStandardMaterial({ color: 0xfaf7f2, roughness: 0.22, metalness: 0.04 });
       const paletteBase = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.12, 2.3), ceramicMat);
@@ -2253,6 +2293,8 @@
       renderer.domElement.addEventListener('pointerdown', onPointerDown);
       window.addEventListener('pointermove', onPointerMove);
       window.addEventListener('pointerup', onPointerUp);
+      window.addEventListener('pointercancel', onPointerUp);
+      window.addEventListener('blur', function () { spaceOrbitHeld = false; onPointerUp(); });
       renderer.domElement.addEventListener('wheel', onWheel, { passive: false });
       renderer.domElement.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 

@@ -83,6 +83,7 @@ class CityApp {
       const { CityScene } = await import('./scene/index.ts')
       this.scene = new CityScene(container, canvas)
       this.scene.setLowStimulation(this.state.settings.lowStimulation)
+      this.scene.setReducedMotion(this.state.settings.reducedMotion)
     } catch (e) {
       console.warn('WebGL2 not available or scene error, enabling 2D fallback mode:', e)
       this.enableFallback2D()
@@ -267,6 +268,7 @@ class CityApp {
     this.audio.play('chime')
     dispatch(this.state, { type: 'start-scenario', scenarioId })
     this.syncUI()
+    this.scene?.greetActiveNPC()
     this.persist()
   }
 
@@ -277,6 +279,7 @@ class CityApp {
     if (sc) {
       dispatch(this.state, { type: 'start-scenario', scenarioId: sc.id })
       this.syncUI()
+      this.scene?.greetActiveNPC()
       this.persist()
     }
   }
@@ -321,6 +324,10 @@ class CityApp {
   }
 
   private syncUI() {
+    const scenario = SCENARIOS[this.state.currentScenarioId]
+    const node = scenario?.nodes[this.state.currentNodeId]
+    this.scene?.setActiveLocation(this.state.currentLocationId)
+    if (node) this.scene?.setActiveNPC(node.npcName)
     this.ui.updateState(this.state)
   }
 

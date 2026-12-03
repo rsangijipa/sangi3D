@@ -305,17 +305,17 @@
       var name = (cfg.photoName || cfg.id) + '-' + stamp + '.png';
       try {
         c.toBlob(function (b) {
-          if (!b) return;
+          if (!b) { toast('Não foi possível salvar a foto neste navegador.'); return; }
           var url = URL.createObjectURL(b), a = document.createElement('a');
           a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
           setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+          goal('photo');
+          toast('<b>Foto preparada</b> para download.');
         }, 'image/png');
       } catch (e) { toast('Não foi possível salvar a foto neste navegador.'); return; }
       flash.classList.add('on');
       setTimeout(function () { flash.classList.remove('on'); }, 60);
       tick(1200);
-      goal('photo');
-      toast('<b>Foto salva</b> na pasta de downloads.');
     }
     bPhoto.addEventListener('click', photo);
     function photoMean() {
@@ -329,8 +329,9 @@
 
     // ---------- Keyboard ----------
     on(root, 'keydown', function (e) {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       var tg = e.target && e.target.tagName;
-      if (tg === 'INPUT' || tg === 'SELECT' || tg === 'TEXTAREA') return;
+      if (tg === 'INPUT' || tg === 'SELECT' || tg === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return;
       if (!tut.hidden) { if (e.key === 'Escape') { closeTutorial(); e.preventDefault(); } return; }
       if (e.key === 'Escape') { setUserPaused(!userPaused); e.preventDefault(); }
       else if ((e.key === 'p' || e.key === 'P') && !userPaused && !cfg.noPhoto) { photo(); e.preventDefault(); }

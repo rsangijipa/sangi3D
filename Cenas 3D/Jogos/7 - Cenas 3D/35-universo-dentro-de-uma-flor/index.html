@@ -4,7 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>O Universo Dentro de uma Flor — Estúdio Macro 3D</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <meta name="description" content="O Universo Dentro de uma Flor — experiência interativa 3D da coleção Cenas 3D no Sangi3D.">
+<script src="../../../Sistema/shared/vendor/three-r128.min.js"></script>
 <style>
   :root {
     --bg: #080b09;
@@ -609,6 +610,29 @@
     .icon-btn span { display: none; }
   }
 </style>
+  <script src="/Sistema/shared/sangi-bridge.js"></script>
+<!-- sangi-cenas3d-polish -->
+<style id="sangi-cenas3d-polish-css">
+@media (max-width: 640px) {
+  button, a[role="button"], select, [role="button"] {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    touch-action: manipulation;
+  }
+  input[type="range"] {
+    min-height: 44px !important;
+    touch-action: pan-x;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+<style>@media(max-width:640px){.species-btn{flex:0 0 auto;white-space:nowrap}}</style>
 </head>
 <body>
 
@@ -1329,8 +1353,8 @@
       bg: 0x0e1811, fog: 0x0f1a12,
       hemiSky: 0xfff4de, hemiGnd: 0x1f3d26, hemiInt: 0.78,
       keyCol: 0xfff0cf, keyInt: 2.35, keyPos: [4.5, 7.2, 4.2],
-      rimCol: 0xffd996, rimInt: 2.15, rimPos: [-3.8, 5.2, -5.8],
-      fillCol: 0x8cd9a8, fillInt: 0.85,
+      rimCol: 0xffd996, rimInt: 1.35, rimPos: [-3.8, 5.2, -5.8],
+      fillCol: 0xb7d5bd, fillInt: 0.48,
       env: [0x3d5c45, 0x26422c, 0x0b140d, 0xffe6b3],
       exposure: 1.12
     },
@@ -1659,10 +1683,10 @@
       map: textures.albedoMap,
       bumpMap: textures.bumpMap,
       bumpScale: overrides.bumpScale !== undefined ? overrides.bumpScale : 0.032,
-      roughness: overrides.roughness !== undefined ? overrides.roughness : spec.roughness,
+      roughness: overrides.roughness !== undefined ? overrides.roughness : Math.min(0.85, spec.roughness + 0.09),
       metalness: 0.0,
-      clearcoat: overrides.clearcoat !== undefined ? overrides.clearcoat : 0.14,
-      clearcoatRoughness: 0.45,
+      clearcoat: overrides.clearcoat !== undefined ? overrides.clearcoat : 0.06,
+      clearcoatRoughness: 0.65,
       side: THREE.DoubleSide
     });
 
@@ -1737,7 +1761,7 @@
       // Width profile w(v)
       let wFactor = 1.0;
       if (shape === 'rose') {
-        wFactor = Math.sin(Math.pow(v, 0.62) * Math.PI) * (0.85 + 0.35 * v);
+        wFactor = Math.sin(Math.pow(v, 0.62) * Math.PI * 0.78) * (0.85 + 0.35 * v);
         wFactor = Math.max(0.14, wFactor);
       } else if (shape === 'hibiscus') {
         wFactor = Math.pow(v, 0.55) * Math.sin(Math.pow(v, 0.72) * Math.PI * 0.96) * 1.25;
@@ -1780,7 +1804,8 @@
       const ruffleZ = Math.sin(u * ruffleFreq * Math.PI) * ruffle * Math.pow(v, 1.5) * (0.4 + 0.6 * Math.abs(u));
       const midribZ = -Math.exp(-u * u * 28.0) * 0.025 * (1.0 - v * 0.6);
 
-      const z = cupZ + archZ + tipCurlZ + ruffleZ + midribZ;
+      const z = cupZ + archZ + tipCurlZ + ruffleZ + midribZ
+        + Math.sin(u * 23 + v * 4) * 0.007 * Math.sin(v * Math.PI);
       pos.setXYZ(i, x, y, z);
     }
 
@@ -2821,8 +2846,29 @@
   // 12. POINTER, TOUCH & KEYBOARD INTERACTION
   // =========================================================================
   const domEl = renderer.domElement;
+  const touchPointers = new Map();
+  let pinchDistance = 0;
+  let gestureDistance = 0;
+  let gestureStartX = 0, gestureStartY = 0;
+  domEl.addEventListener('pointercancel', (e) => { touchPointers.delete(e.pointerId); camRig.isDragging = false; camRig.isPanning = false; gestureDistance = 10; });
+  if (window.innerWidth <= 640) document.getElementById('control-panel').classList.add('collapsed');
+  function fitPortrait() {
+    camera.zoom = Math.min(1, (innerWidth / innerHeight) * 1.35);
+    camera.updateProjectionMatrix();
+  }
+  fitPortrait(); window.addEventListener('resize', fitPortrait);
+
 
   domEl.addEventListener('pointerdown', (e) => {
+    touchPointers.set(e.pointerId, {x:e.clientX, y:e.clientY});
+    if (touchPointers.size === 2) {
+      const pts = [...touchPointers.values()];
+      pinchDistance = Math.hypot(pts[0].x-pts[1].x, pts[0].y-pts[1].y);
+      gestureDistance = 10; return;
+    }
+    if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 2) return;
+    gestureDistance = 0; gestureStartX = e.clientX; gestureStartY = e.clientY;
+    pointerNDC.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     camRig.isDragging = true;
     camRig.isPanning = (e.button === 2 || e.shiftKey);
     camRig.lastX = e.clientX;
@@ -2832,6 +2878,13 @@
   });
 
   domEl.addEventListener('pointermove', (e) => {
+    if (touchPointers.has(e.pointerId)) touchPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if (touchPointers.size === 2 && state.mode !== 'insect') {
+      const pts = [...touchPointers.values()];
+      const distance = Math.max(1, Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y));
+      camRig.targetSpherical.radius = THREE.MathUtils.clamp(camRig.targetSpherical.radius * pinchDistance / distance,0.48,11.5);
+      pinchDistance = distance; gestureDistance = 10; return;
+    }
     pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
     pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
     pointerMovedRecently = 1.0;
@@ -2853,6 +2906,7 @@
     }
 
     if (!camRig.isDragging) return;
+    gestureDistance = Math.max(gestureDistance, Math.hypot(e.clientX - gestureStartX, e.clientY - gestureStartY));
     const dx = e.clientX - camRig.lastX;
     const dy = e.clientY - camRig.lastY;
     camRig.lastX = e.clientX;
@@ -2876,10 +2930,17 @@
   });
 
   domEl.addEventListener('pointerup', (e) => {
+    touchPointers.delete(e.pointerId);
+    if (touchPointers.size) {
+      const remaining = touchPointers.values().next().value;
+      camRig.lastX = remaining.x; camRig.lastY = remaining.y; gestureDistance = 10;
+      return;
+    }
     const dt = performance.now() - camRig.pointerDownTime;
     camRig.isDragging = false;
     camRig.isPanning = false;
-    if (dt < 210) {
+    if (dt < 210 && gestureDistance < 7 && e.button === 0) {
+      pointerNDC.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
       // Quick click: Auto-focus macro lens on clicked surface & open anatomy if active
       raycaster.setFromCamera(pointerNDC, camera);
       const hits = raycaster.intersectObjects(interactiveHitTargets, false);

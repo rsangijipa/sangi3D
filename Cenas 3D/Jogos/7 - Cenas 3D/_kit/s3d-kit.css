@@ -77,3 +77,10 @@ body.s3dk-ui-hidden .s3dk-bar, body.s3dk-ui-hidden .s3dk-journal { opacity: 0; p
   .s3dk-journal { left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); width: auto; max-height: 34vh; }
 }
 @media (prefers-reduced-motion: reduce) { .s3dk-flash.on { opacity: 0.25; } }
+.s3dk-bar :focus-visible, .s3dk-journal :focus-visible, .s3dk-card :focus-visible {
+  outline: 3px solid #ffca80; outline-offset: 3px;
+}
+.s3dk-card { max-height: calc(100dvh - 32px); overflow-y: auto; }
+@media (prefers-reduced-motion: reduce) {
+  .s3dk-toast, .s3dk-flash { transition: none; }
+}

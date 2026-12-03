@@ -26,6 +26,7 @@ const {
   targetBeacon,
   setCameraMode,
   updateCamera,
+  updateQuality,
   validateSceneManifest
 } = sceneCtx;
 
@@ -132,12 +133,15 @@ const inputManager = new InputManager(
 let frameCount = 0;
 let lastFpsTime = performance.now();
 let currentFps = 60;
+const sceneStartTime = performance.now();
+const stableFpsSamples: number[] = [];
 
 (window as any).trilhaQA = {
   stats: () => ({
     drawCalls: renderer.info.render.calls,
     triangles: renderer.info.render.triangles,
     fps: currentFps,
+    stableFps: stableFpsSamples.length ? Math.round(stableFpsSamples.reduce((sum, value) => sum + value, 0) / stableFpsSamples.length) : currentFps,
     stepIndex: gameState.getState().currentStepIndex,
     stepCount: gameState.getState().sequence.length,
     mode: gameState.getState().mode,
@@ -181,24 +185,25 @@ let currentFps = 60;
 validateSceneManifest();
 
 // 8. Loop Principal de Renderização
-const clock = new THREE.Clock();
-let rafId = 0;
+const timer = new THREE.Timer();
+timer.connect(document);
 let isPaused = false;
 let isDisposed = false;
 
 function animate() {
-  if (isPaused || isDisposed) { rafId = 0; return; }
-  rafId = requestAnimationFrame(animate);
+  if (isDisposed) return;
 
   frameCount++;
   const now = performance.now();
   if (now - lastFpsTime >= 500) {
     currentFps = Math.round((frameCount * 1000) / (now - lastFpsTime));
+    if (stableFpsSamples.length < 8 && now - sceneStartTime > 1500) stableFpsSamples.push(currentFps);
     frameCount = 0;
     lastFpsTime = now;
   }
 
-  const dt = Math.min(clock.getDelta(), 0.1);
+  timer.update();
+  const dt = Math.min(Math.max(timer.getDelta(), 0), 0.1);
 
   if (!gameState.getState().isPaused) {
     // Atualização de entrada
@@ -230,6 +235,7 @@ function animate() {
 
   // Atualização da Câmera e Renderização
   updateCamera(dt);
+  updateQuality(dt);
   renderer.render(scene, camera);
 }
 
@@ -245,20 +251,21 @@ function disposeAll() {
   if (isDisposed) return;
   isDisposed = true;
   isPaused = true;
-  if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+  renderer.setAnimationLoop(null);
   renderer.dispose();
+  timer.dispose();
   (audio as unknown as { dispose?: () => void })?.dispose?.();
 }
 
 window.addEventListener('sangi:pause', () => {
   isPaused = true;
-  if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+  renderer.setAnimationLoop(null);
 });
 window.addEventListener('sangi:resume', () => {
   if (isDisposed || !isPaused) return;
   isPaused = false;
-  clock.getDelta();
-  animate();
+  timer.reset();
+  renderer.setAnimationLoop(animate);
 });
 window.addEventListener('sangi:mute', () => { audio.toggleMute(); });
 window.addEventListener('sangi:dispose', disposeAll);
@@ -269,4 +276,4 @@ window.addEventListener('message', (e) => {
   }
 });
 
-animate();
+renderer.setAnimationLoop(animate);

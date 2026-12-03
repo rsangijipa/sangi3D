@@ -2,8 +2,9 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Crepúsculo à Beira-Rio 3D — Three.js Realism Studio</title>
+  <meta name="description" content="Crepúsculo à Beira-Rio — experiência interativa 3D da coleção Cenas 3D no Sangi3D.">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
@@ -486,6 +487,47 @@
       }
     }
   </style>
+  <script src="/Sistema/shared/sangi-bridge.js"></script>
+<!-- sangi-cenas3d-polish -->
+<style id="sangi-cenas3d-polish-css">
+@media (max-width: 640px) {
+  button, a[role="button"], select, [role="button"] {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    touch-action: manipulation;
+  }
+  input[type="range"] {
+    min-height: 44px !important;
+    touch-action: pan-x;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+
+<style id="natureza-mobile-refinement">
+button:focus-visible,input:focus-visible { outline: 2px solid #f4d49a; outline-offset: 3px; }
+.studio-panel,.controls-panel { max-height: min(58dvh, 480px); overflow-y: auto; overscroll-behavior: contain; }
+@media (pointer:coarse) {
+ .icon-btn,.pill-btn,.dock-btn,.seg-btn { min-height:44px; min-width:44px; }
+ input[type="range"] { min-height:36px; }
+}
+@media (max-width:640px) {
+ .studio-panel { grid-template-columns:1fr; max-height:46dvh; }
+ .controls-panel { max-height:52dvh; bottom:calc(84px + env(safe-area-inset-bottom)); }
+ .bottom-dock-wrap { bottom:calc(12px + env(safe-area-inset-bottom)); }
+ .top-hud { top:calc(10px + env(safe-area-inset-top)); }
+}
+@media (max-height:500px) and (pointer:coarse) {
+ .brand-sub,.brand-meta,.hint-chip { display:none; }
+ .studio-panel,.controls-panel { max-height:48dvh; }
+}
+</style>
 </head>
 <body>
   <div id="canvas-container" aria-label="Cena 3D interativa Crepúsculo à Beira-Rio"></div>
@@ -609,7 +651,7 @@
     <button id="btn-orbit-auto" class="dock-btn" type="button" aria-pressed="false">Brisa</button>
   </nav>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="../../../Sistema/shared/vendor/three-r128.min.js"></script>
   <script>
     (function () {
       'use strict';
@@ -1995,7 +2037,11 @@
           THREE.MathUtils.lerp(0.75, 0.56, d)
         );
 
-        hemiLight.intensity = THREE.MathUtils.lerp(1.0, 0.45, d);
+        hemiLight.intensity = THREE.MathUtils.lerp(0.92, 0.40, d);
+        // Foreground fill follows twilight so late dusk retains its silhouette.
+        skyFrontLight.intensity = THREE.MathUtils.lerp(1.15, 0.34, d);
+        skyFrontLight.color.setHex(0xc4b0cc).lerp(new THREE.Color(0x64799c), d);
+        fillLight.intensity = THREE.MathUtils.lerp(0.62, 0.24, d);
         waterBounceLight.intensity = THREE.MathUtils.lerp(0.78, 0.22, d);
         renderer.toneMappingExposure = THREE.MathUtils.lerp(1.0, 0.9, d);
 

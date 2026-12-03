@@ -95,6 +95,20 @@ export function verifyCatalog({ rootDir = ROOT, catalogPath = null, allowMissing
     if (!fs.existsSync(copy) || sha256(src) !== sha256(copy)) logError(`Cópia desatualizada: ${path.join(dir, name)} (rode prepare-online-build)`);
   }
 
+  // Verifica módulos procedurais compartilhados e sua sincronia na publicação (se existir)
+  const procDir = path.join(sharedDir, 'procedural');
+  const pubProcDir = path.join(rootDir, 'Launcher', 'publicacao', 'Ambientes 3D', 'Sistema', 'shared', 'procedural');
+  for (const mod of ['foliage.js', 'glass.js', 'materials.js']) {
+    const modPath = path.join(procDir, mod);
+    if (!fs.existsSync(modPath)) logError(`Módulo procedural ausente: Sistema/shared/procedural/${mod}`);
+    else if (fs.existsSync(pubProcDir)) {
+      const pubMod = path.join(pubProcDir, mod);
+      if (!fs.existsSync(pubMod) || sha256(modPath) !== sha256(pubMod)) {
+        logError(`Módulo procedural desatualizado em publicacao/: procedural/${mod}`);
+      }
+    }
+  }
+
   return { errors, warnings, summary };
 }
 

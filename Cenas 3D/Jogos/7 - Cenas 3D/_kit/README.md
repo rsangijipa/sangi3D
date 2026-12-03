@@ -10,4 +10,6 @@ Opções: `noQuality`/`noPhoto` (cena já tem os seus), `side: 'left'`, `top`, `
 
 QA de layout: no console da cena, `await import('../_kit/qa-overlap.js').then(m => m.default())`.
 
+Regressão no navegador: `node "Cenas 3D/Jogos/7 - Cenas 3D/_kit/test/browser.mjs"` a partir da raiz do projeto. Verifica modificadores de teclado, edição, falha de exportação PNG e pausa do host usando o resolvedor Playwright existente.
+
 Observação: `Sistema/shared/sangi-bridge.js` aceita `postMessage` de qualquer origem; não foi alterado (arquivo compartilhado).

@@ -13,12 +13,14 @@ export class LifecycleManager {
     }, options);
 
     this.isPaused = false;
+    this._hostPaused = Boolean(window.__SANGI_PAUSED__);
     this.isMuted = false;
     this.isDisposed = false;
     this.quality = null;
     this._readyTimer = null;
 
     this.setupListeners();
+    this._syncPause();
 
     if (this.options.autoReady) {
       this._readyTimer = setTimeout(() => {
@@ -29,16 +31,25 @@ export class LifecycleManager {
   }
 
   setupListeners() {
+    this._syncPause = () => {
+      const paused = this._hostPaused || document.hidden;
+      if (paused === this.isPaused) return;
+      this.isPaused = paused;
+      if (paused) {
+        if (this.app.onPause) this.app.onPause();
+      } else if (this.app.onResume) this.app.onResume();
+    };
+
     this._onPause = () => {
       if (this.isDisposed) return;
-      this.isPaused = true;
-      if (this.app.onPause) this.app.onPause();
+      this._hostPaused = true;
+      this._syncPause();
     };
 
     this._onResume = () => {
       if (this.isDisposed) return;
-      this.isPaused = false;
-      if (this.app.onResume) this.app.onResume();
+      this._hostPaused = false;
+      this._syncPause();
     };
 
     this._onMute = (e) => {
@@ -49,8 +60,11 @@ export class LifecycleManager {
 
     this._onReset = (e) => {
       if (this.isDisposed) return;
-      this.isPaused = false;
+      this._hostPaused = false;
+      this.isPaused = Boolean(document.hidden);
       if (this.app.onReset) this.app.onReset(e?.detail);
+      // O reset pode iniciar a experiência novamente; mantenha a aba oculta pausada.
+      if (this.isPaused && this.app.onPause) this.app.onPause();
     };
 
     this._onQuality = (e) => {
@@ -102,13 +116,7 @@ export class LifecycleManager {
     // Pausar ao trocar de aba do navegador
     this._onVisibility = () => {
       if (this.isDisposed) return;
-      if (document.hidden) {
-        this.isPaused = true;
-        if (this.app.onPause) this.app.onPause();
-      } else {
-        this.isPaused = false;
-        if (this.app.onResume) this.app.onResume();
-      }
+      this._syncPause();
     };
     document.addEventListener('visibilitychange', this._onVisibility);
   }

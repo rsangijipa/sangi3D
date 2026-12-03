@@ -112,7 +112,7 @@ export function buildJarGeometry(shape, cutaway = false) {
   return new THREE.LatheGeometry(pts, 44, phiStart, phiLength);
 }
 
-export function buildCondensationGeometry(shape) {
+export function buildCondensationGeometry(shape, cutaway = false) {
   const maxY = jarMouthY(shape) - 0.14;
   if (shape === 'aquario') {
     const box = new THREE.BoxGeometry(2.02, maxY - 0.45, 1.38);
@@ -127,7 +127,9 @@ export function buildCondensationGeometry(shape) {
     const r = Math.max(0.08, jarInnerRadius(shape, y) - 0.018);
     pts.push(new THREE.Vector2(r, y));
   }
-  return new THREE.LatheGeometry(pts, 36);
+  const phiLength = cutaway ? Math.PI * 1.28 : Math.PI * 2;
+  const phiStart = cutaway ? Math.PI * 0.36 : 0;
+  return new THREE.LatheGeometry(pts, 36, phiStart, phiLength);
 }
 
 export function createDecorMesh(type, materials) {
@@ -206,12 +208,31 @@ export function createDecorMesh(type, materials) {
     rock.castShadow = true;
     g.add(rock);
   } else {
-    // Organic river stone
-    const geo = new THREE.DodecahedronGeometry(0.11, 2);
-    geo.scale(1.25, 0.58, 0.95);
-    const stone = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: '#8F8B82', roughness: 0.72 }));
+    // Sculpted organic river stone with subtle mineral variation
+    const geo = new THREE.DodecahedronGeometry(0.115, 2);
+    const p = geo.attributes.position;
+    const colors = new Float32Array(p.count * 3);
+    const c = new THREE.Color();
+    for (let i = 0; i < p.count; i++) {
+      const vx = p.getX(i);
+      const vy = p.getY(i);
+      const vz = p.getZ(i);
+      const n = fbm2D(vx * 7 + 1.4, vz * 7 + 4.2, 3);
+      p.setXYZ(i, vx * (1.18 + n * 0.18), vy * (0.54 + n * 0.14), vz * (0.92 + n * 0.16));
+      c.setRGB(0.54 + n * 0.1, 0.52 + n * 0.1, 0.48 + n * 0.08);
+      colors[i * 3] = c.r;
+      colors[i * 3 + 1] = c.g;
+      colors[i * 3 + 2] = c.b;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geo.computeVertexNormals();
+    const stone = new THREE.Mesh(
+      geo,
+      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0.03 })
+    );
     stone.position.y = 0.045;
     stone.castShadow = true;
+    stone.receiveShadow = true;
     g.add(stone);
   }
   return g;

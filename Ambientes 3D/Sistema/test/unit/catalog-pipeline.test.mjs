@@ -26,6 +26,19 @@ afterEach(() => {
 });
 
 describe('Catalog & Build Pipeline (catalog.mjs, verify-catalog, prepare-online-build)', () => {
+  it('reconhece Jardim de Areia pelo nome na geração e mantém o número como subtítulo', async () => {
+    const ws = makeTempWorkspace('jardim-areia');
+    write(path.join(ws, 'Jogos', '1 - Jogos HTML', 'jardim-de-areia', 'index.html'),
+      '<title># 053 — Jardim de Areia</title><meta name="description" content="# 053 — experiência interativa 3D.">');
+    const { scanCatalog } = await import('../../../../Launcher/scripts/lib/catalog.mjs');
+    const first = await scanCatalog({ rootDir: ws, staticMode: true });
+    const app = first.apps.find((entry) => entry.id === '1-jogos-html-jardim-de-areia-index-html');
+    assert.equal(app.name, 'Jardim de Areia');
+    assert.equal(app.subtitle, '# 053');
+    assert.equal(app.fullTitle, '# 053 — Jardim de Areia');
+    const second = await scanCatalog({ rootDir: ws, staticMode: true, existingCatalog: first.apps });
+    assert.deepEqual(second.apps, first.apps);
+  });
   it('scanCatalog lê só Jogos/, detecta capas .png/.webp, aplica overrides e estabiliza mtime por contentHash', async () => {
     const ws = makeTempWorkspace('scan');
     const capas = path.join(ws, 'Sistema', 'launcher', 'capas');

@@ -129,11 +129,13 @@ export function createBotanicalScene(
     metalness: 0.0,
   });
   const anchorPadMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#e6e2d6'),
-    roughness: 0.45,
+    color: new THREE.Color('#f7f4eb'),
+    emissive: new THREE.Color('#e8e0cc'),
+    emissiveIntensity: 0.18,
+    roughness: 0.42,
     metalness: 0.0,
     transparent: true,
-    opacity: 0.78,
+    opacity: 0.92,
   });
   disposables.push(barkMat, budMat, anchorPadMat);
 
@@ -434,16 +436,16 @@ export function createBotanicalScene(
   group.add(leftShadow, rightShadow);
 
   // Midground curved tall meadow grass blades (InstancedMesh) for authentic natural parallax
-  const grassGeo = createGrassBladeGeometry(1.25, 0.044);
+  const grassGeo = createGrassBladeGeometry(1.15, 0.038);
   const grassMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#354a2e'),
-    roughness: 0.78,
+    color: new THREE.Color('#253321'),
+    roughness: 0.90,
     metalness: 0.0,
     side: THREE.DoubleSide,
   });
   disposables.push(grassGeo, grassMat);
 
-  const grassCount = 190;
+  const grassCount = 110;
   const grassInst = new THREE.InstancedMesh(grassGeo, grassMat, grassCount);
   grassInst.receiveShadow = false;
   grassInst.castShadow = false;
@@ -468,7 +470,7 @@ export function createBotanicalScene(
         (rand() - 0.5) * 0.22
       )
     );
-    const scaleH = 0.75 + rand() * 1.35;
+    const scaleH = 0.55 + rand() * 0.75;
     gs.set(0.85 + rand() * 0.45, scaleH, 1.0);
     gm.compose(gp, gq, gs);
     grassInst.setMatrixAt(i, gm);

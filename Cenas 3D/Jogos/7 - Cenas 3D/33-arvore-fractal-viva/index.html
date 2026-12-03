@@ -4,9 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Árvore Fractal Viva — Estúdio Generativo 3D</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <meta name="description" content="Árvore Fractal Viva (Cenas 3D): Cultivando Árvore Fractal Viva...">
+  <link rel="stylesheet" href="studio-local.css">
+  <script src="../../../Sistema/shared/vendor/three-r128.min.js"></script>
+  <script src="studio-icons.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
@@ -148,6 +149,28 @@
       }
     }
   </style>
+  <script src="/Sistema/shared/sangi-bridge.js"></script>
+<!-- sangi-cenas3d-polish -->
+<style id="sangi-cenas3d-polish-css">
+@media (max-width: 640px) {
+  button, a[role="button"], select, [role="button"] {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    touch-action: manipulation;
+  }
+  input[type="range"] {
+    min-height: 44px !important;
+    touch-action: pan-x;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
 </head>
 <body>
   <!-- WebGL Viewport -->
@@ -982,8 +1005,8 @@
       goalTheta: 0.65,
       phi: 1.32,
       goalPhi: 1.32,
-      radius: 10.5,
-      goalRadius: 10.5,
+      radius: 10.5 * Math.max(1, 0.9 / camera.aspect),
+      goalRadius: 10.5 * Math.max(1, 0.9 / camera.aspect),
       isDragging: false,
       isPanning: false,
       lastX: 0,
@@ -994,7 +1017,7 @@
     function setCameraPreset(name) {
       if (name === 'overview') {
         orbit.goalTarget.set(0, 2.4, 0);
-        orbit.goalRadius = 10.5;
+        orbit.goalRadius = 10.5 * Math.max(1, 0.9 / camera.aspect);
         orbit.goalPhi = 1.32;
       } else if (name === 'canopy') {
         orbit.goalTarget.set(0, 4.3, 0);
@@ -1034,6 +1057,9 @@
       orbit.isDragging = false;
       orbit.isPanning = false;
     });
+    const stopOrbitGesture = () => { orbit.isDragging = false; orbit.isPanning = false; };
+    window.addEventListener('pointercancel', stopOrbitGesture);
+    window.addEventListener('blur', stopOrbitGesture);
     domEl.addEventListener('contextmenu', (e) => e.preventDefault());
     domEl.addEventListener('wheel', (e) => {
       e.preventDefault();
@@ -1688,14 +1714,14 @@
         woodMat = new THREE.MeshStandardMaterial({
           map: textureCache.barkAlbedo,
           bumpMap: textureCache.barkBump,
-          bumpScale: 0.045,
-          roughness: 0.9,
-          metalness: 0.02
+          bumpScale: 0.032,
+          roughness: 0.94,
+          metalness: 0.0
         });
         leafMat = new THREE.MeshStandardMaterial({
           map: textureCache.leafMap,
-          roughness: 0.62,
-          metalness: 0.02,
+          roughness: 0.72,
+          metalness: 0.0,
           side: THREE.DoubleSide
         });
         bloomMat = new THREE.MeshStandardMaterial({
@@ -2728,6 +2754,10 @@
 
     // Resize handling
     window.addEventListener('resize', () => {
+      const oldPortraitScale = Math.max(1, 0.9 / camera.aspect);
+      const nextPortraitScale = Math.max(1, 0.9 / (window.innerWidth / window.innerHeight));
+      orbit.goalRadius *= nextPortraitScale / oldPortraitScale;
+      orbit.radius *= nextPortraitScale / oldPortraitScale;
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);

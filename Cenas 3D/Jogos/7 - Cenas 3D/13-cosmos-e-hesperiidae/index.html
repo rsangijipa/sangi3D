@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>Cosmos e Hesperiidae — Jardim Macro 3D</title>
   <meta name="description" content="Observe a borboleta e a flor Cosmos em cinco enquadramentos, inspecione seus detalhes e compare a cena com três fotografias." />
+<script src="/Sistema/shared/sangi-bridge.js"></script>
 <script src="../../../Sistema/shared/vendor/three-r128.min.js"></script>
 <style>
   :root {
@@ -328,7 +329,18 @@
     .brand-text p { display: none; }
     .icon-btn span.btn-label { display: none; }
     .icon-btn { padding: 0 10px; }
-    #compare-panel { width: 240px; }
+    #compare-panel { width: calc(100vw - 24px); max-width: 280px; }
+    button, .icon-btn, .switch, .preset-btn, .pill-btn {
+      min-height: 44px;
+      min-width: 44px;
+      touch-action: manipulation;
+    }
+    .hud-dock, .controls-dock, #topbar, #bottombar { max-width: calc(100vw - 24px); flex-wrap: wrap; }
+    .hint, .instruction, .loader-sub { font-size: 0.875rem; }
+    .badge, .label-sub { font-size: 0.75rem; }
+  }
+  @media (max-width: 440px) {
+    .brand-text h1 { font-size: 1rem; }
   }
   :is(button, input, select):focus-visible {
       outline: 2px solid #fff0ac; outline-offset: 3px;
@@ -341,6 +353,27 @@
       }
     }
   </style>
+<!-- sangi-cenas3d-polish -->
+<style id="sangi-cenas3d-polish-css">
+@media (max-width: 640px) {
+  button, a[role="button"], select, [role="button"] {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    touch-action: manipulation;
+  }
+  input[type="range"] {
+    min-height: 44px !important;
+    touch-action: pan-x;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
 </head>
 <body>
 
@@ -1361,7 +1394,8 @@
           envMapIntensity: 0.85,
           side: THREE.DoubleSide
         })),
-        floretCorolla: this.register(new THREE.MeshStandardMaterial({
+        floretCorolla: this.register(new THREE.MeshPhysicalMaterial({
+          sheen: new THREE.Color(0xffd27a),
           map: floretTex.map,
           bumpMap: floretTex.bumpMap,
           bumpScale: 0.012,
@@ -1392,7 +1426,8 @@
           emissive: 0x6b4a00,
           emissiveIntensity: 0.35
         })),
-        bractGreen: this.register(new THREE.MeshStandardMaterial({
+        bractGreen: this.register(new THREE.MeshPhysicalMaterial({
+          sheen: new THREE.Color(0x8db64e),
           color: 0x51702c,
           roughness: 0.62,
           metalness: 0.0,
@@ -3248,7 +3283,8 @@
       let lastStatTime = performance.now();
 
       const loop = () => {
-        requestAnimationFrame(loop);
+        if (this._disposed) return;
+        this._rafId = requestAnimationFrame(loop);
         if (this.paused) return;
 
         const dt = this.clock.getDelta();
@@ -3291,6 +3327,19 @@
     }
     try {
       window.__cosmosApp = new SceneApp();
+      window.addEventListener('sangi:dispose', () => {
+        const app = window.__cosmosApp;
+        if (!app) return;
+        app._disposed = true;
+        if (app._rafId) cancelAnimationFrame(app._rafId);
+        try { app.renderer && app.renderer.dispose(); } catch (_) {}
+      });
+      window.addEventListener('sangi:mute', (e) => {
+        const app = window.__cosmosApp;
+        if (app && app.audio && app.audio.setMuted) {
+          app.audio.setMuted(!!(e && e.detail && e.detail.muted));
+        }
+      });
     } catch (error) {
       document.getElementById('loader-title').textContent = 'Não foi possível iniciar a cena 3D';
       document.getElementById('loader-sub').textContent = 'Verifique se a aceleração gráfica está habilitada no navegador.';

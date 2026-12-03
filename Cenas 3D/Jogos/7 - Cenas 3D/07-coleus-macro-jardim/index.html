@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>Cóleus · Jardim em detalhe — 3D</title>
+  <meta name="description" content="Cóleus (Cenas 3D): Estudo macro interativo · Folhagem aveludada, luz filtrada, musgo e gotículas cristalinas de orvalho.">
 <script src="/Sistema/shared/sangi-bridge.js"></script>
 <script src="/Sistema/shared/vendor/three-r128.min.js"></script>
 <style>
@@ -53,6 +54,27 @@
 </style>
 <link rel="stylesheet" href="../_kit/s3d-kit.css" />
 <script src="../_kit/s3d-kit.js"></script>
+<!-- sangi-cenas3d-polish -->
+<style id="sangi-cenas3d-polish-css">
+@media (max-width: 640px) {
+  button, a[role="button"], select, [role="button"] {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    touch-action: manipulation;
+  }
+  input[type="range"] {
+    min-height: 44px !important;
+    touch-action: pan-x;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
 </head>
 <body>
 <div id="canvas-wrap" tabindex="0" aria-label="Cena 3D de Cóleus em jardim macro"></div>
@@ -277,7 +299,7 @@
 
     function tube(points, r, mat, segments = 12) { return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), segments, r, 6, false), mat); }
     // Crystal-clear water beads (not white milky circles!)
-    const dewMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0.05, roughness: 0.03, clearcoat: 1, clearcoatRoughness: 0.02, transparent: true, opacity: 0.42, depthWrite: false, envMapIntensity: 2.6 });
+    const dewMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0.02, roughness: 0.03, ior: 1.333, transmission: 0.9, thickness: 0.1, reflectivity: 0.9, clearcoat: 1, clearcoatRoughness: 0.02, transparent: true, opacity: 0.55, depthWrite: false, envMapIntensity: 2.6 });
     const dewGeo = new THREE.SphereGeometry(1, 14, 10);
     const dewDrops = [], animatedLeaves = [], hairMeshes = [];
     const obj = new THREE.Object3D();
@@ -286,6 +308,23 @@
     const petioleMat = new THREE.MeshStandardMaterial({ color: 0x623644, roughness: 0.74 });
     const veinMatDark = new THREE.MeshStandardMaterial({ color: 0x8c2e50, roughness: 0.78 });
     const veinMatYoung = new THREE.MeshStandardMaterial({ color: 0x9b7952, roughness: 0.76 });
+    // Garden pebbles around the stem base
+    const pebbleGeo = new THREE.DodecahedronGeometry(0.11, 1);
+    const pebbleMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, metalness: 0.03 });
+    const pebbles = new THREE.InstancedMesh(pebbleGeo, pebbleMat, 28);
+    const pCol = new THREE.Color();
+    for (let i = 0; i < 28; i++) {
+      const a = (i / 28) * Math.PI * 2 + rnd() * 0.35;
+      const rad = 0.55 + rnd() * 1.45;
+      obj.position.set(Math.cos(a) * rad, -0.96 + rnd() * 0.04, Math.sin(a) * rad);
+      obj.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3);
+      obj.scale.set(0.7 + rnd() * 0.8, 0.45 + rnd() * 0.35, 0.7 + rnd() * 0.8);
+      obj.updateMatrix();
+      pebbles.setMatrixAt(i, obj.matrix);
+      pebbles.setColorAt(i, pCol.setHSL(0.08 + rnd() * 0.04, 0.14 + rnd() * 0.12, 0.28 + rnd() * 0.18));
+    }
+    pebbles.castShadow = true; pebbles.receiveShadow = true;
+    scene.add(pebbles);
 
     const layers = [[-0.85, 2.18, 1.72, 0.39, 0.42, 0.22], [-0.54, 2.25, 1.79, 0.33, 0.38, 1.77], [-0.17, 2.12, 1.67, 0.25, 0.26, 0.23], [0.18, 1.87, 1.54, 0.20, 0.14, 1.86], [0.46, 1.39, 1.12, 0.14, -0.02, 0.28], [0.66, 0.88, 0.66, 0.10, -0.30, 1.92], [0.76, 0.42, 0.31, 0.08, -0.58, 0.35]];
     layers.forEach(([y, L, W, c, tilt, angle], li) => {
@@ -349,8 +388,8 @@
     ground.rotation.x = -Math.PI / 2; ground.position.y = -1.86; ground.receiveShadow = true; scene.add(ground);
 
     // Sculpted dark soil/pebble clods with organic angularity
-    const pebbleGeo = new THREE.IcosahedronGeometry(1, 0);
-    const stones = new THREE.InstancedMesh(pebbleGeo, new THREE.MeshStandardMaterial({ roughness: 0.92, bumpMap: soilBump, bumpScale: 0.02, color: 0xffffff }), mobile ? 140 : 300);
+    const stoneGeo = new THREE.IcosahedronGeometry(1, 0);
+    const stones = new THREE.InstancedMesh(stoneGeo, new THREE.MeshStandardMaterial({ roughness: 0.92, bumpMap: soilBump, bumpScale: 0.02, color: 0xffffff }), mobile ? 140 : 300);
     const moss = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ roughness: 1, color: 0xffffff }), mobile ? 260 : 520);
     function scatter(mesh, isMoss) {
       for (let i = 0; i < mesh.count; i++) {
