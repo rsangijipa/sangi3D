@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "yield": { "Cone": 12, "Vareta": 10, "Bolinha": 16 },
+  "refPrice": { "Cone": 4, "Vareta": 6, "Bolinha": 3 },
+  "rarityStep": 0.25,
+  "rarityMax": 3,
+  "unitCost": { "base": 0.5, "bought": 1.5, "grown": 0.5 },
+  "priceExponent": 1.6,
+  "packaging": {
+    "none": { "label": "Sem embalagem", "demand": 1, "cost": 0 },
+    "kraft": { "label": "Papel kraft", "demand": 1.15, "cost": 0.5 },
+    "box": { "label": "Caixa com carimbo", "demand": 1.35, "cost": 1 }
+  },
+  "phases": [
+    { "id": 1, "name": "Cozinha de casa", "demand": 8, "rent": 2, "priceControl": false, "recipes": ["r21", "r25", "r26"], "goal": { "profit": 300, "sold": 10 } },
+    { "id": 2, "name": "Banca de feira", "demand": 18, "rent": 6, "priceControl": true, "recipes": ["r21", "r23", "r24", "r25", "r26", "r27"], "goal": { "profit": 1500, "rep": 55 } }
+  ],
+  "upgrades": {
+    "greenhouse": { "name": "Estufa", "cost": 100, "minPhase": 2, "levels": ["Vasos na janela · 4 canteiros", "Estufa de madeira e vidro · 8 canteiros"] },
+    "drying": { "name": "Secagem de ervas", "cost": 100, "minPhase": 2, "levels": ["Varal · 4 vagas", "Bandejas ventiladas · 8 vagas"] },
+    "shop": { "name": "Loja", "cost": 100, "minPhase": 2, "demand": 1.25, "levels": ["Mesa na porta", "Balcão e prateleira · +25% de demanda"] }
+  }
+}
