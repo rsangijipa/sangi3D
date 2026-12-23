@@ -108,3 +108,21 @@ kbd{margin-left:auto;font:11px inherit;padding:2px 6px;border:1px solid var(--li
 :root[data-light=true] .cover{aspect-ratio:16/8}
 :root[data-light=true] .cat-art{display:none}
 :root[data-light=true] .card:hover,:root[data-light=true] .cat-tile:hover{transform:none}
+
+/* Refino mobile e definição das capas */
+.topbar{padding-top:env(safe-area-inset-top,0px)}
+.cover img{transition:transform .35s ease}
+@media(hover:hover){.card:hover .cover img{transform:scale(1.04)}}
+.btn[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+@media(max-width:700px){
+  .btn{min-height:44px}.btn.icon{width:44px}.chip{min-height:40px}
+  .icon-button{width:44px;height:44px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,158px),1fr));gap:10px}
+  .card-body{padding:10px}.card h3{font-size:14px}.card p{display:none}
+  .card-actions .btn{padding:0 8px;font-size:12px}
+  .hero{min-height:280px}.hero>div{padding:18px}
+  .toolbar input{font-size:16px} /* evita zoom automático do iOS ao focar */
+  .command-input-row input{font-size:16px}
+  .shelf{scroll-padding-left:2px;-webkit-overflow-scrolling:touch}
+  .section-head h2{font-size:18px}
+}

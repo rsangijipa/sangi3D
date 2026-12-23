@@ -1,20 +1,106 @@
 /**
  * Ajustes comuns a todos os apps. Carregar como primeiro script do <head>.
- * - limita o pixel ratio a 2 (e reduz nas cenas pesadas)
+ * É a camada compartilhada de refino das cenas: como entra antes do código
+ * de cada cena, padroniza qualidade e menu sem reescrever cena por cena.
+ * - qualidade (auto/alta/equilibrada/leve): teto de pixel ratio, antialias,
+ *   anisotropia de texturas e escala de partículas conforme o aparelho
+ * - menu padrão da cena (qualidade, tela cheia, ajuda, voltar ao Launcher)
+ * - toque no celular: canvas sem rolagem conflitante, alvos de toque maiores
  * - suspende áudio e mídia quando a aba fica oculta (o requestAnimationFrame o navegador já pausa)
  * - avisa se o WebGL faltar ou o contexto 3D for perdido
  * - dá rótulo acessível ao canvas 3D
+ * Cenas novas: basta incluir este script; window.SANGI3D expõe o perfil e
+ * particleCount(n) para contagens adaptativas. data-sangi-sem-menu no <html>
+ * desliga o menu padrão.
  */
 (function () {
   'use strict';
   if (window.__S3D_AJUSTES__) return;
   window.__S3D_AJUSTES__ = true;
 
+  // ---- Qualidade -------------------------------------------------------
+  // Preferência: ?qualidade= na URL > escolha salva > detecção do aparelho.
+  var QUALITY_KEY = 'sangi3d.qualidade';
+  var PROFILES = {
+    alta:        { dprCap: 2,    particleScale: 1,    anisotropy: 8, antialias: true },
+    equilibrada: { dprCap: 1.75, particleScale: 0.6,  anisotropy: 4, antialias: true },
+    leve:        { dprCap: 1,    particleScale: 0.3,  anisotropy: 2, antialias: false }
+  };
+  function storedQuality() {
+    try { return localStorage.getItem(QUALITY_KEY) || ''; } catch (_) { return ''; }
+  }
+  function detectQuality() {
+    var nav = navigator;
+    var weak = (nav.hardwareConcurrency || 8) <= 4 || (nav.deviceMemory && nav.deviceMemory <= 2) || (nav.connection && nav.connection.saveData);
+    if (weak) return 'leve';
+    var mobile = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) <= 480;
+    return mobile ? 'equilibrada' : 'alta';
+  }
+  var requested = new URLSearchParams(location.search).get('qualidade') || storedQuality();
+  var quality = PROFILES[requested] ? requested : detectQuality();
+  var profile = PROFILES[quality];
+
   // Cenas pesadas renderizam em resolução menor: perde um pouco de nitidez e ganha quadros.
   var heavy = /laboratorio-da-chama|02-folhagem|45-cartografia|43-engrenagem|colmeia-transparente\/(index\.html)?$/.test(decodeURIComponent(location.pathname));
   var native = window.devicePixelRatio || 1;
-  var dpr = Math.min(native, 2) * (heavy ? 0.7 : 1);
+  var dpr = Math.min(native, profile.dprCap) * (heavy ? (quality === 'alta' ? 0.85 : 0.75) : 1);
+  dpr = Math.max(1, Math.round(dpr * 100) / 100);
   if (dpr !== native) Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: function () { return dpr; } });
+
+  window.SANGI3D = {
+    qualidade: quality,
+    perfil: profile,
+    pixelRatio: dpr,
+    particleCount: function (base) { return Math.max(1, Math.round(base * profile.particleScale)); },
+    setQuality: function (value) {
+      try {
+        if (PROFILES[value]) localStorage.setItem(QUALITY_KEY, value);
+        else localStorage.removeItem(QUALITY_KEY);
+      } catch (_) {}
+      location.reload();
+    }
+  };
+
+  // ---- Contexto WebGL: definição ---------------------------------------
+  // Antialias e GPU dedicada nos perfis altos (a cena pode pedir o contrário
+  // explicitamente só no perfil leve, onde desempenho manda).
+  var nativeGetContext = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (type, attrs) {
+    if (/^webgl2?$/.test(type)) {
+      attrs = Object.assign({}, attrs);
+      // Só quando a cena não decidiu: quem usa MSAA de composer pede
+      // antialias:false de propósito e não deve pagar os dois.
+      if (profile.antialias && attrs.antialias === undefined) attrs.antialias = true;
+      if (!attrs.powerPreference) attrs.powerPreference = quality === 'leve' ? 'low-power' : 'high-performance';
+    }
+    return nativeGetContext.call(this, type, attrs);
+  };
+
+  // Anisotropia: texturas vistas de viés (chão, folhas, água) ficam nítidas.
+  // Aplicada à textura recém-enviada à GPU, sem a cena precisar saber.
+  [window.WebGLRenderingContext, window.WebGL2RenderingContext].forEach(function (Ctor) {
+    if (!Ctor || !Ctor.prototype.texImage2D) return;
+    var extCache = new WeakMap();
+    ['texImage2D', 'texStorage2D'].forEach(function (method) {
+      var original = Ctor.prototype[method];
+      if (!original) return;
+      Ctor.prototype[method] = function () {
+        var result = original.apply(this, arguments);
+        try {
+          var ext = extCache.get(this);
+          if (ext === undefined) {
+            ext = this.getExtension('EXT_texture_filter_anisotropic') || null;
+            extCache.set(this, ext);
+          }
+          if (ext) {
+            var max = this.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 1;
+            this.texParameterf(arguments[0], ext.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(profile.anisotropy, max));
+          }
+        } catch (_) {}
+        return result;
+      };
+    });
+  });
 
   var contexts = [];
   ['AudioContext', 'webkitAudioContext'].forEach(function (name) {
@@ -115,20 +201,6 @@
     return b;
   }
 
-  function addHelp() {
-    var box = document.createElement('div');
-    box.hidden = true;
-    box.id = 's3d-ajuda';
-    box.textContent = help;
-    box.style.cssText = 'position:fixed;right:58px;top:35%;z-index:2147483646;max-width:min(300px,calc(100vw - 70px));padding:14px 16px;border-radius:12px;background:#14121cf2;color:#f4f2fa;font:14px/1.5 system-ui,sans-serif';
-    var b = floating('?', 'Como explorar', '45%');
-    b.setAttribute('aria-controls', box.id);
-    b.setAttribute('aria-expanded', 'false');
-    function toggle(open) { box.hidden = !open; b.setAttribute('aria-expanded', String(open)); }
-    b.onclick = function () { toggle(box.hidden); };
-    addEventListener('keydown', function (e) { if (e.key === 'Escape') toggle(false); });
-    document.body.append(box);
-  }
 
   // No celular, começa com o painel recolhido para a cena aparecer.
   function collapsePanel(tries) {
@@ -153,13 +225,76 @@
     set(false);
   }
 
-  if (smallButtons) {
-    var style = document.createElement('style');
-    style.textContent = '@media (max-width:600px),(pointer:coarse){button,[role=button],select{min-width:32px;min-height:32px}input[type=range]{min-height:32px}}';
-    document.head.append(style);
+  // ---- Celular: toque e áreas seguras ----------------------------------
+  var style = document.createElement('style');
+  style.textContent =
+    // O gesto sobre a cena gira a câmera; não rola a página junto.
+    'canvas{touch-action:none}' +
+    '@media (max-width:700px),(pointer:coarse){' +
+      'button,[role=button],select{min-height:40px}' +
+      (smallButtons ? 'button,[role=button],select{min-width:40px}' : '') +
+      'input[type=range]{min-height:36px}' +
+      // Painéis fixos não ficam sob o notch nem sob a barra do sistema.
+      'body{padding-bottom:env(safe-area-inset-bottom,0px)}' +
+    '}';
+  document.head.append(style);
+  // Garante viewport-fit=cover para a cena usar a tela inteira do celular.
+  var viewport = document.querySelector('meta[name=viewport]');
+  if (viewport && viewport.content.indexOf('viewport-fit') < 0) viewport.content += ', viewport-fit=cover';
+
+  // ---- Menu padrão da cena ---------------------------------------------
+  // Mesmo botão e mesmo painel em todas as cenas: qualidade, tela cheia,
+  // ajuda e voltar. Fica recolhido no canto inferior direito, acima da
+  // área segura, sem cobrir os controles próprios de cada cena.
+  function addMenu() {
+    if (document.documentElement.hasAttribute('data-sangi-sem-menu')) return;
+    var title = document.title.split(/\s+[—|·]\s+/)[0].trim() || 'Cena 3D';
+    var wrap = document.createElement('div');
+    wrap.id = 's3d-menu';
+    wrap.style.cssText = 'position:fixed;right:calc(10px + env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:2147483646;font:14px/1.45 system-ui,sans-serif;color:#f4f2fa';
+    var panelEl = document.createElement('div');
+    panelEl.hidden = true;
+    panelEl.style.cssText = 'position:absolute;right:0;bottom:56px;width:min(280px,calc(100vw - 20px));padding:14px;border-radius:16px;background:#14121cf2;border:1px solid #ffffff2a;box-shadow:0 12px 40px #0009;backdrop-filter:blur(10px)';
+    var qualityButtons = [['auto', 'Auto'], ['alta', 'Alta'], ['equilibrada', 'Equilibrada'], ['leve', 'Leve']].map(function (item) {
+      var active = item[0] === 'auto' ? !PROFILES[storedQuality()] : storedQuality() === item[0];
+      return '<button type="button" data-s3d-qualidade="' + item[0] + '" aria-pressed="' + active + '" style="flex:1;min-height:40px;padding:0 4px;border-radius:999px;border:1px solid #ffffff33;background:' + (active ? '#70dfb7' : '#ffffff14') + ';color:' + (active ? '#08170f' : '#f4f2fa') + ';font:600 12px system-ui,sans-serif;cursor:pointer">' + item[1] + '</button>';
+    }).join('');
+    panelEl.innerHTML =
+      '<strong style="display:block;font-size:15px;margin-bottom:2px"></strong>' +
+      '<span style="display:block;color:#b9b4cc;font-size:12px;margin-bottom:10px">Qualidade atual: ' + quality + ' · resolução ' + dpr + 'x</span>' +
+      '<div style="display:flex;gap:6px;margin-bottom:10px" role="group" aria-label="Qualidade gráfica">' + qualityButtons + '</div>' +
+      (help ? '<p style="margin:0 0 10px;color:#e8e4f5"></p>' : '') +
+      '<div style="display:flex;gap:6px">' +
+        '<button type="button" data-s3d-tela-cheia style="flex:1;min-height:44px;border-radius:999px;border:1px solid #ffffff33;background:#ffffff14;color:#f4f2fa;font:600 13px system-ui,sans-serif;cursor:pointer">⛶ Tela cheia</button>' +
+        '<a href="/" target="_top" style="flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:999px;border:1px solid #ffffff33;background:#ffffff14;color:#f4f2fa;font:600 13px system-ui,sans-serif;text-decoration:none">⌂ Launcher</a>' +
+      '</div>';
+    panelEl.querySelector('strong').textContent = title;
+    if (help) panelEl.querySelector('p').textContent = help;
+    var fab = document.createElement('button');
+    fab.type = 'button';
+    fab.textContent = '☰';
+    fab.setAttribute('aria-label', 'Menu da cena: qualidade, tela cheia e ajuda');
+    fab.setAttribute('aria-expanded', 'false');
+    fab.style.cssText = 'width:48px;height:48px;border-radius:50%;border:1px solid #ffffff44;background:#14121cd9;color:#fff;font-size:20px;cursor:pointer;box-shadow:0 6px 24px #0008;backdrop-filter:blur(8px)';
+    function toggle(open) { panelEl.hidden = !open; fab.setAttribute('aria-expanded', String(open)); }
+    fab.onclick = function () { toggle(panelEl.hidden); };
+    panelEl.addEventListener('click', function (e) {
+      var q = e.target.closest('[data-s3d-qualidade]');
+      if (q) { window.SANGI3D.setQuality(q.dataset.s3dQualidade); return; }
+      if (e.target.closest('[data-s3d-tela-cheia]')) {
+        var root = document.documentElement;
+        if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
+        else if (root.requestFullscreen) root.requestFullscreen().catch(function () {});
+        toggle(false);
+      }
+    });
+    addEventListener('keydown', function (e) { if (e.key === 'Escape') toggle(false); });
+    wrap.append(panelEl, fab);
+    document.body.append(wrap);
   }
+
   addEventListener('load', function () {
-    if (help) addHelp();
+    addMenu();
     if (panel) setTimeout(function () { collapsePanel(14); }, 1500);
   });
 
