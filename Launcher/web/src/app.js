@@ -10,7 +10,9 @@ const sidebar = $('#sidebar');
 const palette = $('#command-dialog');
 const paletteInput = $('#command-input');
 const paletteResults = $('#command-results');
-const FEATURED = '1-jogos-html-terrario-de-vidro-terrario_de_vidro_2-html';
+const FEATURED = 'ateli-dos-aromas';
+// Destaques da página inicial, nesta ordem.
+const HIGHLIGHTS = ['ateli-dos-aromas', '5-sangi3d-15-experiencias-05-trem-sem-destino', '5-sangi3d-15-experiencias-14-refugio-da-chuva', '2-projetos-expedicao-pelo-igarape', '2-projetos-jardim-dos-ciclos', '2-projetos-territorio-dos-vinculos-index-html', '4-kit-17-jogos-15-casa-das-memorias'];
 // Endereços das versões anteriores do launcher.
 const OLD_ROUTES = { '/cenas': '/explorar?categoria=paisagens', '/jogos': '/explorar?categoria=oficinas', '/objetos-3d': '/explorar?categoria=flores', '/educativos': '/explorar?categoria=ciencia', '/infantil': '/explorar', '/adultos': '/explorar', '/temas': '/explorar', '/laboratorio': '/explorar', '/novidades': '/explorar?ordem=recentes', '/biblioteca': '/favoritos' };
 
@@ -19,9 +21,17 @@ const aliases = () => window.SANGI_ID_ALIASES || {};
 const byId = id => all.find(a => a.id === id) || all.find(a => a.id === aliases()[id]);
 const inCategory = c => catalog.filter(a => a.category === c);
 const recentApps = () => store.recent().map(x => byId(x.id)).filter(Boolean);
-const searchText = a => fold([a.title, a.name, a.description, a.category.name, a.id].join(' '));
+const searchText = a => fold([a.title, a.name, a.description, a.category.name, a.collection, a.subtitle, a.id].join(' '));
 const byTitle = (a, b) => a.title.localeCompare(b.title, 'pt-BR');
 const params = () => new URLSearchParams(location.search);
+// Modo leve: automático em tela pequena, economia de dados ou aparelho fraco;
+// a preferência salva (true/false) sempre vence a detecção.
+const lightMode = () => {
+  const pref = store.preferences().lightMode;
+  if (typeof pref === 'boolean') return pref;
+  return matchMedia('(max-width: 700px)').matches || !!navigator.connection?.saveData || (navigator.hardwareConcurrency || 8) <= 4;
+};
+const applyLightMode = () => { document.documentElement.dataset.light = lightMode() ? 'true' : 'false'; };
 
 function head(title, text = '', eyebrow = '') {
   return `<header class="page-head">${eyebrow ? `<div class="eyebrow">${esc(eyebrow)}</div>` : ''}<h1>${esc(title)}</h1>${text ? `<p>${esc(text)}</p>` : ''}</header>`;
@@ -40,12 +50,20 @@ function home() {
     <div class="actions"><button class="btn primary big" type="button" data-launch="${esc(feature.id)}">▶ Abrir agora</button>
     <a class="btn big" href="${detailUrl(feature)}">Detalhes</a><button class="btn big" type="button" data-random>⚄ Surpreenda-me</button></div></div></section>` : '';
   const newest = [...catalog].sort((a, b) => (b.mtime || 0) - (a.mtime || 0)).slice(0, 10);
+  const highlights = HIGHLIGHTS.map(byId).filter(Boolean);
+  const collections = [...new Set(catalog.map(a => a.collection).filter(Boolean))];
+  // No modo leve a abertura fica curta: destaques e categorias, sem renderizar
+  // o catálogo inteiro (81 cards) de uma vez no celular.
+  const catalogByCollection = lightMode() ? '' : collections.map(name =>
+    section(name, catalog.filter(a => a.collection === name).sort(byTitle), '/explorar')).join('');
   return `${hero}
+    ${section('Destaques', highlights, '/explorar')}
     <section class="section"><div class="section-head"><h2>Escolha uma categoria</h2><a class="more" href="/explorar">Ver as ${catalog.length} experiências →</a></div>
     <div class="cat-grid">${CATEGORIES.map(c => categoryTile(c, inCategory(c))).join('')}</div></section>
     ${section('Continue de onde parou', recentApps().slice(0, 10), '/recentes')}
     ${section('Seus favoritos', catalog.filter(a => store.isFavorite(a.id)), '/favoritos')}
-    ${section('Atualizadas recentemente', newest, '/explorar?ordem=recentes')}`;
+    ${section('Atualizadas recentemente', newest, '/explorar?ordem=recentes')}
+    ${catalogByCollection}`;
 }
 
 function results() {
@@ -62,9 +80,9 @@ function explore() {
   crumbs(category ? [['/explorar', 'Explorar'], ['', category.name]] : [['', 'Explorar']]);
   const chip = (href, label, active, color = '') => `<a class="chip${active ? ' active' : ''}" href="${href}"${color ? ` style="--cat:${color}"` : ''}>${esc(label)}</a>`;
   return `<div${category ? ` class="cat-page" style="--cat:${category.color}"` : ''}>
-    ${head(category ? `${category.icon} ${category.name}` : 'Explorar', category ? category.description : 'Todas as experiências. Filtre por categoria ou busque por nome e assunto.')}
+    ${head(category ? `${category.icon} ${category.name}` : 'Explorar', category ? category.description : 'Todas as experiências. Filtre por categoria ou busque por nome, assunto e coleção.')}
     <nav class="chips" aria-label="Categorias">${chip('/explorar', `Todas (${catalog.length})`, !category)}${CATEGORIES.map(c => chip(categoryUrl(c), `${c.name} (${inCategory(c).length})`, c === category, c.color)).join('')}</nav>
-    <div class="toolbar"><input id="page-search" type="search" value="${esc(p.get('q') || '')}" placeholder="Buscar ${category ? 'nesta categoria' : 'por nome ou assunto'}" aria-label="Buscar nesta lista">
+    <div class="toolbar"><input id="page-search" type="search" value="${esc(p.get('q') || '')}" placeholder="Buscar por nome, assunto ou coleção" aria-label="Buscar nesta lista">
       <select id="sort" aria-label="Ordenar"><option value="">A–Z</option><option value="recentes"${p.get('ordem') === 'recentes' ? ' selected' : ''}>Mais recentes</option></select>
       <span class="count" id="count">${list.length} resultados</span></div>
     <div id="results">${grid(list)}</div></div>`;
@@ -86,6 +104,7 @@ function settings() {
   const light = store.preferences().theme === 'light';
   return `${head('Configurações', 'Valem só para este navegador.')}<div class="cat-grid">
     <section class="panel"><h3>Aparência</h3><button class="btn" type="button" data-theme-toggle>Tema ${light ? 'claro' : 'escuro'} (trocar)</button></section>
+    <section class="panel"><h3>Modo leve</h3><p>Para celular e conexões lentas: menos efeitos, capas preguiçosas e abertura mais curta. Liga sozinho em tela pequena.</p><button class="btn" type="button" data-light-toggle>Modo leve ${lightMode() ? 'ligado' : 'desligado'} (trocar)</button></section>
     <section class="panel"><h3>Seus dados</h3><p>Favoritos, histórico e coleções.</p><div class="actions"><button class="btn" type="button" id="export-data">Exportar</button><label class="btn">Importar<input hidden id="import-data" type="file" accept="application/json"></label></div></section></div>`;
 }
 
@@ -110,6 +129,7 @@ function render() {
   const old = OLD_ROUTES[location.pathname.replace(/\/$/, '')];
   if (old) history.replaceState({}, '', old);
   document.documentElement.dataset.theme = store.preferences().theme || 'dark';
+  applyLightMode();
   sidebar.classList.toggle('collapsed', !!store.preferences().sidebarCollapsed);
   view.innerHTML = page();
   const here = location.pathname + (params().has('categoria') ? `?categoria=${params().get('categoria')}` : '');
@@ -154,7 +174,7 @@ function start(app) {
 function renderPalette() {
   const q = paletteInput.value;
   hits = (q ? rankApps(q, catalog, searchText) : [...recentApps(), ...catalog]).filter((a, i, l) => l.indexOf(a) === i).slice(0, 10);
-  paletteResults.innerHTML = hits.length ? hits.map((a, i) => `<button type="button" class="command-result${i === selection ? ' selected' : ''}" data-launch="${esc(a.id)}">${a.thumb ? `<img src="${esc(a.thumb)}" alt="">` : `<span class="symbol">${a.category.icon}</span>`}<span>${esc(a.title)}<small>${esc(a.category.name)}</small></span></button>`).join('') : '<div class="empty"><strong>Nenhum resultado</strong></div>';
+  paletteResults.innerHTML = hits.length ? hits.map((a, i) => `<button type="button" class="command-result${i === selection ? ' selected' : ''}" data-launch="${esc(a.id)}">${a.thumb ? `<img src="${esc(a.thumb)}" alt="">` : `<span class="symbol">${a.category.icon}</span>`}<span>${esc(a.title)}<small>${esc(a.category.name)}${a.collection ? ` · ${esc(a.collection)}` : ''}</small></span></button>`).join('') : '<div class="empty"><strong>Nenhum resultado</strong></div>';
 }
 
 function openPalette(value = '') {
@@ -200,6 +220,7 @@ document.addEventListener('click', e => {
   else if (b.id === 'create-collection') { if (store.createCollection(prompt('Nome da coleção:') || '')) render(); }
   else if (d.removeCollection) { if (confirm('Excluir esta coleção?')) { store.removeCollection(d.removeCollection); navigate('/colecoes'); } }
   else if (b.id === 'export-data') exportData();
+  else if ('lightToggle' in d || b.id === 'light-toggle') { store.updatePreferences({ lightMode: !lightMode() }); toast(`Modo leve ${lightMode() ? 'ligado' : 'desligado'}`); render(); }
   else if (b.id === 'theme-toggle' || 'themeToggle' in d) { store.updatePreferences({ theme: document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark' }); render(); }
   else if (b.id === 'side-collapse') { store.updatePreferences({ sidebarCollapsed: !store.preferences().sidebarCollapsed }); render(); }
   else if (b.id === 'mobile-menu') sidebar.classList.toggle('mobile-open');

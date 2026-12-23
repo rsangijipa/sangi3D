@@ -60,7 +60,8 @@ kbd{margin-left:auto;font:11px inherit;padding:2px 6px;border:1px solid var(--li
 .card:hover{border-color:var(--cat);transform:translateY(-2px)}
 .cover{position:relative;display:block;aspect-ratio:16/10;overflow:hidden;background:linear-gradient(140deg,color-mix(in srgb,var(--cat) 40%,var(--surface)),var(--surface-2))}
 .cover img{width:100%;height:100%;object-fit:cover;display:block}
-.cover-fallback{position:absolute;inset:0;display:grid;place-items:center;font-size:52px;color:var(--cat)}
+.cover-fallback{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px;text-align:center;color:var(--ink);background:radial-gradient(circle at 30% 20%,color-mix(in srgb,var(--cat) 55%,transparent),transparent 60%),linear-gradient(140deg,color-mix(in srgb,var(--cat) 38%,var(--surface)),var(--surface-2))}
+.cover-fallback-icon{font-size:44px;color:var(--cat);line-height:1}.cover-fallback strong{font-size:17px;line-height:1.25}.cover-fallback small{color:var(--muted);font-size:12px}
 .card-body{flex:1;display:flex;flex-direction:column;gap:6px;padding:14px}
 .card-cat{align-self:flex-start;color:var(--cat);font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
 .card h3{font-size:16px}.card p{color:var(--muted);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -99,3 +100,11 @@ kbd{margin-left:auto;font:11px inherit;padding:2px 6px;border:1px solid var(--li
   #view{padding-bottom:96px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* Modo leve (celular): sem blur/animação, hero menor, capas mais baixas. */
+:root[data-light=true] *{transition:none!important;animation:none!important}
+:root[data-light=true] .topbar,:root[data-light=true] .command-dialog::backdrop{backdrop-filter:none}
+:root[data-light=true] .hero{min-height:220px}
+:root[data-light=true] .cover{aspect-ratio:16/8}
+:root[data-light=true] .cat-art{display:none}
+:root[data-light=true] .card:hover,:root[data-light=true] .cat-tile:hover{transform:none}
