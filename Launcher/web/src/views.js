@@ -4,9 +4,11 @@ export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;'
 export const detailUrl = a => `/experiencia/${encodeURIComponent(a.id)}`;
 export const categoryUrl = c => `/explorar?categoria=${c.slug}`;
 
+// Capa gerada de reserva (não é screenshot): aparece se o app não tiver
+// thumb no catálogo ou se a imagem falhar ao carregar.
 function cover(a) {
-  const fallback = `<span class="cover-fallback"${a.thumb ? ' hidden' : ''}>${a.category.icon}</span>`;
-  return (a.thumb ? `<img loading="lazy" decoding="async" src="${esc(a.thumb)}" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false">` : '') + fallback;
+  const fallback = `<span class="cover-fallback"${a.thumb ? ' hidden' : ''}><span class="cover-fallback-icon">${a.category.icon}</span><strong>${esc(a.title)}</strong><small>${esc(a.collection || a.category.name)}</small></span>`;
+  return (a.thumb ? `<img loading="lazy" decoding="async" fetchpriority="low" src="${esc(a.thumb)}" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false">` : '') + fallback;
 }
 
 function favButton(a) {
