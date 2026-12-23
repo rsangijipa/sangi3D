@@ -35,7 +35,7 @@ export async function mount(id) {
   const message = document.querySelector('#scene-message');
   let engine;
   try {
-    engine = new EngineRenderer(canvas, { maxPixelRatio: 1, initialQuality: 'BALANCED', shadowMap: false, environmentIntensity: .62 });
+    engine = new EngineRenderer(canvas, { maxPixelRatio: 1.75, initialQuality: 'BALANCED', shadowMap: false, environmentIntensity: .62 });
   } catch {
     message.hidden = false;
     message.textContent = 'WebGL 2 indisponível neste navegador. Ative a aceleração gráfica e tente novamente.';
@@ -259,7 +259,11 @@ export async function mount(id) {
   function setQuality(value, fromAuto = false) {
     let tier = String(value || '').toUpperCase();
     if (!fromAuto) autoQuality = tier === 'AUTO';
-    if (tier === 'AUTO') tier = innerWidth <= 760 ? 'LOW' : 'BALANCED';
+    if (tier === 'AUTO') {
+      // Respeita a qualidade global do Launcher/menu da cena (s3d-ajustes).
+      const global = window.SANGI3D?.qualidade;
+      tier = global === 'alta' ? 'HIGH' : global === 'leve' ? 'LOW' : innerWidth <= 760 ? 'BALANCED' : 'HIGH';
+    }
     autoGood = 0;
     ctx.low = ['LOW', 'ECONOMY'].includes(tier);
     engine.setQuality(ctx.low ? 'LOW' : tier === 'HIGH' ? 'HIGH' : 'BALANCED');

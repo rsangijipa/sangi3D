@@ -104,6 +104,7 @@ function settings() {
   const light = store.preferences().theme === 'light';
   return `${head('Configurações', 'Valem só para este navegador.')}<div class="cat-grid">
     <section class="panel"><h3>Aparência</h3><button class="btn" type="button" data-theme-toggle>Tema ${light ? 'claro' : 'escuro'} (trocar)</button></section>
+    <section class="panel"><h3>Qualidade das cenas</h3><p>Definição, texturas e partículas das experiências 3D. Auto escolhe pelo aparelho; vale também no menu de cada cena.</p><div class="actions">${[['auto','Auto'],['alta','Alta'],['equilibrada','Equilibrada'],['leve','Leve']].map(([v,l])=>`<button class="btn" type="button" data-quality="${v}" aria-pressed="${(localStorage.getItem('sangi3d.qualidade')||'auto')===v}">${l}</button>`).join('')}</div></section>
     <section class="panel"><h3>Modo leve</h3><p>Para celular e conexões lentas: menos efeitos, capas preguiçosas e abertura mais curta. Liga sozinho em tela pequena.</p><button class="btn" type="button" data-light-toggle>Modo leve ${lightMode() ? 'ligado' : 'desligado'} (trocar)</button></section>
     <section class="panel"><h3>Seus dados</h3><p>Favoritos, histórico e coleções.</p><div class="actions"><button class="btn" type="button" id="export-data">Exportar</button><label class="btn">Importar<input hidden id="import-data" type="file" accept="application/json"></label></div></section></div>`;
 }
@@ -220,6 +221,7 @@ document.addEventListener('click', e => {
   else if (b.id === 'create-collection') { if (store.createCollection(prompt('Nome da coleção:') || '')) render(); }
   else if (d.removeCollection) { if (confirm('Excluir esta coleção?')) { store.removeCollection(d.removeCollection); navigate('/colecoes'); } }
   else if (b.id === 'export-data') exportData();
+  else if (d.quality) { try { if (d.quality === 'auto') localStorage.removeItem('sangi3d.qualidade'); else localStorage.setItem('sangi3d.qualidade', d.quality); } catch {} toast(`Qualidade das cenas: ${d.quality}`); render(); }
   else if ('lightToggle' in d || b.id === 'light-toggle') { store.updatePreferences({ lightMode: !lightMode() }); toast(`Modo leve ${lightMode() ? 'ligado' : 'desligado'}`); render(); }
   else if (b.id === 'theme-toggle' || 'themeToggle' in d) { store.updatePreferences({ theme: document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark' }); render(); }
   else if (b.id === 'side-collapse') { store.updatePreferences({ sidebarCollapsed: !store.preferences().sidebarCollapsed }); render(); }

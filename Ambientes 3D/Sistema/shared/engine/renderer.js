@@ -16,10 +16,10 @@ export class EngineRenderer {
       powerPreference: 'high-performance',
       maxPixelRatio: Math.min(window.devicePixelRatio || 1, 2),
       toneMapping: THREE.ACESFilmicToneMapping,
-      toneMappingExposure: 1.0,
-      environmentIntensity: 0.65,
+      toneMappingExposure: 1.06,
+      environmentIntensity: 0.75,
       shadowMap: true,
-      shadowMapType: THREE.PCFShadowMap,
+      shadowMapType: THREE.PCFSoftShadowMap,
       initialQuality: 'HIGH'
     }, options);
 
@@ -50,6 +50,8 @@ export class EngineRenderer {
       this.renderer.shadowMap.type = this.options.shadowMapType;
     }
 
+    // Anisotropia máxima do aparelho, para materiais/texturas das cenas.
+    this.maxAnisotropy = this.renderer.capabilities?.getMaxAnisotropy?.() || 1;
     this.currentProfile = this.options.initialQuality;
     this.qualityProfile = QUALITY_PROFILES[this.currentProfile] || QUALITY_PROFILES.HIGH;
     this.particleSystem = options.particleSystem || null;

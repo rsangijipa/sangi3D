@@ -15,7 +15,7 @@ export const QUALITY_PROFILES = {
     lodBias: 0
   },
   HIGH: {
-    maxDpr: 1.5,
+    maxDpr: 1.75,
     shadowEnabled: true,
     shadowMapSize: 1024,
     particleScale: 0.85,

@@ -5,6 +5,24 @@ import * as THREE from '../vendor/three.module.js';
  * Sistema de partículas GPU instanciadas (Poeira volumétrica, Faíscas, Ondas, Vapor)
  */
 
+// Sprite circular suave gerado uma vez: partícula redonda com borda macia,
+// em vez do quadrado padrão do PointsMaterial.
+let softSprite = null;
+function getSoftSprite() {
+  if (softSprite) return softSprite;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gradient.addColorStop(0, 'rgba(255,255,255,1)');
+  gradient.addColorStop(0.4, 'rgba(255,255,255,0.55)');
+  gradient.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 64, 64);
+  softSprite = new THREE.CanvasTexture(canvas);
+  return softSprite;
+}
+
 export class ParticleSystem {
   constructor(scene) {
     this.scene = scene;
@@ -46,6 +64,8 @@ export class ParticleSystem {
     const mat = new THREE.PointsMaterial({
       color: color,
       size: size,
+      map: getSoftSprite(),
+      sizeAttenuation: true,
       transparent: true,
       opacity: 0.65,
       blending: THREE.AdditiveBlending,

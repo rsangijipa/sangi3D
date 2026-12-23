@@ -20,12 +20,12 @@ function qualityConfig(quality = 'HIGH') {
     case 'ULTRA':
       return { tier: 'ULTRA', texSize: 512, anisotropy: 8, physical: true, transmission: true, dispersion: true };
     case 'BALANCED':
-      return { tier: 'BALANCED', texSize: 256, anisotropy: 2, physical: true, transmission: true, dispersion: false };
+      return { tier: 'BALANCED', texSize: 256, anisotropy: 4, physical: true, transmission: true, dispersion: false };
     case 'LOW':
       return { tier: 'LOW', texSize: 128, anisotropy: 1, physical: false, transmission: false, dispersion: false };
     case 'HIGH':
     default:
-      return { tier: 'HIGH', texSize: 512, anisotropy: 4, physical: true, transmission: true, dispersion: false };
+      return { tier: 'HIGH', texSize: 512, anisotropy: 8, physical: true, transmission: true, dispersion: false };
   }
 }
 
