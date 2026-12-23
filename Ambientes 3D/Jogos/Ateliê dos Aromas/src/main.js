@@ -26,22 +26,33 @@ import { saveStore } from './persistence/SaveStore';
 import { physics } from './physics/PhysicsWorld';
 import * as granular from './physics/GranularSystem';
 import { fresh } from './core/state.js';
+import { activeProfile } from './core/profile';
+import { freshTycoon } from './gameplay/tycoon/State';
 import { RECIPES } from './data/recipes.js';
 import { genOrders, tick } from './gameplay/orders.js';
 import { nav, refreshBurnPanel, render } from './ui/render.js';
-import { tabGroups, tabs } from './data/catalog.js';
+import { tabGroups, tycoonTabGroups } from './data/catalog.js';
 import { $, clamp } from './core/util.js';
-import { build } from './environments/workshop.js';
+import { build, rebuild } from './environments/workshop.js';
 import { canvas, frame, resize } from './rendering/canvasRenderer.js';
 import { tone } from './audio/feedback.js';
 import { initThree } from './rendering/threeRenderer.js';
 import { refreshGraphicsReadout } from './ui/settings';
 import { refreshBenchStock, refreshWorkshopProgress } from './ui/WorkshopPanels';
+import { refreshShop } from './ui/tycoon/shop';
 import { resetCamera } from './environments/locations.js';
 import { pickPlane } from './core/InputManager';
 import { archiveTab } from './ui/ArchiveRoute';
 
-G.S=fresh();
+// The Império is a second save profile over the same workshop; everything it adds hangs on G.S.tycoon.
+const imperio = activeProfile() === 'imperio';
+const menu = imperio ? tycoonTabGroups : tabGroups;
+const tabs = menu.flatMap(group => group.tabs);
+const homeTab = imperio ? 'Loja' : 'Pedidos';
+const tabFromHash = () => { const tab = archiveTab(location.hash); return tabs.includes(tab) ? tab : undefined; };
+document.body.classList.toggle('imperio', imperio);
+
+G.S = imperio ? freshTycoon() : fresh();
 {
   let value = await saveStore.read();
   if (!value && saveStore.recovery.length) value = await recoverProgress();
@@ -76,6 +87,7 @@ clock.every(1, () => {
   refreshBurnPanel();
   refreshBenchStock();
   refreshWorkshopProgress();
+  refreshShop();
   if (G.tab === 'Ajustes') refreshGraphicsReadout();
   const panel = $('panel');
   const panelInUse = panel.contains(document.activeElement) || panel.matches(':hover');
@@ -117,18 +129,18 @@ setTimeout(() => physics.init().then(() => clock.every(1 / 60, () => physics.ste
 clock.every(1 / 60, dt => granular.step(dt));
 clock.every(.25, () => syncCuring());
 clock.every(1 / 30, dt => assistantTick(dt));
-if (import.meta.env.DEV) window.__atelie = { G, clock, physics, granular, av, levels: LM };
-G.tab = G.S.active != null || G.S.step > 0 || Object.values(G.S.amount).some(Boolean) ? 'Bancada' : 'Pedidos';
+if (import.meta.env.DEV) window.__atelie = { G, clock, physics, granular, av, levels: LM, rebuild };
+G.tab = G.S.active != null || G.S.step > 0 || Object.values(G.S.amount).some(Boolean) ? 'Bancada' : homeTab;
 G.sound=false;
 G.spin=0;
 G.shake=0;
 if (!G.S.orders.length && customersEnabled()) genOrders();
 if (G.S.campaign?.result) G.tab = 'Campanha';
-G.tab = archiveTab(location.hash) ?? G.tab;
-window.addEventListener('hashchange', () => openTab(archiveTab(location.hash) ?? 'Pedidos'));
+G.tab = tabFromHash() ?? G.tab;
+window.addEventListener('hashchange', () => openTab(tabFromHash() ?? homeTab));
 G.targetYaw=.65;
 G.targetZoom=1;
-for (const group of tabGroups) {
+for (const group of menu) {
   const container = document.createElement('div');
   container.className = 'nav-group';
   container.setAttribute('role', 'group');

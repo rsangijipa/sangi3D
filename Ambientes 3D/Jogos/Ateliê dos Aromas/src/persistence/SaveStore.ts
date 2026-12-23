@@ -1,11 +1,10 @@
 // Campaign persistence in IndexedDB, with a localStorage mirror as fallback
 // (private windows, blocked storage) and one-time migration of old saves.
 import { validateSave } from './SaveSchema';
+import { activeProfile, storageKeys, type StorageKeys } from '../core/profile';
 
 const DB_NAME = 'atelie-dos-aromas';
 const STORE = 'saves';
-const SLOT = 'slot-1';
-const LEGACY_KEY = 'atelie-aromas-v1';
 const SAVE_TIME = '_savedAt';
 
 type Snapshot = Record<string, unknown> & { _savedAt?: number };
@@ -47,6 +46,8 @@ export class SaveStore {
   private mirrorSaved = false;
   storageWarning = '';
 
+  constructor(private readonly keys: StorageKeys = storageKeys('classico')) {}
+
   /** Latest save: IndexedDB first, then the localStorage mirror / legacy save. */
   async read<T>(): Promise<T | null> {
     this.recovery = [];
@@ -55,7 +56,7 @@ export class SaveStore {
     let mirrorPresent = false;
     let mirrorReadable = true;
     try {
-      const raw = localStorage.getItem(LEGACY_KEY);
+      const raw = localStorage.getItem(this.keys.mirror);
       if (raw !== null) {
         mirrorRaw = raw;
         try { mirror = JSON.parse(raw); mirrorPresent = true; }
@@ -70,7 +71,7 @@ export class SaveStore {
     let databaseReadable = false;
     if (db) {
       try {
-        const stored = await tx<Snapshot | undefined>(db, 'readonly', (s) => s.get(SLOT));
+        const stored = await tx<Snapshot | undefined>(db, 'readonly', (s) => s.get(this.keys.slot));
         dbPresent = stored !== undefined;
         databaseReadable = true;
         fromDb = stored ?? null;
@@ -87,12 +88,12 @@ export class SaveStore {
     if (this.recovery.length) {
       const backup = { at: Date.now(), candidates: this.recovery };
       try {
-        const previous = JSON.parse(localStorage.getItem('atelie-aromas-recovery-v1') || 'null');
+        const previous = JSON.parse(localStorage.getItem(this.keys.recovery) || 'null');
         const history = Array.isArray(previous?.entries) ? previous.entries : previous ? [previous] : [];
-        localStorage.setItem('atelie-aromas-recovery-v1', JSON.stringify({ entries: [...history, backup] })); this.recoveryArchived = true;
+        localStorage.setItem(this.keys.recovery, JSON.stringify({ entries: [...history, backup] })); this.recoveryArchived = true;
       }
       catch {
-        try { if (db) { await tx(db, 'readwrite', s => s.put(backup, 'recovery-v1')); this.recoveryArchived = true; } }
+        try { if (db) { await tx(db, 'readwrite', s => s.put(backup, this.keys.dbRecovery)); this.recoveryArchived = true; } }
         catch { /* Keep originals untouched until export or durable quarantine. */ }
       }
     }
@@ -108,7 +109,7 @@ export class SaveStore {
 
   recoveryJson(): string {
     let archive = null;
-    try { archive = JSON.parse(localStorage.getItem('atelie-aromas-recovery-v1') || 'null'); } catch { /* current candidates remain exportable */ }
+    try { archive = JSON.parse(localStorage.getItem(this.keys.recovery) || 'null'); } catch { /* current candidates remain exportable */ }
     return JSON.stringify({ format: 'atelie-recovery-1', candidates: this.recovery, archive }, null, 2);
   }
   acceptRecovery(exported = false): boolean {
@@ -123,7 +124,7 @@ export class SaveStore {
     this.lastWrite = Math.max(this.lastWrite + 1, Date.now());
     const serialized = JSON.stringify({ ...(state as Snapshot), [SAVE_TIME]: this.lastWrite });
     try {
-      localStorage.setItem(LEGACY_KEY, serialized);
+      localStorage.setItem(this.keys.mirror, serialized);
       this.mirrorSaved = true;
       this.storageWarning = '';
     } catch {
@@ -144,7 +145,7 @@ export class SaveStore {
     const value = this.pending;
     this.pending = null;
     try {
-      await tx(db, 'readwrite', (s) => s.put(value, SLOT));
+      await tx(db, 'readwrite', (s) => s.put(value, this.keys.slot));
       this.storageWarning = '';
     } catch (e) {
       this.storageWarning = this.mirrorSaved ? 'O banco local está indisponível; progresso guardado no espelho deste navegador.' : 'Não foi possível gravar. Seu progresso está apenas nesta aba.';
@@ -158,13 +159,13 @@ export class SaveStore {
     this.timer = null;
     this.pending = null;
     try {
-      localStorage.removeItem(LEGACY_KEY);
+      localStorage.removeItem(this.keys.mirror);
     } catch {
       /* ignore */
     }
     const db = await this.db;
-    if (db) await tx(db, 'readwrite', (s) => s.delete(SLOT));
+    if (db) await tx(db, 'readwrite', (s) => s.delete(this.keys.slot));
   }
 }
 
-export const saveStore = new SaveStore();
+export const saveStore = new SaveStore(storageKeys(activeProfile()));

@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
+<script src="/Sistema/shared/s3d-ajustes.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Ipê-Rosa 3D — Copa em Flor</title>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -770,7 +771,7 @@
         <span>Brisa &amp; Pétalas</span>
         <strong id="wind-val">45%</strong>
       </div>
-      <input id="wind-slider" class="slider-input" type="range" min="0" max="100" value="45" />
+      <input id="wind-slider" aria-label="Brisa e pétalas" class="slider-input" type="range" min="0" max="100" value="45" />
     </div>
 
     <div class="control-group">
@@ -778,17 +779,17 @@
         <span>Volume Ambiente</span>
         <strong id="volume-val">60%</strong>
       </div>
-      <input id="volume-slider" class="slider-input" type="range" min="0" max="100" value="60" />
+      <input id="volume-slider" aria-label="Volume ambiente" class="slider-input" type="range" min="0" max="100" value="60" />
     </div>
 
     <div class="control-group">
       <div class="toggle-row">
         <span>Pós-processamento (Bloom &amp; Vinheta)</span>
-        <button id="toggle-post" class="toggle-switch on" role="switch" aria-checked="true"></button>
+        <button id="toggle-post" aria-label="Pós-processamento" class="toggle-switch on" role="switch" aria-checked="true"></button>
       </div>
       <div class="toggle-row">
         <span>Pétalas ao Vento</span>
-        <button id="toggle-petals" class="toggle-switch on" role="switch" aria-checked="true"></button>
+        <button id="toggle-petals" aria-label="Pétalas ao vento" class="toggle-switch on" role="switch" aria-checked="true"></button>
       </div>
     </div>
 

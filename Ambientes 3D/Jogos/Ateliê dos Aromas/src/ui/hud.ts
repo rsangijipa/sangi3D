@@ -3,6 +3,7 @@ import { RECIPES } from '../data/recipes.js';
 import { DAY, stages } from '../data/catalog.js';
 import { allLots, cureProgress, switchTo } from '../gameplay/Batches';
 import { fmt, level, run, timeLeft } from '../gameplay/LevelManager';
+import { renderImperioHud } from './tycoon/hud';
 
 interface OrderItem { recipe: number; done: boolean }
 
@@ -69,6 +70,7 @@ export function renderHud(): void {
   if (day) day.textContent = `Dia ${G.S.day}`;
   const bar = document.getElementById('orderbar');
   if (!bar) return;
+  if (G.S.tycoon) return renderImperioHud(bar);
   const campaign = run();
   const orders: Order[] = campaign?.result || (!campaign && (G.S.play ?? 'loja') !== 'loja') ? [] : G.S.orders;
   const byId = new Set(orders.map(order => order.id));

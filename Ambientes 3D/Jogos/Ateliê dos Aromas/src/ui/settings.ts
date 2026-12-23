@@ -5,6 +5,8 @@ import { PROFILES, currentFps, detectQuality, dynamicScale, saveSettings, settin
 import { setVolume, setChannelVolume } from '../audio/Sound';
 import { saveStore } from '../persistence/SaveStore';
 import { downloadRecovery } from './Recovery';
+import { G } from '../core/state.js';
+import { switchProfile } from '../gameplay/tycoon/runtime';
 
 const sec = (t: string, s?: string) => section(t, s) as HTMLElement;
 const graphicsReadout = () => `${currentFps()} FPS · resolução ${Math.round(dynamicScale * 100)}%`;
@@ -67,6 +69,12 @@ export function renderSettings(rerender: () => void): HTMLElement {
     slider.setAttribute('aria-label', `Volume: ${label}`);
     slider.oninput = () => { settings[key] = +slider.value / 100; setChannelVolume(channel, settings[key]); saveSettings(); };
     p.append(el('p', label, 'small'), slider);
+  }
+
+  if ((G as any).S.tycoon) {
+    p.append(el('h3', 'Modo de jogo'));
+    note(p, 'O Império e o Ateliê clássico guardam progressos separados.');
+    p.append(button('Voltar ao Ateliê clássico', () => void switchProfile('classico'), 'wide'));
   }
 
   p.append(el('h3', 'Atalhos de teclado'));

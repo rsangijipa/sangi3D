@@ -49,7 +49,8 @@ function drawGarden() {
 }
 
 function drawDrying() {
-  G.S.rack.forEach((tray, i) => {
+  // The rack shows twelve trays; bigger chambers keep the rest out of sight.
+  G.S.rack.slice(0, 12).forEach((tray, i) => {
     if (!tray) return;
     const [x, y, z] = trayPos(i);
     const shrink = 1 - tray.p * 0.35;

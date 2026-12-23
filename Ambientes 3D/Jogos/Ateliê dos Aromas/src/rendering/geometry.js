@@ -16,7 +16,15 @@ export function buildRoom(room, build) {
   try { build(); } finally { buildingRoom = previous; }
 }
 
-export function mesh(v,f,c,dyn=false){let m={v,f,c,k:G.MAT};(dyn?dynamic:roomMeshes[buildingRoom]).push(m);return m}
+/** Parts of the room under construction. */
+export const roomParts = () => roomMeshes[buildingRoom];
+
+export function clearRoom(room) {
+  roomMeshes[room].length = 0;
+  for (let i = jarSlots.length - 1; i >= 0; i--) if (jarSlots[i].room === room) jarSlots.splice(i, 1);
+}
+
+export function mesh(v,f,c,dyn=false){let m={v,f,c,k:G.MAT};if(G.HERO&&!dyn)m.h=G.HERO;(dyn?dynamic:roomMeshes[buildingRoom]).push(m);return m}
 
 export function box(x,y,z,w,h,d,c,dyn=false){let a=w/2,b=d/2;return mesh([[x-a,y,z-b],[x+a,y,z-b],[x+a,y,z+b],[x-a,y,z+b],[x-a,y+h,z-b],[x+a,y+h,z-b],[x+a,y+h,z+b],[x-a,y+h,z+b]],[[0,3,2,1],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]],c,dyn)}
 

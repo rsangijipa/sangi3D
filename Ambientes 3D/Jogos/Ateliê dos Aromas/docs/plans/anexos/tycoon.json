@@ -1,0 +1,207 @@
+{
+ "yield": {
+  "Cone": 12,
+  "Vareta": 10,
+  "Bolinha": 16
+ },
+ "refPrice": {
+  "Cone": 4,
+  "Vareta": 6,
+  "Bolinha": 3
+ },
+ "rarityStep": 0.25,
+ "priceExponent": 1.6,
+ "buyBase": 0.7,
+ "prestige": [
+  1,
+  1.15,
+  1.4,
+  1.8
+ ],
+ "upgradeCost": [
+  0,
+  250,
+  1200,
+  4000
+ ],
+ "artisanLots": [
+  3,
+  5,
+  6,
+  9
+ ],
+ "packaging": {
+  "none": {
+   "demand": 1,
+   "price": 1
+  },
+  "box": {
+   "demand": 1.0,
+   "price": 1.3
+  }
+ },
+ "branch": {
+  "cost": 28000,
+  "profitPerDay": 1000
+ },
+ "phases": [
+  {
+   "rent": 2,
+   "wages": 0,
+   "manualLots": 2,
+   "artisans": 0,
+   "arrival": 26,
+   "queue": 3,
+   "ordersPerDay": 0,
+   "orderUnits": [
+    0,
+    0
+   ],
+   "orderPay": 1,
+   "orderRep": 0,
+   "unitsTarget": 24,
+   "recipes": [
+    "r21",
+    "r25",
+    "r26"
+   ],
+   "goal": {
+    "profit": 300,
+    "sold": 10
+   }
+  },
+  {
+   "rent": 6,
+   "wages": 8,
+   "manualLots": 3,
+   "artisans": 0,
+   "arrival": 16,
+   "queue": 3,
+   "pack": 1,
+   "ordersPerDay": 1,
+   "orderUnits": [
+    10,
+    16
+   ],
+   "orderPay": 1.5,
+   "orderRep": 1,
+   "unitsTarget": 36,
+   "recipes": [
+    "r21",
+    "r23",
+    "r24",
+    "r25",
+    "r26",
+    "r27"
+   ],
+   "goal": {
+    "profit": 1500,
+    "rep": 55
+   }
+  },
+  {
+   "rent": 30,
+   "wages": 45,
+   "manualLots": 3,
+   "artisans": 1,
+   "arrival": 14,
+   "queue": 4,
+   "pack": 1,
+   "ordersPerDay": 3,
+   "orderUnits": [
+    10,
+    18
+   ],
+   "orderPay": 1.3,
+   "orderRep": 1,
+   "unitsTarget": 75,
+   "recipes": [
+    "r21",
+    "r22",
+    "r23",
+    "r24",
+    "r25",
+    "r26",
+    "r27",
+    "r28",
+    "r01",
+    "r09",
+    "r15",
+    "r17"
+   ],
+   "goal": {
+    "profit": 5000,
+    "mastered": 8
+   }
+  },
+  {
+   "rent": 90,
+   "wages": 120,
+   "manualLots": 2,
+   "artisans": 2,
+   "arrival": 9,
+   "queue": 5,
+   "vendor": 1,
+   "pack": 1,
+   "ordersPerDay": 3,
+   "orderUnits": [
+    12,
+    24
+   ],
+   "orderPay": 1.3,
+   "orderRep": 1,
+   "unitsTarget": 125,
+   "recipes": "all",
+   "goal": {
+    "profit": 14000,
+    "rep": 75
+   }
+  },
+  {
+   "rent": 250,
+   "wages": 220,
+   "manualLots": 1,
+   "artisans": 3,
+   "arrival": 5.5,
+   "queue": 5,
+   "vendor": 1,
+   "pack": 1,
+   "ordersPerDay": 1,
+   "orderUnits": [
+    60,
+    140
+   ],
+   "orderPay": 1.3,
+   "orderRep": 1,
+   "unitsTarget": 240,
+   "recipes": "all",
+   "goal": {
+    "profit": 40000,
+    "contracts": 3
+   }
+  },
+  {
+   "rent": 400,
+   "wages": 260,
+   "manualLots": 1,
+   "artisans": 3,
+   "arrival": 6,
+   "queue": 5,
+   "vendor": 1,
+   "pack": 1,
+   "ordersPerDay": 1,
+   "orderUnits": [
+    80,
+    200
+   ],
+   "orderPay": 1.3,
+   "orderRep": 1,
+   "unitsTarget": 260,
+   "recipes": "all",
+   "branch": 1,
+   "goal": {
+    "fair": 1
+   }
+  }
+ ]
+}

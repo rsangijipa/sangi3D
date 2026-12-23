@@ -7,6 +7,7 @@ import { harvestYield, IDEAL, type Plot, type Tray } from './Greenhouse';
 import { toast } from '../audio/feedback.js';
 import { drawPerson } from '../animations/avatar.js';
 import { render } from '../ui/render.js';
+import { stationValue } from './tycoon/Stations';
 
 const G = GState as any;
 
@@ -20,6 +21,7 @@ type Task = { spot: keyof typeof SPOTS; label: string; dur: number; run: () => v
 const me = { x: 0.9, z: 1.75, th: 0, walk: 0, work: 0, path: null as null | Array<[number, number]>, goal: '', task: null as Task, t: 0 };
 
 export function hired(): boolean {
+  if (G.S.tycoon) return G.S.tycoon.staff.jardineiro;
   return !!G.S.assistant?.hired && !G.S.campaign;
 }
 
@@ -74,7 +76,7 @@ function pickTask(): Task {
 
 /** Fixed-step update from the game clock. */
 export function assistantTick(dt: number): void {
-  if (!hired()) return;
+  if (!hired() || G.S.tycoon?.report) return;
   if (!me.task) me.task = pickTask();
   const target = SPOTS[me.task?.spot ?? 'rest'];
   const key = target.join(',');
@@ -98,7 +100,7 @@ export function assistantTick(dt: number): void {
   me.work += dt;
   me.t += dt;
   me.th += ((me.task.spot === 'garden' ? Math.PI / 2 : Math.PI / 2) - me.th) * 0.2;
-  if (me.t >= me.task.dur) {
+  if (me.t >= me.task.dur / (G.S.tycoon ? stationValue(G.S, 'estufa', 'gardener') : 1)) {
     me.task.run();
     me.task = null;
     me.t = 0;

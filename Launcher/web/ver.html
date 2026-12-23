@@ -35,9 +35,12 @@ iframe{position:fixed;inset:46px 0 0 0;width:100%;height:calc(100% - 46px);borde
 (function () {
   var q = new URLSearchParams(location.search);
   var u = q.get('u') || '', b = q.get('b') || '/', t = q.get('t') || '';
-  // só endereços do próprio launcher (começam com "/" e não com "//")
-  if (u.charAt(0) !== '/' || u.charAt(1) === '/') u = '/';
-  if (b.charAt(0) !== '/' || b.charAt(1) === '/') b = '/';
+  // só endereços do próprio launcher; o navegador trata "/\" como "//", por isso confere a origem já resolvida
+  function local(v) {
+    try { var x = new URL(v, location.origin); if (v.charAt(0) === '/' && x.origin === location.origin) return x.href; } catch (_) {}
+    return '/';
+  }
+  u = local(u); b = local(b);
   document.getElementById('back').href = b;
   document.getElementById('t').textContent = t;
   document.title = t || 'Mundos 3D';

@@ -1,136 +1,10 @@
 // Open-front rooms share the logical coordinates used by tools, lots and avatar jobs.
 import { G } from '../core/state.js';
-import { bowl, box, buildRoom, cyl, jar, lathe, leaf, mortar, plant, rnd, stick, table } from '../rendering/geometry.js';
+import { bowl, box, buildRoom, clearRoom, cyl, jar, lathe, mortar, plant, rnd, roomMeshes, stick, table } from '../rendering/geometry.js';
+import { balance, crate, dryingShelves, floor, herbRail, LAMPS, oak, pendant, planks, rug, sack, sage, sand, tuft, wall, walnut, windowFrame } from './props.js';
+import { TYCOON_ROOMS } from './tycoon/rooms.js';
+import { fadeIn } from './locations.js';
 import { colors } from '../data/catalog.js';
-
-// Same positions as LAMPS in rendering/RenderPipeline.ts (kept here to avoid importing Three).
-const LAMPS = [[-2.35, 2.17, -2.36], [0.1, 2.17, -2.36], [2.35, 2.17, -2.36]];
-
-const oak = '#9c7048';
-const walnut = '#624d37';
-const sand = '#b19668';
-const sage = '#71806b';
-
-function floor(width, depth, palette, offsetZ = 0) {
-  box(0, -0.25, offsetZ, width + 0.24, 0.16, depth + 0.24, '#433e30');
-  const columns = Math.ceil(width / 0.78);
-  const rows = Math.ceil(depth / 0.78);
-  const tileWidth = width / columns;
-  const tileDepth = depth / rows;
-  for (let i = 0; i < columns; i++) {
-    for (let j = 0; j < rows; j++) {
-      const x = (i + 0.5) * tileWidth - width / 2;
-      const z = offsetZ + (j + 0.5) * tileDepth - depth / 2;
-      box(x, -0.09, z, tileWidth - 0.014, 0.09, tileDepth - 0.014, palette[(i + j * 3) % palette.length]);
-    }
-  }
-}
-
-function wall(width, z, color, height = 2.35) {
-  box(0, 0, z, width, height, 0.15, color);
-  box(0, 0.02, z + 0.1, width, 0.09, 0.1, walnut);
-  box(0, height - 0.08, z + 0.1, width, 0.08, 0.1, walnut);
-}
-
-function windowFrame(x, y, z, w, h) {
-  box(x, y - 0.07, z, w + 0.2, 0.11, 0.23, sand);
-  box(x, y, z - 0.045, w, h, 0.045, '#486654');
-  for (let i = 0; i <= 4; i++) box(x - w / 2 + w * i / 4, y, z, 0.045, h, 0.06, '#b5ac82');
-  for (let i = 0; i <= 2; i++) box(x, y + h * i / 2, z, w, 0.045, 0.06, '#b5ac82');
-}
-
-function balance(x, z) {
-  box(x, 1.18, z, 0.54, 0.066, 0.45, '#47685c');
-  G.MAT = 'metal';
-  cyl(x, 1.246, z, 0.19, 0.044, '#967b54', false, 24);
-  lathe(x, 1.29, z, [[0, 0], [0.16, 0], [0.205, 0.07], [0.205, 0.084], [0.188, 0.084], [0.147, 0.026], [0, 0.026]], '#bb9f65', false, 24);
-  G.MAT = '';
-  box(x, 1.247, z + 0.19, 0.18, 0.018, 0.081, '#2b3f35');
-  for (let i = 0; i < 5; i++) box(x - 0.06 + i * 0.03, 1.266, z + 0.19, 0.012, 0.002, 0.024, '#e2d2a8');
-}
-
-/** Staggered oak boards running along X; warmer and calmer than tiles under the overhead camera. */
-function planks(width, depth, palette) {
-  box(0, -0.25, 0, width + 0.24, 0.16, depth + 0.24, '#3b2a1d');
-  const rows = Math.round(depth / 0.32);
-  const boardDepth = depth / rows;
-  for (let j = 0; j < rows; j++) {
-    const z = (j + 0.5) * boardDepth - depth / 2;
-    let x = -width / 2;
-    const offset = ((j * 0.37) % 1) * 1.3;
-    let k = 0;
-    for (let edge = -width / 2 + 0.6 + offset; x < width / 2; edge += 1.6 + ((j + k) % 3) * 0.35) {
-      const end = Math.min(width / 2, edge);
-      if (end - x > 0.05) box((x + end) / 2, -0.09, z, end - x - 0.012, 0.09, boardDepth - 0.014, palette[(j * 2 + k) % palette.length]);
-      x = end;
-      k++;
-    }
-  }
-}
-
-/** Flat woven rug: border, field and simple diamond medallion. No collision. */
-function rug(x, z, w, d) {
-  box(x, 0.0, z, w, 0.008, d, '#6d3b30');
-  box(x, 0.008, z, w - 0.16, 0.004, d - 0.16, '#8c4a3a');
-  box(x, 0.012, z, w - 0.32, 0.003, d - 0.32, '#a8623f');
-  for (const s of [-1, 1]) box(x, 0.0125, z + s * (d / 2 - 0.12), w - 0.2, 0.002, 0.025, '#c9a46a');
-  for (let i = 0; i < 5; i++) {
-    const r = 0.45 - i * 0.08;
-    box(x, 0.0145 + i * 0.0006, z, r * 1.6, 0.001, r, i % 2 ? '#3f5a4c' : '#c9a46a');
-  }
-  // Fringe as one strip per end (each box is its own draw call).
-  for (const s of [-1, 1]) box(x, 0.0, z + s * (d / 2 + 0.03), w - 0.04, 0.004, 0.06, '#c9a46a');
-}
-
-/** Brass pendant shade with cord: gives the rear lamp lights a visible source. */
-function pendant(x, y, z) {
-  stick([x, 2.35, z], [x, y + 0.16, z], 0.008, '#3b2a1d', false, 5);
-  G.MAT = 'metal';
-  lathe(x, y, z, [[0.16, 0], [0.155, 0.02], [0.09, 0.12], [0.03, 0.16], [0, 0.17]], '#b08a4a', false, 18);
-  G.MAT = '';
-  lathe(x, y - 0.02, z, [[0, 0], [0.05, 0], [0.05, 0.04], [0, 0.06]], '#f6e7c4', false, 10);
-}
-
-/** Hanging herb bundles drying on a wall rail. */
-function herbRail(x0, count, z) {
-  box(x0 + (count - 1) * 0.21, 2.05, z, count * 0.42, 0.04, 0.05, walnut);
-  const tones = ['#7f9062', '#92955b', '#8c9a5a', '#a492a4', '#a38b6b'];
-  for (let i = 0; i < count; i++) {
-    const x = x0 + i * 0.42;
-    stick([x, 2.05, z + 0.03], [x, 1.86, z + 0.03], 0.006, '#bdab78', false, 4);
-    cyl(x, 1.84, z + 0.03, 0.022, 0.03, '#8c4a3a', false, 8);
-    for (let j = 0; j < 6; j++) {
-      const a = j * 1.05 + rnd();
-      stick([x, 1.86, z + 0.03], [x + Math.cos(a) * 0.07, 1.6 + rnd() * 0.08, z + 0.05 + Math.abs(Math.sin(a)) * 0.05],
-        0.018, tones[(i + j) % tones.length], false, 5);
-    }
-  }
-}
-
-/** Burlap sack, slightly slumped, with a tied neck and a spill of its contents on top. */
-function sack(x, z, k, fill) {
-  lathe(x, 0.0, z, [[0, 0], [0.2 * k, 0], [0.25 * k, 0.12 * k], [0.24 * k, 0.32 * k], [0.17 * k, 0.43 * k], [0.08 * k, 0.47 * k], [0, 0.47 * k]], '#a08660', false, 14);
-  cyl(x, 0.43 * k, z, 0.085 * k, 0.04 * k, '#6d3b30', false, 10);
-  cyl(x, 0.465 * k, z, 0.1 * k, 0.02, fill, false, 10);
-}
-
-/** Open slatted crate. */
-function crate(x, z, w, d, h, fill) {
-  for (const s of [-1, 1]) {
-    box(x, 0.0, z + s * (d / 2 - 0.02), w, h, 0.04, oak);
-    box(x + s * (w / 2 - 0.02), 0.0, z, 0.04, h, d - 0.08, oak);
-  }
-  box(x, 0.02, z, w - 0.08, 0.02, d - 0.08, walnut);
-  if (fill) box(x, h - 0.08, z, w - 0.1, 0.05, d - 0.1, fill);
-}
-
-/** Low tuft of grass/leaves for soil edges. */
-function tuft(x, z, k = 1) {
-  for (let i = 0; i < 4; i++) {
-    const a = i * 1.57 + rnd();
-    leaf([x, 0.0, z], a, 0.6 + rnd() * 0.4, 0.14 * k, 0.025 * k, ['#5f8a4a', '#7d9b55', '#4c7a45'][i % 3]);
-  }
-}
 
 function benchRoom() {
   planks(7.8, 5.95, ['#93714f', '#8a6a4a', '#9a7754', '#8f6d4c']);
@@ -156,6 +30,13 @@ function benchRoom() {
   box(2.28, 0, -2.12, 2.4, 0.74, 0.54, walnut);
   box(2.28, 0.74, -2.12, 2.5, 0.065, 0.63, sand);
   for (let i = 0; i < 5; i++) jar(1.48 + i * 0.38, 0.807, -2.03, colors[i], 0.5, 0.3, 0.118);
+  benchStation();
+  plant(3.5, 0.02, 2.5, 0.95);
+  benchStool();
+}
+
+/** Work tables with every tool; positions are shared with Tools, physics and the avatar. */
+export function benchStation() {
   table(-0.6, 0.45, 3.7, 1.8);
   table(-2.9, 0.6, 1.25, 2.5, 0.88);
 
@@ -176,8 +57,9 @@ function benchRoom() {
   box(-2.91, 1.01, 1.0, 0.82, 0.06, 0.22, '#b48756');
   for (let i = 0; i < 3; i++) lathe(-3.13 + i * 0.2, 1.07, 1, [[0.075, 0], [0.055, 0.1], [0, 0.22]], '#8c5538');
   plant(-3.34, 1.01, -0.28, 0.65);
-  plant(3.5, 0.02, 2.5, 0.95);
+}
 
+export function benchStool() {
   box(-0.3, 0.012, 2.12, 2.9, 0.025, 1.12, '#807451');
   for (let i = 0; i < 10; i++) box(-1.55 + i * 0.28, 0.04, 2.12, 0.025, 0.004, 1.08, '#b9a779');
   cyl(0.15, 0.55, 1.72, 0.29, 0.1, '#946c48');
@@ -186,17 +68,6 @@ function benchRoom() {
     stick([0.15 + Math.cos(a) * 0.2, 0.58, 1.72 + Math.sin(a) * 0.2],
       [0.15 + Math.cos(a) * 0.28, 0.03, 1.72 + Math.sin(a) * 0.28], 0.043, '#715334');
   }
-}
-
-function dryingShelves() {
-  table(2.75, 0.75, 1.45, 2.25, 0.9);
-  for (let i = 0; i < 3; i++) {
-    const y = 1.04 + i * 0.35;
-    // Open slats reveal lower trays from the inspection camera.
-    for (let j = 0; j < 8; j++) box(2.18 + j * 0.15, y, 0.66, 0.062, 0.055, 1.53, sand);
-    for (const edge of [-1, 1]) box(2.7, y, 0.66 + edge * 0.7, 1.32, 0.082, 0.1, '#7c4b32');
-  }
-  for (const x of [2.05, 3.36]) for (const z of [-0.13, 1.48]) box(x, 0.98, z, 0.07, 0.87, 0.07, '#654c31');
 }
 
 function workshopRoom() {
@@ -321,9 +192,25 @@ function marketRoom() {
   plant(3.14, 0.02, 2.14, 0.8);
 }
 
+const CLASSIC_ROOMS = { bench: benchRoom, workshop: workshopRoom, garden: gardenRoom, market: marketRoom };
+
 export function build() {
-  buildRoom('bench', benchRoom);
-  buildRoom('workshop', workshopRoom);
-  buildRoom('garden', gardenRoom);
-  buildRoom('market', marketRoom);
+  if (G.S?.tycoon) return buildTycoon(Object.keys(TYCOON_ROOMS));
+  for (const [room, make] of Object.entries(CLASSIC_ROOMS)) buildRoom(room, make);
+}
+
+/** A fixed seed per room: rebuilding one room never moves the leaves of another. */
+function buildTycoon(names) {
+  for (const name of names) {
+    G.seed = 2026 + Object.keys(roomMeshes).indexOf(name) * 97;
+    buildRoom(name, () => TYCOON_ROOMS[name](G.S.tycoon));
+  }
+}
+
+/** Império: redraws rooms after a new phase or station level. */
+export function rebuild(names = Object.keys(TYCOON_ROOMS)) {
+  names.forEach(clearRoom);
+  buildTycoon(names);
+  G.three?.rebuildRooms(names);
+  fadeIn(600);
 }

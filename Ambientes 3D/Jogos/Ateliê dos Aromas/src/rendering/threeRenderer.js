@@ -184,14 +184,25 @@ export function initThree() {
         return screenToPlane(cx - bounds.left, cy - bounds.top, y, cameraProjection(G));
       },
       resize,
+      info: renderer.info,
+      rebuildRooms(names) {
+        for (const name of names) {
+          const room = rooms[name];
+          for (const mesh of room.children) mesh.geometry.dispose();
+          room.clear();
+          room.add(...buildRoomMeshes(roomMeshes[name], materials));
+        }
+      },
       draw(t) {
         const { room = 'bench', station = null } = G.location ?? {};
         if (activeRoom !== room) {
           if (activeRoom) rooms[activeRoom].visible = false;
           rooms[room].visible = true;
           activeRoom = room;
-          scene.background.setHex(roomBackground[room]);
-          scene.fog.color.setHex(roomBackground[room]);
+          // The Império keeps one backdrop, so the panels sit on the same green in every room.
+          const backdrop = roomBackground[G.S.tycoon ? 'bench' : room];
+          scene.background.setHex(backdrop);
+          scene.fog.color.setHex(backdrop);
         }
         workshopProps.sync(dynamic);
 

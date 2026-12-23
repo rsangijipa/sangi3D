@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101216"><meta name="color-scheme" content="dark light">
 <meta name="description" content="Biblioteca Sangi3D de jogos, ambientes e experiências interativas."><title>Sangi3D — Biblioteca de experiências</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2370dfb7'/%3E%3Cpath d='M16 5 27 11v10l-11 6L5 21V11z' fill='none' stroke='%23101216' stroke-width='2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="/launcher/styles/tokens.css"><link rel="stylesheet" href="/launcher/styles/components.css">
+<link rel="stylesheet" href="/launcher/styles/app.css">
 <script src="/launcher/ids-antigos.js" defer></script><script type="module" src="/launcher/src/app.js"></script>
 </head><body>
 <div id="app" class="app-shell">
@@ -12,48 +12,42 @@
     <a class="brand" href="/" aria-label="Sangi3D, início"><span class="brand-mark">S3</span><span class="brand-name">Sangi<span>3D</span></span></a>
     <button class="side-collapse" id="side-collapse" type="button" aria-label="Recolher navegação" title="Recolher navegação"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/><path d="M5 5v14"/></svg></button>
     <nav class="side-nav">
-      <div class="nav-label">Principal</div>
-      <a href="/" data-route="/" class="nav-item"><span class="ico"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span><span>Início</span></a>
-      <a href="/explorar" data-route="/explorar" class="nav-item"><span class="ico"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span>Explorar</span></a>
-      <a href="/colecoes" data-route="/colecoes" class="nav-item"><span class="ico"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span>Coleções</span></a>
-      <a href="/biblioteca" data-route="/biblioteca" class="nav-item"><span class="ico"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg></span><span>Minha biblioteca</span></a>
-      <div class="nav-label nav-gap">Acesso rápido</div>
-      <a href="/favoritos" data-route="/favoritos" class="nav-item nav-sub"><span class="ico"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 3 15 9 21.5 9.8 16.7 14.3 18 20.8 12 17.6 6 20.8 7.3 14.3 2.5 9.8 9 9"/></svg></span><span>Favoritos</span></a>
-      <a href="/recentes" data-route="/recentes" class="nav-item nav-sub"><span class="ico"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span>Recentes</span></a>
-      <div class="nav-label nav-gap">Categorias</div>
-      <a href="/novidades" data-route="/novidades" class="nav-item nav-sub"><span class="ico"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></span><span>Novidades</span></a>
-      <a href="/jogos" data-route="/jogos" class="nav-item nav-sub"><span class="ico"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4m7-2h.01M18 11h.01"/></svg></span><span>Jogos</span></a>
-      <a href="/cenas" data-route="/cenas" class="nav-item nav-sub"><span class="ico"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7l9 5 9-5-9-5z"/><path d="m3 17 9 5 9-5"/><path d="m3 12 9 5 9-5"/></svg></span><span>Cenas 3D</span></a>
-      <a href="/objetos-3d" data-route="/objetos-3d" class="nav-item nav-sub"><span class="ico"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></span><span>Objetos 3D</span></a>
-      <a href="/educativos" data-route="/educativos" class="nav-item nav-sub"><span class="ico"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></span><span>Educativos</span></a>
-      <a href="/temas" data-route="/temas" class="nav-item nav-sub"><span class="ico"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg></span><span>Temas</span></a>
-      <a href="/infantil" data-route="/infantil" class="nav-item nav-sub"><span class="ico"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg></span><span>Kids</span></a>
-      <a href="/adultos" data-route="/adultos" class="nav-item nav-sub"><span class="ico"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span><span>Adultos e marcas</span></a>
+      <a href="/" data-route="/" class="nav-item" title="Início"><span class="ico"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span><span class="label">Início</span></a>
+      <a href="/explorar" data-route="/explorar" class="nav-item" title="Explorar tudo"><span class="ico"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="label">Explorar tudo</span></a>
+      <div class="nav-label">Categorias</div>
+      <a href="/explorar?categoria=oficinas" data-route="/explorar?categoria=oficinas" class="nav-item" title="Oficinas e Jogos" style="--cat:#f0a35e"><span class="ico cat">✂</span><span class="label">Oficinas e Jogos</span><span class="nav-count" data-count="oficinas"></span></a>
+      <a href="/explorar?categoria=ecossistemas" data-route="/explorar?categoria=ecossistemas" class="nav-item" title="Ecossistemas Vivos" style="--cat:#6fd28a"><span class="ico cat">❀</span><span class="label">Ecossistemas Vivos</span><span class="nav-count" data-count="ecossistemas"></span></a>
+      <a href="/explorar?categoria=ciencia" data-route="/explorar?categoria=ciencia" class="nav-item" title="Ciência e Descoberta" style="--cat:#6fb6ff"><span class="ico cat">⌬</span><span class="label">Ciência e Descoberta</span><span class="nav-count" data-count="ciencia"></span></a>
+      <a href="/explorar?categoria=calma" data-route="/explorar?categoria=calma" class="nav-item" title="Calma e Refúgio" style="--cat:#b59cff"><span class="ico cat">☾</span><span class="label">Calma e Refúgio</span><span class="nav-count" data-count="calma"></span></a>
+      <a href="/explorar?categoria=paisagens" data-route="/explorar?categoria=paisagens" class="nav-item" title="Paisagens e Lugares" style="--cat:#56cfc4"><span class="ico cat">△</span><span class="label">Paisagens e Lugares</span><span class="nav-count" data-count="paisagens"></span></a>
+      <a href="/explorar?categoria=flores" data-route="/explorar?categoria=flores" class="nav-item" title="Flores e Folhas" style="--cat:#f58bb0"><span class="ico cat">✿</span><span class="label">Flores e Folhas</span><span class="nav-count" data-count="flores"></span></a>
+      <a href="/explorar?categoria=texturas" data-route="/explorar?categoria=texturas" class="nav-item" title="Texturas da Mata" style="--cat:#d6b67a"><span class="ico cat">◍</span><span class="label">Texturas da Mata</span><span class="nav-count" data-count="texturas"></span></a>
+      <a href="/explorar?categoria=vinculos" data-route="/explorar?categoria=vinculos" class="nav-item" title="Emoções e Vínculos" style="--cat:#ff9d8a"><span class="ico cat">♡</span><span class="label">Emoções e Vínculos</span><span class="nav-count" data-count="vinculos"></span></a>
+      <div class="nav-label">Minha biblioteca</div>
+      <a href="/favoritos" data-route="/favoritos" class="nav-item" title="Favoritos"><span class="ico"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 3 15 9 21.5 9.8 16.7 14.3 18 20.8 12 17.6 6 20.8 7.3 14.3 2.5 9.8 9 9"/></svg></span><span class="label">Favoritos</span></a>
+      <a href="/recentes" data-route="/recentes" class="nav-item" title="Recentes"><span class="ico"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="label">Recentes</span></a>
+      <a href="/colecoes" data-route="/colecoes" class="nav-item" title="Coleções"><span class="ico"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span class="label">Coleções</span></a>
     </nav>
-    <div class="sidebar-bottom">
-      <a href="/configuracoes" data-route="/configuracoes" class="nav-item"><span class="ico"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.5 1z"/></svg></span><span>Configurações</span></a>
-      <a href="/diagnostico" data-route="/diagnostico" class="nav-item"><span class="ico"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span><span>Diagnóstico</span></a>
-    </div>
+    <div class="sidebar-bottom"><a href="/configuracoes" data-route="/configuracoes" class="nav-item" title="Configurações"><span class="ico"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></span><span class="label">Configurações</span></a></div>
   </aside>
   <main class="workspace">
     <header class="topbar">
       <button class="icon-button mobile-menu" id="mobile-menu" type="button" aria-label="Abrir navegação"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg></button>
       <div class="history-buttons"><button id="back" class="icon-button" type="button" title="Voltar" aria-label="Voltar"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><button id="forward" class="icon-button" type="button" title="Avançar" aria-label="Avançar"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></div>
       <div class="breadcrumbs" id="breadcrumbs" aria-live="polite"></div>
-      <label class="global-search"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="global-search" type="search" autocomplete="off" placeholder="Buscar experiências" aria-label="Busca universal"><kbd>Ctrl K</kbd></label>
+      <button type="button" class="global-search" id="open-search"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Buscar experiências</span><kbd>Ctrl K</kbd></button>
       <button class="icon-button theme-toggle" id="theme-toggle" type="button" title="Alternar tema" aria-label="Alternar tema"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor" stroke="none"/></svg></button>
     </header>
     <div class="content-scroll" id="content-scroll"><div id="view" tabindex="-1"></div></div>
   </main>
   <nav class="mobile-tabs" aria-label="Navegação móvel">
     <a href="/" data-route="/"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><small>Início</small></a>
-    <a href="/explorar" data-route="/explorar"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><small>Explorar</small></a>
-    <button id="mobile-search" type="button" aria-label="Buscar experiências"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M7 12h10"/><path d="M10 18h4"/></svg><small>Buscar</small></button>
-    <a href="/colecoes" data-route="/colecoes"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><small>Coleções</small></a>
-    <a href="/biblioteca" data-route="/biblioteca"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg><small>Biblioteca</small></a>
+    <a href="/explorar" data-route="/explorar"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><small>Categorias</small></a>
+    <button id="mobile-search" type="button"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><small>Buscar</small></button>
+    <a href="/favoritos" data-route="/favoritos"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 3 15 9 21.5 9.8 16.7 14.3 18 20.8 12 17.6 6 20.8 7.3 14.3 2.5 9.8 9 9"/></svg><small>Favoritos</small></a>
+    <a href="/recentes" data-route="/recentes"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><small>Recentes</small></a>
   </nav>
 </div>
-<div class="overlay" id="overlay" hidden></div><aside class="details-drawer" id="details" aria-label="Detalhes da experiência" aria-hidden="true"></aside>
 <dialog class="command-dialog" id="command-dialog"><div class="command-box"><div class="command-input-row"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="command-input" type="search" placeholder="Buscar ou digitar um comando…" aria-label="Buscar ou digitar um comando"><kbd>ESC</kbd></div><div id="command-results" class="command-results"></div><div class="command-hint">↑ ↓ navegar　↵ abrir　ESC fechar</div></div></dialog>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </body></html>

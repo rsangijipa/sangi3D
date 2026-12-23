@@ -55,7 +55,17 @@ const outcomes = new Map<number, Customer['outcome']>();
 bus.on('batch:completed', ({ orderId, ok, final }) => {
   if (orderId != null && final) outcomes.set(orderId, ok ? 'happy' : 'sad');
 });
+bus.on('imperio', (event) => {
+  if (event.type === 'sold') outcomes.set(event.id, 'happy');
+  if (event.type === 'left') outcomes.set(event.id, event.reason === 'patience' ? 'angry' : 'sad');
+});
 bus.on('order:expired', ({ ids }) => ids.forEach((id) => outcomes.set(id, 'angry')));
+
+/** Who stands at the counter: visitors in the Império, open orders in the classic. Mood goes from 1 to 0. */
+export function customerQueue(): { id: number; client: string; mood: number }[] {
+  if (G.S.tycoon) return G.S.tycoon.visitors.map((v: any) => ({ id: v.id, client: v.client, mood: v.left / v.patience }));
+  return (G.S.orders ?? []).map((o: any) => ({ id: o.id, client: o.client, mood: o.expiresAt ? Math.max(0, (o.expiresAt - now()) / o.patience) : 1 }));
+}
 
 function walkTo(c: Customer, tx: number, tz: number, dt: number): boolean {
   const dx = tx - c.x, dz = tz - c.z, d = Math.hypot(dx, dz);
@@ -73,7 +83,7 @@ function walkTo(c: Customer, tx: number, tz: number, dt: number): boolean {
 
 /** Keep customers in step with open orders; call once per frame. */
 export function updateCustomers(dt: number): void {
-  const orders: any[] = G.S.orders ?? [];
+  const orders = customerQueue();
   const open = new Set(orders.map((o) => o.id));
   orders.forEach((o) => {
     if (!people.has(o.id))
@@ -102,16 +112,14 @@ export function updateCustomers(dt: number): void {
     } else {
       c.hop = 0;
       c.cheer = false;
-      if (walkTo(c, EXIT[0], EXIT[1], dt * (c.outcome === 'angry' ? 1.5 : 1))) people.delete(c.id);
+      if (walkTo(c, EXIT[0], EXIT[1], dt * (c.outcome === 'angry' ? 1.5 : 1))) { people.delete(c.id); outcomes.delete(c.id); }
     }
   }
 }
 
 function moodColor(c: Customer): string {
   if (c.phase === 'react' || c.phase === 'out') return c.outcome === 'happy' ? '#e3c36e' : c.outcome === 'angry' ? '#c0563e' : '#8a8f99';
-  const o = (G.S.orders as any[]).find((x) => x.id === c.id);
-  if (!o?.expiresAt) return '#7fb069';
-  const f = Math.max(0, (o.expiresAt - now()) / o.patience);
+  const f = customerQueue().find((x) => x.id === c.id)?.mood ?? 1;
   return f > 0.5 ? '#7fb069' : f > 0.25 ? '#e2b44a' : '#c0563e';
 }
 

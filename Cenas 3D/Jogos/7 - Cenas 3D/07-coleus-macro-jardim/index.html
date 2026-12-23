@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
+<script src="/Sistema/shared/s3d-ajustes.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>Cóleus · Jardim em detalhe — 3D</title>
   <meta name="description" content="Cóleus (Cenas 3D): Estudo macro interativo · Folhagem aveludada, luz filtrada, musgo e gotículas cristalinas de orvalho.">
@@ -388,8 +389,8 @@
     ground.rotation.x = -Math.PI / 2; ground.position.y = -1.86; ground.receiveShadow = true; scene.add(ground);
 
     // Sculpted dark soil/pebble clods with organic angularity
-    const pebbleGeo = new THREE.IcosahedronGeometry(1, 0);
-    const stones = new THREE.InstancedMesh(pebbleGeo, new THREE.MeshStandardMaterial({ roughness: 0.92, bumpMap: soilBump, bumpScale: 0.02, color: 0xffffff }), mobile ? 140 : 300);
+    const clodGeo = new THREE.IcosahedronGeometry(1, 0);
+    const stones = new THREE.InstancedMesh(clodGeo, new THREE.MeshStandardMaterial({ roughness: 0.92, bumpMap: soilBump, bumpScale: 0.02, color: 0xffffff }), mobile ? 140 : 300);
     const moss = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ roughness: 1, color: 0xffffff }), mobile ? 260 : 520);
     function scatter(mesh, isMoss) {
       for (let i = 0; i < mesh.count; i++) {

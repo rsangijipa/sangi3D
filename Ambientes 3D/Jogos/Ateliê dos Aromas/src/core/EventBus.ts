@@ -1,5 +1,6 @@
 // Typed publish/subscribe bus. Gameplay systems announce what happened here;
 // UI, audio, VFX and tutorials react without the systems knowing about them.
+import type { TycoonEvent } from '../gameplay/tycoon/events';
 
 export interface GameEvents {
   'order:new': { id: number; client: string };
@@ -9,6 +10,7 @@ export interface GameEvents {
   'day:start': { day: number };
   'garden:harvest': { herb: string; qty: number };
   'powder:ready': { herb: string; qty: number };
+  'imperio': TycoonEvent;
 }
 
 type Handler<T> = (payload: T) => void;

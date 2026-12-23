@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
+<script src="/Sistema/shared/s3d-ajustes.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Copa &amp; Nuvens — Bosque Vivo 2.0</title>
   <meta name="description" content="Copa & Nuvens — experiência interativa 3D da coleção Cenas 3D no Sangi3D.">
@@ -1531,10 +1532,10 @@
       scene.fog=new THREE.FogExp2(0x8bb1bb,.017);
       const ground=new THREE.Mesh(new THREE.CircleGeometry(70,64),new THREE.MeshStandardMaterial({color:0x4d543a,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-12.1;scene.add(ground);
       // Floating canopy pollen/mist motes for atmospheric depth
-      const moteCount=180,motePos=new Float32Array(moteCount*3);
-      for(let i=0;i<moteCount;i++){const a=forestRnd()*Math.PI*2,r=2+forestRnd()*16;motePos[i*3]=Math.cos(a)*r;motePos[i*3+1]=-4+forestRnd()*12;motePos[i*3+2]=Math.sin(a)*r;}
-      const moteGeo=new THREE.BufferGeometry();moteGeo.setAttribute('position',new THREE.Float32BufferAttribute(motePos,3));
-      const canopyMotes=new THREE.Points(moteGeo,new THREE.PointsMaterial({color:0xfff4d6,size:0.09,transparent:true,opacity:0.42,depthWrite:false,blending:THREE.AdditiveBlending}));
+      const canopyMoteCount=180,canopyMotePos=new Float32Array(canopyMoteCount*3);
+      for(let i=0;i<canopyMoteCount;i++){const a=forestRnd()*Math.PI*2,r=2+forestRnd()*16;canopyMotePos[i*3]=Math.cos(a)*r;canopyMotePos[i*3+1]=-4+forestRnd()*12;canopyMotePos[i*3+2]=Math.sin(a)*r;}
+      const canopyMoteGeo=new THREE.BufferGeometry();canopyMoteGeo.setAttribute('position',new THREE.Float32BufferAttribute(canopyMotePos,3));
+      const canopyMotes=new THREE.Points(canopyMoteGeo,new THREE.PointsMaterial({color:0xfff4d6,size:0.09,transparent:true,opacity:0.42,depthWrite:false,blending:THREE.AdditiveBlending}));
       scene.add(canopyMotes);
 
       // A small flock with articulated wings, flying on individual smooth paths.

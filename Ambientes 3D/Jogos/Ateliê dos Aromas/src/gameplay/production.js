@@ -13,6 +13,13 @@ import { toast, tone } from '../audio/feedback.js';
 import { genOrders } from './orders.js';
 import { assessDough, burnProgress, doughProfile, explainResult, inspectBurn } from './StationQuality';
 import { RECIPES } from '../data/recipes.js';
+import { lotCost } from './tycoon/Economy';
+import { useOil, vialCost } from './tycoon/Oils';
+import { gainMastery } from './tycoon/Progress';
+import { addLot } from './tycoon/Shelf';
+import { productInfo, unlockedRecipes, TYCOON } from './tycoon/State';
+import { stationValue } from './tycoon/Stations';
+import { missingItems } from './tycoon/Supplies';
 
 export const PACKAGING = {
   kraft: { label: 'Papel kraft', qty: 5, cost: 8 },
@@ -54,12 +61,55 @@ export function workshopLocked() {
 
 function productionBlocked() { return G.S.timeline?.paused || workshopLocked(); }
 
+/** Império only: recipe index to start, or null when the phase does not allow it yet. */
+function allowedRecipe(i, mode) {
+  const open = unlockedRecipes(G.S);
+  if (mode === 'free') {
+    if (G.S.tycoon.phase < 3) { toast('A pesquisa de misturas abre na fase 3.'); return null; }
+    return open.includes(RECIPES[i].id) ? i : RECIPES.findIndex(r => r.id === open[0]);
+  }
+  if (open.includes(RECIPES[i]?.id)) return i;
+  toast('Receita ainda não liberada nesta fase.');
+  return null;
+}
+
 export function newBatch(i, mode = 'guided', moduleId = null) {
   if (productionBlocked()) return;
+  if (G.S.tycoon) {
+    i = allowedRecipe(i, mode);
+    if (i === null) return;
+  }
   startLot(i, mode, null, i >= 23 ? 'Vareta' : 'Cone');
   G.S.moduleId = moduleId;
   G.tab = 'Bancada';
   document.body.classList.remove('collapsed');
+  render();
+}
+
+/** Starts a lot of an own brand product with its blend already weighed. */
+export function newBrandBatch(id) {
+  if (productionBlocked()) return;
+  const S = G.S, missing = missingItems(S, id);
+  if (missing.length) return toast(`Falta ${missing.map(([name]) => name).join(', ')}.`);
+  const { items, recipe } = productInfo(S, id);
+  startLot(recipe, 'free', null, 'Cone');
+  S.product = id;
+  for (const [name, qty] of Object.entries(items)) adjustReservation(S, name, qty, R().unit, false);
+  G.tab = 'Bancada';
+  document.body.classList.remove('collapsed');
+  render();
+}
+
+/** Aroma step. In the Império each vial comes from the distiller and is used up. */
+export function addOil() {
+  const S = G.S;
+  if (productionBlocked() || S.oil) return;
+  if (S.tycoon) {
+    const herb = productInfo(S, R().id).oilHerb;
+    if (!useOil(S, herb)) return toast(`Falta óleo de ${herb}.`);
+  }
+  S.oil = true;
+  G.shake = .3;
   render();
 }
 
@@ -113,7 +163,7 @@ export function dose() {
 export function work() {
   const S = G.S;
   if (productionBlocked() || S.step < 1 || S.step > 4) return;
-  const bonus = S.step === 1 && (S.equip?.grinding ?? 0) >= 1 ? 2 : 1;
+  const bonus = S.tycoon ? stationValue(S, S.step === 4 ? 'modelagem' : 'preparo', 'work') : S.step === 1 && (S.equip?.grinding ?? 0) >= 1 ? 2 : 1;
   S.work = clamp(S.work + bonus, 0, 10);
   G.spin += .6;
   G.shake = .2;
@@ -185,12 +235,30 @@ function settleOrder(order, quality, packaging) {
   return { pay, ok, final: true, message };
 }
 
+const sameBlend = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].every(name => (a[name] ?? 0) === (b[name] ?? 0));
+
+/** Sends a finished lot to the shelf, or to research when it is a new blend. Returns the notice. */
+function storeLot(quality) {
+  const S = G.S, own = S.product && S.tycoon.brand.find(b => b.id === S.product && sameBlend(b.amount, S.amount));
+  if (S.mode === 'free' && !own) {
+    if (quality < TYCOON.mastery.good) return `Mistura com ${quality}%. Registrar na marca pede ${TYCOON.mastery.good}%.`;
+    S.tycoon.draft = { amount: { ...S.amount }, base: S.recipe, quality };
+    return `Mistura com ${quality}%. Registre o nome dela em Equipe.`;
+  }
+  const ref = own ? own.id : R().id;
+  const { oilHerb } = productInfo(S, ref), oil = Boolean(S.oil && oilHerb);
+  addLot(S, { ref, shape: S.shape, oil, quality, cost: lotCost(S.amount) + (oil ? vialCost(oilHerb) : 0) });
+  gainMastery(S, ref, quality);
+  return `+${TYCOON.yield[S.shape]} unidades na prateleira · ${quality}%`;
+}
+
 export function finish() {
   const S = G.S;
   const t = now();
   if (productionBlocked() || S.step !== 6 || !S.burn || burnProgress(S.burnAt, t) < 1) return;
 
   const inspection = inspectBurn(S);
+  const stored = S.tycoon ? storeLot(inspection.quality) : '';
   const quality = inspection.quality;
   const order = S.orders.find(candidate => candidate.id === S.active);
   if (order?.expiresAt != null && order.expiresAt <= t) return;
@@ -211,10 +279,10 @@ export function finish() {
     recipe: R().name,
   } : {});
   const delivery = order ? settleOrder(order, quality, packaging) : {
-    pay: S.campaign || S.mode === 'free' || S.mode === 'lesson' ? 0 : Math.round(12 + quality * .26),
+    pay: S.tycoon || S.campaign || S.mode === 'free' || S.mode === 'lesson' ? 0 : Math.round(12 + quality * .26),
     ok: false,
     final: true,
-    message: S.mode === 'lesson' ? 'Prática concluída!' : '',
+    message: stored || (S.mode === 'lesson' ? 'Prática concluída!' : ''),
   };
 
   if (S.mode === 'lesson') {
@@ -259,12 +327,14 @@ export function finish() {
   };
   Object.assign(S, { step: 0, amount: {}, reservations: {}, legacyFreeReservation: false, moduleId: null, blendName: '', work: 0, water: 0, oil: false, scores: [], burn: false, burnAt: null, cureAt: null, cureDuration: undefined, packageStyle: null });
   S.batchId = S.batchSeq++;
+  if (S.tycoon) S.product = null;
   const resumed = resumeNext();
+  if (S.tycoon && !resumed) G.tab = 'Loja';
   if (order && !resumed) G.tab = 'Pedidos';
   bus.emit('batch:completed', { quality, pay: delivery.pay, orderId: order?.id ?? null, ok: delivery.ok, final: delivery.final });
   if (order) job('counter', 1.2, 'Entregando ao cliente', () => {});
   const detail = delivery.message ? ` · ${delivery.message}` : '';
-  toast(`Lote concluído! ${quality}% · +${delivery.pay} moedas${detail}`);
+  toast(stored || `Lote concluído! ${quality}% · +${delivery.pay} moedas${detail}`);
   tone(700);
   render();
 }

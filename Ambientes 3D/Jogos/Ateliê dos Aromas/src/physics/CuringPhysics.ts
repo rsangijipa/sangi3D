@@ -25,7 +25,7 @@ export interface CuringPiece {
 export function syncCuring(): void {
   if (!physics.ready) return;
   if (!shelvesAdded) addShelves();
-  const curing = allLots().filter((b) => b.step === CURE_STEP);
+  const curing = allLots().filter((b) => b.step === CURE_STEP).slice(0, 12);
   const want = new Set<string>();
   curing.forEach((lot, li) => {
     for (let k = 0; k < PER_LOT; k++) {

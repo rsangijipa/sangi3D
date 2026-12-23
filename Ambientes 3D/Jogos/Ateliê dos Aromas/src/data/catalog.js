@@ -20,6 +20,10 @@ export const tabGroups = [
   { label: 'Escola e acervo', tabs: ['Escola', 'Receitas', 'Coleção', 'Almanaque'] },
   { label: 'Preferências', tabs: ['Ajustes'] },
 ];
+export const tycoonTabGroups = [
+  { label: 'Negócio', tabs: ['Loja', 'Oficina', 'Horta', 'Mercado', 'Evoluir'] },
+  { label: 'Gestão', tabs: ['Equipe', 'Receitas', 'Ajustes'] },
+];
 export const tabs = tabGroups.flatMap(group => group.tabs);
 
 export const phases=ingredients.moonPhases;

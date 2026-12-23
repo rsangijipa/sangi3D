@@ -5,7 +5,7 @@
 import type * as THREE_NS from 'three';
 
 type T3 = typeof THREE_NS;
-export type Surface = 'wood' | 'stone' | 'clay' | 'ceramic' | 'tile' | 'plaster' | 'paper' | 'plant' | 'metal' | 'glass' | 'skin' | 'cloth' | 'plain';
+export type Surface = 'wood' | 'stone' | 'clay' | 'ceramic' | 'tile' | 'plaster' | 'paper' | 'plant' | 'metal' | 'glass' | 'skin' | 'cloth' | 'glow' | 'plain';
 
 const WOOD = new Set(['#9c7048', '#69482d', '#805333', '#a77a50', '#624d37', '#765c3e', '#a17b4f', '#b19668', '#654c31', '#7a5536', '#5e4029', '#6a4a30', '#715334', '#946c48', '#b48756', '#5d4831', '#c1a17c', '#7c4b32', '#8c5538', '#b5ac82', '#bcac7e', '#8a6a4a', '#7e5f42', '#93714f', '#86664a', '#9a7754', '#8f6d4c', '#3b2a1d']);
 // Woven rugs and hanging textiles.
@@ -21,10 +21,12 @@ const PAPER = new Set(['#e2d5ab', '#eadcb2', '#e8d7a8', '#807451', '#b9a779', '#
 const PLANT = new Set(['#486643', '#668650', '#3d694d', '#859b5b', '#5f8a4a', '#4c7a45', '#7d9b55', '#3f6b47', '#4a6a3c', '#7fa060', '#557b56', '#7f9062', '#92955b', '#6f9a52', '#8c9a5a']);
 const SKIN = new Set(['#c99a74', '#e0b48f', '#a8744f', '#7d5236', '#5b3a26']);
 
+/** The Império rooms name the surface themselves; classic parts are recognised by colour. */
+const TAGS = new Set<string>(['wood', 'stone', 'clay', 'ceramic', 'tile', 'plaster', 'paper', 'plant', 'metal', 'glass', 'cloth', 'glow']);
+
 export function classify(color: string, tag: string): Surface {
   if (typeof color !== 'string') return 'plain';
-  if (tag === 'glass') return 'glass';
-  if (tag === 'metal') return 'metal';
+  if (TAGS.has(tag)) return tag as Surface;
   const c = color.toLowerCase();
   if (WOOD.has(c)) return 'wood';
   if (STONE.has(c)) return 'stone';
@@ -141,6 +143,8 @@ export function createMaterialLibrary(T: T3, maxAnisotropy = 4) {
     skin: (c) => new T.MeshStandardMaterial({ color: c, roughness: 0.6 }),
     metal: (c) => new T.MeshStandardMaterial({ color: c, roughness: 0.32, metalness: 0.85 }),
     glass: (c) => new T.MeshPhysicalMaterial({ color: c, roughness: 0.06, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05, transparent: true, opacity: 0.26, depthWrite: false, side: T.DoubleSide, envMapIntensity: 1.4 }),
+    // Lamps, lit niches and daylight behind the panes.
+    glow: (c) => new T.MeshBasicMaterial({ color: c }),
     plain: (c) => new T.MeshStandardMaterial({ color: c, roughness: 0.78, side: T.DoubleSide }),
   };
 

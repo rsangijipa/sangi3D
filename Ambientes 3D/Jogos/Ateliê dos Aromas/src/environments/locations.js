@@ -9,6 +9,10 @@ const overview = {
   market: { x: -0.2, y: 0.75, z: 0.35, width: 8.3, height: 6.9, yaw: 0.06, elevation: 0.95 },
 };
 
+// Império: the camera looks across the room at two walls, like a dollhouse.
+const diorama = { x: 0.1, y: 1.17, z: 0.1, width: 10.2, height: 7.9, yaw: -0.785, elevation: 0.6 };
+const tycoonRooms = { Loja: 'market', Mercado: 'market', Evoluir: 'market', Oficina: 'workshop', Equipe: 'workshop', Horta: 'garden' };
+
 // Stations stay steeper than room views so bowl interiors remain readable for dragging.
 const station = [
   { x: -1.05, y: 1.45, z: 0.38, width: 2.8, height: 2.22, yaw: 0.02, elevation: 1.12 },
@@ -20,16 +24,17 @@ const station = [
   { x: -2.88, y: 1.29, z: 0.27, width: 2.0, height: 1.58, yaw: 0.12, elevation: 1.05 },
 ];
 
-export function locationFor(tab, step) {
+export function locationFor(tab, step, tycoon = false) {
   if (tab === 'Bancada' && station[step]) {
     return { room: step === 5 ? 'workshop' : 'bench', station: step, framing: station[step] };
   }
+  if (tycoon) return { room: tycoonRooms[tab] ?? 'bench', station: null, framing: diorama };
   const room = ({ Oficina: 'workshop', Horta: 'garden', Mercado: 'market' })[tab] ?? 'bench';
   return { room, station: null, framing: overview[room] };
 }
 
 export function resetCamera() {
-  const location = G.location ?? locationFor(G.tab, G.S?.step);
+  const location = G.location ?? locationFor(G.tab, G.S?.step, Boolean(G.S?.tycoon));
   G.cameraTarget = location.framing;
   G.targetYaw = location.framing.yaw;
   G.targetZoom = 1;
@@ -37,7 +42,7 @@ export function resetCamera() {
 }
 
 export function syncLocation() {
-  const next = locationFor(G.tab, G.S?.step);
+  const next = locationFor(G.tab, G.S?.step, Boolean(G.S?.tycoon));
   const previous = G.location;
   if (previous?.room === next.room && previous.station === next.station) return;
 
@@ -55,10 +60,16 @@ export function syncLocation() {
   world.dataset.room = next.room;
   if (next.station == null) delete world.dataset.station;
   else world.dataset.station = String(next.station);
-  if (!previous || !roomChanged || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (previous && roomChanged) fadeIn(190);
+}
+
+/** Short fade over a change of scenery; skipped with reduced motion. */
+export function fadeIn(duration) {
+  const world = globalThis.document?.getElementById('world');
+  if (!world || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   for (const canvas of world.querySelectorAll('canvas')) {
     canvas.getAnimations?.().forEach((animation) => animation.cancel());
-    canvas.animate?.([{ opacity: 0 }, { opacity: getComputedStyle(canvas).opacity }], { duration: 190, easing: 'ease-out' });
+    canvas.animate?.([{ opacity: 0 }, { opacity: getComputedStyle(canvas).opacity }], { duration, easing: 'ease-out' });
   }
 }
 

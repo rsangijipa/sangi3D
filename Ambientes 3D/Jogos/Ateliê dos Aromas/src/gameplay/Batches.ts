@@ -8,7 +8,7 @@ import { ensureReservations, type Reservation } from './Inventory';
 const G = GState as any;
 
 /** Fields that describe one lot. */
-const FIELDS = ['recipe', 'mode', 'step', 'amount', 'work', 'water', 'oil', 'shape', 'scores', 'burn', 'burnAt', 'active', 'cureAt', 'cureDuration', 'item', 'packageStyle', 'reservations', 'moduleId', 'blendName', 'legacyFreeReservation'] as const;
+const FIELDS = ['recipe', 'mode', 'step', 'amount', 'work', 'water', 'oil', 'shape', 'scores', 'burn', 'burnAt', 'active', 'cureAt', 'cureDuration', 'item', 'packageStyle', 'reservations', 'moduleId', 'blendName', 'legacyFreeReservation', 'product'] as const;
 
 export interface Batch {
   id: number;
@@ -33,6 +33,8 @@ export interface Batch {
   blendName?: string;
   cureDuration?: number;
   legacyFreeReservation?: boolean;
+  /** Império only: own brand product this lot makes. */
+  product?: string | null;
 }
 
 export const CURE_STEP = 5;

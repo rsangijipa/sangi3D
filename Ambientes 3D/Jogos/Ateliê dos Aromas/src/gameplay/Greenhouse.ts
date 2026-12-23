@@ -11,6 +11,8 @@ import { enqueueGardenJob, gardenJobs, recoverGardenJobs } from './garden.js';
 import { toast } from '../audio/feedback.js';
 import { render } from '../ui/render.js';
 import { spawn } from '../physics/GranularSystem';
+import { spendEssential } from './tycoon/Supplies';
+import { stationValue } from './tycoon/Stations';
 
 const G = GState as any;
 
@@ -43,16 +45,19 @@ const UPGRADE_COST = [0, 60, 150];
 const equip = (id: string) => (equipmentData.equipment as any[]).find((e) => e.id === id);
 
 export function plotCapacity(): number {
+  if (G.S.tycoon) return stationValue(G.S, 'estufa', 'capacity');
   if (G.S.campaign) return G.S.campaign.plots ?? 0;
   return Math.min(MAX_PLOTS, equip('greenhouse').capacity[G.S.equip?.greenhouse ?? 0]);
 }
 
 export function trayCapacity(): number {
+  if (G.S.tycoon) return stationValue(G.S, 'secagem', 'capacity');
   if (G.S.campaign) return G.S.campaign.trays ?? 2;
   return equip('herbDrying').capacity[G.S.equip?.herbDrying ?? 0];
 }
 
 export function dryingSpeed(): number {
+  if (G.S.tycoon) return stationValue(G.S, 'secagem', 'speed');
   return [1, 1.4, 2][G.S.equip?.herbDrying ?? 0];
 }
 
@@ -60,6 +65,7 @@ export type UpgradeId = 'greenhouse' | 'herbDrying' | 'shaping' | 'curing' | 'gr
 
 /** Lots that can sit on the final-drying shelves at once. */
 export function curingCap(): number {
+  if (G.S.tycoon) return stationValue(G.S, 'cura', 'capacity');
   return equip('curing').capacity[G.S.equip?.curing ?? 0];
 }
 
@@ -123,10 +129,11 @@ export function harvestYield(pl: Plot): number {
 /** One fixed step of greenhouse and drying simulation. */
 export function greenhouseTick(dt: number): void {
   const S = G.S;
-  if (S.campaign?.result) return;
+  if (S.campaign?.result || S.tycoon?.report) return;
+  const evaporation = EVAPORATION * (S.tycoon ? stationValue(S, 'estufa', 'drying') : 1);
   for (const pl of S.plots as (Plot | null)[]) {
     if (!pl || pl.busy === 'sowing') continue;
-    pl.m = Math.max(0, pl.m - EVAPORATION * dt);
+    pl.m = Math.max(0, pl.m - evaporation * dt);
     if (pl.p >= 1) continue;
     const ideal = pl.m >= IDEAL[0] && pl.m <= IDEAL[1];
     const rate = ideal ? 1 : pl.m < 0.12 ? 0.15 : pl.m < IDEAL[0] ? 0.55 : 0.5;
@@ -144,8 +151,8 @@ const seedCost = () => (G.S.campaign ? 0 : 2);
 
 export function sow(i: number, h: string): void {
   if (G.S.campaign?.result || i < 0 || i >= G.S.plots.length || G.S.plots[i]) return;
-  if (G.S.money < seedCost()) return void toast(`Sementes custam ${seedCost()} ◈`);
-  G.S.money -= seedCost();
+  if (G.S.tycoon ? !spendEssential(G.S, seedCost()) : G.S.money < seedCost()) return void toast(`Sementes custam ${seedCost()} ◈`);
+  if (!G.S.tycoon) G.S.money -= seedCost();
   G.S.plots[i] = { h, p: 0, m: 0.5, good: 0, total: 0, busy: 'sowing' } satisfies Plot;
   enqueueGardenJob({ kind: 'sow', index: i, station: 'garden', dur: 1.6, label: 'Plantando ' + h });
   render();
@@ -266,6 +273,8 @@ export function upgrade(id: UpgradeId): void {
 // ---- Layout shared with rendering -----------------------------------------------
 
 export function plotPos(i: number): [number, number] {
+  // The Império greenhouse grows to the left in two more rows of four.
+  if (i >= 8) return [-0.6 + (i % 4) * 0.47, i < 12 ? 2.05 : 2.55];
   return [1.5 + (i % 4) * 0.47, i < 4 ? 2.05 : 2.55];
 }
 

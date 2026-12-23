@@ -34,11 +34,11 @@ export function setPlay(mode: PlayMode): void {
 }
 
 /** Customers arrive only in the endless shop (campaign has its own spawner). */
-export const customersEnabled = () => !G.S.campaign && play() === 'loja';
+export const customersEnabled = () => !G.S.campaign && !G.S.tycoon && play() === 'loja';
 /** Ingredients are free in creative mode. */
 export const unlimitedStock = () => !G.S.campaign && play() === 'criativo';
 /** Days, rent and wages only advance in the shop. */
-export const clockRuns = () => !G.S.campaign && play() === 'loja';
+export const clockRuns = () => !G.S.campaign && !G.S.tycoon && play() === 'loja';
 export const labMode = () => !G.S.campaign && play() === 'laboratorio';
 
 export interface LabReport {

@@ -272,3 +272,74 @@ body.contrast button.primary { color: #25251b; background: #d5b47a; }
   .archive-view #panel { top:calc(var(--header-bottom, 80px) + 8px); }
   body:not(.collapsed) #world #subtitle { bottom:calc(100dvh - var(--panel-top, 55dvh) + 12px); }
 }
+
+/* ---- Império dos Aromas (everything below only applies to the tycoon profile) ---- */
+body.imperio { --panel: #17261e; --card: #1f3327; --chart-gain: #4a9ed4; --chart-loss: #cf6a4c; }
+body.imperio .stats .xp, body.imperio #rank { display: none; }
+body.imperio #goal { color: var(--cream); }
+body.imperio #panel { background: #17261ef2; scrollbar-color: #5d7052 transparent; }
+body.imperio #panel select, body.imperio #panel input { color-scheme: dark; }
+body.imperio header .stats { max-width: 100%; }
+body.imperio header .stats > :not(#goal) { flex: none; white-space: nowrap; }
+body.imperio #panel h2 { font-size: 27px; line-height: 1.15; text-wrap: balance; }
+body.imperio #panel h3 { margin-top: 20px; }
+body.imperio .entry { background: var(--card); border-color: #38503d; }
+body.imperio .entry strong { overflow-wrap: anywhere; }
+
+.portrait { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: #d9ceb2; color: #2b3d2e; font: 20px Georgia, serif; }
+.portrait img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+body.imperio #orderbar .ticket { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 8px; flex-basis: 214px; width: 214px; min-height: 58px; }
+body.imperio #orderbar .ticket.buyer { border-color: #d5b47a; }
+body.imperio #orderbar .ticket.browsing { opacity: .82; background: #d8cdb2; border-color: transparent; }
+body.imperio #orderbar .ticket.order { background: #dfe5cf; border-color: #7d8f5f; }
+body.imperio #orderbar .ticket:disabled { opacity: .55; }
+.nav-group button.attention { position: relative; }
+.nav-group button.attention::after { content: ''; position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
+.ticket-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 1px 6px; min-width: 0; }
+.ticket.browsing .ticket-countdown { display: none; }
+
+body.imperio .person { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; align-items: center; }
+body.imperio .person > :not(.portrait):not(:nth-child(2)) { grid-column: 1 / -1; }
+body.imperio .person .meter { height: 5px; margin: 4px 0; }
+body.imperio .person > button { margin: 2px 0 0; }
+body.imperio .person p { font-variant-numeric: tabular-nums; }
+
+.goal { display: grid; grid-template-columns: 1fr auto; font-size: 14px; }
+.goal b { font-variant-numeric: tabular-nums; }
+.goal .meter { grid-column: 1 / -1; margin: 5px 0 11px; }
+.goal .meter span { background: var(--gold); }
+.goal.done b { color: #b6d18e; }
+.goal.done .meter span { background: #8fae68; }
+
+body.imperio .price { border-bottom: 0; }
+body.imperio .price b { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
+body.imperio .qty button { min-width: 44px; min-height: 44px; margin: 0; }
+body.imperio .entry select { margin-top: 4px; }
+
+#panel .hero-number { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 4px 0 12px; }
+.hero-number b { font: 38px/1.1 Georgia, serif; color: var(--cream); }
+
+.chart { margin: 20px 0 8px; }
+.chart figcaption { font: 19px Georgia, serif; }
+.chart svg { display: block; width: 100%; height: auto; }
+.chart-readout { display: block; min-height: 1.4em; margin: 2px 0 4px; color: var(--muted); font-size: 13px; }
+.chart-zero { stroke: #66745c; stroke-width: 1; }
+.chart-bar { fill: var(--chart-gain); opacity: .72; }
+.chart-bar.loss { fill: var(--chart-loss); }
+.chart-bar.current { opacity: 1; }
+.chart-tick, .chart-value { fill: var(--muted); font: 11px system-ui, sans-serif; text-anchor: middle; }
+.chart-value { fill: var(--cream); font-weight: 650; }
+.chart-hit { fill: transparent; }
+.chart table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.chart caption { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+.chart th, .chart td { padding: 6px 0; border-bottom: 1px solid #43513c; text-align: left; font-weight: 400; }
+.chart td { text-align: right; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 760px) {
+  /* Customers can be served from every tab, so their tickets never leave the screen. */
+  body.imperio:has(#nav [data-tab="Oficina"].active) #orderbar:not([hidden]) { display: flex; }
+  body.imperio #orderbar .ticket { flex-basis: 190px; width: 190px; }
+  body.imperio:not(.archive-view) #panel { max-height: min(40dvh, calc(100dvh - var(--dock-height) - 94px)); }
+  body.imperio.panel-tall:not(.archive-view) #panel { max-height: min(66dvh, calc(100dvh - var(--dock-height) - 94px)); }
+}

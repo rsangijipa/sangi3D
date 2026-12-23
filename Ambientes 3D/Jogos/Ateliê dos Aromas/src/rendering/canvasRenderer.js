@@ -55,28 +55,62 @@ function paintSmoke(t, camera) {
   }
 }
 
+const split = new WeakMap();
+
+/**
+ * The diorama view looks along two walls, where one depth per face puts long shelves over what stands on them.
+ * Cuts long faces into short ones and keeps anything lying on the floor underneath the rest.
+ */
+function splitForDepth(part) {
+  if (split.has(part)) return split.get(part);
+  const top = Math.max(...part.v.map((point) => point[1]));
+  const result = { v: part.v, f: part.f, floor: top < 0.03 ? top * 100 - 100 : undefined };
+  const mix = (p, q, t) => p.map((value, i) => value + (q[i] - value) * t);
+  const pieces = (p, q) => Math.ceil(Math.hypot(...p.map((value, i) => value - q[i])) / 0.7);
+  if (result.floor == null && part.f.some((face) => face.length === 4 && Math.max(pieces(part.v[face[0]], part.v[face[1]]), pieces(part.v[face[1]], part.v[face[2]])) > 1)) {
+    result.v = [];
+    result.f = [];
+    for (const face of part.f) {
+      const corners = face.map((i) => part.v[i]);
+      const [a, b, c, d] = corners;
+      const nu = face.length === 4 ? pieces(a, b) : 1;
+      const nv = face.length === 4 ? pieces(b, c) : 1;
+      for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
+        const at = (u, w) => mix(mix(a, b, u / nu), mix(d, c, u / nu), w / nv);
+        const cell = nu * nv > 1 ? [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)] : corners;
+        result.f.push(cell.map((_, k) => result.v.length + k));
+        result.v.push(...cell);
+      }
+    }
+  }
+  split.set(part, result);
+  return result;
+}
+
 export function paint(t) {
   const room = G.location?.room ?? 'bench';
   const gradient = ctx.createLinearGradient(0, 0, 0, G.H);
-  gradient.addColorStop(0, roomColors[room][0]);
-  gradient.addColorStop(1, roomColors[room][1]);
+  const [top, bottom] = roomColors[G.S.tycoon ? 'bench' : room];
+  gradient.addColorStop(0, top);
+  gradient.addColorStop(1, bottom);
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, G.W, G.H);
   const camera = cameraProjection(G);
   const faces = [];
   for (const part of [...roomMeshes[room], ...dynamic]) {
-    const points = part.v.map((point) => worldToScreen(point, camera));
-    for (const face of part.f) {
-      const [a, b, c] = face.slice(0, 3).map((i) => part.v[i]);
+    const { v, f, floor } = G.S.tycoon ? splitForDepth(part) : part;
+    const points = v.map((point) => worldToScreen(point, camera));
+    for (const face of f) {
+      const [a, b, c] = face.slice(0, 3).map((i) => v[i]);
       const u = b.map((value, i) => value - a[i]);
-      const v = c.map((value, i) => value - a[i]);
-      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const w = c.map((value, i) => value - a[i]);
+      const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
       const length = Math.hypot(...n) || 1;
       const light = 0.76 + 0.34 * Math.abs(n[1] / length) + 0.12 * (-n[0] + n[2]) / length;
       const polygon = face.map((i) => points[i]);
       if (polygon.every(([x]) => x < 0) || polygon.every(([x]) => x > G.W)
         || polygon.every(([, y]) => y < 0) || polygon.every(([, y]) => y > G.H)) continue;
-      faces.push({ polygon, depth: polygon.reduce((sum, point) => sum + point[2], 0) / polygon.length,
+      faces.push({ polygon, depth: floor ?? polygon.reduce((sum, point) => sum + point[2], 0) / polygon.length,
         color: shade(part.c, light), glass: part.k === 'glass' });
     }
   }
