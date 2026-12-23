@@ -1105,7 +1105,7 @@
 
       createPetalMaterial(options = {}) {
         const mat = new THREE.MeshPhysicalMaterial({
-          color: options.color || 0xffffff,
+          color: options.color || 0xd2bcc4,
           map: this.petalTex.map,
           bumpMap: this.petalTex.bumpMap,
           bumpScale: 0.028,
@@ -1115,7 +1115,7 @@
           clearcoat: 0.08,
           clearcoatRoughness: 0.65,
           emissive: new THREE.Color(options.emissive || 0x421c27),
-          emissiveIntensity: options.emissiveIntensity !== undefined ? options.emissiveIntensity : 0.24,
+          emissiveIntensity: options.emissiveIntensity !== undefined ? options.emissiveIntensity : 0.12,
           side: THREE.DoubleSide
         });
         return this.track(mat);
@@ -1505,7 +1505,7 @@
         this.scene = scene;
 
         // Primary warm sunlight from front-right/upper-right matching reference shadows
-        this.sunLight = new THREE.DirectionalLight(0xfff1da, 2.25);
+        this.sunLight = new THREE.DirectionalLight(0xfff1da, 1.55);
         this.sunLight.position.set(8.5, 6.2, 8.8);
         this.sunLight.castShadow = true;
         this.sunLight.shadow.mapSize.set(1024, 1024);
@@ -1519,7 +1519,7 @@
         this.scene.add(this.sunLight);
 
         // Cool blue sky dome + warm bark/soil ground bounce
-        this.hemiLight = new THREE.HemisphereLight(0xd4e6f8, 0x6b4e3e, 1.18);
+        this.hemiLight = new THREE.HemisphereLight(0xd4e6f8, 0x6b4e3e, 0.72);
         this.scene.add(this.hemiLight);
 
         // Soft backlight rim to simulate pink petal translucency against bright sky
@@ -1536,29 +1536,29 @@
       applyPreset(preset) {
         if (preset === 'golden') {
           this.sunLight.color.set('#ffd299');
-          this.sunLight.intensity = 2.65;
+          this.sunLight.intensity = 1.85;
           this.sunLight.position.set(9.5, 3.8, 7.0);
           this.hemiLight.color.set('#c4d2e8');
           this.hemiLight.groundColor.set('#7a4c36');
-          this.hemiLight.intensity = 1.05;
+          this.hemiLight.intensity = 0.66;
           this.rimLight.color.set('#ffc5b5');
           this.rimLight.intensity = 1.05;
         } else if (preset === 'soft') {
           this.sunLight.color.set('#f7f8fc');
-          this.sunLight.intensity = 1.45;
+          this.sunLight.intensity = 1.05;
           this.sunLight.position.set(5.5, 8.5, 7.5);
           this.hemiLight.color.set('#dfe9f4');
           this.hemiLight.groundColor.set('#69584d');
-          this.hemiLight.intensity = 1.45;
+          this.hemiLight.intensity = 0.95;
           this.rimLight.color.set('#f0e8f2');
           this.rimLight.intensity = 0.55;
         } else {
           this.sunLight.color.set('#fff1da');
-          this.sunLight.intensity = 2.25;
+          this.sunLight.intensity = 1.55;
           this.sunLight.position.set(8.5, 6.2, 8.8);
           this.hemiLight.color.set('#d4e6f8');
           this.hemiLight.groundColor.set('#6b4e3e');
-          this.hemiLight.intensity = 1.18;
+          this.hemiLight.intensity = 0.72;
           this.rimLight.color.set('#ffe1ea');
           this.rimLight.intensity = 0.82;
         }

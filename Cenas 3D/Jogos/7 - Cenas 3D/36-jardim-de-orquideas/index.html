@@ -2569,8 +2569,35 @@
         group.add(chip);
       }
 
+      instanceRepeats(group);
       scene.add(group);
       return group;
+    }
+
+    // Junta num InstancedMesh as malhas do grupo que repetem geometria e material
+    // (menos draw calls, mesmo visual). O grupo continua podendo balançar inteiro.
+    function instanceRepeats(root) {
+      root.updateMatrixWorld(true);
+      const inverse = new THREE.Matrix4().copy(root.matrixWorld).invert();
+      const buckets = new Map();
+      root.traverse((o) => {
+        if (!o.isMesh || o.isInstancedMesh || !o.visible) return;
+        const key = o.geometry.uuid + o.material.uuid;
+        if (!buckets.has(key)) buckets.set(key, []);
+        buckets.get(key).push(o);
+      });
+      buckets.forEach((list) => {
+        if (list.length < 2) return;
+        const inst = new THREE.InstancedMesh(list[0].geometry, list[0].material, list.length);
+        inst.castShadow = list[0].castShadow;
+        inst.receiveShadow = list[0].receiveShadow;
+        inst.frustumCulled = false; // no r128 o recorte ignora as instâncias
+        list.forEach((m, i) => {
+          inst.setMatrixAt(i, new THREE.Matrix4().multiplyMatrices(inverse, m.matrixWorld));
+          m.parent.remove(m);
+        });
+        root.add(inst);
+      });
     }
 
     // Bromeliads (Rosettes with glossy arched leaves + crimson/amber central bract)
@@ -2631,6 +2658,7 @@
       g.add(water);
 
       dewAnchorPoints.push(pos.clone().add(new THREE.Vector3(0.12 * scale, 0.18 * scale, 0.08 * scale)));
+      instanceRepeats(g);
       scene.add(g);
       swayingFoliage.push({ mesh: g, phase: Math.random() * 6.28, amp: 0.012 });
     }
@@ -2650,6 +2678,7 @@
       const stemMat = new THREE.MeshStandardMaterial({ color: '#22491f', roughness: 0.7 });
 
       const frondCount = 13;
+      const pinnaGeo = makePetalGeometry(0.085, 0.23, 0.014, 0.03);
       for (let f = 0; f < frondCount; f++) {
         const frondGroup = new THREE.Group();
         const ang = (f / frondCount) * Math.PI * 2 + Math.random() * 0.3;
@@ -2666,7 +2695,6 @@
         const rachis = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.008, 5, false), stemMat);
         frondGroup.add(rachis);
 
-        const pinnaGeo = makePetalGeometry(0.085, 0.23, 0.014, 0.03);
         for (let p = 1; p < 15; p++) {
           const t = p / 15;
           const pt = curve.getPoint(t);
@@ -2686,6 +2714,7 @@
         g.add(frondGroup);
       }
 
+      instanceRepeats(g);
       scene.add(g);
       swayingFoliage.push({ mesh: g, phase: Math.random() * 6.28, amp: 0.022 });
     }
@@ -2705,6 +2734,8 @@
         [-3.5, 3.55, -2.4], [-2.1, 4.15, 0.8], [2.9, 3.75, -1.6],
         [3.6, 3.3, 1.4], [-4.0, 2.9, 1.9], [1.2, 4.2, -3.1]
       ];
+      const vines = new THREE.Group();
+      scene.add(vines);
       anchors.forEach((a, vi) => {
         const [ax, ay, az] = a;
         const pts = [];
@@ -2720,7 +2751,7 @@
         const curve = new THREE.CatmullRomCurve3(pts);
         const vine = new THREE.Mesh(new THREE.TubeGeometry(curve, 26, 0.018, 6, false), stemMat);
         vine.castShadow = true;
-        scene.add(vine);
+        vines.add(vine);
 
         const leaves = 26;
         for (let i = 0; i < leaves; i++) {
@@ -2731,9 +2762,10 @@
           lf.rotation.set((hash2(vi, i + 31) - 0.5) * 1.2, hash2(vi, i + 37) * 6.28, (hash2(vi, i + 41) - 0.5) * 1.6);
           lf.scale.setScalar(0.75 + hash2(vi, i + 43) * 0.7);
           lf.castShadow = true;
-          scene.add(lf);
+          vines.add(lf);
         }
       });
+      instanceRepeats(vines);
     }
 
     // =========================================================================

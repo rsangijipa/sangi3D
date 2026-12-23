@@ -35,7 +35,7 @@ function crumbs(items) {
 function home() {
   crumbs([]);
   const feature = byId(FEATURED) || catalog.find(a => a.thumb) || catalog[0];
-  const hero = feature ? `<section class="hero" style="--image:url(&quot;${esc(feature.thumb || '')}&quot;)"><div>
+  const hero = feature ? `<section class="hero" style="--image:url(&quot;${esc(feature.mini)}&quot;)"><div>
     <div class="eyebrow">Destaque · ${esc(feature.category.name)}</div><h1>${esc(feature.title)}</h1><p>${esc(feature.description)}</p>
     <div class="actions"><button class="btn primary big" type="button" data-launch="${esc(feature.id)}">▶ Abrir agora</button>
     <a class="btn big" href="${detailUrl(feature)}">Detalhes</a><button class="btn big" type="button" data-random>⚄ Surpreenda-me</button></div></div></section>` : '';
@@ -112,6 +112,8 @@ function render() {
   document.documentElement.dataset.theme = store.preferences().theme || 'dark';
   sidebar.classList.toggle('collapsed', !!store.preferences().sidebarCollapsed);
   view.innerHTML = page();
+  const chip = view.querySelector('.chip.active');
+  if (chip) chip.parentElement.scrollLeft = chip.offsetLeft - (innerWidth - chip.offsetWidth) / 2;
   const here = location.pathname + (params().has('categoria') ? `?categoria=${params().get('categoria')}` : '');
   document.querySelectorAll('[data-route]').forEach(a => {
     const active = a.dataset.route === here;
@@ -154,7 +156,7 @@ function start(app) {
 function renderPalette() {
   const q = paletteInput.value;
   hits = (q ? rankApps(q, catalog, searchText) : [...recentApps(), ...catalog]).filter((a, i, l) => l.indexOf(a) === i).slice(0, 10);
-  paletteResults.innerHTML = hits.length ? hits.map((a, i) => `<button type="button" class="command-result${i === selection ? ' selected' : ''}" data-launch="${esc(a.id)}">${a.thumb ? `<img src="${esc(a.thumb)}" alt="">` : `<span class="symbol">${a.category.icon}</span>`}<span>${esc(a.title)}<small>${esc(a.category.name)}</small></span></button>`).join('') : '<div class="empty"><strong>Nenhum resultado</strong></div>';
+  paletteResults.innerHTML = hits.length ? hits.map((a, i) => `<button type="button" class="command-result${i === selection ? ' selected' : ''}" data-launch="${esc(a.id)}"><img src="${esc(a.mini)}" alt=""><span>${esc(a.title)}<small>${esc(a.category.name)}</small></span></button>`).join('') : '<div class="empty"><strong>Nenhum resultado</strong></div>';
 }
 
 function openPalette(value = '') {

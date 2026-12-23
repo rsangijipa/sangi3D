@@ -5,8 +5,8 @@ export const detailUrl = a => `/experiencia/${encodeURIComponent(a.id)}`;
 export const categoryUrl = c => `/explorar?categoria=${c.slug}`;
 
 function cover(a) {
-  const fallback = `<span class="cover-fallback"${a.thumb ? ' hidden' : ''}>${a.category.icon}</span>`;
-  return (a.thumb ? `<img loading="lazy" decoding="async" src="${esc(a.thumb)}" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false">` : '') + fallback;
+  // capa leve; se ainda não foi gerada, a do catálogo; sem nenhuma, o ícone da categoria
+  return `<img loading="lazy" decoding="async" src="${esc(a.mini)}" data-old="${esc(a.thumb || '')}" alt="" onerror="if(this.dataset.old){this.src=this.dataset.old;this.dataset.old=''}else{this.hidden=true;this.nextElementSibling.hidden=false}"><span class="cover-fallback" hidden>${a.category.icon}</span>`;
 }
 
 function favButton(a) {
@@ -24,7 +24,7 @@ export function card(a) {
       <p>${esc(a.description)}</p>
       <div class="card-actions">
         <button class="btn primary grow" type="button" data-launch="${esc(a.id)}">▶ Abrir</button>
-        <a class="btn" href="${detailUrl(a)}">Detalhes</a>
+        <a class="btn more-info" href="${detailUrl(a)}">Detalhes</a>
         ${favButton(a)}
       </div>
     </div>
@@ -40,9 +40,9 @@ export const section = (title, items, link = '') => items.length
   : '';
 
 export function categoryTile(c, items) {
-  const thumbs = items.filter(a => a.thumb).slice(0, 3);
+  const thumbs = items.slice(0, 3);
   return `<a class="cat-tile" href="${categoryUrl(c)}" style="--cat:${c.color}">
-    <span class="cat-art">${thumbs.map(a => `<img loading="lazy" src="${esc(a.thumb)}" alt="" onerror="this.remove()">`).join('')}</span>
+    <span class="cat-art">${thumbs.map(a => `<img loading="lazy" src="${esc(a.mini)}" alt="" onerror="this.remove()">`).join('')}</span>
     <span class="cat-icon">${c.icon}</span>
     <strong>${esc(c.name)}</strong><small>${esc(c.description)}</small>
     <span class="cat-count">${items.length} ${items.length === 1 ? 'experiência' : 'experiências'} →</span>

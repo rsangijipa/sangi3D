@@ -120,6 +120,7 @@ export function enrich(app) {
   return {
     ...app, id, url,
     category: categoryBySlug(slug),
+    mini: `/launcher/capas/mini/${encodeURIComponent(id)}.webp`, // gerada por Launcher/scripts/gerar-capas.mjs
     title: title || String(app.name || app.fullTitle || 'Experiência').replace(/^\d+\.\s*/, ''),
     description: description || app.description || '',
   };

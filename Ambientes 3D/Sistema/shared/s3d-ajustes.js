@@ -4,6 +4,8 @@
  * - suspende áudio e mídia quando a aba fica oculta (o requestAnimationFrame o navegador já pausa)
  * - avisa se o WebGL faltar ou o contexto 3D for perdido
  * - dá rótulo acessível ao canvas 3D
+ * - deixa texturas nítidas em ângulo (anisotropia) e partículas redondas e suaves
+ * - expõe window.S3D (qualidade, som, cena limpa, ajuda) para o menu único do player (/ver)
  */
 (function () {
   'use strict';
@@ -14,13 +16,50 @@
   var heavy = /laboratorio-da-chama|02-folhagem|45-cartografia|43-engrenagem|colmeia-transparente\/(index\.html)?$/.test(decodeURIComponent(location.pathname));
   var native = window.devicePixelRatio || 1;
   var dpr = Math.min(native, 2) * (heavy ? 0.7 : 1);
+  // Em tela de toque, estas cenas são limitadas pela GPU (pixels): menos resolução rende bem mais quadros.
+  var fillBound = /36-jardim-de-orquideas|53-cidade-de-cera|15-poca-pos-chuva|13-ipe-rosa|13-cosmos-e-hesperiidae|colmeia-transparente/.test(decodeURIComponent(location.pathname));
+  if (fillBound && window.matchMedia && matchMedia('(pointer: coarse)').matches) dpr = Math.min(dpr, 1.4);
+  // Qualidade escolhida no menu do player: leve (1x), auto (acima) ou alta (até 2x, mesmo em tela comum).
+  var QUALITY_KEY = 's3d:qualidade';
+  var quality = 'auto';
+  try { quality = localStorage.getItem(QUALITY_KEY) || 'auto'; } catch (_) {}
+  if (quality === 'leve') dpr = Math.min(dpr, 1);
+  else if (quality === 'alta') dpr = Math.min(Math.max(native, 1.5), 2);
   if (dpr !== native) Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: function () { return dpr; } });
 
+  // Vale para qualquer versão do Three.js, inclusive embutida no pacote do app, porque age no WebGL.
+  // Texturas: filtro anisotrópico em todas as que têm mipmap (chão, casca e madeira ficam nítidos em ângulo).
+  // Partículas: pontos sem textura são quadrados no WebGL; viram discos de borda suave.
+  var coarse = !!window.matchMedia && matchMedia('(pointer: coarse)').matches;
+  [window.WebGLRenderingContext, window.WebGL2RenderingContext].forEach(function (Context) {
+    if (!Context) return;
+    var proto = Context.prototype, mipmap = proto.generateMipmap, source = proto.shaderSource;
+    proto.generateMipmap = function (target) {
+      mipmap.call(this, target);
+      if (target !== this.TEXTURE_2D || quality === 'leve') return;
+      if (this.__s3dAniso === undefined) {
+        var ext = this.getExtension('EXT_texture_filter_anisotropic');
+        this.__s3dAniso = ext ? { key: ext.TEXTURE_MAX_ANISOTROPY_EXT, max: Math.min(coarse ? 4 : 8, this.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) } : null;
+      }
+      var a = this.__s3dAniso;
+      if (a && this.getTexParameter(target, a.key) < a.max) this.texParameterf(target, a.key, a.max);
+    };
+    proto.shaderSource = function (shader, text) {
+      if (/#define SHADER_(NAME|TYPE) PointsMaterial/.test(text) && text.indexOf('gl_FragColor') >= 0 && !/#define USE_(ALPHA)?MAP\b/.test(text)) {
+        var end = text.lastIndexOf('}');
+        text = text.slice(0, end) + '\nfloat s3dD = length(gl_PointCoord - vec2(0.5));\nif (s3dD > 0.5) discard;\ngl_FragColor.a *= smoothstep(0.5, 0.2, s3dD);\n' + text.slice(end);
+      }
+      return source.call(this, shader, text);
+    };
+  });
+
   var contexts = [];
+  var muted = false;
   ['AudioContext', 'webkitAudioContext'].forEach(function (name) {
     var Native = window[name];
     if (!Native) return;
-    window[name] = class extends Native { constructor(options) { super(options); contexts.push(this); } };
+    window[name] = class extends Native { constructor(options) { super(options); contexts.push(this); if (muted) super.suspend(); }
+      resume() { return muted ? Promise.resolve() : super.resume(); } };
   });
   var paused = [];
   document.addEventListener('visibilitychange', function () {
@@ -105,6 +144,48 @@
   });
   var smallButtons = pick({ 'chuva-na-janela': true, 'lago-3d-interativo': true, 'a-prensa-de-gravuras': true });
 
+  // Dentro do player do launcher o menu é o dele; aqui só ficam as funções.
+  var embedded = false;
+  try { embedded = window.parent !== window && /^\/ver(\.html)?$/.test(window.parent.location.pathname); } catch (_) {}
+
+  function mainCanvas() {
+    var list = Array.prototype.filter.call(document.querySelectorAll('canvas'), main);
+    return list.sort(function (a, b) { return b.width * b.height - a.width * a.height; })[0] || null;
+  }
+  // Cena limpa: esconde tudo que não é o canvas nem o contém, e devolve depois.
+  function clean(on) {
+    document.querySelectorAll('[data-s3d-oculto]').forEach(function (el) { el.removeAttribute('data-s3d-oculto'); });
+    var canvas = mainCanvas();
+    if (!on || !canvas) return false;
+    if (!document.getElementById('s3d-limpo')) {
+      var css = document.createElement('style');
+      css.id = 's3d-limpo';
+      css.textContent = '[data-s3d-oculto],[data-s3d-oculto] *{visibility:hidden!important}';
+      document.head.append(css);
+    }
+    for (var node = canvas; node !== document.body && node.parentElement; node = node.parentElement) {
+      Array.prototype.forEach.call(node.parentElement.children, function (el) {
+        if (el !== node && !/^(CANVAS|SCRIPT|STYLE)$/.test(el.tagName)) el.setAttribute('data-s3d-oculto', '');
+      });
+    }
+    return true;
+  }
+  window.S3D = {
+    help: function () { return help || orbit; },
+    quality: function (value) {
+      if (!value) return quality;
+      try { localStorage.setItem(QUALITY_KEY, value); } catch (_) {}
+      location.reload();
+    },
+    canClean: function () { return !!mainCanvas(); },
+    clean: clean,
+    mute: function (value) {
+      muted = value;
+      contexts.forEach(function (c) { if (c.state !== 'closed') { if (muted) c.suspend(); else c.resume(); } });
+      document.querySelectorAll('audio,video').forEach(function (m) { m.muted = muted; });
+    }
+  };
+
   function floating(text, label, top) {
     var b = document.createElement('button');
     b.type = 'button';
@@ -159,9 +240,27 @@
     document.head.append(style);
   }
   addEventListener('load', function () {
-    if (help) addHelp();
+    if (help && !embedded) addHelp();
     if (panel) setTimeout(function () { collapsePanel(14); }, 1500);
   });
+
+  // No celular, barras de botões espremidas sobrepõem os textos: a linha passa a rolar na horizontal.
+  function fitBars() {
+    if (!matchMedia('(max-width: 600px)').matches) return;
+    document.querySelectorAll('button, [role=tab]').forEach(function (b) {
+      if (b.scrollWidth <= b.clientWidth + 3 || !b.clientWidth) return;
+      var bar = b.parentElement, css = getComputedStyle(bar);
+      if (css.display.indexOf('flex') < 0 || css.flexDirection !== 'row' || css.flexWrap !== 'nowrap') return;
+      Array.prototype.forEach.call(bar.children, function (el) { el.style.flexShrink = '0'; el.style.minWidth = 'max-content'; });
+      bar.style.overflowX = 'auto';
+      bar.style.justifyContent = 'flex-start';
+      bar.style.maxWidth = 'calc(100vw - 16px)';
+      bar.style.scrollbarWidth = 'none';
+    });
+  }
+  addEventListener('load', function () { [500, 2500, 7000].forEach(function (ms) { setTimeout(fitBars, ms); }); });
+  addEventListener('resize', function () { setTimeout(fitBars, 200); });
+  addEventListener('click', function () { setTimeout(fitBars, 300); }, true);
 
   function ready() {
     var probe = document.createElement('canvas');
