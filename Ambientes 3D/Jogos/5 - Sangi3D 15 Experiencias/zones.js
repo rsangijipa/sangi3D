@@ -78,7 +78,7 @@ function teaActivity(ctx, scene, panel, x, z) {
 
 export function shelter(ctx) {
   const scene = ctx.scene, random = rng(104);
-  const sky = atmosphere(ctx, 0x425656, 0x3f3028, 0xc2d7ec, { fog: .041, fill: 1.3, intensity: 1.3 });
+  const sky = atmosphere(ctx, 0x425656, 0x3f3028, 0xc2d7ec, { fog: .041, fill: 0.78, intensity: 2.35 });
   const pine = wood(0x946848), joints = wood(0x563a2b), stone = surfaceMaterial(0xa29282, 'stone', 2);
   const cloth = mat(0xbfc0a4);
   cuspTerrain(scene, mat(0x4e6849, { vertexColors: true }), 100, 100, (x, z) => Math.max(0, Math.min(1, (Math.hypot(x, z) - 8) / 9)) * (Math.sin(x * .23) * 1.1 + Math.cos(z * .27) * .65) - .06, 49);
@@ -165,8 +165,7 @@ export function shelter(ctx) {
     const c = new THREE.Color(baseColors).multiplyScalar(moodMul);
     scene.background.copy(c); scene.fog.color.copy(c);
     scene.fog.density = [.05, .065, .082, .031][weather];
-    sky.intensity = [1.7, 1.35, .9, 2.5][weather];
-    sky.intensity = [1.7, 1.35, .9, 2.5][weather] * moodMul;
+    sky.intensity = [2.6, 2.15, 1.45, 3.1][weather] * moodMul;
     windowRain.material.opacity = [.27, .47, .63, 0][weather] * Math.min(1, intensity);
     // Perto do vidro: gotas agudas (passa-banda). Sob o telhado: rumor grave (passa-baixa).
     const glassSide = surface === 'glass';

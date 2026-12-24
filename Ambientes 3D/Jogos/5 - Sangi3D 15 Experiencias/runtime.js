@@ -35,7 +35,7 @@ export async function mount(id) {
   const message = document.querySelector('#scene-message');
   let engine;
   try {
-    engine = new EngineRenderer(canvas, { maxPixelRatio: 1, initialQuality: 'BALANCED', shadowMap: false, environmentIntensity: .62 });
+    engine = new EngineRenderer(canvas, { maxPixelRatio: 1, initialQuality: 'BALANCED', shadowMap: true, environmentIntensity: .62 });
   } catch {
     message.hidden = false;
     message.textContent = 'WebGL 2 indisponível neste navegador. Ative a aceleração gráfica e tente novamente.';

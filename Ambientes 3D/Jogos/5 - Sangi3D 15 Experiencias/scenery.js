@@ -64,6 +64,8 @@ export function mesh(group, geometry, material, pos, scale) {
   if (pos) obj.position.fromArray(pos);
   if (scale) obj.scale.fromArray(scale);
   group.add(obj);
+  if (!material.transparent) obj.castShadow = true;
+  obj.receiveShadow = true;
   return obj;
 }
 export const box = (group, material, x, y, z, w, h, d) => mesh(group, unitBox, material, [x,y,z], [w,h,d]);
@@ -90,6 +92,8 @@ export function beams(scene,material,segments,taper=false){
     item.updateMatrix();result.setMatrixAt(i,item.matrix);
   });
   result.instanceMatrix.needsUpdate=true;
+  if (!material.transparent) result.castShadow = true;
+  result.receiveShadow = true;
   scene.add(result);
   return result;
 }
@@ -105,7 +109,18 @@ export function atmosphere(ctx, background, floor, key, options = {}) {
   ctx.scene.add(new THREE.HemisphereLight(options.sky || 0xc3dbff, floor, options.fill ?? 1.75));
   const light = new THREE.DirectionalLight(key, options.intensity ?? 2.4);
   light.position.set(-3, 7, 4);
+  light.castShadow = true;
+  light.shadow.mapSize.set(1024, 1024);
+  light.shadow.camera.near = 0.4;
+  light.shadow.camera.far = 36;
+  light.shadow.camera.left = -12;
+  light.shadow.camera.right = 12;
+  light.shadow.camera.top = 12;
+  light.shadow.camera.bottom = -12;
+  light.shadow.bias = -0.00035;
+  light.shadow.normalBias = 0.028;
   ctx.scene.add(light);
+  ctx.scene.add(light.target);
   return light;
 }
 export function lamp(scene, color, intensity, x,y,z, distance = 12) {
@@ -132,6 +147,8 @@ export function batch(scene, geometry, material, transforms) {
     if (color !== undefined) obj.setColorAt(index,new THREE.Color(color));
   });
   obj.instanceMatrix.needsUpdate = true;
+  if (!material.transparent) obj.castShadow = true;
+  obj.receiveShadow = true;
   scene.add(obj);
   return obj;
 }
