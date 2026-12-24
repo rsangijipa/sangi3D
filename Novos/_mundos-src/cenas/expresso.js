@@ -1,5 +1,6 @@
 /* ───────────── Mundo 4: café expresso, da crema ao grão ───────────── */
 const META = {
+  retrato: 1.8,
   titulo: 'Café Expresso', selo: 'real', sub: 'Espuma, óleo e grão', cor: hex('#f0bd78'),
   texto: { macro: 'A crema é uma espuma: gás do grão torrado preso por óleos e proteínas, sob nove vezes a pressão do ar.', micro: 'Dentro da crema: bolhas de CO₂, gotas de óleo e lascas porosas do grão moído.' },
   escala: [[0, .08], [.5, 5e-4], [.8, 4e-5], [1, 1.2e-5]], k: [[0, 1.75], [.5, 3.2], [.8, 14], [1, 17]], un: { macro: 1e-2, micro: 1e-5 }, longe: { macro: 180, micro: 1200 }, micro: .8, abertura: .4,
@@ -21,7 +22,7 @@ const META = {
 };
 
 function criaMundo(ctx) {
-  const macro = new THREE.Scene(), micro = new THREE.Scene(), q = ctx.q, r = rngOf(53), M = {}, YC = 4.42, RC = 3.33;
+  const macro = ctx.cena(0), micro = ctx.cena(1), q = ctx.q, r = rngOf(53), M = {}, YC = 4.42, RC = 3.33;
   const U = { uOnda: { value: null }, uDes: { value: null }, uCre: { value: null }, uDen: { value: .88 }, uSop: { value: 0 }, uFlu: { value: .4 }, uGir: { value: 0 }, uNo: { value: 0 }, uCub: { value: null }, uN: { value: 1.34 }, uVent: { value: 0 }, uCorF: { value: new THREE.Color() } };
   const sopro = new Mola(2.2, .5, 0); let ondas, des, giro = 0, colher = 0, angC = 0, giroMicro = 0, sol, solU, envs, capV = -9, cubo, cuboCam, deriva = 0;
   const torno = (pts, nu, nv, liso = true) => { const c = new THREE.CatmullRomCurve3(pts.map(p => V(p[0], p[1], 0)), false, 'centripetal'), o = V(); return superficie(nu, nv, (u, v, out) => { liso ? c.getPoint(v, o) : o.set(...pts[Math.round(v * (pts.length - 1))], 0); const a = -u * TAU, R = Math.max(0, o.x); out.set(R * Math.cos(a), o.y, R * Math.sin(a)); }, { fechaU: true }); };

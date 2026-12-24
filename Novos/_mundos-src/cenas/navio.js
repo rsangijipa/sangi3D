@@ -1,5 +1,6 @@
 /* ───────────── Mundo 3: navio dentro da garrafa ───────────── */
 const META = {
+  retrato: 2.3,
   titulo: 'Navio na Garrafa', selo: 'real', sub: 'Vidro e madeira', cor: hex('#d9c27a'), unica: true,
   texto: { macro: 'O casco entra deitado pelo gargalo, com os mastros dobrados. Puxar um fio ergue tudo lá dentro.', micro: 'Convés entalhado à mão, cordame de linha encerada e um mar de resina translúcida.' },
   escala: [[0, .25], [.5, .045], [.8, .012], [1, .005]], k: [[0, .82], [.5, .66], [.8, 1.05], [1, 1.25]], un: { macro: 1e-2, micro: 1e-2 }, longe: { macro: 160, micro: 160 }, micro: .8, abertura: .4,
@@ -20,7 +21,7 @@ const META = {
 };
 
 function criaMundo(ctx) {
-  const cena = new THREE.Scene(), q = ctx.q, r = rngOf(37), M = {}, gar = new THREE.Group(), nav = new THREE.Group();
+  const cena = ctx.cena(0), q = ctx.q, r = rngOf(37), M = {}, gar = new THREE.Group(), nav = new THREE.Group();
   const U = { uV: { value: .5 }, uVib: { value: 0 }, uTe: { value: 0 }, uRa: { value: 0 }, uGi: { value: 0 }, uSem: { value: 0 }, uNx: { value: 0 } };
   const rolar = new Mola(4.1, .055), vento = new Mola(3.4, .16, .5), vib = new Mola(17, .035); let cas = 0, casV = 0, fase = 0, envs, sol, raio, flash = 0, prox = 3, seq = [];
   const NM = -1.62, XB = 3.9;

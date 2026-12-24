@@ -1,5 +1,6 @@
 /* ───────────── Mundo 1: asa de borboleta ───────────── */
 const META = {
+  retrato: 1.9,
   titulo: 'Asa de Morpho', selo: 'real', sub: 'Escamas de quitina', cor: hex('#8ff5e6'),
   texto: { macro: 'O azul não é tinta. Lamelas de quitina e ar refletem só uma faixa da luz, e a cor muda com o ângulo.', micro: 'Cada escama é uma lâmina de quitina presa por um pedículo. As estrias ao longo dela carregam as lamelas que fazem a cor.' },
   escala: [[0, 1e-2], [.5, 2.5e-4], [.8, 2.5e-5], [1, 8e-6]], k: [6, 12], un: { macro: 1e-2, micro: 1e-5 }, longe: { macro: 90, micro: 900 }, micro: .8, abertura: .42,
@@ -28,7 +29,7 @@ vec3 lamelas(vec3 n,float j){vec3 v=normalize(vViewPosition),l=solV();float a=cl
 `;
 
 function criaMundo(ctx) {
-  const macro = new THREE.Scene(), micro = new THREE.Scene(), q = ctx.q, r = rngOf(11), M = {};
+  const macro = ctx.cena(0), micro = ctx.cena(1), q = ctx.q, r = rngOf(11), M = {};
   const U = { uLam: { value: 520 }, uForca: { value: .9 }, uN: { value: 1.56 }, uBr: { value: 0 }, uBt: { value: 0 }, uUm: { value: 0 } };
   const inclina = new Mola(5.2, .42, 24), sopro = new Mola(4.6, .11, 0), petala = new Mola(3.1, .13, 0);
   let envs, sol, sol2, asas = [], corpo, gotasM, gotasU, faseV = 0, corteA, corteB, corteC, soltas = [], soltasMesh, soltasMesh2;
