@@ -2,7 +2,7 @@
 // Compila os projetos desatualizados e monta a pasta "Launcher/publicacao/" (fora do git) para publicar na Vercel.
 // A pasta repete os mesmos endereços do launcher local:
 //   index.html, loading.html, ids-antigos.js, capas/  (o vercel.json reescreve /launcher/* para /*)
-//   "<pasta de conteúdo>/Jogos/", "<pasta de conteúdo>/Sistema/shared/", api/apps.json
+//   "<pasta de conteúdo>/Jogos/", "<pasta de conteúdo>/Sistema/shared/", Novos/*.html, api/apps.json
 //   O vercel.json (na pasta 3D) reescreve /launcher/* para /* e /Sistema/shared/* para "Ambientes 3D/Sistema/shared/*".
 // Uso: node Launcher/scripts/prepare-online-build.mjs [--rebuild] [--install-deps] [--output-only] [--no-build] [--out <pasta>]
 import crypto from 'node:crypto';
@@ -159,7 +159,7 @@ export async function prepareOnlineBuild({
 
   log(`--- 2. Montando ${path.relative(rootDir, outDir) || outDir} (removendo arquivos que sobraram) ---`);
   fs.mkdirSync(outDir, { recursive: true });
-  const keep = new Set([...LAUNCHER_FILES, 'capas', 'src', 'styles', ...CONTENT_ROOTS, 'api']);
+  const keep = new Set([...LAUNCHER_FILES, 'capas', 'src', 'styles', ...CONTENT_ROOTS, 'Novos', 'api']);
   for (const e of fs.readdirSync(outDir)) if (!keep.has(e)) fs.rmSync(path.join(outDir, e), { recursive: true, force: true });
   for (const name of LAUNCHER_FILES) {
     const src = path.join(launcherDir, name);
@@ -175,6 +175,21 @@ export async function prepareOnlineBuild({
       if (e !== 'shared') fs.rmSync(path.join(outDir, folder, 'Sistema', e), { recursive: true, force: true });
     }
     syncDir(path.join(rootDir, folder, 'Sistema', 'shared'), path.join(outDir, folder, 'Sistema', 'shared'));
+  }
+
+  // Novos/ entra no catálogo só pelos HTMLs soltos; as subpastas são fontes e capturas.
+  const novos = path.join(rootDir, 'Novos');
+  const soltos = fs.existsSync(novos)
+    ? fs.readdirSync(novos, { withFileTypes: true }).filter((e) => e.isFile() && e.name.toLowerCase().endsWith('.html'))
+    : [];
+  fs.rmSync(path.join(outDir, 'Novos'), { recursive: true, force: true });
+  for (const e of soltos) {
+    copyFileIfChanged(path.join(novos, e.name), path.join(outDir, 'Novos', e.name));
+    // Das pastas _*-src entram só as imagens que o HTML cita.
+    const citadas = fs.readFileSync(path.join(novos, e.name), 'utf8').match(/_[\w-]+-src\/[\w.-]+\.(?:jpe?g|png|webp|svg)\b/g);
+    for (const ref of new Set(citadas)) {
+      if (fs.existsSync(path.join(novos, ref))) copyFileIfChanged(path.join(novos, ref), path.join(outDir, 'Novos', ref));
+    }
   }
 
   log('--- 3. Gerando catálogo estático ---');

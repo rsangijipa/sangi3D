@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<script>if(location.protocol!=='file:'&&/\/Novos\//.test(location.pathname))document.write('<script src="/Sistema/shared/s3d-ajustes.js"><\/script><script src="/Sistema/shared/sangi-bridge.js"><\/script>')</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<meta name="theme-color" content="#0c110d">
+<meta name="description" content="Corte vertical de um ninho de saúvas: desça pelas câmaras, observe os jardins de fungo e a trilha de folhas que cultiva o subterrâneo.">
+<title>Formigueiro que Planta</title>
+<link rel="preload" as="image" href="_formigueiro-src/formigueiro-real.jpg">
+<link rel="preload" as="image" href="_formigueiro-src/formigueiro-ilustrativo.jpg">
+<link rel="preload" as="image" href="_formigueiro-src/formigueiro-ficcao.jpg">
+<style>
+  :root{
+    --verde:#5ad06e;
+    --tinta:#f2f4f0;
+    --vidro:rgba(18,20,18,.55);
+    --borda:rgba(255,255,255,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:#0c110d;color:var(--tinta);overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  .palco{position:fixed;inset:0;overflow:hidden;background:#1a120c}
+  .mundo{position:absolute;left:0;top:0;width:100%;will-change:transform}
+  .camada{
+    position:absolute;inset:0;width:100%;height:100%;
+    object-fit:cover;object-position:50% 50%;
+    opacity:0;transition:opacity .7s ease;pointer-events:none;
+  }
+  .camada.ativa{opacity:1}
+  .trilha-linha{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .5s ease;pointer-events:none}
+  .trilha-linha.visivel{opacity:1}
+  .formiga{
+    position:absolute;left:0;top:0;width:44px;height:28px;margin:-14px 0 0 -22px;
+    opacity:0;transition:opacity .5s ease;pointer-events:none;will-change:transform;
+    filter:drop-shadow(0 2px 3px rgba(0,0,0,.45));
+  }
+  .formiga.visivel{opacity:1}
+  .formiga svg{width:100%;height:100%;display:block}
+  .formiga.sem-folha .folha{display:none}
+  .vinheta{
+    position:absolute;inset:0;pointer-events:none;
+    background:
+      linear-gradient(to bottom,rgba(8,10,8,.55),rgba(8,10,8,0) 18%),
+      linear-gradient(to top,rgba(8,10,8,.6),rgba(8,10,8,0) 16%),
+      radial-gradient(120% 90% at 50% 50%,rgba(0,0,0,0) 55%,rgba(0,0,0,.38) 100%);
+  }
+
+  .topo{
+    position:absolute;left:0;right:0;top:0;height:64px;z-index:5;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding:0 22px;background:rgba(12,14,12,.62);backdrop-filter:blur(16px);
+    -webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--borda);
+  }
+  .topo h1{font-size:22px;font-weight:700;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .modos{display:flex;align-items:center;gap:6px;flex:none}
+  .modo{
+    display:flex;align-items:center;gap:8px;border:0;background:transparent;cursor:pointer;
+    color:rgba(255,255,255,.55);font:inherit;font-size:16px;padding:8px 10px;border-radius:12px;
+    transition:color .25s,background .25s;
+  }
+  .modo:hover{color:rgba(255,255,255,.85);background:rgba(255,255,255,.06)}
+  .modo:focus-visible{outline:2px solid var(--verde);outline-offset:2px}
+  .modo svg{width:20px;height:20px;flex:none}
+  .modo.ativo{color:#fff}
+  .modo.ativo svg *{stroke:var(--verde)}
+  .modo.ativo svg .cheio{fill:var(--verde);stroke:none}
+  .sep{width:1px;height:26px;background:var(--borda);margin:0 6px;flex:none}
+
+  .ficha{
+    position:absolute;left:18px;top:84px;z-index:5;
+    width:min(400px,calc(100vw - 36px));
+    background:var(--vidro);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+    border:1px solid var(--borda);border-radius:20px;padding:22px 24px 20px;
+    box-shadow:0 18px 50px rgba(0,0,0,.35);
+  }
+  .ficha h2{font-size:24px;font-weight:600;letter-spacing:.2px;margin-bottom:18px}
+  .ficha label{display:block;font-size:17px;margin-bottom:12px}
+  .linha-slider{display:flex;align-items:center;gap:14px}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;flex:1;height:4px;border-radius:2px;
+    background:linear-gradient(to right,#fff 55%,rgba(255,255,255,.28) 55%);
+    outline:none;cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;width:24px;height:24px;border-radius:50%;
+    background:#fff;border:0;box-shadow:0 2px 8px rgba(0,0,0,.45);cursor:grab;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:24px;height:24px;border-radius:50%;background:#fff;border:0;
+    box-shadow:0 2px 8px rgba(0,0,0,.45);cursor:grab;
+  }
+  input[type=range]:focus-visible{outline:2px solid var(--verde);outline-offset:4px}
+  output{font-size:15px;font-variant-numeric:tabular-nums;min-width:52px;text-align:right;color:rgba(255,255,255,.9)}
+  .camada-info{font-size:14px;line-height:1.45;color:rgba(255,255,255,.62);margin:10px 0 18px;min-height:2em}
+  .linha-alternar{display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .linha-alternar span{font-size:18px}
+  .alternar{
+    position:relative;width:52px;height:30px;flex:none;border-radius:16px;cursor:pointer;
+    background:transparent;border:2px solid rgba(255,255,255,.85);
+    transition:background .3s,border-color .3s;
+  }
+  .alternar .bola{
+    position:absolute;left:2px;top:2px;width:22px;height:22px;border-radius:50%;
+    background:#fff;transition:transform .3s ease;box-shadow:0 1px 4px rgba(0,0,0,.4);
+  }
+  .alternar[aria-checked=true]{background:#3f9b4f;border-color:#3f9b4f}
+  .alternar[aria-checked=true] .bola{transform:translateX(22px)}
+  .alternar:focus-visible{outline:2px solid var(--verde);outline-offset:3px}
+
+  .rodape{
+    position:absolute;left:0;right:0;bottom:0;height:42px;z-index:5;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding:0 22px;background:rgba(12,14,12,.72);backdrop-filter:blur(16px);
+    -webkit-backdrop-filter:blur(16px);border-top:1px solid var(--borda);
+    font-size:13px;color:rgba(255,255,255,.66);
+  }
+  .selo{display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .selo::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--verde);flex:none;opacity:.85}
+  .modo-atual{flex:none;font-variant-numeric:tabular-nums}
+
+  @media (max-width:720px){
+    .topo{padding:0 14px;height:58px}
+    .topo h1{font-size:18px}
+    .modo{font-size:14px;padding:6px 8px;gap:6px}
+    .ficha{top:72px;padding:18px 18px 16px}
+    .ficha h2{font-size:20px;margin-bottom:14px}
+    .rodape{padding:0 14px;font-size:12px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .camada,.trilha-linha,.formiga,.alternar .bola{transition:none}
+  }
+</style>
+</head>
+<body>
+<div class="palco" id="palco">
+  <div class="mundo" id="mundo">
+    <img class="camada ativa" id="cam-real" src="_formigueiro-src/formigueiro-real.jpg"
+         alt="Corte vertical fotorealista de um ninho de saúvas: câmaras com jardins de fungo brancos, formigas carregando fragmentos de folha e brotos verdes.">
+    <img class="camada" id="cam-ilustrativo" src="_formigueiro-src/formigueiro-ilustrativo.jpg"
+         alt="Prancha científica ilustrada do mesmo corte vertical do ninho, em guache e aquarela.">
+    <img class="camada" id="cam-ficcao" src="_formigueiro-src/formigueiro-ficcao.jpg"
+         alt="Versão especulativa do corte vertical do ninho, com jardins de fungo bioluminescentes.">
+    <svg class="trilha-linha" id="trilhaLinha" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <path id="caminhoTrilha" fill="none" stroke="rgba(216,255,214,.55)" stroke-width="2"
+            stroke-linecap="round" stroke-dasharray="1 2.2" vector-effect="non-scaling-stroke"/>
+    </svg>
+    <div id="formigueiro" aria-hidden="true"></div>
+    <div class="vinheta"></div>
+  </div>
+
+  <header class="topo">
+    <h1>Formigueiro que Planta</h1>
+    <div class="modos" role="radiogroup" aria-label="Modo de representação">
+      <button class="modo ativo" data-modo="real" role="radio" aria-checked="true">
+        <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="8"/></svg>
+        real
+      </button>
+      <button class="modo" data-modo="ilustrativo" role="radio" aria-checked="false">
+        <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 15a8 8 0 0 1 16 0Z"/></svg>
+        ilustrativo
+      </button>
+      <span class="sep" aria-hidden="true"></span>
+      <button class="modo" data-modo="ficcao" role="radio" aria-checked="false">
+        <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M11 2.5 12.8 9.2 19.5 11 12.8 12.8 11 19.5 9.2 12.8 2.5 11 9.2 9.2Z"/></svg>
+        ficção
+      </button>
+    </div>
+  </header>
+
+  <section class="ficha" aria-label="Ficha Científica">
+    <h2>Ficha Científica</h2>
+    <label for="prof">Profundidade</label>
+    <div class="linha-slider">
+      <input type="range" id="prof" min="0" max="300" step="1" value="165"
+             aria-describedby="profValor camadaInfo" aria-valuetext="1,7 metro">
+      <output id="profValor" for="prof">1,7 m</output>
+    </div>
+    <p class="camada-info" id="camadaInfo">Jardins de fungo — câmaras ativas do cultivo.</p>
+    <div class="linha-alternar">
+      <span id="rotTrilha">Trilha de folhas</span>
+      <button class="alternar" id="trilhaBtn" role="switch" aria-checked="false" aria-labelledby="rotTrilha">
+        <span class="bola"></span>
+      </button>
+    </div>
+  </section>
+
+  <footer class="rodape">
+    <span class="selo">Representação didática — não serve para identificação nem datação</span>
+    <span class="modo-atual" id="modoAtual">modo real · registro fotográfico</span>
+  </footer>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var palco=document.getElementById('palco'),
+      mundo=document.getElementById('mundo'),
+      prof=document.getElementById('prof'),
+      profValor=document.getElementById('profValor'),
+      camadaInfo=document.getElementById('camadaInfo'),
+      trilhaBtn=document.getElementById('trilhaBtn'),
+      trilhaLinha=document.getElementById('trilhaLinha'),
+      caminhoTrilha=document.getElementById('caminhoTrilha'),
+      ninho=document.getElementById('formigueiro'),
+      modoAtual=document.getElementById('modoAtual'),
+      camadas={real:document.getElementById('cam-real'),
+               ilustrativo:document.getElementById('cam-ilustrativo'),
+               ficcao:document.getElementById('cam-ficcao')},
+      rotulos={real:'modo real · registro fotográfico',
+               ilustrativo:'modo ilustrativo · prancha científica',
+               ficcao:'modo ficção · especulação luminosa'};
+
+  var PONTOS=[[50,1.5],[44,5],[52,9],[47,13],[55,17],[50,22],[43,27],[50,33],[57,38],
+              [50,44],[43,50],[50,56],[57,62],[50,68],[44,74],[50,80],[56,86],[50,92],[47,97]];
+
+  var BANDAS=[[40,'Superfície — olheiros, entradas e folhas recém-cortadas.'],
+              [120,'Galerias superiores — corte, transporte e secagem das folhas.'],
+              [220,'Jardins de fungo — câmaras ativas do cultivo.'],
+              [301,'Câmaras profundas — descarte e resíduos do ninho.']];
+
+  caminhoTrilha.setAttribute('d',PONTOS.map(function(p,i){
+    return (i?'L':'M')+p[0]+' '+p[1];
+  }).join(' '));
+
+  var SEG=[];var TOTAL=0;
+  for(var i=0;i<PONTOS.length-1;i++){
+    var dx=PONTOS[i+1][0]-PONTOS[i][0],dy=PONTOS[i+1][1]-PONTOS[i][1],
+        len=Math.sqrt(dx*dx+dy*dy);
+    SEG.push({a:PONTOS[i],b:PONTOS[i+1],len:len,acc:TOTAL});TOTAL+=len;
+  }
+  function pontoEm(s){
+    var d=s*TOTAL;
+    for(var i=SEG.length-1;i>=0;i--){
+      if(d>=SEG[i].acc||i===0){
+        var t=Math.min(1,(d-SEG[i].acc)/SEG[i].len);
+        return [SEG[i].a[0]+(SEG[i].b[0]-SEG[i].a[0])*t,
+                SEG[i].a[1]+(SEG[i].b[1]-SEG[i].a[1])*t];
+      }
+    }
+  }
+
+  var SPRITE='<svg viewBox="0 0 64 40" aria-hidden="true">'+
+    '<g class="folha"><ellipse cx="13" cy="9" rx="11" ry="5.5" fill="#7cba5d" transform="rotate(-24 13 9)"/>'+
+    '<path d="M5 12 Q13 8 22 6" stroke="#54803c" stroke-width="1.4" fill="none"/></g>'+
+    '<g stroke="#4a2412" stroke-width="1.6" stroke-linecap="round">'+
+    '<path d="M28 24 24 32"/><path d="M32 24 32 33"/><path d="M36 24 40 32"/>'+
+    '<path d="M18 18 12 13"/><path d="M20 17 16 11"/></g>'+
+    '<ellipse cx="45" cy="23" rx="10" ry="7" fill="#7a3d1e"/>'+
+    '<ellipse cx="44" cy="21" rx="8" ry="4" fill="#94502a" opacity=".7"/>'+
+    '<ellipse cx="31" cy="22" rx="7.5" ry="5.5" fill="#6f3618"/>'+
+    '<circle cx="19" cy="21" r="6" fill="#7a3d1e"/>'+
+    '</svg>';
+
+  var FORMIGAS=[];
+  for(var f=0;f<11;f++){
+    var el=document.createElement('div');
+    el.className='formiga'+(f%3===2?' sem-folha':'');
+    el.innerHTML=SPRITE;
+    ninho.appendChild(el);
+    FORMIGAS.push({el:el,s:(f*0.093)%1,
+      vel:(1/(46+((f*7)%23)))*(f%3===2?-1:1),
+      ang:0,px:0,py:0,pronto:false});
+  }
+
+  var largura=0,alturaMundo=0,alcance=0;
+  function medir(){
+    largura=palco.clientWidth;
+    var h=palco.clientHeight;
+    alturaMundo=Math.max(h*1.15,largura*1.75);
+    mundo.style.height=alturaMundo+'px';
+    alcance=alturaMundo-h;
+    aplicarPan();
+    posicionar();
+  }
+  function aplicarPan(){
+    var t=prof.value/300;
+    mundo.style.transform='translate3d(0,'+(-t*alcance).toFixed(1)+'px,0)';
+  }
+  function fmt(v){return (Math.round(v/10)/10).toFixed(1).replace('.',',')+' m';}
+  function atualizarFicha(){
+    var v=+prof.value;
+    profValor.textContent=fmt(v);
+    prof.setAttribute('aria-valuetext',fmt(v).replace(' m',' metro'));
+    var p=v/300*100;
+    prof.style.background='linear-gradient(to right,#fff '+p+'%,rgba(255,255,255,.28) '+p+'%)';
+    for(var i=0;i<BANDAS.length;i++){
+      if(v<BANDAS[i][0]){camadaInfo.textContent=BANDAS[i][1];break;}
+    }
+    aplicarPan();
+  }
+
+  var reduz=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var ultimo=0;
+  function posicionar(){
+    for(var i=0;i<FORMIGAS.length;i++){
+      var a=FORMIGAS[i],
+          pt=pontoEm(a.s),
+          x=pt[0]/100*largura,y=pt[1]/100*alturaMundo;
+      if(a.pronto)a.ang=Math.atan2(y-a.py,x-a.px)*180/Math.PI;
+      a.px=x;a.py=y;a.pronto=true;
+      var flip=Math.abs(a.ang)>90?' scale(1,-1)':'';
+      a.el.style.transform='translate3d('+x.toFixed(1)+'px,'+y.toFixed(1)+'px,0) rotate('+a.ang.toFixed(1)+'deg)'+flip;
+    }
+  }
+  function passo(agora){
+    var dt=Math.min(0.05,(agora-ultimo)/1000)||0;ultimo=agora;
+    for(var i=0;i<FORMIGAS.length;i++){
+      var a=FORMIGAS[i];
+      a.s+=a.vel*dt;if(a.s>1)a.s-=1;if(a.s<0)a.s+=1;
+    }
+    posicionar();
+    if(!reduz)requestAnimationFrame(passo);
+  }
+
+  prof.addEventListener('input',atualizarFicha);
+  window.addEventListener('resize',medir);
+
+  var botaoModo=Array.prototype.slice.call(document.querySelectorAll('.modo'));
+  botaoModo.forEach(function(b){
+    b.addEventListener('click',function(){
+      botaoModo.forEach(function(o){
+        var at=o===b;
+        o.classList.toggle('ativo',at);
+        o.setAttribute('aria-checked',at?'true':'false');
+      });
+      var m=b.dataset.modo;
+      Object.keys(camadas).forEach(function(k){
+        camadas[k].classList.toggle('ativa',k===m);
+      });
+      modoAtual.textContent=rotulos[m];
+    });
+  });
+
+  trilhaBtn.addEventListener('click',function(){
+    var on=trilhaBtn.getAttribute('aria-checked')!=='true';
+    trilhaBtn.setAttribute('aria-checked',on?'true':'false');
+    trilhaLinha.classList.toggle('visivel',on);
+    FORMIGAS.forEach(function(a){a.el.classList.toggle('visivel',on);});
+  });
+
+  medir();atualizarFicha();
+  if(!reduz)requestAnimationFrame(function(t){ultimo=t;requestAnimationFrame(passo);});
+})();
+</script>
+</body>
+</html>
