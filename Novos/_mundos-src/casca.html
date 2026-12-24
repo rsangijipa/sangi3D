@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<script>if(location.protocol!=='file:'&&/\/Novos\//.test(location.pathname))document.write('<script src="/Sistema/shared/s3d-ajustes.js"><\/script><script src="/Sistema/shared/sangi-bridge.js"><\/script>')</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<meta name="theme-color" content="#0a0d0d">
+<meta name="description" content="{{DESCRICAO}}">
+<title>{{TITULO}}</title>
+<style>{{FONTES}}</style>
+<style>
+:root{color-scheme:dark;--ink:#f3f5f2;--mute:#b9c0bc;--line:#ffffff26;--acc:#6fe5d6;--acc2:#a6f3ea;--vidro:12 22 23;--fundo:#0a0d0d;
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);
+  --sans:'Instrument Sans',system-ui,'Segoe UI',sans-serif}
+body[data-world=butterfly]{--acc:#6fe5d6;--acc2:#b4f6ee;--vidro:12 24 27;--fundo:#081011}
+body[data-world=darkroom]{--acc:#ff9f86;--acc2:#ffd0c1;--vidro:30 15 14;--fundo:#120606}
+body[data-world=bottle]{--acc:#a8d8b4;--acc2:#ecd79f;--vidro:16 25 27;--fundo:#0b0f0e}
+body[data-world=espresso]{--acc:#f2c27c;--acc2:#ffe2b0;--vidro:30 21 14;--fundo:#0f0a07}
+body[data-realm=micro]{--vidro-a:.66}body[data-realm=membrane]{--vidro-a:.5}
+*{box-sizing:border-box;margin:0;padding:0}[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:var(--fundo);color:var(--ink);font:14px/1.45 var(--sans);-webkit-text-size-adjust:100%;user-select:none;-webkit-user-select:none}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0}a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+#cena{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline-offset:-3px;cursor:grab}
+#cena:active{cursor:grabbing}
+.vidro{background:rgb(var(--vidro)/var(--vidro-a,.6));border:1px solid var(--line);backdrop-filter:blur(16px) saturate(1.25);-webkit-backdrop-filter:blur(16px) saturate(1.25)}
+
+/* Retículo */
+#mira{position:fixed;inset:0;pointer-events:none;opacity:.24;color:#fff}
+#mira svg{position:absolute;left:50%;top:50%;width:min(64vh,88vw);height:min(64vh,88vw);transform:translate(-50%,-50%);fill:none;stroke:currentColor;stroke-width:.6;overflow:visible}
+
+/* Topo */
+.marca,.estado{position:fixed;z-index:2;top:calc(20px + var(--st));font-size:13px;color:#e4e8e5;text-shadow:0 1px 6px #000a;font-variant-numeric:tabular-nums}
+.marca{left:calc(28px + var(--sl))}.estado{right:calc(28px + var(--sr))}
+#mundos{position:fixed;z-index:3;top:calc(16px + var(--st));left:50%;transform:translateX(-50%);display:flex;gap:8px;padding:8px;border-radius:14px}
+#mundos a{display:flex;align-items:center;gap:10px;min-height:46px;padding:4px 16px 4px 5px;border-radius:10px;border:1px solid #ffffff1f;background:#ffffff0d;font-size:15px;white-space:nowrap}
+#mundos a:hover{background:#ffffff1f}
+#mundos a[aria-current]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,transparent)}
+#mundos i{width:36px;height:36px;border-radius:7px;background:#333 center/cover;flex:none}
+
+/* Trilho */
+#rail{position:fixed;z-index:2;left:calc(28px + var(--sl));top:50%;transform:translateY(-54%);width:52px;height:min(488px,calc(100vh - 270px));border-radius:12px;padding:44px 0;touch-action:none}
+#rail>button{position:absolute;left:0;width:52px;height:44px;display:grid;place-items:center;font-size:12px;font-weight:600}
+#rMacro{top:0}#rMicro{bottom:0}
+#rMembrana{top:50%;transform:translateY(-50%);height:44px}
+#trilho{position:absolute;left:0;right:0;top:50px;bottom:50px;cursor:pointer;touch-action:none}
+#trilho::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;border-radius:2px;background:linear-gradient(#ffffff59,var(--acc) 50%,#ffffff59)}
+#trilho::after{content:'';position:absolute;inset:0 16px;background:repeating-linear-gradient(#ffffff70 0 1px,transparent 1px 8.333%);-webkit-mask:linear-gradient(90deg,#000 0 6px,transparent 6px calc(100% - 6px),#000 0);mask:linear-gradient(90deg,#000 0 6px,transparent 6px calc(100% - 6px),#000 0)}
+#pino{position:absolute;z-index:2;left:50%;top:0;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:#fff;border:4px solid color-mix(in srgb,var(--acc) 75%,#000);pointer-events:none}
+#membrana{position:absolute;z-index:1;left:-2px;right:-2px;top:50%;height:26px;margin-top:-13px;pointer-events:none;color:var(--acc)}
+#membrana svg{width:100%;height:100%;fill:none;stroke:currentColor}
+.rl{position:absolute;left:62px;white-space:nowrap;font-size:13px;line-height:1.25;text-shadow:0 1px 6px #000c;pointer-events:none}
+.rl small{display:block;font-size:12px;color:#d5dad6}
+#lMembrana{top:50%;transform:translateY(-50%);font-weight:600}#lMacro{top:14px}#lMicro{bottom:12px}
+#lPino{transform:translateY(-50%);font-weight:600;transition:opacity .2s}
+
+/* Régua */
+#regua{position:fixed;z-index:2;left:calc(28px + var(--sl));bottom:calc(20px + var(--sb));text-shadow:0 1px 6px #000c;font-size:13px;font-variant-numeric:tabular-nums}
+#reguaNomes{display:flex;width:380px;justify-content:space-between;margin-bottom:5px;color:#dfe3e0}
+#reguaNomes b{color:var(--acc2);font-weight:600}
+#reguaTraco{position:relative;width:380px;height:13px;border-bottom:1px solid #ffffffb0;background:repeating-linear-gradient(90deg,#ffffff8c 0 1px,transparent 1px 9.5px) 0 100%/100% 7px no-repeat}
+#reguaTraco i{position:absolute;bottom:-3px;width:2px;height:18px;margin-left:-1px;background:var(--acc2)}
+#barraReal{display:flex;align-items:center;gap:10px;margin-top:9px}
+#barraReal i{height:7px;border:1.5px solid #fff;border-top:0;width:80px}
+
+/* Cartão */
+#card{position:fixed;z-index:3;right:calc(28px + var(--sr));top:calc(96px + var(--st));width:284px;max-height:calc(100% - 118px - var(--st) - var(--sb));display:flex;flex-direction:column;border-radius:14px;overflow:hidden}
+#rolar{overflow:auto;overscroll-behavior:contain;padding:14px 16px 4px;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}
+#card .olho{font-size:12px;color:var(--mute)}
+#card h1{font-size:21px;line-height:1.2;font-weight:600;margin:2px 0 4px;text-wrap:balance}
+.selo{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--mute)}
+.selo::before{content:'';width:9px;height:9px;flex:none;border-radius:50%;border:1.5px solid var(--acc)}
+.selo[data-selo=real]::before{background:var(--acc)}
+.selo[data-selo=ilustrativo]::before{background:linear-gradient(90deg,var(--acc) 50%,transparent 50%)}
+.selo[data-selo=ficcao]::before{content:'✦';border:0;width:auto;height:auto;font-size:11px;color:var(--acc2)}
+#descricao{font-size:13px;color:#dde1de;margin-top:8px;user-select:text;-webkit-user-select:text}
+hr{border:0;border-top:1px solid #ffffff1f;margin:10px 0}
+#acoes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.acao{display:grid;justify-items:center;align-content:center;gap:5px;min-height:58px;padding:6px 4px;border-radius:9px;border:1px solid #ffffff2b;background:#ffffff14;font-size:12px;line-height:1.2;text-align:center}
+.acao:hover{background:#ffffff26}.acao:active{background:color-mix(in srgb,var(--acc) 34%,transparent)}
+.acao[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 20%,transparent)}
+svg.ic{width:24px;height:24px;fill:none;stroke:var(--acc);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.campo{margin-top:2px}
+.campo label{display:flex;justify-content:space-between;font-size:13.5px}
+.campo output{font-weight:600;font-variant-numeric:tabular-nums}
+input[type=range]{display:block;width:100%;height:44px;margin:-13px 0 -11px;background:transparent;-webkit-appearance:none;appearance:none;cursor:pointer;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,var(--acc) var(--k,50%),#ffffff33 var(--k,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 45%,transparent),0 1px 5px #0009}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:#ffffff33}
+input[type=range]::-moz-range-progress{height:4px;border-radius:4px;background:var(--acc)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:#fff}
+.chave{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;margin:-7px 0;font-size:13.5px;text-align:left}
+.chave::after{content:'';width:34px;height:18px;flex:none;border-radius:9px;background:radial-gradient(circle at 9px 50%,#fff 6.5px,transparent 7.5px) #ffffff38;transition:background-position .18s,background-color .18s;background-position:0 0;background-repeat:no-repeat}
+.chave[aria-pressed=true]::after{background-color:color-mix(in srgb,var(--acc) 78%,#000);background-position:16px 0}
+#focos{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+#focos button{min-height:44px;padding:0 12px;border-radius:9px;border:1px solid #ffffff2b;background:#ffffff0f;font-size:13px}
+#focos button[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 20%,transparent)}
+details{border-top:1px solid #ffffff1f;margin-top:8px}
+summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;font-size:13.5px;font-weight:600;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}summary::after{content:'+';font-size:19px;font-weight:400;color:var(--mute)}details[open] summary::after{content:'−'}
+#qual{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0 12px}
+#qual button{min-height:44px;border-radius:8px;border:1px solid #ffffff2b;font-size:12px;background:#ffffff0f}
+#qual button[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 20%,transparent)}
+.pe{display:flex;justify-content:space-between;gap:4px;padding:6px 10px;border-top:1px solid #ffffff1f}
+.i{width:44px;height:44px;display:grid;place-items:center;border-radius:10px}
+.i:hover{background:#ffffff1f}.i[aria-pressed=true]{background:color-mix(in srgb,var(--acc) 22%,transparent)}
+.i svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nota{font-size:12px;color:var(--mute);margin:8px 0 10px}
+
+/* Visibilidade declarativa por domínio de escala */
+body[data-realm=macro] [data-only]:not([data-only~=macro]),body[data-realm=membrane] [data-only]:not([data-only~=membrane]),body[data-realm=micro] [data-only]:not([data-only~=micro]){display:none!important}
+
+/* Rótulos 3D */
+#rotulos{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1;transition:opacity .2s}
+#rotulos.off{opacity:0;visibility:hidden}
+.rot{position:absolute;left:0;top:0;width:0;height:0}
+.rot>b{position:absolute;left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #0006}
+.rot>i{position:absolute;height:1px;background:#fffc;transform-origin:0 50%;left:0;top:0}
+.rot>button{position:absolute;pointer-events:auto;min-height:44px;display:flex;align-items:center;white-space:nowrap}
+.rot>button span{display:flex;align-items:center;gap:6px;padding:4px 9px;border-radius:7px;font-size:12.5px;background:rgb(var(--vidro)/.78);border:1px solid var(--line)}
+.rot>button span::before{content:attr(data-m);color:var(--acc);font-size:11px}
+.rot>button[aria-pressed=true] span{border-color:var(--acc)}
+.rot>button:hover span{background:rgb(var(--vidro)/.95)}
+
+/* Dock móvel */
+#dock{display:none}
+
+/* Ajuda */
+dialog{margin:auto;width:min(620px,calc(100vw - 24px));max-height:calc(100vh - 32px);overflow:auto;border-radius:16px;color:var(--ink);padding:22px 24px;background:rgb(var(--vidro));border:1px solid var(--line);user-select:text;-webkit-user-select:text}
+dialog::backdrop{background:#000a}
+dialog h2{font-size:21px;font-weight:600;margin-bottom:10px;padding-right:48px}dialog h3{font-size:15px;margin:16px 0 6px}
+dialog p,dialog li{font-size:14px;color:#e2e6e3;max-width:66ch}dialog ul{padding-left:18px;display:grid;gap:5px}
+dialog .i{position:absolute;right:12px;top:12px}
+kbd{font:600 12px var(--sans);padding:1px 6px;border-radius:5px;background:#ffffff1f;border:1px solid var(--line)}
+
+/* Carregamento e erro */
+#loading,#error{position:fixed;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;gap:14px;background:var(--fundo);text-align:center;padding:24px}
+#loading{transition:opacity .6s}#loading.fim{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .6s,visibility 0s .6s}
+#loading strong{font-size:24px;font-weight:600}
+#loading progress{width:min(260px,70vw);height:3px;appearance:none;-webkit-appearance:none;border:0;background:#fff2;border-radius:3px;overflow:hidden}
+#loading progress::-webkit-progress-bar{background:#ffffff22}#loading progress::-webkit-progress-value{background:var(--acc);transition:width .15s}#loading progress::-moz-progress-bar{background:var(--acc)}
+#etapa{color:var(--mute);font-size:13px;min-height:20px}
+#error p{max-width:46ch;color:var(--mute)}
+#retry{min-height:48px;padding:0 24px;border-radius:10px;background:var(--acc);color:#0b0f0e;font-weight:600}
+#aviso{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+@media(max-width:1180px) and (min-width:760px){.marca,.estado{display:none}#mundos a{padding-right:12px;font-size:14px}}
+@media(max-width:900px) and (min-width:760px){#mundos i{display:none}#mundos a{padding-left:12px}}
+@media(max-height:640px) and (min-width:760px){#regua #reguaNomes,#regua #reguaTraco{display:none}#rail{height:calc(100vh - 210px)}#card{top:calc(84px + var(--st));max-height:calc(100% - 96px)}}
+
+@media(max-width:759.98px){
+  .marca,.estado,#reguaNomes,#reguaTraco,#mira{display:none}
+  #mundos{left:calc(8px + var(--sl));right:calc(8px + var(--sr));top:calc(8px + var(--st));transform:none;gap:4px;padding:4px;justify-content:space-between}
+  #mundos a{flex:1 1 0;min-width:0;flex-direction:column;gap:2px;justify-content:center;padding:4px 2px;font-size:11px;min-height:56px}
+  #mundos i{width:28px;height:28px}#mundos a span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  #regua{left:calc(16px + var(--sl));bottom:auto;top:calc(84px + var(--st));font-size:12px}#barraReal{margin:0}
+  #rail{left:calc(8px + var(--sl));right:calc(8px + var(--sr));width:auto;top:auto;bottom:calc(84px + var(--sb));height:52px;transform:none;padding:0}
+  #rail>button{top:4px;bottom:auto;width:52px}#rMacro{left:0}#rMicro{left:auto;right:0}#rMembrana{left:50%;top:4px;transform:translateX(-50%)}
+  #trilho{left:62px;right:62px;top:0;bottom:0}
+  #trilho::before{left:0;right:0;top:50%;bottom:auto;width:auto;height:3px;margin:-1.5px 0 0;background:linear-gradient(90deg,#ffffff59,var(--acc) 50%,#ffffff59)}
+  #trilho::after{inset:16px 0;background:repeating-linear-gradient(90deg,#ffffff70 0 1px,transparent 1px 8.333%);-webkit-mask:linear-gradient(#000 0 4px,transparent 4px calc(100% - 4px),#000 0);mask:linear-gradient(#000 0 4px,transparent 4px calc(100% - 4px),#000 0)}
+  #pino{top:50%;left:0}
+  #membrana{left:50%;right:auto;top:0;width:26px;height:52px;margin:0 0 0 -13px}#membrana svg{transform:rotate(90deg);width:52px;height:26px;margin:13px 0 0 -13px}
+  .rl{display:none}
+  #dock{position:fixed;z-index:4;left:calc(8px + var(--sl));right:calc(8px + var(--sr));bottom:calc(8px + var(--sb));display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:6px;border-radius:14px}
+  #dock button{min-height:56px;display:grid;justify-items:center;align-content:center;gap:3px;font-size:11px;line-height:1.1;border-radius:9px;text-align:center}
+  #dock button[aria-pressed=true],#dock button[aria-expanded=true]{background:color-mix(in srgb,var(--acc) 22%,transparent)}
+  #dock button:active{background:#ffffff26}#dock svg{width:22px;height:22px}
+  #card{left:calc(8px + var(--sl));right:calc(8px + var(--sr));width:auto;top:auto;bottom:calc(144px + var(--sb));max-height:min(56%,480px);transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s,visibility 0s;--vidro-a:.86}
+  #card:not(.aberto){transform:translateY(24px);opacity:0;visibility:hidden;pointer-events:none;transition:transform .2s,opacity .2s,visibility 0s .2s}
+  #acoes{display:none}#acoes+hr{display:none}
+  #card h1{font-size:19px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-transparency:reduce){.vidro{background:rgb(var(--vidro));backdrop-filter:none;-webkit-backdrop-filter:none}}
+@media(prefers-contrast:more){:root{--line:#ffffff90;--mute:#e6ebe8;--vidro-a:.92}}
+</style>
+</head>
+<body data-world="{{MUNDO}}" data-realm="macro">
+<canvas id="cena" tabindex="0" role="application" aria-label="Cena 3D interativa: {{TITULO}}. Setas para os lados giram, para cima e para baixo mudam a escala, espaço pausa."></canvas>
+<div id="mira" aria-hidden="true"><svg viewBox="-100 -100 200 200"><circle r="98"/><circle r="32"/><path d="M-260 0H260M0-100V-60M0 60V100M-6-50H6M-3-62H3M-3-74H3M-6-86H6M-50-6V6M-74-3V3M50-6V6M74-3V3" opacity=".7"/></svg></div>
+<div id="rotulos"></div>
+<div class="marca">Mundos Ocultos</div>
+<div class="estado" id="estado">WebGL 2.0</div>
+<nav id="mundos" class="vidro" aria-label="Mundos">{{MUNDOS}}</nav>
+
+<div id="rail" class="vidro" role="group" aria-label="Escala">
+  <button id="rMacro" type="button" aria-label="Ir para a escala macro"><svg class="ic" viewBox="0 0 24 24">{{IC_MACRO}}</svg></button>
+  <div id="trilho" role="slider" tabindex="0" aria-label="Escala de observação" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="pino"></div></div>
+  <div id="membrana" aria-hidden="true"><svg viewBox="0 0 56 26"><path d="M0 13H56" stroke-width="3"/><path d="M12 8Q28 4 44 8M12 18Q28 22 44 18" stroke-width="1.2" opacity=".8"/><path d="M18 3.500Q28 .5 38 3.500M18 22.500Q28 25.500 38 22.500" stroke-width="1" opacity=".5"/></svg></div>
+  <button id="rMicro" type="button" aria-label="Ir para a escala micro"><svg class="ic" viewBox="0 0 24 24">{{IC_MICRO}}</svg></button>
+  <div class="rl" id="lMacro">Macro<small></small></div>
+  <div class="rl" id="lMembrana">Membrana<br>de transição</div>
+  <div class="rl" id="lPino" aria-hidden="true"></div>
+  <div class="rl" id="lMicro">Micro<small></small></div>
+</div>
+
+<div id="regua">
+  <div id="reguaNomes" aria-hidden="true"></div>
+  <div id="reguaTraco" aria-hidden="true"><i></i></div>
+  <div id="barraReal"><i aria-hidden="true"></i><span id="escalaAtual"></span></div>
+</div>
+
+<aside id="card" class="vidro" aria-label="Inspeção e controles">
+  <div id="rolar">
+    <div class="olho">Inspeção e controles</div>
+    <h1 id="titulo"></h1>
+    <div class="selo" id="selo" data-selo="real"></div>
+    <p id="descricao"></p>
+    <hr>
+    <div id="acoes"></div>
+    <hr>
+    <div id="campos"></div>
+    <hr>
+    <button class="chave" id="btCampo" type="button" aria-pressed="false">Modo campo escuro</button>
+    <button class="chave" id="btCorte" type="button" aria-pressed="false">Corte óptico</button>
+    <button class="chave" id="btLenta" type="button" aria-pressed="false">Câmera lenta 0,2×</button>
+    <div id="extras"></div>
+    <details id="optica"><summary>Lente e qualidade</summary>
+      <div class="campo"><label for="abertura">Profundidade de campo<output id="aberturaV"></output></label><input id="abertura" type="range" min="0" max="100"></div>
+      
+      <div id="focos" role="group" aria-label="Foco rápido"></div>
+      <div id="qual" role="group" aria-label="Qualidade da imagem">
+        <button type="button" data-q="auto">Auto</button><button type="button" data-q="leve">Leve</button><button type="button" data-q="equilibrada">Média</button><button type="button" data-q="alta">Alta</button>
+      </div>
+    </details>
+    <p class="nota" id="nota"></p>
+  </div>
+  <div class="pe">
+    <button class="i" id="btPausa" type="button" aria-pressed="false" aria-label="Pausar a simulação" title="Pausar (espaço)"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+    <button class="i" id="btRot" type="button" aria-pressed="true" aria-label="Rótulos" title="Rótulos (L)"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.500" cy="8.500" r="1.200"/></svg></button>
+    <button class="i" id="btReset" type="button" aria-label="Reiniciar a cena" title="Reiniciar (R)"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.500-5.800M4 4v4.500h4.500"/></svg></button>
+    <button class="i" id="btAjuda" type="button" aria-haspopup="dialog" aria-label="Ajuda" title="Ajuda (H)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.300-1 .8-1 1.700M12 16.500v.1"/></svg></button>
+  </div>
+</aside>
+
+<div id="dock" class="vidro" role="toolbar" aria-label="Ações"></div>
+
+<dialog id="ajuda" aria-labelledby="ajudaT">
+  <button class="i" id="btFecha" type="button" aria-label="Fechar ajuda"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <h2 id="ajudaT">Como explorar</h2>
+  <ul>
+    <li>Arraste para girar. Roda do mouse ou dois dedos mudam a escala.</li>
+    <li>Toque na cena para perturbá-la no ponto tocado.</li>
+    <li><kbd>↑</kbd> <kbd>↓</kbd> ou <kbd>+</kbd> <kbd>−</kbd> escala, <kbd>←</kbd> <kbd>→</kbd> giro, <kbd>Espaço</kbd> pausa com a câmera livre.</li>
+    <li><kbd>L</kbd> rótulos, <kbd>R</kbd> reinicia, <kbd>H</kbd> ajuda, <kbd>Esc</kbd> fecha, <kbd>1</kbd> a <kbd>4</kbd> trocam de mundo.</li>
+  </ul>
+  <h3>O que os selos significam</h3>
+  <ul style="list-style:none;padding:0">
+    <li class="selo" data-selo="real">Estrutura real: existe assim na natureza ou no objeto; o modelo é simplificado.</li>
+    <li class="selo" data-selo="ilustrativo">Ilustrativo: fenômeno real com escala, cor ou ritmo ajustados.</li>
+    <li class="selo" data-selo="ficcao">Especulativo: criado para a cena.</li>
+  </ul>
+  <h3>Limites da aproximação</h3>
+  <ul id="limites"></ul>
+</dialog>
+
+<div id="loading" role="status"><strong>{{TITULO}}</strong><progress id="barra" max="1" value="0" aria-label="Progresso do carregamento"></progress><span id="etapa">Preparando</span></div>
+<div id="error" role="alert" hidden><strong>A cena não pôde ser aberta</strong><p id="erroTexto"></p><button id="retry" type="button">Tentar de novo</button></div>
+<p id="aviso" aria-live="polite"></p>
+<noscript><p style="position:fixed;inset:40% 10% auto;z-index:10;text-align:center">Esta cena precisa de JavaScript.</p></noscript>
+<script type="module">
