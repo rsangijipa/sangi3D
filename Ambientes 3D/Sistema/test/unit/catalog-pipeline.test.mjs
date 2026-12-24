@@ -138,7 +138,8 @@ describe('Catalog & Build Pipeline (catalog.mjs, verify-catalog, prepare-online-
     write(path.join(amb, 'Jogos', '1 - Jogos HTML', 'demo', 'index.html'), '<title>Demo</title>');
     write(path.join(amb, 'Jogos', '9 - Arquivados', 'shared', 'imersivo.js'), '// velho');
     write(path.join(ws, 'Cenas 3D', 'Jogos', '7 - Cenas 3D', '01-cena', 'index.html'), '<title>Cena</title>');
-    write(path.join(ws, 'Novos', 'Cena Solta.html'), '<title>Solta</title>');
+    write(path.join(ws, 'Novos', 'Cena Solta.html'), '<title>Solta</title><img src="_cena-src/fundo.jpg">');
+    write(path.join(ws, 'Novos', '_cena-src', 'fundo.jpg'), 'jpg');
     write(path.join(ws, 'Novos', '_fontes', 'molde.html'), 'fonte');
     write(path.join(out, 'Novos', 'apagada.html'), 'stale');
     write(path.join(out, 'sobra.txt'), 'stale');
@@ -153,6 +154,7 @@ describe('Catalog & Build Pipeline (catalog.mjs, verify-catalog, prepare-online-
     }
     assert.equal(fs.existsSync(path.join(out, 'Novos', 'apagada.html')), false, 'HTML removido de Novos deve sair');
     assert.equal(fs.existsSync(path.join(out, 'Novos', '_fontes')), false, 'Fontes de Novos não são publicadas');
+      assert.ok(fs.existsSync(path.join(out, 'Novos', '_cena-src', 'fundo.jpg')), 'Imagem citada pela cena deve ser publicada');
     assert.equal(fs.existsSync(path.join(out, 'Ambientes 3D', 'Jogos', 'pasta-antiga')), false, 'Pasta que sobrou deve sair');
     assert.equal(fs.readFileSync(path.join(out, 'index.html'), 'utf8'), '<html>launcher-ui</html>');
     assert.ok(fs.existsSync(path.join(out, 'capas', '1-jogos-html-demo-index-html.png')));

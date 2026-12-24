@@ -25,12 +25,6 @@ function* walk(dir) {
   }
 }
 
-// O build da Vercel não copia "Novos/", mas o catálogo lista esses estudos.
-fs.mkdirSync(path.join(WWW, 'Novos'), { recursive: true });
-for (const name of fs.readdirSync(path.join(HERE, '..', 'Novos'))) {
-  if (name.endsWith('.html')) fs.copyFileSync(path.join(HERE, '..', 'Novos', name), path.join(WWW, 'Novos', name));
-}
-
 for (const file of walk(WWW)) if (/\.(7z|zip)$/i.test(file)) fs.rmSync(file);
 
 // Bibliotecas locais (instaladas como aliases no package.json).

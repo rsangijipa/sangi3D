@@ -183,7 +183,14 @@ export async function prepareOnlineBuild({
     ? fs.readdirSync(novos, { withFileTypes: true }).filter((e) => e.isFile() && e.name.toLowerCase().endsWith('.html'))
     : [];
   fs.rmSync(path.join(outDir, 'Novos'), { recursive: true, force: true });
-  for (const e of soltos) copyFileIfChanged(path.join(novos, e.name), path.join(outDir, 'Novos', e.name));
+  for (const e of soltos) {
+    copyFileIfChanged(path.join(novos, e.name), path.join(outDir, 'Novos', e.name));
+    // Das pastas _*-src entram só as imagens que o HTML cita.
+    const citadas = fs.readFileSync(path.join(novos, e.name), 'utf8').match(/_[\w-]+-src\/[\w.-]+\.(?:jpe?g|png|webp|svg)\b/g);
+    for (const ref of new Set(citadas)) {
+      if (fs.existsSync(path.join(novos, ref))) copyFileIfChanged(path.join(novos, ref), path.join(outDir, 'Novos', ref));
+    }
+  }
 
   log('--- 3. Gerando catálogo estático ---');
   const onlineCatalog = path.join(outDir, 'api', 'apps.json');
