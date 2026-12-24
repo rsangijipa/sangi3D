@@ -138,6 +138,9 @@ describe('Catalog & Build Pipeline (catalog.mjs, verify-catalog, prepare-online-
     write(path.join(amb, 'Jogos', '1 - Jogos HTML', 'demo', 'index.html'), '<title>Demo</title>');
     write(path.join(amb, 'Jogos', '9 - Arquivados', 'shared', 'imersivo.js'), '// velho');
     write(path.join(ws, 'Cenas 3D', 'Jogos', '7 - Cenas 3D', '01-cena', 'index.html'), '<title>Cena</title>');
+    write(path.join(ws, 'Novos', 'Cena Solta.html'), '<title>Solta</title>');
+    write(path.join(ws, 'Novos', '_fontes', 'molde.html'), 'fonte');
+    write(path.join(out, 'Novos', 'apagada.html'), 'stale');
     write(path.join(out, 'sobra.txt'), 'stale');
     write(path.join(out, 'Ambientes 3D', 'Jogos', 'pasta-antiga', 'old.html'), 'stale');
 
@@ -145,6 +148,11 @@ describe('Catalog & Build Pipeline (catalog.mjs, verify-catalog, prepare-online-
     await prepareOnlineBuild({ rootDir: ws, noBuild: true, quiet: true });
 
     assert.equal(fs.existsSync(path.join(out, 'sobra.txt')), false, 'Arquivo que sobrou deve sair');
+    for (const app of JSON.parse(fs.readFileSync(path.join(out, 'api', 'apps.json'), 'utf8'))) {
+      if (app.url) assert.ok(fs.existsSync(path.join(out, decodeURIComponent(app.url))), `Catálogo aponta para arquivo não publicado: ${app.url}`);
+    }
+    assert.equal(fs.existsSync(path.join(out, 'Novos', 'apagada.html')), false, 'HTML removido de Novos deve sair');
+    assert.equal(fs.existsSync(path.join(out, 'Novos', '_fontes')), false, 'Fontes de Novos não são publicadas');
     assert.equal(fs.existsSync(path.join(out, 'Ambientes 3D', 'Jogos', 'pasta-antiga')), false, 'Pasta que sobrou deve sair');
     assert.equal(fs.readFileSync(path.join(out, 'index.html'), 'utf8'), '<html>launcher-ui</html>');
     assert.ok(fs.existsSync(path.join(out, 'capas', '1-jogos-html-demo-index-html.png')));
