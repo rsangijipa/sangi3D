@@ -272,7 +272,7 @@ let focoZ = [1, 1], focoUn = 1;
 function posiciona(cam, realm, i) {
   const un = META.un[realm], fov = fovEm(est.s), a = LARG.w / LARG.h, k = logCurva(Array.isArray(META.k[0]) ? META.k : [[0, META.k[0]], [1, META.k[1]]], est.s);
   mundo.vista(est.s, realm, vista);
-  const campo = k * escalaEm(est.s) / un * est.zoomExtra * (a < 1 ? mix(1.45, 1, clamp((a - .45) / .55)) : 1), d = campo / (2 * Math.tan(fov * Math.PI / 360));
+  const campo = k * escalaEm(est.s) / un * est.zoomExtra * (a < 1 ? mix(mix(META.retrato ?? 1.45, 1.45, sstep(.2, .7, est.s)), 1, clamp((a - .45) / .55)) : 1), d = campo / (2 * Math.tan(fov * Math.PI / 360));
   const lim = META.lim[realm], el = clamp(vista.el + est.pitch, lim[0], lim[1]), az = vista.az + (lim[2] ? clamp(est.yaw, -lim[2], lim[2]) : est.yaw);
   cam.position.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(d).add(vista.alvo);
   mundo.limita?.(cam.position, realm, d);
@@ -364,7 +364,9 @@ est.fade = 0;
 let mundo = null;
 const respira = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); });
 const progresso = (f, txt) => { $('barra').value = f; if (txt) $('etapa').textContent = txt; };
-const ctx = { guarda, get q() { return Q(); }, renderer: () => renderer, async passo(f, txt) { progresso(f, txt); await respira(); await new Promise(r => setTimeout(r, 0)); } };
+/* As cenas sobrevivem à recarga: o Three guarda o render target de transmissão por cena e nunca o descarta */
+const CENAS = [new THREE.Scene(), new THREE.Scene()];
+const ctx = { cena(i) { const c = CENAS[i]; c.clear(); c.environment = c.background = c.fog = null; c.environmentIntensity = 1; return c; }, guarda, get q() { return Q(); }, renderer: () => renderer, async passo(f, txt) { progresso(f, txt); await respira(); await new Promise(r => setTimeout(r, 0)); } };
 const Gerente = {
   abrindo: false,
   async abre() {

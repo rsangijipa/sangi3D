@@ -119,7 +119,7 @@ function posicionaRotulos() {
   const lista = rotulos.map(r => { _p.copy(r.p.pos()).project(cam); r.x = (_p.x + 1) / 2 * W; r.yy = (1 - _p.y) / 2 * H; r.ok = _p.z < 1 && r.x > 20 && r.x < W - 20 && r.yy > topo - 20 && r.yy < H - 20 && !caixas.some(c => r.x > c.left - 6 && r.x < c.right + 6 && r.yy > c.top - 6 && r.yy < c.bottom + 6); if (!r.w) r.w = r.b.offsetWidth || 120; return r; }).sort((a, b) => a.yy - b.yy);
   for (const r of lista) {
     if (!r.ok) { r.d.style.visibility = 'hidden'; continue; }
-    const cabe = l => { const x0 = l > 0 ? r.x + 34 : r.x - 34 - r.w; return x0 > esq - (vertical.matches ? 0 : 4) && x0 + r.w < W - 8 && !caixas.some(c => x0 < c.right && x0 + r.w > c.left && r.yy - 20 < c.bottom && r.yy + 4 > c.top); };
+    const cabe = l => { const x0 = l > 0 ? r.x + 34 : r.x - 34 - r.w; return x0 > esq - (vertical.matches ? 0 : 4) && x0 + r.w < W - 8 && !caixas.some(c => x0 < c.right && x0 + r.w > c.left && r.yy - 40 < c.bottom && r.yy - 8 > c.top); };
     if (!cabe(r.lado)) r.lado = -r.lado; if (!cabe(r.lado)) { r.d.style.visibility = 'hidden'; continue; }
     const x0 = r.lado > 0 ? r.x + 34 : r.x - 34 - r.w; let y = r.yy - 24;
     for (let k = 0; k < 6; k++) { const c = livres.find(o => x0 < o.x + o.w + 4 && x0 + r.w + 4 > o.x && Math.abs(y - o.y) < 31); if (!c) break; y = c.y + 31; }

@@ -42,7 +42,7 @@ export async function scanAll({ base = BASE, staticMode = false, existingCatalog
   }
 
   // Varre também arquivos HTML avulsos em "Novos/"
-  const { readdir, stat } = await import('node:fs/promises');
+  const { readdir, readFile, stat } = await import('node:fs/promises');
   const novosDir = join(base, 'Novos');
   try {
     const entries = await readdir(novosDir, { withFileTypes: true });
@@ -50,6 +50,7 @@ export async function scanAll({ base = BASE, staticMode = false, existingCatalog
       if (!ent.isFile() || !ent.name.toLowerCase().endsWith('.html')) continue;
       const fullPath = join(novosDir, ent.name);
       const st = await stat(fullPath);
+      const sobre = (await readFile(fullPath, 'utf8')).match(/<meta\s+name="description"\s+content="([^"]*)"/i)?.[1];
       const baseName = ent.name.replace(/\.html$/i, '');
       const slug = baseName
         .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -66,7 +67,7 @@ export async function scanAll({ base = BASE, staticMode = false, existingCatalog
         kind: 'html',
         status: 'ready',
         engine: 'Three.js',
-        description: 'Estudo 3D interativo em botânica, materiais e geometria orgânica.',
+        description: sobre || 'Estudo 3D interativo em botânica, materiais e geometria orgânica.',
         url,
         direct: url,
         ...(existsSync(join(base, 'Launcher', 'web', 'capas', cover)) ? { thumb: `/launcher/capas/${cover}` } : {}),

@@ -1,5 +1,6 @@
 /* ───────────── Mundo 2: papel fotográfico na bandeja de revelação ───────────── */
 const META = {
+  retrato: 1.9,
   titulo: 'Bandeja de Revelação', selo: 'ilustrativo', sub: 'Reação prata-gelatina', cor: hex('#ff8f70'),
   texto: { macro: 'A imagem já está no papel, invisível. O revelador transforma em prata só os cristais que receberam luz.', micro: 'Cristais de haleto entre as fibras. Os expostos viram novelos de prata metálica; os outros seguem claros.' },
   escala: [[0, .15], [.5, 2e-3], [.8, 5e-5], [1, 1e-5]], k: [[0, 1.9], [.5, 1.05], [.8, 9], [1, 11]], un: { macro: 1e-2, micro: 1e-5 }, longe: { macro: 260, micro: 1500 }, micro: .8, abertura: .36,
@@ -20,7 +21,7 @@ const META = {
 };
 
 function criaMundo(ctx) {
-  const macro = new THREE.Scene(), micro = new THREE.Scene(), q = ctx.q, r = rngOf(23), M = {};
+  const macro = ctx.cena(0), micro = ctx.cena(1), q = ctx.q, r = rngOf(23), M = {};
   const A = 16, B = 12.4, NIV = 2.15, PW = 23, PH = 17.25, inclX = new Mola(5.4, .16), inclZ = new Mola(4.8, .16), inspe = new Mola(14, 1), carr = new THREE.Group();
   const U = { uOnda: { value: null }, uRev: { value: null }, uFoto: { value: null }, uCaus: { value: 1 }, uGr: { value: 0 }, uD: { value: 0 }, uGama: { value: 1 }, uLan: { value: 0 } };
   let ondas, rev, tRev = 0, envs, luz, luzU, spot, spotU, fase = 0, agito = 0, segura = false, pulso = 0;
@@ -76,11 +77,13 @@ function criaMundo(ctx) {
   function passoRev(dt) { const u = rev.m.uniforms; u.t.value = rev.a.texture; u.dt.value = dt; u.ag.value = est.v.agita ?? .4; passe(rev.m, rev.b); [rev.a, rev.b] = [rev.b, rev.a]; U.uRev.value = rev.a.texture; tRev += dt; }
   function vaiTempo(t) { if (t < tRev - .01) zeraRev(); while (tRev < t - .01) passoRev(Math.min(1, t - tRev)); renderer.setRenderTarget(null); }
 
-  const CAUS = `uniform sampler2D uOnda;uniform float uCaus;
+  /* 0 na parede, 1 a partir de 8 mm para dentro: a máscara das ondas é em degraus e desenhava um pente nos cantos */
+  const DENTRO = `float dentro(vec2 p){vec2 q=abs((p-.5)*vec2(${(A * 2).toFixed(1)},${(B * 2).toFixed(1)}))-vec2(${(A - 2.62).toFixed(2)},${(B - 2.62).toFixed(2)});return smoothstep(0.,.8,2.5-length(max(q,0.))-min(max(q.x,q.y),0.));}`;
+  const CAUS = DENTRO + `uniform sampler2D uOnda;uniform float uCaus;
     float hh(vec2 p){return texture2D(uOnda,p).x;}
     float caustica(vec2 xz){vec2 p=xz/vec2(${(A * 2).toFixed(1)},${(B * 2).toFixed(1)})+.5;vec2 e=vec2(1./200.,1./155.)*1.6;float c=hh(p);float l=hh(p+vec2(e.x,0.))+hh(p-vec2(e.x,0.))+hh(p+vec2(0.,e.y))+hh(p-vec2(0.,e.y))-4.*c;
       float fi=0.;vec2 w=xz*.42+vec2(uT*.10,-uT*.07);float a=vn(w+vn(w*1.7+uT*.16)*1.6),b=vn(w*1.9-uT*.12+a*2.);fi=pow(1.-abs(2.*a-1.),7.)*.8+pow(1.-abs(2.*b-1.),9.)*.55;
-      return clamp(.62+uCaus*(-l*26.+fi*.85),.18,4.5);}`;
+      return clamp(.62+uCaus*(-l*26.*dentro(p)+fi*.85),.18,4.5);}`;
   const SUB = `if(vO.y<${NIV.toFixed(2)}){float ca=caustica(vO.xz);reflectedLight.directDiffuse*=ca;reflectedLight.directSpecular*=.2;reflectedLight.indirectDiffuse*=.8+.2*ca;}`;
 
   function bandeja() {
@@ -98,8 +101,8 @@ function criaMundo(ctx) {
       nor: 'RELEVO(Hf,vUq,.010);', luz: `{float ca=caustica(vO.xz);reflectedLight.directDiffuse*=mix(1.,ca,.8);reflectedLight.directSpecular*=.25;reflectedLight.indirectDiffuse*=.85+.15*ca;}`, df: 'dfc=uDFc*D*.9+vec3(.03,.012,.01);' }), { em: M.bandeja, rot: [0, .07, 0], pos: [.4, 0, .2] });
     /* Líquido */
     const gL = superficie(200, 60, (u, v, o) => { const e = 1 - Math.pow(1 - v, 1.5), a = A - .12, b = B - .12; borda(u, a * Math.max(.001, e), b * Math.max(.001, e), 2.5 * Math.max(.001, e), o); const d = (1 - e) * b; o.y = NIV + .15 * Math.exp(-d * 3.2); }, { fechaU: true }); { const p = gL.attributes.position, uv = gL.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / (2 * A) + .5, p.getZ(i) / (2 * B) + .5); }
-    M.liq = malha(gL, mat({ color: '#ffffff', roughness: .015, transmission: 1, ior: 1.345, thickness: 1.5, attenuationColor: hex('#e0a45c'), attenuationDistance: 7, dispersion: .6, envMapIntensity: 1, side: THREE.FrontSide }, 'liquido', { u: U, vpars: 'uniform sampler2D uOnda;', v: 'transformed.y+=texture2D(uOnda,uv).x;', fpars: CAUS + 'float Hw(vec2 p){vec2 q=p*vec2(32.,25.);return vn(q*.55+uT*.22)*.05+vn(q*1.5-uT*.35)*.012+vn(q*3.7+uT*.5)*.0025;}',
-      nor: `{vec2 e=vec2(1./200.,1./155.);vec2 gx=vec2(hh(vUq+vec2(e.x,0.))-hh(vUq-vec2(e.x,0.)),hh(vUq+vec2(0.,e.y))-hh(vUq-vec2(0.,e.y)))/(2.*e*vec2(${(A * 2).toFixed(1)},${(B * 2).toFixed(1)}));float w0=Hw(vUq);gx+=vec2(Hw(vUq+vec2(.002,0.))-w0,Hw(vUq+vec2(0.,.002))-w0)/(.002*vec2(${(A * 2).toFixed(1)},${(B * 2).toFixed(1)}))*(.35+.9*uCaus);
+    M.liq = malha(gL, mat({ color: '#ffffff', roughness: .015, transmission: 1, ior: 1.345, thickness: 1.5, attenuationColor: hex('#e0a45c'), attenuationDistance: 7, dispersion: .6, envMapIntensity: 1, side: THREE.FrontSide }, 'liquido', { u: U, vpars: DENTRO + 'uniform sampler2D uOnda;', v: 'transformed.y+=texture2D(uOnda,uv).x*dentro(uv);', fpars: CAUS + 'float Hw(vec2 p){vec2 q=p*vec2(32.,25.);return vn(q*.55+uT*.22)*.05+vn(q*1.5-uT*.35)*.012+vn(q*3.7+uT*.5)*.0025;}',
+      nor: `{vec2 e=vec2(1./200.,1./155.);vec2 gx=vec2(hh(vUq+vec2(e.x,0.))-hh(vUq-vec2(e.x,0.)),hh(vUq+vec2(0.,e.y))-hh(vUq-vec2(0.,e.y)))/(2.*e*vec2(${(A * 2).toFixed(1)},${(B * 2).toFixed(1)}));gx*=dentro(vUq);float w0=Hw(vUq);gx+=vec2(Hw(vUq+vec2(.002,0.))-w0,Hw(vUq+vec2(0.,.002))-w0)/(.002*vec2(${(A * 2).toFixed(1)},${(B * 2).toFixed(1)}))*(.35+.9*uCaus);
         vec3 nl=normalize(vec3(-gx.x,1.,-gx.y));vec3 nw=(viewMatrix*vec4(mat3(cos(-.46),0.,-sin(-.46),0.,1.,0.,sin(-.46),0.,cos(-.46))*nl,0.)).xyz;normal=normalize(mix(normal,normalize(nw),smoothstep(.0,.03,min(min(vUq.x,1.-vUq.x),min(vUq.y,1.-vUq.y)))));}`,
       df: 'dfc=outgoingLight*.35+uDFc*pow(fz,4.);' }), { em: M.bandeja, proj: false });
     M.liq.raycast = () => { };
