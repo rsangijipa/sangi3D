@@ -15,9 +15,37 @@ export class QualityManager {
     this.frameMs = 16.7;
     this.fps = 60;
     this.lastAdapt = 0;
+    this.manual = false;
+    this.shadowEvery = 1;
+  }
+
+  /** Aplica o perfil correspondente ao nível do aparelho (modo automático). */
+  applyLevel(level) {
+    const name = level === 'leve' ? 'Leve' : level === 'ultra' ? 'Cinema' : 'Equilibrado';
+    this.apply(name);
+    this.manual = false;
+    if (level === 'medio') {
+      this.dpr = Math.min(window.devicePixelRatio || 1, 1.1);
+      this.renderer.setPixelRatio(this.dpr);
+      this.resizeShadow(768);
+      this.particleSystem?.setQualityScale(0.45);
+      this.shadowEvery = 4;
+    }
+  }
+
+  resizeShadow(size) {
+    if (!this.sunLight) return;
+    if (this.sunLight.shadow.map) {
+      this.sunLight.shadow.map.dispose();
+      this.sunLight.shadow.map = null;
+    }
+    this.sunLight.shadow.mapSize.set(size, size);
+    this.renderer.shadowMap.needsUpdate = true;
   }
 
   apply(profileName) {
+    this.manual = true;
+    this.shadowEvery = 1;
     this.profile = QUALITY_PROFILES.includes(profileName) ? profileName : 'Equilibrado';
     const maxDpr = window.devicePixelRatio || 1;
     const isLight = this.profile === 'Leve';
@@ -28,14 +56,7 @@ export class QualityManager {
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.shadowMap.enabled = !isLight;
 
-    if (this.sunLight) {
-      const shadowSize = isCinema ? 2048 : isHigh ? 1536 : 1024;
-      if (this.sunLight.shadow.map) {
-        this.sunLight.shadow.map.dispose();
-        this.sunLight.shadow.map = null;
-      }
-      this.sunLight.shadow.mapSize.set(shadowSize, shadowSize);
-    }
+    this.resizeShadow(isCinema ? 2048 : isHigh ? 1536 : 1024);
 
     if (this.particleSystem) {
       const pScale = isLight ? 0.35 : isCinema ? 1.0 : isHigh ? 0.85 : 0.65;
@@ -50,7 +71,7 @@ export class QualityManager {
     // Histerese para evitar oscilação no modo Automático
     if (this.profile === 'Auto' && time - this.lastAdapt > 3.5) {
       this.lastAdapt = time;
-      const maxDpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const maxDpr = Math.min(window.devicePixelRatio || 1, window.S3D?.nivel === 'ultra' ? 2 : 1.5);
       let nextDpr = this.dpr;
       if (this.fps < 30) nextDpr = Math.max(0.75, this.dpr - 0.15);
       else if (this.fps > 54) nextDpr = Math.min(maxDpr, this.dpr + 0.1);

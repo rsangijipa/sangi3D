@@ -1,0 +1,39 @@
+{
+  "name": "sangi3d",
+  "productName": "Sangi3D",
+  "version": "1.0.0",
+  "description": "Sangi3D: cenas 3D interativas",
+  "author": "Sangi3D",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "node ../android-app/build-www.mjs && electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "com.sangi3d.app",
+    "files": [
+      "main.js"
+    ],
+    "extraResources": [
+      {
+        "from": "../android-app/www",
+        "to": "www"
+      }
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Sangi3D"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

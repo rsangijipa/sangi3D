@@ -125,17 +125,38 @@ try {
   throw e;
 }
 
+// ───────────────────────── Nível gráfico ─────────────────────────
+const NIVEL = (window.S3D && window.S3D.nivel) || 'alto';
+const ORDER = ['low', 'medium', 'high', 'ultra'];
+const PERFIL_DO_NIVEL = { leve: 'low', medio: 'medium', alto: 'high', ultra: 'ultra' };
+let mode = 'auto';
+try {
+  const saved = localStorage.getItem('i2t-quality');
+  if (ORDER.includes(saved)) mode = saved;
+} catch {}
+// Nível de construção (geometria, texturas, extras): a escolha manual salva vale mais que o automático.
+const NV = mode === 'auto' ? NIVEL : ['leve', 'medio', 'alto', 'ultra'][ORDER.indexOf(mode)];
+const ULTRA = NV === 'ultra';
+const Q = {
+  leve:  { wall: [150, 80],  back: [30, 40],   boulder: [24, 18], leaf: [1, 3], pebble: 2, pit: 256,  rock: [128, 6], bed: [256, 5],  aniso: 2,  vine: [30, 4],   canopyScale: 1.22, mist: 40, caustic: 3 },
+  medio: { wall: [230, 120], back: [44, 60],   boulder: [30, 22], leaf: [2, 4], pebble: 2, pit: 512,  rock: [256, 6], bed: [512, 5],  aniso: 4,  vine: [48, 5],   canopyScale: 1.09, mist: 55, caustic: 4 },
+  alto:  { wall: [330, 170], back: [60, 80],   boulder: [36, 26], leaf: [2, 6], pebble: 3, pit: 512,  rock: [256, 6], bed: [512, 5],  aniso: 8,  vine: [60, 6],   canopyScale: 1,    mist: 70, caustic: 5 },
+  ultra: { wall: [460, 240], back: [120, 160], boulder: [96, 72], leaf: [3, 8], pebble: 4, pit: 1024, rock: [512, 7], bed: [1024, 7], aniso: 16, vine: [120, 10], canopyScale: 1,    mist: 70, caustic: 5 },
+}[NV];
+
 // ───────────────────────── Renderer / cena / câmera ─────────────────────────
 const app = $('app');
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
+  renderer = new THREE.WebGLRenderer({ antialias: NV !== 'leve', preserveDrawingBuffer: false, powerPreference: 'high-performance' });
 } catch (e) { fatal('WebGL indisponível neste navegador/dispositivo.'); throw e; }
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;   // calibrado na comparação com a foto (cena low-key)
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
+// Cena praticamente estática: fora do 'alto' a sombra é calculada uma vez por perfil.
+renderer.shadowMap.autoUpdate = NV === 'alto';
 app.appendChild(renderer.domElement);
 renderer.domElement.tabIndex = 0;
 
@@ -225,7 +246,7 @@ function noiseTexture({ size = 512, seed = 1, octaves = 5, base = '#888', vary =
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = type === 'color' ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat);
-  t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  t.anisotropy = Math.min(Q.aniso, renderer.capabilities.getMaxAnisotropy());
   return t;
 }
 
@@ -272,11 +293,15 @@ const CAUSTIC_GLSL = /* glsl */`
 uniform float uTime; varying vec3 vWPos;
 float caustic(vec2 uv, float time){
   vec2 p = mod(uv * 6.28318, 6.28318) - 250.0; vec2 i = p; float c = 1.0; float inten = .005;
-  for (int n = 0; n < 5; n++) { float t = time * (1.0 - (3.5 / float(n + 1)));
+  for (int n = 0; n < ${Q.caustic}; n++) { float t = time * (1.0 - (3.5 / float(n + 1)));
     i = p + vec2(cos(t - i.x) + sin(t + i.y), sin(t - i.y) + cos(t + i.x));
     c += 1.0 / length(vec2(p.x / (sin(i.x + t) / inten), p.y / (cos(i.y + t) / inten))); }
-  c /= 5.0; c = 1.17 - pow(c, 1.4); return pow(abs(c), 8.0);
+  c = (1.0 + (c - 1.0) * ${(5 / Q.caustic).toFixed(4)}) / 5.0; c = 1.17 - pow(c, 1.4); return pow(abs(c), 8.0);
 }`;
+const CAUSTIC_A = 'caustic(vWPos.xz * 0.42 + vec2(0.0, uTime*0.02), uTime * 0.55)';
+const CAUSTIC_B = 'caustic(vWPos.xz * 0.9 + 3.1, uTime * 0.7)';
+const CAUSTIC_SUM = NV === 'leve' ? `float cs = 1.5 * ${CAUSTIC_A};`
+  : `float cs = ${CAUSTIC_A} + 0.6 * ${CAUSTIC_B}${ULTRA ? ' + 0.3 * caustic(vWPos.xz * 1.9 + 7.3, uTime * 0.9)' : ''};`;
 function addCaustics(mat, strength) {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = uTime;
@@ -286,8 +311,10 @@ function addCaustics(mat, strength) {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float under = smoothstep(0.02, -0.12, vWPos.y);
         float near = smoothstep(-40.0, -4.0, vWPos.z);
-        float cs = caustic(vWPos.xz * 0.42 + vec2(0.0, uTime*0.02), uTime * 0.55) + 0.6 * caustic(vWPos.xz * 0.9 + 3.1, uTime * 0.7);
-        totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.86, 0.55) * cs * ${strength.toFixed(3)} * under * near;`);
+        if (under * near > 0.0) {
+          ${CAUSTIC_SUM}
+          totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.86, 0.55) * cs * ${strength.toFixed(3)} * under * near;
+        }`);
   };
   mat.customProgramCacheKey = () => 'caustic' + strength;
   return mat;
@@ -295,7 +322,7 @@ function addCaustics(mat, strength) {
 
 // ── Texturas procedurais ──
 /** Normal map de alvéolos (rocha calcária porosa), tileável. */
-function pitNormalTexture(size = 512, cells = 7, seed = 4) {
+function pitNormalTexture(size = Q.pit, cells = 7, seed = 4) {
   const r = rng(seed), pts = [];
   for (let j = 0; j < cells; j++) for (let i = 0; i < cells; i++) pts.push([(i + r()) / cells, (j + r()) / cells]);
   const hgt = new Float32Array(size * size);
@@ -307,17 +334,19 @@ function pitNormalTexture(size = 512, cells = 7, seed = 4) {
       let dx = p[0] - u, dy = p[1] - v; dx -= Math.round(dx); dy -= Math.round(dy);
       const d = Math.hypot(dx, dy) * cells; if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) f2 = d;
     }
-    hgt[y * size + x] = -sstep(0.0, 0.55, f2 - f1) + 0.15 * Math.sin(u * 90 + v * 60) * Math.sin(v * 70);
+    hgt[y * size + x] = -sstep(0.0, 0.55, f2 - f1) + 0.15 * Math.sin(u * 90 + v * 60) * Math.sin(v * 70)
+      + (size > 512 ? 0.035 * hash3(x >> 2, y >> 2, seed) : 0); // grão fino no ultra
   }
   const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'); const img = g.createImageData(size, size);
   const H = (x, y) => hgt[((y + size) % size) * size + ((x + size) % size)];
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const nx = (H(x - 1, y) - H(x + 1, y)) * 3.0, ny = (H(x, y - 1) - H(x, y + 1)) * 3.0, l = Math.hypot(nx, ny, 1);
+    const k3 = 3.0 * size / 512; // inclinação independente do tamanho da textura
+    const nx = (H(x - 1, y) - H(x + 1, y)) * k3, ny = (H(x, y - 1) - H(x, y + 1)) * k3, l = Math.hypot(nx, ny, 1);
     const k = (y * size + x) * 4; img.data[k] = (nx / l * 0.5 + 0.5) * 255; img.data[k + 1] = (ny / l * 0.5 + 0.5) * 255; img.data[k + 2] = (1 / l * 0.5 + 0.5) * 255; img.data[k + 3] = 255;
   }
   g.putImageData(img, 0, 0);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t;
+  t.anisotropy = Math.min(Q.aniso, renderer.capabilities.getMaxAnisotropy()); return t;
 }
 /** Folha tropical ovalada com nervura central e laterais (alfa recortado). */
 function leafTexture() {
@@ -370,14 +399,14 @@ function halfWidth(side, y, z) {
 
 // ── Paredes do cânion (malha deslocada real, não plano texturizado) ──
 const pitNormal = pitNormalTexture();
-const rockDetail = noiseTexture({ seed: 21, base: '#ffffff', vary: 0.22, octaves: 6, size: 256 });
+const rockDetail = noiseTexture({ seed: 21, base: '#ffffff', vary: 0.22, octaves: Q.rock[1], size: Q.rock[0] });
 const C = (h) => new THREE.Color(h);
 const COL = {
   tan: C('#9a8d66'), tanLight: C('#c2b48a'), pale: C('#b9b6a2'), pit: C('#3d3726'), ochre: C('#b5682c'),
   moss: C('#5c6b23'), mossDark: C('#27310f'), mossLeft: C('#33421a'), leftRock: C('#4a4a3a'),
 };
 function buildWall(side) {
-  const NZ = 330, NY = 170, z0 = 8, z1 = -80, y0 = -1.4, y1 = H_WALL + 2;
+  const [NZ, NY] = Q.wall, z0 = 8, z1 = -80, y0 = -1.4, y1 = H_WALL + 2;
   const pos = new Float32Array((NZ + 1) * (NY + 1) * 3), col = new Float32Array(pos.length), uv = new Float32Array((NZ + 1) * (NY + 1) * 2);
   const c = new THREE.Color();
   let p = 0, q = 0;
@@ -441,7 +470,7 @@ world.add(buildWall(1), buildWall(-1));
 
 // Fundo do cânion: massa rochosa distante que fecha a perspectiva (some na névoa)
 {
-  const g = new THREE.PlaneGeometry(20, 34, 60, 80); const pa = g.attributes.position;
+  const g = new THREE.PlaneGeometry(20, 34, ...Q.back); const pa = g.attributes.position;
   for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i); pa.setZ(i, fbm(x * 0.15, y * 0.15, 3, 4) * 3 - (Math.abs(x) < 1.6 && y < -6 ? 6 : 0)); }
   g.computeVertexNormals();
   const back = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#6f6a4c', roughness: 0.95, normalMap: pitNormal }));
@@ -449,19 +478,20 @@ world.add(buildWall(1), buildWall(-1));
 }
 
 // ── Leito do rio + seixos (vistos através da água) ──
+const underwater = []; // tudo abaixo de y=0: não precisa entrar no passe de reflexo
 {
   const g = new THREE.PlaneGeometry(16, 90, 80, 300); g.rotateX(-Math.PI / 2); const pa = g.attributes.position;
   for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), z = pa.getZ(i);
     pa.setY(i, -0.42 - 0.25 * sstep(-6, -30, z) - 0.25 * sstep(0, 3, -Math.abs(x) + 2) + fbm(x * 0.5, z * 0.5, 2, 3) * 0.12 + 0.35 * sstep(2.2, 4.5, Math.abs(x))); }
   g.computeVertexNormals();
-  const bedMat = addCaustics(new THREE.MeshStandardMaterial({ map: noiseTexture({ seed: 7, base: '#7a5c32', vary: 0.45, repeat: 18 }), roughness: 0.95 }), 2.2);
-  const bed = new THREE.Mesh(g, bedMat); bed.position.z = -37; bed.receiveShadow = true; bed.name = 'P1_leito'; world.add(bed);
+  const bedMat = addCaustics(new THREE.MeshStandardMaterial({ map: noiseTexture({ seed: 7, base: '#7a5c32', vary: 0.45, repeat: 18, size: Q.bed[0], octaves: Q.bed[1] }), roughness: 0.95 }), 2.2);
+  const bed = new THREE.Mesh(g, bedMat); bed.position.z = -37; bed.receiveShadow = true; bed.name = 'P1_leito'; world.add(bed); underwater.push(bed);
 }
 const PEBBLE_TOTAL = 1500;
 const pebbles = (() => {
-  const g = new THREE.IcosahedronGeometry(1, 3); const pa = g.attributes.position; const v = new THREE.Vector3();
+  const g = new THREE.IcosahedronGeometry(1, Q.pebble); const pa = g.attributes.position; const v = new THREE.Vector3();
   for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i); const k = 1 + fbm(v.x * 1.3, v.y * 1.3, v.z * 1.3, 3) * 0.35; pa.setXYZ(i, v.x * k, v.y * k, v.z * k); }
-  g.computeVertexNormals();
+  if (!ULTRA) g.computeVertexNormals(); // ultra: mantém normais suaves (seixos arredondados)
   const mat = addCaustics(new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0, map: noiseTexture({ seed: 31, base: '#ffffff', vary: 0.3, size: 128 }) }), 2.6);
   const im = new THREE.InstancedMesh(g, mat, PEBBLE_TOTAL); im.name = 'P1_seixos'; im.receiveShadow = true; im.castShadow = false;
   const r = rng(77), m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), pp = new THREE.Vector3(), cc = new THREE.Color();
@@ -476,12 +506,26 @@ const pebbles = (() => {
     m4.compose(pp, qq, s); im.setMatrixAt(i, m4);
     cc.set(tones[Math.floor(r() * tones.length)]).multiplyScalar(0.8 + r() * 0.45); im.setColorAt(i, cc);
   }
-  world.add(im); return im;
+  world.add(im); underwater.push(im);
+  if (ULTRA) { // cascalho miúdo entre os seixos (sorteio próprio, não altera o principal)
+    const n = 3500, gravel = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), mat, n), rr = rng(771);
+    gravel.name = 'P2_cascalho'; gravel.receiveShadow = true;
+    for (let i = 0; i < n; i++) {
+      const z = 3.2 - Math.pow(rr(), 1.6) * 22, lim = halfWidth(1, 0, z) * 0.95, liml = halfWidth(-1, 0, z) * 0.95;
+      const sc = 0.018 + rr() * 0.04;
+      s.set(sc, sc * 0.55, sc * (0.8 + rr() * 0.5));
+      pp.set(-liml + rr() * (lim + liml), -0.45 - 0.25 * sstep(-6, -30, z) + rr() * 0.05, z);
+      m4.compose(pp, qq.setFromEuler(e.set(0, rr() * 6.28, 0)), s); gravel.setMatrixAt(i, m4);
+      gravel.setColorAt(i, cc.set(tones[Math.floor(rr() * tones.length)]).multiplyScalar(0.8 + rr() * 0.5));
+    }
+    world.add(gravel); underwater.push(gravel);
+  }
+  return im;
 })();
 
 // ── Rochas da margem esquerda (matacão com musgo + pedra em primeiro plano) ──
 function boulder(seed, pos, scale, mossy = 1) {
-  const g = new THREE.SphereGeometry(1, 36, 26); const pa = g.attributes.position; const v = new THREE.Vector3();
+  const g = new THREE.SphereGeometry(1, ...Q.boulder); const pa = g.attributes.position; const v = new THREE.Vector3();
   const col = new Float32Array(pa.count * 3); const c = new THREE.Color();
   for (let i = 0; i < pa.count; i++) {
     v.fromBufferAttribute(pa, i);
@@ -505,13 +549,16 @@ function boulder(seed, pos, scale, mossy = 1) {
 
 // ── Vegetação: folhas instanciadas (arbusto tropical, dossel, plantas na parede) ──
 const leafGeo = (() => {
-  const g = new THREE.PlaneGeometry(0.5, 1, 2, 6); g.translate(0, 0.5, 0); const pa = g.attributes.position;
+  const g = new THREE.PlaneGeometry(0.5, 1, ...Q.leaf); g.translate(0, 0.5, 0); const pa = g.attributes.position;
   for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i); pa.setZ(i, 0.18 * y * y + 0.1 * Math.abs(x)); }
   g.computeVertexNormals(); return g;
 })();
 const leafTex = leafTexture();
-const leafMat = new THREE.MeshPhysicalMaterial({ map: leafTex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.42, metalness: 0, sheen: 0.35, sheenRoughness: 0.65, sheenColor: new THREE.Color(0x88b84a), emissive: '#1d2a0a', emissiveIntensity: 0.25 });
-const canopyMat = new THREE.MeshPhysicalMaterial({ map: leafTex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.6, sheen: 0.35, sheenRoughness: 0.65, sheenColor: new THREE.Color(0xa0c85a), emissive: '#6f8a2a', emissiveIntensity: 0.35 });
+// leve: material Standard (sem sheen), bem mais barato por pixel
+const LeafMaterial = NV === 'leve' ? THREE.MeshStandardMaterial : THREE.MeshPhysicalMaterial;
+const sheen = (m) => (NV === 'leve' ? {} : m);
+const leafMat = new LeafMaterial({ map: leafTex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.42, metalness: 0, ...sheen({ sheen: 0.35, sheenRoughness: 0.65, sheenColor: new THREE.Color(0x88b84a) }), emissive: '#1d2a0a', emissiveIntensity: 0.25 });
+const canopyMat = new LeafMaterial({ map: leafTex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.6, ...sheen({ sheen: 0.35, sheenRoughness: 0.65, sheenColor: new THREE.Color(0xa0c85a) }), emissive: '#6f8a2a', emissiveIntensity: 0.35 });
 function leafSet(name, mat, list) {
   const im = new THREE.InstancedMesh(leafGeo, mat, list.length); im.name = name; im.receiveShadow = true;
   const m4 = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), c = new THREE.Color();
@@ -562,7 +609,10 @@ let canopy, CANOPY_TOTAL;
         size: 0.12 + r() * 0.16, hue: (r() - 0.5) * 0.05, sat: r() * 0.15, lit: (r() - 0.5) * 0.15 });
     }
   }
-  CANOPY_TOTAL = leaves.length; canopy = leafSet('P2_dossel_e_plantas', canopyMat, leaves); world.add(canopy);
+  // Intercala a ordem: reduzir .count rareia o dossel por igual, sem apagar as touceiras do fim da lista.
+  const mixed = leaves.map((L, i) => [(i * 0.6180339887) % 1, L]).sort((a, b) => a[0] - b[0])
+    .map(([, L]) => { L.size *= Q.canopyScale; return L; });
+  CANOPY_TOTAL = mixed.length; canopy = leafSet('P2_dossel_e_plantas', canopyMat, mixed); world.add(canopy);
   animated.push((t) => { canopy.rotation.x = Math.sin(t * 0.35) * 0.0015; });
 }
 // Cipós pendentes (lianas orgânicas com sinuosidade natural e folhas esparsas)
@@ -587,7 +637,7 @@ let canopy, CANOPY_TOTAL;
         vineLeaves.push({ pos: p.clone(), dir: V(0.5 + (r() - 0.5), -0.6, 0.3), normal: V(0, 1, 0.4), size: 0.14 + r() * 0.08, hue: 0.02, sat: 0.1, lit: 0.02 });
       }
     }
-    const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.018 + r() * 0.014, 6), mat);
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Q.vine[0], 0.018 + r() * 0.014, Q.vine[1]), mat);
     tube.castShadow = true; g.add(tube);
   });
   if (vineLeaves.length) g.add(leafSet('P1_cipos_folhas', leafMat, vineLeaves));
@@ -618,6 +668,9 @@ let water;
         d += vec2(cos(p.x*1.7 + t*1.1), sin(p.y*1.3 - t*0.9)) * 0.5;
         d += vec2(sin(p.y*3.9 + p.x*1.3 + t*1.7), cos(p.x*4.3 - t*1.5)) * 0.25;
         d += vec2(cos(p.x*9.1 - p.y*2.0 + t*2.3), sin(p.y*8.3 + t*2.1)) * 0.12;
+        #ifdef ULTRA_WATER
+        d += vec2(sin(p.x*19.0 + p.y*7.0 - t*3.1), cos(p.y*21.0 - p.x*5.0 + t*2.7)) * 0.055;
+        #endif
         return d;
       }
       void main(){
@@ -633,13 +686,22 @@ let water;
         vec3 deep = mix(color, color * vec3(.46, .85, .89), depthMix);
         vec3 rgb = mix(deep, refl, clamp(fres + 0.25*depthMix, 0.0, 1.0));
         float a = clamp(mix(0.12, 1.0, fres) + depthMix * 0.75, 0.0, 1.0);
+        #ifdef ULTRA_WATER
+        float glint = pow(max(dot(reflect(-V, n), normalize(vec3(-0.25, 0.75, -0.6))), 0.0), 220.0);
+        rgb += vec3(1.0, 0.92, 0.7) * glint * 0.9; a = max(a, glint);
+        #endif
         gl_FragColor = vec4(rgb, a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         #include <fog_fragment>
       }`,
   };
-  water = new Reflector(new THREE.PlaneGeometry(16, 90), { shader, color: '#1b2412', textureWidth: 1024, textureHeight: 1024, clipBias: 0.003, multisample: 0 });
+  water = new Reflector(new THREE.PlaneGeometry(16, 90), { shader, color: '#1b2412', textureWidth: 1024, textureHeight: 1024, clipBias: 0.003, multisample: ULTRA ? 2 : 0 });
+  if (ULTRA) water.material.defines = { ...water.material.defines, ULTRA_WATER: 1 };
+  const mirror = water.onBeforeRender;
+  water.onBeforeRender = function (...args) { // fundo do rio é recortado no reflexo: não desenhar
+    underwater.forEach((o) => { o.visible = false; }); mirror.apply(this, args); underwater.forEach((o) => { o.visible = true; });
+  };
   water.material.transparent = true; water.material.fog = true; water.material.uniforms.uTime = uTime;
   water.rotation.x = -Math.PI / 2; water.position.set(0, 0, -37); water.name = 'P0_agua'; water.renderOrder = 2;
   world.add(water);
@@ -654,6 +716,14 @@ const rays = new THREE.Group(); rays.name = 'P2_raios';
     m.position.set(-0.5 + r() * 2.0, 19, -14 - r() * 20); m.rotation.set(0, (r() - 0.5) * 0.6, 0.18 + (r() - 0.5) * 0.2); m.userData.base = m.material.opacity; m.userData.ph = r() * 6;
     rays.add(m);
   }
+  if (NV === 'leve') rays.children.forEach((m, i) => { m.visible = i % 2 === 0; m.userData.base *= 1.4; });
+  if (ULTRA) { const re = rng(405);
+    for (let i = 0; i < 9; i++) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.25 + re() * 0.7, 20), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.012 + re() * 0.016, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+      m.position.set(-1.2 + re() * 3.0, 17, -10 - re() * 32); m.rotation.set(0, (re() - 0.5) * 0.6, 0.18 + (re() - 0.5) * 0.2); m.userData.base = m.material.opacity; m.userData.ph = re() * 6;
+      rays.add(m);
+    }
+  }
   world.add(rays);
   animated.push((t) => rays.children.forEach((m) => { m.material.opacity = m.userData.base * (0.8 + 0.2 * Math.sin(t * 0.4 + m.userData.ph)); }));
 }
@@ -666,38 +736,41 @@ const rays = new THREE.Group(); rays.name = 'P2_raios';
   fishGeo.scale(0.55, 0.75, 2.2);
   const fishMat = new THREE.MeshStandardMaterial({ color: '#d8b468', roughness: 0.28, metalness: 0.35 });
   const fishes = [];
-  for (let i = 0; i < 9; i++) {
+  const addFish = (r) => {
     const fm = new THREE.Mesh(fishGeo, fishMat);
     const fx = (r() - 0.5) * 2.8, fz = 1.5 - r() * 14, fy = -0.14 - r() * 0.08;
     fm.position.set(fx, fy, fz);
     world.add(fm);
     fishes.push({ mesh: fm, cx: fx, cz: fz, y: fy, radX: 0.35 + r() * 0.6, radZ: 0.8 + r() * 1.4, spd: 0.55 + r() * 0.6, ph: r() * 6.28 });
-  }
+  };
+  for (let i = 0; i < 9; i++) addFish(r);
 
   // 2. Borboletas azuis (Morpho) cruzando os raios de sol
   const wingGeo = new THREE.PlaneGeometry(0.075, 0.095); wingGeo.translate(0.037, 0, 0);
   const morphoMat = new THREE.MeshStandardMaterial({ color: '#3ba8f5', emissive: '#103868', emissiveIntensity: 0.35, roughness: 0.3, metalness: 0.25, side: THREE.DoubleSide });
   const butterflies = [];
-  for (let i = 0; i < 4; i++) {
+  const addButterfly = (r) => {
     const bg = new THREE.Group();
     const wL = new THREE.Mesh(wingGeo, morphoMat), wR = new THREE.Mesh(wingGeo, morphoMat);
     wR.scale.x = -1; bg.add(wL, wR);
     bg.position.set((r() - 0.5) * 2.5, 0.65 + r() * 1.2, -1 - r() * 12);
     world.add(bg);
     butterflies.push({ mesh: bg, wL, wR, anchor: bg.position.clone(), ph: r() * 6.28, spd: 0.7 + r() * 0.5 });
-  }
+  };
+  for (let i = 0; i < 4; i++) addButterfly(r);
 
   // 3. Folhas caídas derivando suavemente com a correnteza
   const floatMat = new THREE.MeshStandardMaterial({ map: leafTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.55, color: '#9ab04c' });
   const floatLeaves = [];
-  for (let i = 0; i < 10; i++) {
+  const addFloatLeaf = (r) => {
     const lf = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.22), floatMat);
     lf.rotation.x = -Math.PI / 2;
     lf.rotation.z = r() * 6.28;
     lf.position.set((r() - 0.5) * 3.0, 0.014, -22 + r() * 26);
     world.add(lf);
     floatLeaves.push({ mesh: lf, spd: 0.16 + r() * 0.12, ph: r() * 6.28 });
-  }
+  };
+  for (let i = 0; i < 10; i++) addFloatLeaf(r);
 
   // 4. Partículas sutis de névoa úmida sobre a água
   const mistCount = 70;
@@ -710,7 +783,22 @@ const rays = new THREE.Group(); rays.name = 'P2_raios';
   const mistGeo = new THREE.BufferGeometry();
   mistGeo.setAttribute('position', new THREE.BufferAttribute(mistPos, 3));
   const mistPts = new THREE.Points(mistGeo, new THREE.PointsMaterial({ color: '#e6f0de', size: 0.045, transparent: true, opacity: 0.22, depthWrite: false }));
+  mistGeo.setDrawRange(0, Q.mist);
   world.add(mistPts);
+
+  // Extras do ultra (sorteio próprio): mais vida no rio e poeira luminosa nos feixes
+  let motes = null;
+  if (ULTRA) {
+    const re = rng(809);
+    for (let i = 0; i < 9; i++) addFish(re);
+    for (let i = 0; i < 4; i++) addButterfly(re);
+    for (let i = 0; i < 18; i++) addFloatLeaf(re);
+    const n = 1400, pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { pos[i * 3] = (re() - 0.5) * 6; pos[i * 3 + 1] = 0.15 + Math.pow(re(), 1.4) * 11; pos[i * 3 + 2] = 3 - re() * 36; }
+    const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    motes = new THREE.Points(mg, new THREE.PointsMaterial({ color: '#fff0c4', size: 0.024, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+    motes.name = 'P2_poeira'; world.add(motes);
+  }
 
   // 5. Ondulações concêntricas interativas ao clicar na água
   const rippleGeo = new THREE.RingGeometry(0.08, 0.105, 28); rippleGeo.rotateX(-Math.PI / 2);
@@ -757,6 +845,7 @@ const rays = new THREE.Group(); rays.name = 'P2_raios';
       if (fl.mesh.position.z > 5.5) fl.mesh.position.z = -24;
     }
     mistPts.position.y = Math.sin(t * 0.3) * 0.06;
+    if (motes) motes.position.set(Math.sin(t * 0.17) * 0.18, Math.sin(t * 0.23) * 0.14, Math.cos(t * 0.13) * 0.2);
     for (let i = activeRipples.length - 1; i >= 0; i--) {
       const rp = activeRipples[i];
       rp.age += dt;
@@ -764,6 +853,52 @@ const rays = new THREE.Group(); rays.name = 'P2_raios';
       if (p >= 1) { world.remove(rp.mesh); rp.mesh.material.dispose(); activeRipples.splice(i, 1); }
       else { rp.mesh.scale.setScalar(1 + p * 8.5); rp.mesh.material.opacity = (1 - p) * 0.5; }
     }
+  });
+}
+
+// ── Horizonte rico (só ultra): árvores na borda, plantas nas paredes distantes, relevo ao fundo e véus de névoa ──
+if (ULTRA) {
+  const r = rng(909), leaves = [], trunks = [];
+  const tuft = (cx, cy, cz, n, rad, size, lit) => {
+    for (let k = 0; k < n; k++) {
+      const a = r() * 6.28, b = r() * 2 - 1, q = Math.cbrt(r()) * rad, h = Math.sqrt(1 - b * b);
+      leaves.push({ pos: V(cx + Math.cos(a) * h * q, cy + b * q * 0.7, cz + Math.sin(a) * h * q), dir: V(r() - 0.5, -0.5 + r(), r() - 0.5), normal: V(r() - 0.5, 0.3 + r(), 0.4 + r()),
+        size: size * (0.7 + r() * 0.6), hue: (r() - 0.5) * 0.06, sat: r() * 0.15 - 0.05, lit: lit + (r() - 0.5) * 0.14 });
+    }
+  };
+  // árvores sobre a borda das duas paredes
+  for (let i = 0; i < 56; i++) {
+    const side = i % 2 ? 1 : -1, z = 4 - r() * 80, x = side * (halfWidth(side, H_WALL, z) + 0.8 + r() * 3.2), h = 2 + r() * 4;
+    trunks.push([x, H_WALL + 1.2 + h / 2, z, h]);
+    tuft(x, H_WALL + 1.4 + h, z, 80, 1.2 + r() * 1.3, 0.55, -0.02);
+  }
+  // moitas presas às paredes, rareando perto da câmera para não mudar o primeiro plano
+  for (let i = 0; i < 130; i++) {
+    const side = r() < 0.6 ? -1 : 1, z = -24 - r() * 52, y = 1.5 + Math.pow(r(), 0.8) * 20;
+    tuft(side * (halfWidth(side, y, z) - 0.25), y, z, 26, 0.35 + r() * 0.6, 0.24, -0.04);
+  }
+  // mata fechando o fundo do cânion, em duas camadas
+  for (let i = 0; i < 70; i++) tuft((r() - 0.5) * 11, 3 + r() * 27, -76.5 + r() * 4, 34, 0.8 + r() * 1.3, 0.62, -0.06);
+  const far = leafSet('P2_vegetacao_horizonte', canopyMat, leaves); world.add(far);
+  const tm = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.18, 1, 7), new THREE.MeshStandardMaterial({ color: '#3f3524', roughness: 0.95 }), trunks.length);
+  const m4 = new THREE.Matrix4();
+  trunks.forEach(([x, y, z, h], i) => tm.setMatrixAt(i, m4.makeScale(1, h, 1).setPosition(x, y, z)));
+  tm.name = 'P2_troncos_horizonte'; world.add(tm);
+  // esporões rochosos distantes junto às paredes (o canal do rio fica livre)
+  [[-1, -46, 1.6, 7], [1, -52, 1.3, 11], [-1, -60, 1.9, 14], [1, -67, 1.7, 8]].forEach(([side, z, w, h], i) => {
+    const m = boulder(31 + i, V(side * halfWidth(side, 1, z), h * 0.25, z), V(w, h, w * 1.6), 0.8);
+    m.name = 'P2_esporao_distante'; m.castShadow = false; world.add(m);
+  });
+  // véus de névoa em camadas de distância (acompanham a cor do céu do clima escolhido)
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g2 = c.getContext('2d');
+  const gr = g2.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g2.fillStyle = gr; g2.fillRect(0, 0, 128, 128);
+  const soft = new THREE.CanvasTexture(c);
+  [[-30, 5, 0.045], [-46, 8, 0.07], [-63, 11, 0.09]].forEach(([z, y, o]) => {
+    const mm = new THREE.MeshBasicMaterial({ map: soft, transparent: true, opacity: o, depthWrite: false });
+    mm.color = scene.background;
+    const veil = new THREE.Mesh(new THREE.PlaneGeometry(13, 12), mm);
+    veil.position.set(0.5, y, z); veil.renderOrder = 3; veil.name = 'P2_nevoa'; world.add(veil);
   });
 }
 
@@ -780,24 +915,25 @@ const PROFILES = {
   high:   { dpr: 1.5,  shadow: 2048, shadows: true,  density: 1.0 },
   ultra:  { dpr: 2,    shadow: 4096, shadows: true,  density: 1.0 },
 };
-const ORDER = ['low', 'medium', 'high', 'ultra'];
-let mode = 'auto', current = 'high', lastFps = 0;
-try {
-  const saved = localStorage.getItem('i2t-quality');
-  if (ORDER.includes(saved)) mode = saved;
-} catch {}
+let current = 'high', lastFps = 0;
 $('selQ').value = mode;
+const nivelAtual = () => (window.S3D && window.S3D.nivel) || NIVEL;
+const autoProfile = () => PERFIL_DO_NIVEL[nivelAtual()] || 'high';
+// Automático não passa do nível do aparelho ('alto' ainda pode subir para Ultra, como antes).
+const autoMax = () => (nivelAtual() === 'alto' ? ORDER.length - 1 : ORDER.indexOf(autoProfile()));
 function applyProfile(name) {
   current = name; const p = PROFILES[name];
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, p.dpr));
   renderer.shadowMap.enabled = p.shadows;
   if (sun.shadow.mapSize.x !== p.shadow) { sun.shadow.mapSize.set(p.shadow, p.shadow); sun.shadow.map?.dispose(); sun.shadow.map = null; }
   applyDensity(p.density);
+  renderer.shadowMap.needsUpdate = true;
   resize();
   setStatus();
 }
 const isMobile = matchMedia('(pointer:coarse)').matches;
-applyProfile(mode === 'auto' ? (isMobile ? 'medium' : 'high') : mode);
+applyProfile(mode === 'auto' ? autoProfile() : mode);
+addEventListener('s3d:nivel', () => { if (mode === 'auto') applyProfile(autoProfile()); });
 
 // Auto: janela estável, ignora aquecimento, histerese (3 s para baixar, 12 s para subir).
 const auto = { warm: 2, acc: 0, frames: 0, low: 0, high: 0, cooldown: 0 };
@@ -813,7 +949,7 @@ function autoTune(dt) {
   auto.high = fps > goal * 1.15 ? auto.high + 1 : 0;
   const i = ORDER.indexOf(current);
   if (auto.low >= 3 && i > 0) { applyProfile(ORDER[i - 1]); auto.low = 0; auto.cooldown = 4; }
-  else if (auto.high >= 12 && i < ORDER.length - 1) { applyProfile(ORDER[i + 1]); auto.high = 0; auto.cooldown = 6; }
+  else if (auto.high >= 12 && i < autoMax()) { applyProfile(ORDER[i + 1]); auto.high = 0; auto.cooldown = 6; }
   lastFps = fps; setStatus();
 }
 function setStatus() {
@@ -979,7 +1115,7 @@ const syncMotion = () => { $('btnMotion').setAttribute('aria-pressed', String(!m
 $('btnMotion').onclick = () => { motionOn = !motionOn; syncMotion(); };
 syncMotion();
 $('selQ').onchange = (e) => { mode = e.target.value; try { localStorage.setItem('i2t-quality', mode); } catch {}
-  auto.warm = 2; auto.low = auto.high = 0; applyProfile(mode === 'auto' ? current : mode); };
+  auto.warm = 2; auto.low = auto.high = 0; applyProfile(mode === 'auto' ? autoProfile() : mode); };
 $('btnFull').onclick = async () => { try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(); }
   catch { $('status').textContent = 'Tela cheia não suportada aqui.'; } };
 if (!document.documentElement.requestFullscreen) $('btnFull').hidden = true;

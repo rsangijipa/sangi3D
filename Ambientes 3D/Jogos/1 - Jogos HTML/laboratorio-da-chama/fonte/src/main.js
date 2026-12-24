@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { QUALITY, ORDER, FLAME, ZONES } from './config.js';
+import { QUALITY, ORDER, FLAME, ZONES, NIVEL, SHADOW_EVERY } from './config.js';
 import { Air } from './air.js';
 import { FlameSim } from './flameSim.js';
 import { makeFlameUniforms, makeFlameMesh, makeSlice } from './flameRender.js';
@@ -16,12 +16,13 @@ const fail = (msg) => { const l = $('#loading'); l.hidden = false; l.textContent
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); }
 catch (e) { fail('Este laboratório precisa de WebGL 2. Ative a aceleração gráfica ou use outro navegador.'); throw e; }
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = NIVEL === 'leve' ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NoToneMapping;
 
 const reducedMQ = matchMedia('(prefers-reduced-motion: reduce)');
 const small = matchMedia('(pointer: coarse)').matches || innerWidth < 760;
-let qAuto = true, qName = small ? 'media' : 'alta', q = QUALITY[qName];
+let qAuto = true, qName = { leve: 'baixa', medio: 'media', ultra: 'ultra' }[NIVEL] || (small ? 'media' : 'alta'), q = QUALITY[qName];
+let qCeil = { leve: 0, medio: 1, ultra: 3 }[NIVEL] ?? (small ? 1 : 2); // teto da qualidade automática
 
 const state = { mode: 0, tool: 'mover', speed: 1, paused: false, bundle: false, extended: true, amb: .3, aperture: .45, autoFocus: true, focusPoint: new THREE.Vector3(), exposure: 1, calm: reducedMQ.matches, canBlow: true, tracers: false, selected: null, realPuff: false };
 
@@ -70,7 +71,7 @@ function applyShadows() {
 function resize(forceRatio) {
   const w = innerWidth, h = innerHeight;
   let ratio = forceRatio || Math.min(devicePixelRatio || 1, q.dpr);
-  ratio = Math.min(ratio, Math.sqrt((forceRatio ? 5.5e6 : 3.2e6) / (w * h)));
+  ratio = Math.min(ratio, Math.sqrt((forceRatio ? 5.5e6 : q.maxPx || 3.2e6) / (w * h)));
   renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
   const bw = Math.floor(w * ratio), bh = Math.floor(h * ratio);
   post.setSize(bw, bh, q); camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -81,8 +82,9 @@ function setQuality(name) {
   makeFlames(); smoke.cap = q.smoke; smoke.n = Math.min(smoke.n, q.smoke); history.length = 0;
   lab.mirror.getRenderTarget().setSize(q.mirror, Math.round(q.mirror * 1.42));
   lab.cubeRT.setSize(q.cube, q.cube); cubeDirty = true;
-  applyShadows(); resize(); updateRewind();
+  smokeDetail(); applyShadows(); resize(); updateRewind();
 }
+function smokeDetail() { const u = smoke.mat.uniforms, hi = qName === 'ultra'; u.uFine.value = hi ? .75 : 1; u.uDens.value = hi ? .65 : 1; }
 
 // ---------- histórico (câmera lenta com rebobinagem) ----------
 const history = []; const HDT = 1 / 90, HMAX = 360; let hAcc = 0, scrub = 0;
@@ -404,6 +406,8 @@ function updateVisuals(dt) {
 function render() {
   rig.update(Math.min(.05, lastDt));
   const bh = post.sceneRT.height, mode = state.mode;
+  if (SHADOW_EVERY > 1) { renderer.shadowMap.autoUpdate = false; if (frame % SHADOW_EVERY === 0) renderer.shadowMap.needsUpdate = true; }
+  if (lab.dust) { const u = lab.dust.material.uniforms; u.uTime.value = wallT; u.uLit.value = sim.lit; u.uScale.value = bh / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))); }
   // reflexo curvo: captura periódica da cena ao redor da esfera
   if (cubeDirty || (!state.paused && frame % q.cubeEvery === 0)) {
     lab.sphere.getWorldPosition(lab.cubeCam.position); lab.sphereGroup.visible = false; lab.mirror.visible = false;
@@ -475,9 +479,9 @@ function tick(now) {
   if (raw > 0 && raw < .5) avg += (raw * 1000 - avg) * .05;
   cool -= dt;
   if (qAuto && cool <= 0) {
-    slow = avg > 31 ? slow + dt : 0; fast = avg < 17.5 ? fast + dt : 0; const i = ORDER.indexOf(qName);
-    if (slow > 3 && i > 0) { setQuality(ORDER[i - 1]); cool = 10; slow = 0; }
-    else if (fast > 12 && i < (small ? 1 : 2)) { setQuality(ORDER[i + 1]); cool = 20; fast = 0; }
+    slow = avg > (qName === 'ultra' ? 22 : 31) ? slow + dt : 0; fast = avg < 17.5 ? fast + dt : 0; const i = ORDER.indexOf(qName);
+    if (slow > 3 && i > 0) { if (i === 3) qCeil = 2; setQuality(ORDER[i - 1]); cool = 10; slow = 0; }
+    else if (fast > 12 && i < qCeil) { setQuality(ORDER[i + 1]); cool = 20; fast = 0; }
   }
   if (frame % 40 === 0) $('#nPerf').textContent = `Perfil ${qName}${qAuto ? ' (automático)' : ''} · ${Math.round(1000 / Math.max(avg, 1))} quadros/s neste aparelho`;
 }
@@ -494,7 +498,9 @@ function dispose() {
 }
 addEventListener('pagehide', (e) => { if (!e.persisted) dispose(); });
 
-smoke.cap = q.smoke; applyShadows(); resize(); rig.view('macro', true); setView('macro'); setMode(0); setTool('mover'); syncControls();
+smoke.cap = q.smoke; smokeDetail(); camera.layers.enable(3);
+addEventListener('s3d:nivel', (e) => { const n = { leve: 0, medio: 1, alto: 2, ultra: 3 }[e.detail]; if (n < qCeil) { qCeil = n; if (qAuto && ORDER.indexOf(qName) > n) setQuality(ORDER[n]); } });
+applyShadows(); resize(); rig.view('macro', true); setView('macro'); setMode(0); setTool('mover'); syncControls();
 for (let i = 0; i < 90; i++) advance(1 / 90);
 $('#loading').hidden = true; start();
 hint(small ? 'Arraste para observar; use dois dedos para aproximar. Experimente "Desenhar vento".' : 'Arraste para observar e role para aproximar. Tecla M: desenhar vento. Tecla B: soprar.');

@@ -24,6 +24,8 @@ import { UIController } from './ui/UIController.js';
 import { LabModal } from './ui/LabModal.js';
 
 const $ = (id) => document.getElementById(id);
+// Nível gráfico definido por s3d-ajustes.js (leve, medio, alto, ultra)
+const NIVEL = (typeof window !== 'undefined' && window.S3D && window.S3D.nivel) || 'alto';
 
 class EstufaApp {
   constructor() {
@@ -184,7 +186,7 @@ class EstufaApp {
       scene.fog = new THREE.FogExp2(0xb8c9b0, 0.018);
 
       const renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        antialias: NIVEL !== 'leve',
         powerPreference: 'high-performance',
         preserveDrawingBuffer: false
       });
@@ -192,7 +194,7 @@ class EstufaApp {
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.1;
       renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.type = NIVEL === 'medio' ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
       $('world').appendChild(renderer.domElement);
       $('fallback').hidden = true;
 
@@ -299,10 +301,23 @@ class EstufaApp {
         cameraController.setFov(this.photoSystem.active ? 45 / this.photoSystem.zoom : 45);
       };
       window.addEventListener('resize', resize);
-      this.qualityManager.apply('Equilibrado');
+      // Qualidade automática pelo aparelho; a escolha manual no seletor prevalece
+      this.qualityManager.applyLevel(NIVEL);
+      $('quality').value = this.qualityManager.profile;
+      const onLevel = (e) => {
+        if (this.qualityManager.manual) return;
+        this.qualityManager.applyLevel(e.detail);
+        $('quality').value = this.qualityManager.profile;
+      };
+      window.addEventListener('s3d:nivel', onLevel);
       resize();
 
+      let shadowTick = 0;
       const frame = (t, dt) => {
+        // Nos níveis leves o mapa de sombra é refeito só a cada 4 quadros
+        const every = this.qualityManager.shadowEvery;
+        renderer.shadowMap.autoUpdate = every === 1;
+        if (every > 1 && shadowTick++ % every === 0) renderer.shadowMap.needsUpdate = true;
         this.qualityManager.recordFrame(t, dt);
         cameraController.update(dt, t, this.behaviorSystem);
 
@@ -361,6 +376,7 @@ class EstufaApp {
         if (this.disposed) return;
         this.disposed = true;
         window.removeEventListener('resize', resize);
+        window.removeEventListener('s3d:nivel', onLevel);
         cameraController.dispose();
         for (const g of lifeViews.values()) butterflyFactory.disposeView(g);
         lifeViews.clear();

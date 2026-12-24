@@ -1,0 +1,25 @@
+{
+  "name": "android-app",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "rapier014": "npm:@dimforge/rapier3d-compat@^0.14.0",
+    "three128": "npm:three@^0.128.0",
+    "three160": "npm:three@^0.160.0",
+    "three1601": "npm:three@^0.160.1",
+    "three168": "npm:three@^0.168.0"
+  }
+}

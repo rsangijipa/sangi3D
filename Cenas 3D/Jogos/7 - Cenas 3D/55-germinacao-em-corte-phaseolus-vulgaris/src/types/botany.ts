@@ -5,7 +5,7 @@ export type CameraViewId = 'bancada' | 'corte' | 'macro_raiz' | 'brotacao';
 export type LightingPresetId = 'estudio' | 'manha' | 'contraluz' | 'rasante';
 
 export type QualitySetting = 'auto' | 'baixa' | 'media' | 'alta';
-export type ResolvedQuality = 'baixa' | 'media' | 'alta';
+export type ResolvedQuality = 'baixa' | 'media' | 'alta' | 'ultra';
 
 export type StructureId =
   | 'tegumento'

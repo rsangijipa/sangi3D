@@ -97,5 +97,17 @@ kbd{margin-left:auto;font:11px inherit;padding:2px 6px;border:1px solid var(--li
   .mobile-tabs{display:flex;position:fixed;inset:auto 0 0;z-index:25;justify-content:space-around;padding:6px 4px max(6px,env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line)}
   .mobile-tabs :is(a,button){display:flex;flex-direction:column;align-items:center;gap:2px;min-width:56px;min-height:46px;background:none;border:0;color:var(--muted)}.mobile-tabs .active{color:var(--accent)}.mobile-tabs small{font-size:11px}
   #view{padding-bottom:96px}
+  .chip{min-height:44px;padding:0 16px;scroll-snap-align:center}
+  .chips{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin-inline:calc(50% - 50vw);padding-inline:calc(50vw - 50%)}
+  .btn,.toolbar input,.toolbar select{min-height:44px}.btn.icon{width:44px}
+}
+@media(max-width:600px){
+  /* dois por linha: 81 cartões inteiros davam quase 40 telas de rolagem */
+  .grid{grid-template-columns:1fr 1fr;gap:10px}
+  .grid .card-body{padding:10px;gap:4px}.grid .card h3{font-size:14px;line-height:1.3}.grid .card-cat{font-size:10px;letter-spacing:.04em}
+  .grid :is(.card p,.more-info){display:none}.grid .card-actions{gap:6px}.grid .btn{padding:0 8px}
+  .cat-grid{grid-template-columns:1fr 1fr;gap:10px}.cat-tile{padding:14px}.cat-tile small{display:none}.cat-tile strong{font-size:15px;line-height:1.25}.cat-art{width:100%;opacity:.22}.cat-art img:nth-child(n+2){display:none}
+  .hero{min-height:min(420px,62vh)}.hero::after{background:linear-gradient(0deg,#07090cf2 25%,#07090c99 60%,transparent)}
+  .section-head .more{white-space:nowrap}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}

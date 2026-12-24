@@ -1,0 +1,14 @@
+const wait = ms => new Promise(r => setTimeout(r, ms));
+while (!window.__atelie?.G?.S?.tycoon) await wait(200);
+await wait(700);
+const O = await import('/src/gameplay/orders.js'), GH = await import('/src/gameplay/Greenhouse.ts'), H = await import('/src/ui/hud.ts'), SH = await import('/src/ui/tycoon/shop.ts'), S = await import('/src/gameplay/tycoon/Shelf.ts');
+const G = window.__atelie.G, P = document.getElementById('panel');
+const btn = t => [...P.querySelectorAll('button')].find(b => !b.disabled && (t instanceof RegExp ? t.test(b.textContent) : b.textContent === t));
+const run = n => { for (let i = 0; i < n; i++) { O.tick(1); GH.greenhouseTick(1); } H.renderHud(); SH.refreshShop(); };
+const REFS = [[], ['r26', 'r25'], ['r21', 'r23', 'r24', 'r27'], ['r01', 'r09', 'r15', 'r17', 'r22', 'r28', 'r21', 'r23'], ['r01', 'r02', 'r05', 'r06', 'r07', 'r09', 'r11', 'r12']];
+const stock = (lots, q = 84) => { const ref = REFS[Math.min(4, G.S.tycoon.phase)]; for (let i = 0; i < lots; i++) S.addLot(G.S, { ref: ref[i % ref.length], shape: i % 2 ? 'Vareta' : 'Cone', oil: false, quality: q, cost: 4 }); };
+const tab = async name => { document.querySelector(`#nav [data-tab="${name}"]`).click(); if (document.body.classList.contains('collapsed')) document.querySelector(`#nav [data-tab="${name}"]`).click(); await wait(500); };
+const day = (lots = 2) => { btn('Abrir o próximo dia')?.click(); stock(lots); const d = G.S.day; let sold = 0, g = 0; while (G.S.day === d && g++ < 200) { run(3); const b = document.querySelector('#orderbar .buyer:not(:disabled)'); if (b) { b.click(); sold++; } } return [d, sold, G.S.money, Math.round(G.S.tycoon.phaseProfit), G.S.rep]; };
+const jump = async phase => { const { act } = await import('/src/gameplay/tycoon/runtime.ts'); act(s => { s.tycoon.phase = phase; }); await wait(800); };
+window.confirm = () => true;
+Object.assign(window, { wait, G, P, btn, run, stock, day, tab, jump, text: () => P.innerText });

@@ -9,11 +9,14 @@ import * as THREE from 'three';
 import { PLANT_SPECIES, BED_COORDS } from '../data/species.js';
 import { createRng } from '../sim/EcosystemSimulation.js';
 
+const NIVEL = (typeof window !== 'undefined' && window.S3D && window.S3D.nivel) || 'alto';
+const detail = (leve, medio, alto, ultra) => ({ leve, medio, ultra }[NIVEL] ?? alto);
+
 function createLeafGeometry(shape = 'lanceolate') {
   const pos = [];
   const uvs = [];
   const ind = [];
-  const segs = 10;
+  const segs = detail(5, 7, 10, 20);
   for (let i = 0; i <= segs; i++) {
     const t = i / segs;
     let w = Math.pow(Math.sin(Math.PI * t), 0.8) * 0.28;
@@ -55,11 +58,11 @@ export class BotanicalSystem {
       broad: createLeafGeometry('broad'),
       cordate: createLeafGeometry('cordate'),
       lobed: createLeafGeometry('lobed'),
-      stem: new THREE.CylinderGeometry(1, 1.15, 1, 7),
-      petal: new THREE.SphereGeometry(1, 8, 6),
-      bud: new THREE.ConeGeometry(0.02, 0.045, 6),
-      stamen: new THREE.CylinderGeometry(0.004, 0.004, 0.04, 5),
-      dew: new THREE.SphereGeometry(0.011, 6, 6),
+      stem: new THREE.CylinderGeometry(1, 1.15, 1, detail(4, 5, 7, 12)),
+      petal: new THREE.SphereGeometry(1, detail(5, 6, 8, 16), detail(3, 4, 6, 10)),
+      bud: new THREE.ConeGeometry(0.02, 0.045, detail(4, 5, 6, 12)),
+      stamen: new THREE.CylinderGeometry(0.004, 0.004, 0.04, detail(3, 4, 5, 8)),
+      dew: new THREE.SphereGeometry(0.011, detail(4, 5, 6, 12), detail(3, 4, 6, 10)),
       box: new THREE.BoxGeometry(1, 1, 1)
     };
 
@@ -233,7 +236,7 @@ export class BotanicalSystem {
     this.batch(g, this.geos.petal, this.mats.petal, petals);
     this.batch(g, this.geos.stamen, this.mats.stamen, stamens, false);
     this.batch(g, this.geos.bud, this.mats.petal, buds, false);
-    const dewMesh = this.batch(g, this.geos.dew, this.mats.dew, dews, false);
+    const dewMesh = this.batch(g, this.geos.dew, this.mats.dew, NIVEL === 'leve' ? [] : dews, false);
 
     const scale = 0.25 + 0.75 * Math.min(1, plantState.age / 10);
     g.scale.setScalar(scale);

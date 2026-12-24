@@ -32,6 +32,7 @@ export const ITEMS = {
   '2-projetos-expedicao-pelo-igarape': ['ecossistemas', null, 'Navegue de canoa pela Amazônia e registre espécies no diário naturalista.'],
   [C + '57-rede-de-physarum']: ['ecossistemas', null, 'Mova o alimento e veja a rede do physarum crescer, engrossar e recuar.'],
 
+  'novos-atlas-botanico-vivo': ['ciencia', null, 'Catorze vistas em corte: armadilhas, sementes que voam, desertos, manguezais e gelo, com física ajustável.'],
   [J + 'laboratorio-da-chama-index-html']: ['ciencia', null, 'Investigue a chama de uma vela: regiões, temperatura, luz e sombra.'],
   [C + '56-soap-bubble-lab-experiencia-3d']: ['ciencia', 'Laboratório de Bolhas', 'Ajuste a espessura da película, veja as cores de interferência e estoure bolhas.'],
   [C + '55-germinacao-em-corte-phaseolus-vulgaris']: ['ciencia', null, 'Acompanhe o feijão germinar em um corte do solo.'],
@@ -101,7 +102,14 @@ export const ITEMS = {
   [C + '46-galho-seco-geometria-organica']: ['texturas', null, 'A geometria de um galho seco numa bancada de naturalista.'],
   [C + '49-o-ourico-da-castanha']: ['texturas', null, 'O fruto lenhoso da castanha-do-pará, fechado e aberto.'],
 
-  '2-projetos-territorio-dos-vinculos-index-html': ['vinculos', null, 'Casa na árvore, caixa de areia e santuário para explorar vínculos.'],
+  [C + '58-jardim-de-suculentas']: ['flores', null, 'Toque nas folhas e nas gotas, borrife água e mude a luz do jardim.'],
+  [C + '59-pedras-da-corredeira']: ['calma', null, 'Empilhe e solte pedras à beira de uma corredeira.'],
+  [C + '60-rosa-de-orvalho']: ['flores', null, 'Toque nas pétalas orvalhadas e mude a atmosfera e o desabrochar.'],
+  [C + '61-rosa-macro']: ['flores', 'Rosa Macro', 'Uma rosa vermelha em macro, com gotas, brisa e luz ajustável.'],
+  [C + '62-sob-a-copa']: ['texturas', null, 'Olhe a árvore de baixo para cima, do tronco à copa.'],
+  [C + '63-folha-de-cordyline']: ['flores', 'Folha de Cordyline', 'Toque a folha molhada de chuva e solte uma gota.'],
+
+  '2-projetos-territorio-dos-vinculos-index-html': ['vinculos',null, 'Casa na árvore, caixa de areia e santuário para explorar vínculos.'],
   '4-kit-17-jogos-15-casa-das-memorias': ['vinculos', null, 'Visite os cômodos e organize seus símbolos.'],
   [J + 'jardim-das-joaninhas-index-html']: ['oficinas', null, 'Encontre as seis joaninhas escondidas no jardim.'],
 };
@@ -120,6 +128,7 @@ export function enrich(app) {
   return {
     ...app, id, url,
     category: categoryBySlug(slug),
+    mini: `/launcher/capas/mini/${encodeURIComponent(id)}.webp`, // gerada por Launcher/scripts/gerar-capas.mjs
     title: title || String(app.name || app.fullTitle || 'Experiência').replace(/^\d+\.\s*/, ''),
     description: description || app.description || '',
   };

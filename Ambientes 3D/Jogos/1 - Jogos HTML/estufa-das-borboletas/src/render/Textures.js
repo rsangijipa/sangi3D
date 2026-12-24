@@ -7,9 +7,14 @@ import * as THREE from 'three';
 import { createRng } from '../sim/EcosystemSimulation.js';
 import { BUTTERFLY_SPECIES } from '../data/species.js';
 
+const NIVEL = (typeof window !== 'undefined' && window.S3D && window.S3D.nivel) || 'alto';
+// Fator de resolução das texturas; o desenho usa coordenadas lógicas fixas
+const SURFACE_SCALE = { leve: 0.5, ultra: 2 }[NIVEL] ?? 1;
+const WING_SCALE = { leve: 0.5, ultra: 2 }[NIVEL] ?? 1;
+
 export class TextureLibrary {
   constructor(renderer) {
-    this.maxAnisotropy = renderer ? Math.min(4, renderer.capabilities.getMaxAnisotropy()) : 1;
+    this.maxAnisotropy = renderer ? Math.min(NIVEL === 'ultra' ? 16 : 4, renderer.capabilities.getMaxAnisotropy()) : 1;
     this.cache = new Map();
     this.textures = [];
   }
@@ -23,8 +28,9 @@ export class TextureLibrary {
     if (this.cache.has(kind)) return this.cache.get(kind);
     const size = 256;
     const c = document.createElement('canvas');
-    c.width = c.height = size;
+    c.width = c.height = size * SURFACE_SCALE;
     const ctx = c.getContext('2d');
+    ctx.scale(SURFACE_SCALE, SURFACE_SCALE);
     const r = createRng(9921 + kind.length * 137);
 
     const bases = {
@@ -86,6 +92,15 @@ export class TextureLibrary {
       }
     }
 
+    // Grão fino extra em ultra (gerador próprio: não altera o desenho base)
+    if (NIVEL === 'ultra') {
+      const fine = createRng(5501 + kind.length * 31);
+      for (let i = 0; i < 16000; i++) {
+        ctx.fillStyle = fine() > 0.5 ? 'rgba(255,245,220,0.07)' : 'rgba(10,8,6,0.09)';
+        ctx.fillRect(fine() * size, fine() * size, 0.5 + fine(), 0.5 + fine());
+      }
+    }
+
     const tex = this.track(new THREE.CanvasTexture(c));
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -129,8 +144,9 @@ export class TextureLibrary {
     if (this.cache.has('leaf')) return this.cache.get('leaf');
     const size = 256;
     const c = document.createElement('canvas');
-    c.width = c.height = size;
+    c.width = c.height = size * SURFACE_SCALE;
     const ctx = c.getContext('2d');
+    ctx.scale(SURFACE_SCALE, SURFACE_SCALE);
     ctx.fillStyle = '#c8d6bc';
     ctx.fillRect(0, 0, size, size);
 
@@ -174,8 +190,9 @@ export class TextureLibrary {
     const pal = sp.palette;
     const size = 512;
     const c = document.createElement('canvas');
-    c.width = c.height = size;
+    c.width = c.height = size * WING_SCALE;
     const ctx = c.getContext('2d');
+    ctx.scale(WING_SCALE, WING_SCALE);
     const r = createRng(speciesId.length * 997 + (part === 'fore' ? 11 : 37));
 
     ctx.clearRect(0, 0, size, size);

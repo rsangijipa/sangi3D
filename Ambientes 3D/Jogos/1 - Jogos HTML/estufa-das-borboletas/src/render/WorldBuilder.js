@@ -11,6 +11,9 @@ import * as THREE from 'three';
 import { BED_COORDS, PLANT_SPECIES } from '../data/species.js';
 import { createRng } from '../sim/EcosystemSimulation.js';
 
+const NIVEL = (typeof window !== 'undefined' && window.S3D && window.S3D.nivel) || 'alto';
+const detail = (leve, medio, alto, ultra) => ({ leve, medio, ultra }[NIVEL] ?? alto);
+
 export class WorldBuilder {
   constructor(scene, texLib) {
     this.scene = scene;
@@ -37,13 +40,13 @@ export class WorldBuilder {
       bark: new THREE.MeshStandardMaterial({ color: 0x5c4736, map: texLib.getSurface('bark'), roughness: 0.95 }),
       metal: new THREE.MeshStandardMaterial({ color: 0x3f564c, map: texLib.getSurface('metal'), roughness: 0.45, metalness: 0.72 }),
       brass: new THREE.MeshStandardMaterial({ color: 0xb89a56, roughness: 0.35, metalness: 0.78 }),
-      glass: new THREE.MeshPhysicalMaterial({
+      glass: new (NIVEL === 'leve' ? THREE.MeshStandardMaterial : THREE.MeshPhysicalMaterial)({
         color: 0xcbe8e2,
         transparent: true,
         opacity: 0.14,
         roughness: 0.12,
         metalness: 0.08,
-        reflectivity: 0.85,
+        ...(NIVEL === 'leve' ? {} : { reflectivity: 0.85 }),
         map: texLib.getGlassCondensationTexture(),
         side: THREE.DoubleSide,
         depthWrite: false
@@ -58,9 +61,10 @@ export class WorldBuilder {
 
     this.geos = {
       box: new THREE.BoxGeometry(1, 1, 1),
-      cyl: new THREE.CylinderGeometry(1, 1, 1, 12),
-      sphere: new THREE.SphereGeometry(1, 12, 10),
-      bolt: new THREE.CylinderGeometry(0.018, 0.018, 0.04, 6)
+      cyl: new THREE.CylinderGeometry(1, 1, 1, detail(7, 9, 12, 28)),
+      sphere: new THREE.SphereGeometry(1, detail(8, 10, 12, 28), detail(6, 8, 10, 20)),
+      bolt: new THREE.CylinderGeometry(0.018, 0.018, 0.04, 6),
+      farSphere: new THREE.SphereGeometry(1, 14, 10)
     };
 
     this.buildTerrainAndPaths();
@@ -69,6 +73,127 @@ export class WorldBuilder {
     this.buildNaturalDetailsAndZones();
     this.buildExternalForest();
     this.buildSunbeams();
+    if (NIVEL === 'ultra') this.buildDistantLandscape();
+    this.batchStaticMeshes();
+  }
+
+  /** Junta peças estáticas repetidas (mesma geometria e material) em InstancedMesh. */
+  batchStaticMeshes() {
+    this.group.updateMatrixWorld(true);
+    const skip = new Set([...this.pickables, ...this.sunbeams]);
+    for (const v of this.ventLouvers) v.group.traverse((o) => skip.add(o));
+    const buckets = new Map();
+    this.group.traverse((o) => {
+      if (!o.isMesh || o.isInstancedMesh || skip.has(o) || o.material.transparent) return;
+      const key = `${o.geometry.uuid}|${o.material.uuid}|${o.castShadow}`;
+      if (!buckets.has(key)) buckets.set(key, []);
+      buckets.get(key).push(o);
+    });
+    for (const list of buckets.values()) {
+      if (list.length < 2) continue;
+      const inst = new THREE.InstancedMesh(list[0].geometry, list[0].material, list.length);
+      list.forEach((m, i) => {
+        inst.setMatrixAt(i, m.matrixWorld);
+        m.removeFromParent();
+      });
+      inst.castShadow = list[0].castShadow;
+      inst.receiveShadow = true;
+      this.group.add(inst);
+      this.disposables.push(inst);
+    }
+  }
+
+  /** Horizonte do nível ultra: relevo, mata em camadas e sub-bosque fora da estufa. */
+  buildDistantLandscape() {
+    const r = createRng(60217);
+    const dummy = new THREE.Object3D();
+    const clearFront = (x, z) => z > 4.5 && Math.abs(x) < 11;
+    const scatter = (geo, mat, items, shadow = false) => {
+      const inst = new THREE.InstancedMesh(geo, mat, items.length);
+      items.forEach((q, i) => {
+        dummy.position.set(...q.p);
+        dummy.scale.set(...q.s);
+        dummy.rotation.set(...(q.r || [0, 0, 0]));
+        dummy.updateMatrix();
+        inst.setMatrixAt(i, dummy.matrix);
+        if (q.c) inst.setColorAt(i, q.c);
+      });
+      inst.castShadow = shadow;
+      this.group.add(inst);
+      this.disposables.push(inst);
+    };
+
+    // Relevo: duas cristas de colinas; a mais distante se dissolve na névoa
+    const hillMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
+    this.materials.hill = hillMat;
+    const hills = [];
+    for (const [count, dist, height, light] of [
+      [18, 40, 4.5, 0.24],
+      [22, 56, 9, 0.34]
+    ]) {
+      for (let i = 0; i < count; i++) {
+        const a = ((i + r() * 0.6) / count) * Math.PI * 2;
+        const d = dist + r() * 6;
+        hills.push({
+          p: [Math.cos(a) * d, -0.6, Math.sin(a) * d],
+          s: [7 + r() * 5, height * (0.6 + r() * 0.7), 7 + r() * 5],
+          r: [0, r() * 3, 0],
+          c: new THREE.Color().setHSL(0.29 + r() * 0.05, 0.26, light + r() * 0.05)
+        });
+      }
+    }
+    scatter(this.geos.farSphere, hillMat, hills);
+
+    // Mata distante com copas em três volumes
+    const trunks = [];
+    const crowns = [];
+    for (let i = 0; i < 260; i++) {
+      const a = r() * Math.PI * 2;
+      const d = 17 + r() * 20;
+      const x = Math.cos(a) * d;
+      const z = Math.sin(a) * d;
+      const h = 2 + r() * 4.5;
+      if (clearFront(x, z) && d < 30) continue;
+      trunks.push({ p: [x, h * 0.5 - 0.1, z], s: [0.12 + r() * 0.1, h, 0.12 + r() * 0.1] });
+      const tone = new THREE.Color().setHSL(0.27 + r() * 0.1, 0.4, 0.2 + r() * 0.16);
+      for (let k = 0; k < 3; k++) {
+        const size = 0.7 + r() * 0.8;
+        crowns.push({
+          p: [x + (r() - 0.5) * 1.6, h + 0.1 + r() * 0.9, z + (r() - 0.5) * 1.6],
+          s: [size, size * (0.7 + r() * 0.3), size],
+          r: [0, r() * 3, 0],
+          c: tone.clone().multiplyScalar(0.9 + r() * 0.25)
+        });
+      }
+    }
+    scatter(this.geos.cyl, this.materials.bark, trunks);
+    scatter(this.geos.farSphere, this.materials.leafDecor, crowns);
+
+    // Sub-bosque e folhagem baixa junto às paredes de vidro
+    const bushes = [];
+    const fronds = [];
+    for (let i = 0; i < 420; i++) {
+      const a = r() * Math.PI * 2;
+      const d = 7.2 + r() * 12;
+      const x = Math.cos(a) * d;
+      const z = Math.sin(a) * d;
+      if (clearFront(x, z) || (Math.abs(x) < 6.4 && Math.abs(z) < 6.6)) continue;
+      const size = 0.22 + r() * 0.42;
+      const color = new THREE.Color().setHSL(0.25 + r() * 0.11, 0.45, 0.24 + r() * 0.18);
+      bushes.push({ p: [x, size * 0.35, z], s: [size, size * 0.7, size], r: [0, r() * 3, 0], c: color });
+      for (let k = 0; k < 4; k++) {
+        fronds.push({
+          p: [x + (r() - 0.5) * size * 2, size * (0.5 + r() * 0.8), z + (r() - 0.5) * size * 2],
+          s: [0.7 + r(), 0.9 + r(), 1],
+          r: [(r() - 0.5) * 1.2, r() * 6.28, (r() - 0.5) * 0.9],
+          c: color.clone().multiplyScalar(1.1)
+        });
+      }
+    }
+    const frondGeo = new THREE.PlaneGeometry(0.28, 0.46);
+    this.disposables.push(frondGeo);
+    scatter(this.geos.farSphere, this.materials.leafDecor, bushes);
+    scatter(frondGeo, this.materials.leafDecor, fronds);
   }
 
   addMesh(geo, mat, parent, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, shadow = true) {
@@ -486,7 +611,7 @@ export class WorldBuilder {
   }
 
   buildSunbeams() {
-    const beamGeo = new THREE.ConeGeometry(1.4, 5.2, 16, 1, true);
+    const beamGeo = new THREE.ConeGeometry(1.4, 5.2, detail(10, 12, 16, 48), 1, true);
     const beamMat = new THREE.MeshBasicMaterial({
       color: 0xfff3d1,
       transparent: true,

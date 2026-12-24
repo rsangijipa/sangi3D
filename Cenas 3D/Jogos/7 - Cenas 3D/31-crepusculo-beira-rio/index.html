@@ -1010,7 +1010,7 @@
           float horizGlow = exp(-abs(dir.y - 0.03) * 11.0) * pow(sunDot, 2.5);
 
           vec3 sunCol = mix(vec3(1.0, 0.90, 0.68), vec3(1.0, 0.62, 0.38), dusk);
-          sky += sunCol * (sunHalo * 0.65 + horizGlow * 0.55);
+          sky += sunCol * (sunHalo * 0.42 + horizGlow * 0.42);
           sky += vec3(1.0, 0.96, 0.86) * sunCore * 1.15;
 
           // Procedural multi-layer clouds projected on sky dome
@@ -1052,6 +1052,10 @@
           float mist = exp(-abs(dir.y) * 18.0);
           vec3 mistCol = mix(vec3(0.84, 0.68, 0.56), vec3(0.26, 0.24, 0.32), dusk);
           sky = mix(sky, mistCol, mist * 0.32);
+
+          // Ombro suave nas altas luzes: o sol brilha sem apagar a cor das nuvens
+          vec3 over = max(sky - 0.55, 0.0);
+          sky = min(sky, vec3(0.55)) + 0.45 * (1.0 - exp(-over / 0.62));
 
           gl_FragColor = vec4(sky, 1.0);
         }

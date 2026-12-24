@@ -34,6 +34,7 @@ export interface VesselAndSoilRig {
   updateSoilHeave: (heave: number) => void;
   setTilt: (tiltRad: number) => void;
   setStructureHighlight: (dimmed: boolean) => void;
+  setDetail: (grainCount: number) => void;
   dispose: () => void;
 }
 
@@ -317,67 +318,87 @@ export function createVesselAndSoil(
     normalMap: textures.soil.normalMap,
     normalScale: new THREE.Vector2(0.5, 0.5),
   });
-  const grainMesh = new THREE.InstancedMesh(grainGeo, grainMat, grainCount);
+  const BASE_GRAINS = 1450;
+  const totalGrains = Math.max(BASE_GRAINS, grainCount);
+  const grainMesh = new THREE.InstancedMesh(grainGeo, grainMat, totalGrains);
   grainMesh.castShadow = false;
   grainMesh.receiveShadow = true;
   rotatableGroup.add(grainMesh);
   disposables.push(grainGeo, grainMat);
 
   const rng = new SeededRandom(SCENE_SEED + 888);
-  const crumbs: CrumbRecord[] = [];
+  const crumbs: CrumbRecord[] = new Array(totalGrains);
   const dummy = new THREE.Object3D();
 
-  for (let i = 0; i < grainCount; i++) {
+  // Embaralha os índices base para que qualquer prefixo (mesh.count) cubra os três horizontes
+  const slots: number[] = new Array(BASE_GRAINS);
+  Array.from({ length: BASE_GRAINS }, (_, i) => i)
+    .sort((a, b) => ((a * 0.618034) % 1) - ((b * 0.618034) % 1))
+    .forEach((i, slot) => {
+      slots[i] = slot;
+    });
+  const extraRng = new SeededRandom(SCENE_SEED + 1888);
+
+  for (let i = 0; i < totalGrains; i++) {
+    // Grãos extras (ultra): menores, com sorteio próprio, sem alterar a composição base
+    const extra = i >= BASE_GRAINS;
+    const r = extra ? extraRng : rng;
+    const k = extra ? ((i - BASE_GRAINS) % 50) * (BASE_GRAINS / 50) : i;
     let bx = 0;
     let by = 0;
     let bz = 0;
     let scaleBase = 0.1;
     let isQuartz = false;
 
-    if (i < Math.floor(grainCount * 0.16)) {
+    if (k < Math.floor(BASE_GRAINS * 0.16)) {
       // Bottom mineral drainage gravel horizon
-      bx = rng.range(-soilW * 0.47, soilW * 0.47);
-      by = rng.range(soilBottomY + 0.12, soilBottomY + 1.35);
-      bz = rng.range(0.85, 1.25);
-      scaleBase = rng.range(0.13, 0.25);
-      isQuartz = rng.next() > 0.35;
-    } else if (i < Math.floor(grainCount * 0.48)) {
+      bx = r.range(-soilW * 0.47, soilW * 0.47);
+      by = r.range(soilBottomY + 0.12, soilBottomY + 1.35);
+      bz = r.range(0.85, 1.25);
+      scaleBase = r.range(0.13, 0.25);
+      isQuartz = r.next() > 0.35;
+    } else if (k < Math.floor(BASE_GRAINS * 0.48)) {
       // Top aerated soil surface crumbs (creates rich macro relief on surface)
-      bx = rng.range(-soilW * 0.47, soilW * 0.47);
-      by = SOIL_SURFACE_Y + rng.range(-0.08, 0.16);
-      bz = rng.range(-1.65, 1.35);
-      scaleBase = rng.range(0.08, 0.19);
-      isQuartz = rng.next() > 0.88;
+      bx = r.range(-soilW * 0.47, soilW * 0.47);
+      by = SOIL_SURFACE_Y + r.range(-0.08, 0.16);
+      bz = r.range(-1.65, 1.35);
+      scaleBase = r.range(0.08, 0.19);
+      isQuartz = r.next() > 0.88;
     } else {
       // Front cutaway face crumbs framing the exposed root corridor
-      bx = rng.range(-soilW * 0.47, soilW * 0.47);
-      by = rng.range(soilBottomY + 1.25, SOIL_SURFACE_Y - 0.05);
+      bx = r.range(-soilW * 0.47, soilW * 0.47);
+      by = r.range(soilBottomY + 1.25, SOIL_SURFACE_Y - 0.05);
+      // Extras não entram no corredor das raízes, para não encobri-las
+      if (extra && Math.abs(bx) < 1.85 && by < 1.85) {
+        bx = (bx < 0 ? -1 : 1) * r.range(1.85, soilW * 0.47);
+      }
       const inRootCorridor = Math.abs(bx) < 1.85 && by < 1.85;
-      bz = inRootCorridor ? rng.range(1.04, 1.14) : rng.range(1.08, 1.32);
-      scaleBase = rng.range(0.06, 0.16);
-      isQuartz = rng.next() > 0.85;
+      bz = inRootCorridor ? r.range(1.04, 1.14) : r.range(1.08, 1.32);
+      scaleBase = r.range(0.06, 0.16);
+      isQuartz = r.next() > 0.85;
     }
+    if (extra) scaleBase *= 0.55;
 
     const baseColor = new THREE.Color();
     if (isQuartz) {
-      const v = rng.range(0.48, 0.72);
+      const v = r.range(0.48, 0.72);
       baseColor.setRGB(v, v * 0.94, v * 0.82);
     } else {
-      const dark = rng.range(0.14, 0.36);
+      const dark = r.range(0.14, 0.36);
       baseColor.setRGB(dark * 1.15, dark * 0.82, dark * 0.55);
     }
 
-    const sx = scaleBase * rng.range(0.75, 1.35);
-    const sy = scaleBase * rng.range(0.6, 1.15);
-    const sz = scaleBase * rng.range(0.7, 1.25);
+    const sx = scaleBase * r.range(0.75, 1.35);
+    const sy = scaleBase * r.range(0.6, 1.15);
+    const sz = scaleBase * r.range(0.7, 1.25);
 
     const rec: CrumbRecord = {
       baseX: bx,
       baseY: by,
       baseZ: bz,
-      rotX: rng.range(0, Math.PI * 2),
-      rotY: rng.range(0, Math.PI * 2),
-      rotZ: rng.range(0, Math.PI * 2),
+      rotX: r.range(0, Math.PI * 2),
+      rotY: r.range(0, Math.PI * 2),
+      rotZ: r.range(0, Math.PI * 2),
       sx,
       sy,
       sz,
@@ -385,18 +406,20 @@ export function createVesselAndSoil(
       isQuartz,
       nearEmergence: by > SOIL_SURFACE_Y - 0.35 && Math.abs(bx) < 1.35 && bz > 0.2,
     };
-    crumbs.push(rec);
+    const slot = extra ? i : slots[i];
+    crumbs[slot] = rec;
 
     dummy.position.set(bx, by, bz);
     dummy.rotation.set(rec.rotX, rec.rotY, rec.rotZ);
     dummy.scale.set(sx, sy, sz);
     dummy.updateMatrix();
-    grainMesh.setMatrixAt(i, dummy.matrix);
-    grainMesh.setColorAt(i, baseColor);
+    grainMesh.setMatrixAt(slot, dummy.matrix);
+    grainMesh.setColorAt(slot, baseColor);
   }
   grainMesh.instanceMatrix.needsUpdate = true;
   if (grainMesh.instanceColor) grainMesh.instanceColor.needsUpdate = true;
   grainMesh.computeBoundingSphere();
+  grainMesh.count = grainCount;
 
   // Glass Vessel Shell (front optical cross-section pane + beveled sides/back/base)
   // Using clearcoat + Fresnel transparency instead of expensive transmission pass
@@ -598,6 +621,9 @@ export function createVesselAndSoil(
     updateSoilHeave,
     setTilt,
     setStructureHighlight,
+    setDetail: (count: number) => {
+      grainMesh.count = Math.min(count, totalGrains);
+    },
     dispose: () => {
       for (const d of disposables) d.dispose();
     },

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { SCENE_SEED } from '../types/botany';
+import { ResolvedQuality, SCENE_SEED } from '../types/botany';
 import { SeededRandom } from './prng';
 import { SceneTextureLibrary } from './textures';
 
@@ -15,13 +15,16 @@ export interface StudioEnvironmentRig {
     reducedMotion: boolean,
   ) => void;
   setBackdropOpacity: (visible: boolean) => void;
+  setDetail: (tier: ResolvedQuality) => void;
   dispose: () => void;
 }
 
 export function createStudioEnvironment(
   textures: SceneTextureLibrary,
   enableVolumetrics: boolean,
+  tier: ResolvedQuality = 'alta',
 ): StudioEnvironmentRig {
+  const ultra = tier === 'ultra';
   const rootGroup = new THREE.Group();
   rootGroup.name = 'BancadaEJanela';
 
@@ -145,7 +148,7 @@ export function createStudioEnvironment(
   disposables.push(skyGeo, skyMat);
 
   // Out-of-focus layered foliage canopy silhouettes outside the window
-  const foliageGeo = new THREE.IcosahedronGeometry(2.6, 2);
+  const foliageGeo = new THREE.IcosahedronGeometry(2.6, ultra ? 4 : tier === 'baixa' ? 1 : 2);
   const foliageMat = new THREE.MeshLambertMaterial({
     color: 0x3b4d35,
   });
@@ -178,6 +181,131 @@ export function createStudioEnvironment(
   foliageInst.computeBoundingSphere();
   rootGroup.add(foliageInst);
   disposables.push(foliageGeo, foliageMat);
+
+  // Horizonte extra (ultra): relevo em camadas, árvores, folhagem miúda e névoa
+  const extraGroup = new THREE.Group();
+  extraGroup.userData.noAO = true;
+  rootGroup.add(extraGroup);
+  const hills: { color: THREE.Color; base: THREE.Color; haze: number }[] = [];
+  const hazeColor = { value: new THREE.Color(0xc8b89a) };
+
+  if (ultra) {
+    const xRng = new SeededRandom(SCENE_SEED + 4242);
+
+    // Três cristas de relevo; quanto mais longe, mais próximas da cor do horizonte
+    [
+      { z: -35.6, y: 11.5, amp: 2.6, haze: 0.66 },
+      { z: -35.0, y: 8.6, amp: 2.0, haze: 0.44 },
+      { z: -34.4, y: 5.6, amp: 1.5, haze: 0.24 },
+    ].forEach((layer, li) => {
+      const shape = new THREE.Shape();
+      shape.moveTo(-51, -6);
+      for (let i = 0; i <= 150; i++) {
+        const x = -51 + (74 * i) / 150;
+        const y =
+          layer.y +
+          Math.sin(x * 0.17 + li * 2.1) * layer.amp +
+          Math.sin(x * 0.53 + li * 4.7) * layer.amp * 0.35 +
+          xRng.range(-0.18, 0.18);
+        shape.lineTo(x, y);
+      }
+      shape.lineTo(23, -6);
+      const geo = new THREE.ShapeGeometry(shape);
+      const mat = new THREE.MeshBasicMaterial({ fog: false });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.z = layer.z;
+      extraGroup.add(mesh);
+      hills.push({ color: mat.color, base: new THREE.Color(0x1d2b1c), haze: layer.haze });
+      disposables.push(geo, mat);
+    });
+
+    // Árvores distantes (tronco + copa em tufos)
+    const trees = 46;
+    const clumps = 5;
+    const trunkGeo = new THREE.CylinderGeometry(0.1, 0.22, 1, 7);
+    trunkGeo.translate(0, 0.5, 0);
+    const trunkMat = new THREE.MeshLambertMaterial({ color: 0x3a2f24 });
+    const crownGeo = new THREE.IcosahedronGeometry(1, 2);
+    const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, trees);
+    const crowns = new THREE.InstancedMesh(crownGeo, foliageMat, trees * clumps);
+    for (let i = 0; i < trees; i++) {
+      const x = -34 + (i / trees) * 36 + xRng.range(-0.7, 0.7);
+      const z = xRng.range(-33.5, -28);
+      const h = xRng.range(2.6, 6.8);
+      dummy.position.set(x, -1, z);
+      dummy.rotation.set(0, 0, xRng.range(-0.08, 0.08));
+      dummy.scale.set(1, h + 1, 1);
+      dummy.updateMatrix();
+      trunks.setMatrixAt(i, dummy.matrix);
+      const tone = xRng.range(0.24, 0.46);
+      for (let c = 0; c < clumps; c++) {
+        dummy.position.set(x + xRng.range(-0.9, 0.9), h + xRng.range(-0.7, 1.1), z + xRng.range(-0.6, 0.6));
+        dummy.rotation.set(xRng.range(0, 3), xRng.range(0, 3), 0);
+        dummy.scale.set(xRng.range(0.6, 1.2), xRng.range(0.5, 1.0), xRng.range(0.6, 1.1));
+        dummy.updateMatrix();
+        crowns.setMatrixAt(i * clumps + c, dummy.matrix);
+        const s = tone + xRng.range(-0.04, 0.06);
+        crowns.setColorAt(i * clumps + c, fCol.setRGB(s * 0.65, s * 0.92, s * 0.52));
+      }
+    }
+    extraGroup.add(trunks, crowns);
+    disposables.push(trunkGeo, trunkMat, crownGeo, trunks, crowns);
+
+    // Folhas miúdas em volta das copas existentes, para quebrar a silhueta lisa
+    const perBlob = 110;
+    const tuftGeo = new THREE.IcosahedronGeometry(0.24, 0);
+    const tufts = new THREE.InstancedMesh(tuftGeo, foliageMat, foliageCount * perBlob);
+    const blob = new THREE.Matrix4();
+    const p = new THREE.Vector3();
+    const base = new THREE.Color();
+    for (let b = 0; b < foliageCount; b++) {
+      foliageInst.getMatrixAt(b, blob);
+      foliageInst.getColorAt(b, base);
+      for (let j = 0; j < perBlob; j++) {
+        p.set(xRng.signed(), xRng.signed(), xRng.signed())
+          .normalize()
+          .multiplyScalar(2.6 * xRng.range(0.94, 1.2))
+          .applyMatrix4(blob);
+        dummy.position.copy(p);
+        dummy.rotation.set(xRng.range(0, 3), xRng.range(0, 3), 0);
+        dummy.scale.set(xRng.range(0.7, 1.6), xRng.range(0.25, 0.6), xRng.range(0.6, 1.2));
+        dummy.updateMatrix();
+        tufts.setMatrixAt(b * perBlob + j, dummy.matrix);
+        tufts.setColorAt(b * perBlob + j, fCol.copy(base).multiplyScalar(xRng.range(0.85, 1.35)));
+      }
+    }
+    extraGroup.add(tufts);
+    disposables.push(tuftGeo, tufts);
+
+    // Véus de névoa entre as camadas de distância
+    const hazeMat = new THREE.ShaderMaterial({
+      uniforms: { uColor: hazeColor },
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uColor;
+        varying vec2 vUv;
+        void main() {
+          float side = smoothstep(0.0, 0.08, vUv.x) * smoothstep(1.0, 0.92, vUv.x);
+          gl_FragColor = vec4(uColor, (1.0 - smoothstep(0.1, 0.75, vUv.y)) * 0.2 * side);
+        }
+      `,
+    });
+    const hazeGeo = new THREE.PlaneGeometry(62, 18);
+    for (const z of [-22.5, -27.5, -33.8]) {
+      const haze = new THREE.Mesh(hazeGeo, hazeMat);
+      haze.position.set(-14, 7, z);
+      extraGroup.add(haze);
+    }
+    disposables.push(hazeGeo, hazeMat);
+  }
 
   // ------------------------------------------------------------------
   // 3. VOLUMETRIC WINDOW LIGHT BEAM & FLOATING DUST MOTES
@@ -240,7 +368,8 @@ export function createStudioEnvironment(
     disposables.push(beamGeo, beamMat);
 
     // Subtle floating dust motes inside window light
-    const dustCount = 110;
+    // Os primeiros 110 são os de sempre; o ultra só acrescenta
+    const dustCount = ultra ? 480 : 110;
     const dustGeo = new THREE.BufferGeometry();
     const dustPos = new Float32Array(dustCount * 3);
     dustBasePos = new Float32Array(dustCount * 3);
@@ -422,6 +551,8 @@ export function createStudioEnvironment(
   ) => {
     skyUniforms.uTopColor.value.copy(skyTop);
     skyUniforms.uHorizonColor.value.copy(skyHorizon);
+    hazeColor.value.copy(skyHorizon);
+    for (const h of hills) h.color.copy(h.base).lerp(skyHorizon, h.haze);
     beamUniforms.uColor.value.copy(sunColor);
     beamUniforms.uIntensity.value = sunStrength * 0.13;
 
@@ -457,12 +588,19 @@ export function createStudioEnvironment(
     foliageInst.visible = visible;
     dishGroup.visible = visible;
     bottleGroup.visible = visible;
+    extraGroup.visible = visible;
+  };
+
+  const setDetail = (next: ResolvedQuality) => {
+    extraGroup.visible = next === 'ultra';
+    dustPoints?.geometry.setDrawRange(0, next === 'ultra' ? 480 : next === 'baixa' ? 50 : 110);
   };
 
   return {
     rootGroup,
     updateAtmosphere,
     setBackdropOpacity,
+    setDetail,
     dispose: () => {
       for (const d of disposables) d.dispose();
     },

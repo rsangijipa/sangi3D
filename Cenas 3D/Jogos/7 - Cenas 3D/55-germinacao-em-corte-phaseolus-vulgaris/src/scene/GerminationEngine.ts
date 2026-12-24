@@ -115,6 +115,16 @@ const LIGHT_CONFIGS: Record<LightingPresetId, LightPresetConfig> = {
   },
 };
 
+const TIERS: ResolvedQuality[] = ['baixa', 'media', 'alta', 'ultra'];
+const GRAIN_COUNT: Record<ResolvedQuality, number> = { baixa: 480, media: 950, alta: 1450, ultra: 3200 };
+const HAIR_COUNT: Record<ResolvedQuality, number> = { baixa: 180, media: 380, alta: 620, ultra: 1500 };
+
+/** Nível gráfico definido por s3d-ajustes.js (leve/medio/alto/ultra). */
+function tierFromLevel(): ResolvedQuality {
+  const nivel = (window as unknown as { S3D?: { nivel?: string } }).S3D?.nivel || 'alto';
+  return nivel === 'leve' ? 'baixa' : nivel === 'medio' ? 'media' : nivel === 'ultra' ? 'ultra' : 'alta';
+}
+
 /**
  * Single final post-processing pass: ACES Filmic tone mapping, subtle grading,
  * vignette, optional film grain, and linear-to-sRGB encoding.
@@ -332,7 +342,7 @@ export class GerminationEngine {
     this.keyLight.position.set(-11, 18, 15);
     this.keyLight.target.position.set(0, 7, 0);
     this.keyLight.castShadow = true;
-    const shadowSize = this.resolvedQuality === 'alta' ? 2048 : 1024;
+    const shadowSize = this.shadowSizeFor(this.resolvedQuality);
     this.keyLight.shadow.mapSize.set(shadowSize, shadowSize);
     this.keyLight.shadow.camera.near = 2;
     this.keyLight.shadow.camera.far = 52;
@@ -375,15 +385,34 @@ export class GerminationEngine {
   private pickInitialQuality(setting: QualitySetting): ResolvedQuality {
     if (setting !== 'auto') return setting;
     if (this.isSoftwareGl) return 'baixa';
-    const isMobileOrIntegrated = /Intel|Mali|Adreno|Apple GPU|Mobile/i.test(
-      this.gpuRendererName,
-    );
-    return isMobileOrIntegrated ? 'media' : 'alta';
+    return tierFromLevel();
+  }
+
+  private shadowSizeFor(tier: ResolvedQuality): number {
+    const size = tier === 'ultra' ? 4096 : tier === 'alta' ? 2048 : 1024;
+    return Math.min(size, this.renderer.capabilities.maxTextureSize);
+  }
+
+  /** Contagens e materiais por nível; a composição base é a mesma em todos. */
+  private applyDetail(): void {
+    const tier = this.resolvedQuality;
+    this.vesselRig?.setDetail(GRAIN_COUNT[tier]);
+    this.plantRig?.setDetail(HAIR_COUNT[tier]);
+    this.envRig?.setDetail(tier);
+
+    // Clearcoat e sheen custam caro em celular fraco
+    this.scene.traverse((obj) => {
+      const mat = (obj as THREE.Mesh).material;
+      if (!(mat instanceof THREE.MeshPhysicalMaterial)) return;
+      mat.userData.full ??= { clearcoat: mat.clearcoat, sheen: mat.sheen };
+      mat.clearcoat = tier === 'baixa' ? 0 : mat.userData.full.clearcoat;
+      mat.sheen = tier === 'baixa' ? 0 : mat.userData.full.sheen;
+    });
   }
 
   private computePixelRatio(): number {
     if (this.isSoftwareGl || this.resolvedQuality === 'baixa') return 1;
-    const cap = this.resolvedQuality === 'alta' ? 2.0 : 1.5;
+    const cap = this.resolvedQuality === 'media' ? 1.5 : 2.0;
     return Math.min(window.devicePixelRatio || 1, cap);
   }
 
@@ -395,8 +424,9 @@ export class GerminationEngine {
     if (this.disposed) return;
 
     const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
-    const texSize = this.resolvedQuality === 'alta' ? 512 : 256;
-    this.textures = createSceneTextures(texSize, maxAniso);
+    const tier = this.resolvedQuality;
+    const texSize = tier === 'ultra' ? 1024 : tier === 'alta' ? 512 : 256;
+    this.textures = createSceneTextures(texSize, tier === 'baixa' ? Math.min(4, maxAniso) : maxAniso);
 
     // PMREM RoomEnvironment for physically accurate glass & brass reflections
     const pmrem = new THREE.PMREMGenerator(this.renderer);
@@ -411,24 +441,21 @@ export class GerminationEngine {
     await nextTick();
     if (this.disposed) return;
 
-    const grainCount =
-      this.resolvedQuality === 'alta' ? 1450 : this.resolvedQuality === 'media' ? 950 : 480;
-    this.vesselRig = createVesselAndSoil(this.textures, grainCount);
+    this.vesselRig = createVesselAndSoil(this.textures, GRAIN_COUNT[tier]);
     this.scene.add(this.vesselRig.rootGroup);
 
-    this.envRig = createStudioEnvironment(this.textures, !this.isSoftwareGl);
+    this.envRig = createStudioEnvironment(this.textures, !this.isSoftwareGl, tier);
     this.scene.add(this.envRig.rootGroup);
 
     this.callbacks.onStageProgress('Construindo embrião, radícula e pelos…', 75);
     await nextTick();
     if (this.disposed) return;
 
-    const hairCount =
-      this.resolvedQuality === 'alta' ? 620 : this.resolvedQuality === 'media' ? 380 : 180;
-    this.plantRig = createBeanPlant(this.textures, hairCount);
+    this.plantRig = createBeanPlant(this.textures, HAIR_COUNT[tier], tier);
     this.vesselRig.rotatableGroup.add(this.plantRig.rootGroup);
 
     this.setupPostProcessing();
+    this.applyDetail();
 
     this.callbacks.onStageProgress('Compilando materiais na GPU…', 92);
     await nextTick();
@@ -470,7 +497,7 @@ export class GerminationEngine {
     const height = Math.max(1, this.container.clientHeight);
     const pr = this.computePixelRatio();
 
-    const samples = this.resolvedQuality === 'alta' ? 4 : 2;
+    const samples = this.resolvedQuality === 'media' ? 2 : 4;
     this.renderTarget = new THREE.WebGLRenderTarget(
       Math.floor(width * pr),
       Math.floor(height * pr),
@@ -493,10 +520,11 @@ export class GerminationEngine {
       0.32,
       0.9,
     );
+    this.bloomPass.enabled = this.resolvedQuality !== 'media';
     this.composer.addPass(this.bloomPass);
 
     this.finalPass = new ShaderPass(FinalGradeShader);
-    this.finalPass.uniforms.uGrain.value = this.resolvedQuality === 'alta' ? 0.012 : 0.0;
+    this.finalPass.uniforms.uGrain.value = this.resolvedQuality === 'media' ? 0.0 : 0.012;
     this.composer.addPass(this.finalPass);
   }
 
@@ -616,7 +644,14 @@ export class GerminationEngine {
     this.resolvedQuality = tier;
     this.renderer.setPixelRatio(this.computePixelRatio());
     this.renderer.shadowMap.enabled = !this.isSoftwareGl && tier !== 'baixa';
+    const shadowSize = this.shadowSizeFor(tier);
+    if (this.keyLight.shadow.mapSize.x !== shadowSize) {
+      this.keyLight.shadow.mapSize.set(shadowSize, shadowSize);
+      this.keyLight.shadow.map?.dispose();
+      this.keyLight.shadow.map = null;
+    }
     this.setupPostProcessing();
+    this.applyDetail();
     this.shadowsDirty = true;
   }
 
@@ -897,17 +932,23 @@ export class GerminationEngine {
         this.fastFrames = 0;
         if (this.slowFrames > 25) {
           this.slowFrames = 0;
-          if (this.resolvedQuality === 'alta') this.applyQualityTier('media');
-          else if (this.resolvedQuality === 'media') this.applyQualityTier('baixa');
+          const lower = TIERS[TIERS.indexOf(this.resolvedQuality) - 1];
+          if (lower) this.applyQualityTier(lower);
         }
       } else if (dtMs < 15.5) {
         this.fastFrames++;
         this.slowFrames = 0;
         if (this.fastFrames > 90) {
           this.fastFrames = 0;
-          if (this.resolvedQuality === 'baixa') this.applyQualityTier('media');
-          else if (this.resolvedQuality === 'media') this.applyQualityTier('alta');
+          // Nunca sobe acima do nível do aparelho
+          const higher = TIERS[TIERS.indexOf(this.resolvedQuality) + 1];
+          if (higher && TIERS.indexOf(higher) <= TIERS.indexOf(tierFromLevel())) {
+            this.applyQualityTier(higher);
+          }
         }
+      } else if (this.resolvedQuality === 'ultra' && this.slowFrames > 0) {
+        // Engasgos isolados a 60 fps não devem acumular até derrubar o ultra
+        this.slowFrames -= 0.1;
       }
     }
 
@@ -1001,6 +1042,12 @@ export class GerminationEngine {
     this.renderFrame();
   };
 
+  private readonly onLevelChange = () => {
+    if (this.qualitySetting !== 'auto' || this.isSoftwareGl) return;
+    const tier = tierFromLevel();
+    if (TIERS.indexOf(tier) < TIERS.indexOf(this.resolvedQuality)) this.applyQualityTier(tier);
+  };
+
   private readonly onVisibilityChange = () => {
     this.isPausedHidden = document.hidden;
     if (!document.hidden && !this.disposed) {
@@ -1029,6 +1076,7 @@ export class GerminationEngine {
     dom.addEventListener('webglcontextlost', this.onContextLost);
     dom.addEventListener('webglcontextrestored', this.onContextRestored);
     window.addEventListener('resize', this.onResize);
+    window.addEventListener('s3d:nivel', this.onLevelChange);
     document.addEventListener('visibilitychange', this.onVisibilityChange);
   }
 
@@ -1044,6 +1092,7 @@ export class GerminationEngine {
     dom.removeEventListener('webglcontextlost', this.onContextLost);
     dom.removeEventListener('webglcontextrestored', this.onContextRestored);
     window.removeEventListener('resize', this.onResize);
+    window.removeEventListener('s3d:nivel', this.onLevelChange);
     document.removeEventListener('visibilitychange', this.onVisibilityChange);
 
     this.controls.dispose();

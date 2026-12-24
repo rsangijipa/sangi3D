@@ -148,17 +148,27 @@
     const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; }, rand = (a, b) => a + (b - a) * rnd();
     const mobile = matchMedia('(max-width:720px)').matches;
     const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    // Nível gráfico (s3d-ajustes.js): define geometria e texturas na carga; o perfil de render pode mudar depois.
+    const NIVEL = (window.S3D && window.S3D.nivel) || 'alto';
+    const ORDEM = ['leve', 'medio', 'alto', 'ultra'];
+    const pick4 = (leve, medio, alto, ultra) => [leve, medio, alto, ultra][Math.max(0, ORDEM.indexOf(NIVEL))];
+    const LEVE = NIVEL === 'leve', ULTRA = NIVEL === 'ultra';
+    let profile = ORDEM.includes(NIVEL) ? NIVEL : 'alto';
+    const ratioFor = n => { const d = window.devicePixelRatio || 1; return n === 'leve' ? Math.min(d, 1) : n === 'medio' ? Math.min(d, 1.25) : n === 'alto' ? Math.min(d, 1.55) : d; };
+    // Sorteio separado para os extras: não mexe na sequência que compõe a cena.
+    let xseed = 90121;
+    const xrnd = () => { xseed = (Math.imul(xseed, 1664525) + 1013904223) >>> 0; return xseed / 4294967296; }, xrand = (a, b) => a + (b - a) * xrnd();
 
     const scene = new T.Scene();
     scene.background = linHex(0x8fa894);
     scene.fog = new T.Fog(linHex(0xa9b9a2).getHex(), 9, 44);
 
-    const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: mobile ? 'low-power' : 'high-performance' });
+    const renderer = new T.WebGLRenderer({ antialias: !LEVE, powerPreference: mobile ? 'low-power' : 'high-performance' });
     renderer.outputEncoding = T.sRGBEncoding;
     renderer.toneMapping = T.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.04;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = T.PCFSoftShadowMap;
+    renderer.shadowMap.type = LEVE ? T.PCFShadowMap : T.PCFSoftShadowMap;
     $('view').appendChild(renderer.domElement);
 
     const camera = new T.PerspectiveCamera(42, 1, 0.05, 120);
@@ -196,7 +206,7 @@
     sun.position.set(-5.6, 8.6, 4.4); sun.castShadow = true;
     Object.assign(sun.shadow.camera, { left: -7.5, right: 7.5, top: 8, bottom: -6, near: 1, far: 30 });
     sun.shadow.camera.updateProjectionMatrix();
-    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.mapSize.setScalar(pick4(512, 1024, 2048, 4096));
     sun.shadow.normalBias = 0.024; sun.shadow.bias = -0.00016;
     scene.add(sun); sun.target.position.set(0, 1.5, 0); scene.add(sun.target);
     const fill = new T.DirectionalLight(linHex(0xb6d4ea), 0.55); fill.position.set(6.8, 3.4, -2.2); scene.add(fill);
@@ -211,11 +221,23 @@
     function texOf(canvas, srgb = true, repeat = null) {
       const t = new T.CanvasTexture(canvas);
       if (srgb) t.encoding = T.sRGBEncoding;
-      t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      t.anisotropy = Math.min(pick4(1, 4, 8, 16), renderer.capabilities.getMaxAnisotropy());
       if (repeat) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
       return t;
     }
     function canvasTex(size, draw, srgb = true, repeat = null) { return texOf(canvasOf(size, draw), srgb, repeat); }
+
+    // Mesmo desenho em resolução do nível; no ultra ganha um grão fino extra.
+    const TEXK = pick4(0.5, 1, 1, 2), NRMK = ULTRA ? 1.5 : 1;
+    function hiCanvas(size, draw, grain = 0) {
+      const c = document.createElement('canvas'); c.width = c.height = size * TEXK;
+      const g = c.getContext('2d'); g.scale(TEXK, TEXK); draw(g, size);
+      if (ULTRA) for (let i = 0; i < grain; i++) {
+        g.fillStyle = xrnd() < 0.5 ? 'rgba(30,20,12,0.16)' : 'rgba(255,240,214,0.13)';
+        g.fillRect(xrand(0, size), xrand(0, size), xrand(0.4, 1.3), xrand(0.4, 1.3));
+      }
+      return c;
+    }
 
     // Height field -> tangent-space normal map (Sobel on the luminance)
     function normalFrom(canvas, strength = 2.4) {
@@ -256,20 +278,20 @@
       const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; parent.add(m); return m;
     };
     const box = (w, h, d, mat, p, x, y, z, sh = true) => mesh(new T.BoxGeometry(w, h, d), mat, p, x, y, z, sh);
-    const cylinder = (r1, r2, h, mat, p, x, y, z, seg = 24) => mesh(new T.CylinderGeometry(r1, r2, h, seg), mat, p, x, y, z);
-    const sphereGeo = new T.SphereGeometry(1, 10, 8);
+    const cylinder = (r1, r2, h, mat, p, x, y, z, seg = 24) => mesh(new T.CylinderGeometry(r1, r2, h, Math.max(8, Math.round(seg * pick4(0.6, 0.8, 1, 2)))), mat, p, x, y, z);
+    const sphereGeo = new T.SphereGeometry(1, pick4(7, 9, 10, 18), pick4(5, 7, 8, 14));
     function rod(a, b, r1, r2, mat, p = scene) {
       const d = b.clone().sub(a);
-      const m = cylinder(r2, r1, d.length(), mat, p, 0, 0, 0, 8);
+      const m = cylinder(r2, r1, d.length(), mat, p, 0, 0, 0, 8);  // segmentos escalam com o nível
       m.position.copy(a).addScaledVector(d, 0.5);
       m.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize());
       return m;
     }
     function tube(points, r, mat, p, segments = 16) {
-      return mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points), segments, r, 6, false), mat, p);
+      return mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points), Math.round(segments * pick4(0.6, 0.8, 1, 2.5)), r, pick4(5, 6, 6, 12), false), mat, p);
     }
 
-    const woodCanvas = canvasOf(512, (c, s) => {
+    const woodCanvas = hiCanvas(512, (c, s) => {
       c.fillStyle = '#87664a'; c.fillRect(0, 0, s, s);
       for (let i = 0; i < 1600; i++) {
         let y = rand(0, s);
@@ -282,13 +304,14 @@
         c.fillStyle = `rgba(58,40,24,${rand(0.04, 0.15)})`;
         c.beginPath(); c.ellipse(rand(0, s), rand(0, s), rand(2, 10), rand(1, 4), rand(0, 3), 0, TAU); c.fill();
       }
-    });
+    }, 9000);
     const woodTex = texOf(woodCanvas, true, [2, 2]);
-    const woodNrm = normalTex(woodCanvas, 1.3, [2, 2]);
+    const woodNrm = normalTex(woodCanvas, 1.3 * NRMK, [2, 2]);
     const wood = standard(0xb99b7d, 0.76, { map: woodTex, normalMap: woodNrm, normalScale: new T.Vector2(0.65, 0.65) }), darkWood = standard(0x4b3e31, 0.86);
     const frame = standard(0x33473d, 0.58, { metalness: 0.28 });
-    const glass = new T.MeshPhysicalMaterial({ color: linHex(0xbcd8cc), transparent: true, opacity: 0.11, roughness: 0.10, metalness: 0.04, ior: 1.52, reflectivity: 0.92, clearcoat: 0.9, clearcoatRoughness: 0.08, side: T.DoubleSide, depthWrite: false, envMapIntensity: 1.4 });
-    const floorCanvas = canvasOf(512, (c, s) => {
+    const glassBase = { color: linHex(0xbcd8cc), transparent: true, opacity: 0.11, roughness: 0.10, metalness: 0.04, side: T.DoubleSide, depthWrite: false, envMapIntensity: 1.4 };
+    const glass = LEVE ? new T.MeshStandardMaterial(glassBase) : new T.MeshPhysicalMaterial({ ...glassBase, ior: 1.52, reflectivity: 0.92, clearcoat: 0.9, clearcoatRoughness: 0.08 });
+    const floorCanvas = hiCanvas(512, (c, s) => {
       c.fillStyle = '#5e5a4e'; c.fillRect(0, 0, s, s);
       const q = s / 4;
       for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
@@ -302,9 +325,9 @@
         c.fillStyle = `rgba(92,102,62,${rand(0.05, 0.20)})`;
         c.beginPath(); c.ellipse(rand(0, s), rand(0, s), rand(7, 28), rand(5, 19), rand(0, 3), 0, TAU); c.fill();
       }
-    });
+    }, 9000);
     const floorTex = texOf(floorCanvas, true, [14, 14]);
-    const floorNrm = normalTex(floorCanvas, 0.9, [14, 14]);
+    const floorNrm = normalTex(floorCanvas, 0.9 * NRMK, [14, 14]);
     const floor = mesh(new T.PlaneGeometry(28, 28), standard(0xcfc9b6, 0.95, { map: floorTex, normalMap: floorNrm, normalScale: new T.Vector2(0.5, 0.5) }), scene, 0, -1.28, 0, false);
     floor.rotation.x = -Math.PI / 2;
 
@@ -343,7 +366,7 @@
     for (let x of [-3.4, 3.4]) box(0.13, 0.18, 3.1, darkWood, bench, x, -0.65, 0);
 
     // Clay pot & soil substrate
-    const clayCanvas = canvasOf(512, (c, s) => {
+    const clayCanvas = hiCanvas(512, (c, s) => {
       c.fillStyle = '#b3704c'; c.fillRect(0, 0, s, s);
       for (let i = 0; i < 18000; i++) { c.fillStyle = rnd() < 0.5 ? '#4e291c22' : '#f4c79d24'; c.fillRect(rand(0, s), rand(0, s), rand(0.5, 2.6), rand(0.5, 2.6)); }
       for (let i = 0; i < 110; i++) { c.strokeStyle = '#45251a14'; c.beginPath(); c.moveTo(0, i * s / 110); c.lineTo(s, i * s / 110); c.stroke(); }
@@ -355,11 +378,11 @@
         c.fillStyle = `rgba(96,74,44,${rand(0.06, 0.20)})`;
         c.beginPath(); c.ellipse(rand(0, s), rand(0, s), rand(2, 9), rand(1, 5), rand(0, 3), 0, TAU); c.fill();
       }
-    });
+    }, 14000);
     const clayTex = texOf(clayCanvas, true);
-    const clayNrm = normalTex(clayCanvas, 1.5);
+    const clayNrm = normalTex(clayCanvas, 1.5 * NRMK);
     const clay = standard(0xbc9078, 0.86, { map: clayTex, normalMap: clayNrm, normalScale: new T.Vector2(0.7, 0.7) });
-    const soilCanvas = canvasOf(512, (c, s) => {
+    const soilCanvas = hiCanvas(512, (c, s) => {
       c.fillStyle = '#3b2d22'; c.fillRect(0, 0, s, s);
       for (let i = 0; i < 20000; i++) {
         let k = rand(1.2, 5.5);
@@ -371,22 +394,25 @@
         c.fillStyle = `rgba(40,30,20,${rand(0.10, 0.34)})`;
         c.beginPath(); c.ellipse(rand(0, s), rand(0, s), rand(6, 30), rand(4, 20), rand(0, 3), 0, TAU); c.fill();
       }
-    });
+    }, 16000);
     const soilTex = texOf(soilCanvas, true);
-    const soilNrm = normalTex(soilCanvas, 2.2);
+    const soilNrm = normalTex(soilCanvas, 2.2 * NRMK);
     const soilMat = standard(0xada18c, 1, { map: soilTex, normalMap: soilNrm, normalScale: new T.Vector2(1.1, 1.1) });
     const pot = new T.Group(); scene.add(pot);
     const potProfile = [[0, 0.04], [0.77, 0.04], [0.81, 0.08], [0.84, 0.15], [1.03, 0.91], [1.09, 0.96], [1.1, 1.06], [1.03, 1.09], [0.95, 1.05], [0.93, 0.94], [0.73, 0.15], [0, 0.15]].map(a => new T.Vector2(...a));
-    mesh(new T.LatheGeometry(potProfile, 48), clay, pot);
-    mesh(new T.LatheGeometry([[0, 0.01], [1.16, 0.01], [1.2, 0.07], [1.17, 0.13], [1.10, 0.15], [1.06, 0.07], [0, 0.07]].map(a => new T.Vector2(...a)), 48), clay, pot);
+    const potSeg = pick4(28, 36, 48, 112);
+    mesh(new T.LatheGeometry(potProfile, potSeg), clay, pot);
+    mesh(new T.LatheGeometry([[0, 0.01], [1.16, 0.01], [1.2, 0.07], [1.17, 0.13], [1.10, 0.15], [1.06, 0.07], [0, 0.07]].map(a => new T.Vector2(...a)), potSeg), clay, pot);
     const earth = cylinder(0.94, 0.94, 0.07, soilMat, pot, 0, 0.91, 0, 48);
 
     // Instanced granular substrate pebbles
-    const dummy = new T.Object3D();
+    const dummy = new T.Object3D(), mainRnd = rnd;
+    let pebbles = null;
     (function scatterSoil() {
-      const n = mobile ? 140 : 280;
-      const m = new T.InstancedMesh(new T.DodecahedronGeometry(1, 0), standard(0xffffff, 0.95), n);
-      for (let i = 0; i < n; i++) {
+      const n = 280, total = ULTRA ? 900 : n;
+      const m = new T.InstancedMesh(new T.DodecahedronGeometry(1, 0), standard(0xffffff, 0.95), total);
+      for (let i = 0; i < total; i++) {
+        const rnd = i < n ? mainRnd : xrnd, rand = (a, b) => a + (b - a) * rnd();
         const a = rand(0, TAU), r = Math.sqrt(rnd()) * 0.91;
         dummy.position.set(Math.cos(a) * r, 0.95 + rand(-0.007, 0.014), Math.sin(a) * r);
         const s = rand(0.01, 0.036); dummy.scale.set(s, s * 0.45, s * 0.8);
@@ -394,12 +420,15 @@
         m.setMatrixAt(i, dummy.matrix);
         m.setColorAt(i, linHSL(rand(0.06, 0.10), rand(0.12, 0.28), rand(0.26, 0.46)));
       }
-      m.receiveShadow = true; pot.add(m);
+      m.count = pick4(110, 200, 280, total);
+      m.receiveShadow = true; pot.add(m); pebbles = m;
     })();
 
     // Poinsettia bract & leaf PBR textures (colour + relief from one procedural pass)
     function foliageTexture(red) {
-      const size = mobile ? 512 : 768;
+      const size = pick4(256, 512, 768, 1024);
+      // O grão consome o sorteio principal só no tamanho de referência (768); nos outros, o consumo é compensado abaixo.
+      const grainRnd = size === 768 ? rnd : xrnd;
       const colC = canvasOf(size, () => {}), hC = canvasOf(size, () => {});
       const cctx = colC.getContext('2d'), hctx = hC.getContext('2d');
       const cimg = cctx.createImageData(size, size), himg = hctx.createImageData(size, size);
@@ -414,7 +443,9 @@
           const halo = Math.exp(-dv * dv * 20) * 0.8;
           const ph2 = (u - a * 0.30) * 21, dv2 = Math.abs(ph2 - Math.round(ph2));
           const fine = Math.exp(-dv2 * dv2 * 700) * 0.35;
-          const grain = (rnd() - 0.5);
+          const grain = (grainRnd() - 0.5);
+          // ultra: rede de nervuras finas entre as secundárias
+          const net = ULTRA ? Math.pow(Math.abs(Math.sin(u * 150 + v * 38) * Math.sin(v * 112 - u * 47)), 0.35) - 0.7 : 0;
           const cloud = Math.sin(u * 13 + v * 5) * Math.cos(v * 11 - u * 3) * 0.55 + Math.sin(u * 31 + 2) * 0.18;
           const edge = Math.pow(a, 5.5) * 0.6;
           const tip = Math.pow(u, 2.4) * 0.24;
@@ -432,22 +463,22 @@
             b = 34 + cloud * 8 + mid * 20 - vein * 14 + tip * 15 - edge * 8 + grain * 5;
             r = r + baseTint * 6; g = g + baseTint * 10;
           }
+          r += net * 7; g += net * (red ? 2 : 9); b += net * (red ? 2 : 4);
           const i = (y * size + x) * 4;
           cimg.data[i] = clamp(r, 0, 255); cimg.data[i + 1] = clamp(g, 0, 255); cimg.data[i + 2] = clamp(b, 0, 255); cimg.data[i + 3] = 255;
-          const h = clamp(128 + mid * 74 + vein * 40 + fine * 16 + grain * 12, 0, 255);
+          const h = clamp(128 + mid * 74 + vein * 40 + fine * 16 + grain * 12 + net * 16, 0, 255);
           himg.data[i] = himg.data[i + 1] = himg.data[i + 2] = h; himg.data[i + 3] = 255;
         }
       }
       cctx.putImageData(cimg, 0, 0); hctx.putImageData(himg, 0, 0);
-      return { map: texOf(colC, true), normalMap: normalTex(hC, 1.7) };
+      if (size !== 768) for (let i = 0; i < 768 * 768; i++) rnd();
+      return { map: texOf(colC, true), normalMap: normalTex(hC, 1.7 * NRMK) };
     }
 
     const redTex = foliageTexture(true), greenTex = foliageTexture(false);
     function leafMat(color, tex, isRed) {
-      const m = new T.MeshPhysicalMaterial({
-        color: linHex(color), ...tex, normalScale: new T.Vector2(1.0, 1.0), roughness: isRed ? 0.52 : 0.42, metalness: 0,
-        clearcoat: isRed ? 0.30 : 0.42, clearcoatRoughness: 0.42, side: T.DoubleSide, envMapIntensity: 0.95
-      });
+      const base = { color: linHex(color), ...tex, normalScale: new T.Vector2(1.0, 1.0), roughness: isRed ? 0.52 : 0.42, metalness: 0, side: T.DoubleSide, envMapIntensity: 0.95 };
+      const m = LEVE ? new T.MeshStandardMaterial(base) : new T.MeshPhysicalMaterial({ ...base, clearcoat: isRed ? 0.30 : 0.42, clearcoatRoughness: 0.42 });
       if (isRed) {
         m.onBeforeCompile = (shader) => {
           shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWp = (modelMatrix * vec4(transformed,1.0)).xyz;');
@@ -465,7 +496,8 @@
     const reds = [0xffffff, 0xf7c9a4, 0xe08473, 0xfff0e4, 0xd4544f].map(c => leafMat(c, redTex, true));
     const greens = [0xffffff, 0xb2d096, 0xe0eac4, 0x8fbf78].map(c => leafMat(c, greenTex, false));
     const stalk = standard(0x5f7430, 0.80), oldStalk = standard(0x6b4e38, 0.85), petioleRed = standard(0x8e3328, 0.70);
-    const droplet = new T.MeshPhysicalMaterial({ color: linHex(0xecfaf2), roughness: 0.04, metalness: 0.05, clearcoat: 1, transparent: true, opacity: 0.56, depthWrite: false, envMapIntensity: 1.8 });
+    const dropBase = { color: linHex(0xecfaf2), roughness: 0.04, metalness: 0.05, transparent: true, opacity: 0.56, depthWrite: false, envMapIntensity: 1.8 };
+    const droplet = LEVE ? new T.MeshStandardMaterial(dropBase) : new T.MeshPhysicalMaterial({ ...dropBase, clearcoat: 1 });
 
     const leafPivots = [], dewDrops = [], leafDew = [], pickables = [];
     const tags = {
@@ -481,7 +513,7 @@
     pot.children.filter(m => m.isMesh && m !== earth && !m.isInstancedMesh).forEach(m => pick(m, 'pot'));
 
     function leafShape(len, w, curve, phase) {
-      const geo = new T.PlaneGeometry(1, 1, mobile ? 14 : 20, mobile ? 20 : 28), p = geo.attributes.position, uv = geo.attributes.uv;
+      const geo = new T.PlaneGeometry(1, 1, pick4(8, 12, 20, 36), pick4(12, 18, 28, 52)), p = geo.attributes.position, uv = geo.attributes.uv;
       for (let i = 0; i < p.count; i++) {
         const u = uv.getY(i), v = uv.getX(i) * 2 - 1, a = Math.abs(v);
         let env = Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(u, 0.80))), 0.88) * (1 + 0.11 * Math.sin(3 * Math.PI * u) + 0.06 * Math.sin(7 * Math.PI * u + phase) * a + 0.045 * Math.sin(11 * Math.PI * u + phase * 1.7) * a * a);
@@ -512,10 +544,12 @@
         pick(m, red ? 'bract' : 'leaf'); pick(pet, 'stem');
         leafPivots.push({ pivot, tilt, phase: rand(0, TAU), red, roll: rand(-0.12, 0.12) });
         if (rnd() < 0.7) {
-          const uv = g.attributes.uv, p = g.attributes.position;
+          const p = g.attributes.position, sx = g.parameters.widthSegments, sy = g.parameters.heightSegments;
           for (let j = 0; j < (red ? 2 : 1); j++) {
-            let idx = Math.floor(rand(p.count * 0.18, p.count * 0.82));
-            if (Math.abs(uv.getX(idx) - 0.5) > 0.4) continue;
+            // ponto sorteado numa grade de referência 20x28 e levado para a malha do nível
+            const ref = Math.floor(rand(21 * 29 * 0.18, 21 * 29 * 0.82)), col = ref % 21, row = Math.floor(ref / 21);
+            if (Math.abs(col / 20 - 0.5) > 0.4) continue;
+            const idx = Math.round(row / 28 * sy) * (sx + 1) + Math.round(col / 20 * sx);
             const r = rand(0.015, 0.032);
             leafDew.push({ h: blade, o: V(p.getX(idx), p.getY(idx) + r * 0.35, p.getZ(idx)), s: V(r, r * 0.57, r * 1.12) });
           }
@@ -526,13 +560,13 @@
 
     // Hero Poinsettia Plant + Instanced Cyathia Details (cuts >1,500 draw calls cleanly!)
     const plant = new T.Group(); scene.add(plant);
-    const cyathiaCupGeo = new T.LatheGeometry([[0, 0], [0.030, 0], [0.046, 0.030], [0.054, 0.070], [0.049, 0.096], [0.038, 0.095], [0.036, 0.066], [0.020, 0.032], [0, 0.032]].map(v => new T.Vector2(...v)), 12);
-    const rimGeo = new T.TorusGeometry(0.043, 0.005, 5, 12);
+    const cyathiaCupGeo = new T.LatheGeometry([[0, 0], [0.030, 0], [0.046, 0.030], [0.054, 0.070], [0.049, 0.096], [0.038, 0.095], [0.036, 0.066], [0.020, 0.032], [0, 0.032]].map(v => new T.Vector2(...v)), pick4(7, 10, 12, 24));
+    const rimGeo = new T.TorusGeometry(0.043, 0.005, pick4(3, 4, 5, 10), pick4(8, 10, 12, 28));
     const cupMat = standard(0x7d9c3c, 0.58), rimMat = standard(0xb64d31, 0.55), darkCenterMat = standard(0x3d481d, 0.86);
     const glandMat = standard(0xe0a52a, 0.36), pollenMat = standard(0xe6c355, 0.62);
 
     const cupMatrices = [], rimMatrices = [], darkMatrices = [], glandMatrices = [], dewDotMatrices = [], stamRodMatrices = [], pollenMatrices = [];
-    const rodUnitGeo = new T.CylinderGeometry(1, 1, 1, 6);
+    const rodUnitGeo = new T.CylinderGeometry(1, 1, 1, pick4(4, 5, 6, 10));
 
     function addCyathiaHead(p, scale = 1) {
       const headRoot = new T.Object3D(); headRoot.position.copy(p); headRoot.scale.setScalar(scale); headRoot.updateMatrix();
@@ -608,6 +642,16 @@
     flushInst(rodUnitGeo, stalk, stamRodMatrices, false);
     flushInst(sphereGeo, pollenMat, pollenMatrices, false);
 
+    // ultra: gotículas miúdas a mais sobre as folhas já orvalhadas
+    if (ULTRA) leafDew.slice().forEach(d => {
+      for (let k = 0; k < 3; k++) {
+        const r = d.s.x * xrand(0.22, 0.5);
+        leafDew.push({ h: d.h, o: d.o.clone().add(V(xrand(-0.035, 0.035), -d.s.y * 0.55, xrand(-0.035, 0.035))), s: V(r, r * 0.57, r) });
+      }
+    });
+    leafDew.forEach(d => { d.local = new T.Matrix4().compose(d.o, new T.Quaternion(), d.s); });
+    const dewMatrix = new T.Matrix4();
+
     // Leaf dew as a single instanced mesh (one draw call instead of ~70)
     const leafDewInst = new T.InstancedMesh(sphereGeo, droplet, Math.max(1, leafDew.length));
     leafDewInst.frustumCulled = false;
@@ -619,16 +663,14 @@
       plant.updateMatrixWorld(true);
       for (let i = 0; i < leafDew.length; i++) {
         const d = leafDew[i];
-        dummy.position.copy(d.o); dummy.quaternion.identity(); dummy.scale.copy(d.s);
-        dummy.updateMatrix();
-        leafDewInst.setMatrixAt(i, d.h.matrixWorld.clone().multiply(dummy.matrix));
+        leafDewInst.setMatrixAt(i, dewMatrix.multiplyMatrices(d.h.matrixWorld, d.local));
       }
       leafDewInst.instanceMatrix.needsUpdate = true;
     }
 
     // Secondary Shelf Plants (ALL pot leaves & pots batched with InstancedMesh -> ultra fast!)
-    const shelfPotGeo = new T.CylinderGeometry(0.35, 0.25, 0.42, 18);
-    const shelfSoilGeo = new T.CylinderGeometry(0.32, 0.32, 0.03, 16);
+    const shelfPotGeo = new T.CylinderGeometry(0.35, 0.25, 0.42, pick4(12, 14, 18, 36));
+    const shelfSoilGeo = new T.CylinderGeometry(0.32, 0.32, 0.03, pick4(10, 12, 16, 32));
     const shelfLeafGeo = leafShape(0.40, 0.21, 0.11, 1.2);
     const spPotMats = [], spPotCols = [], spSoilMats = [], spLeafMats = [], spLeafCols = [], spRedMats = [], spRedCols = [];
     const shelfSpecs = [];
@@ -748,22 +790,35 @@
     hangInst.castShadow = true; scene.add(hangInst);
 
     // Exterior garden: layered trees in a ring for aerial perspective from every orbit angle
-    const groundTex = canvasTex(256, (c, s) => {
+    const groundTex = texOf(hiCanvas(256, (c, s) => {
       c.fillStyle = '#4e5a36'; c.fillRect(0, 0, s, s);
       for (let i = 0; i < 12000; i++) { c.fillStyle = rnd() < 0.5 ? '#2f3a1f55' : '#7c8a4c44'; c.fillRect(rand(0, s), rand(0, s), rand(1, 4), rand(1, 3)); }
       for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(120,124,74,${rand(0.1, 0.3)})`; c.beginPath(); c.ellipse(rand(0, s), rand(0, s), rand(4, 16), rand(3, 11), rand(0, 3), 0, TAU); c.fill(); }
-    }, true, [40, 40]);
+    }, 5000), true, [40, 40]);
     const ground = mesh(new T.PlaneGeometry(110, 110), standard(0x9aa073, 1, { map: groundTex }), scene, 0, -1.30, 0, false);
     ground.rotation.x = -Math.PI / 2;
 
     const outside = new T.Group(); scene.add(outside);
     const treeCount = 30, crownsPerTree = 7;
-    const outTrunks = new T.InstancedMesh(new T.CylinderGeometry(0.09, 0.22, 5.0, 7), standard(0x4a3d30, 0.96), treeCount);
+    const outTrunks = new T.InstancedMesh(new T.CylinderGeometry(0.09, 0.22, 5.0, pick4(5, 6, 7, 10)), standard(0x4a3d30, 0.96), treeCount);
     const crownClusterGeo = new THREE.IcosahedronGeometry(1, 1);
     const cp = crownClusterGeo.attributes.position;
     for (let i = 0; i < cp.count; i++) cp.setXYZ(i, cp.getX(i) * rand(0.82, 1.18), cp.getY(i) * rand(0.76, 1.10), cp.getZ(i) * rand(0.82, 1.18));
     crownClusterGeo.computeVertexNormals();
-    const outCrowns = new T.InstancedMesh(crownClusterGeo, standard(0xffffff, 0.97), treeCount * crownsPerTree);
+    // Copas do nível: leve usa 20 faces; ultra, um volume recortado (deslocamento por posição, sem frestas).
+    let crownGeo = crownClusterGeo;
+    if (LEVE) crownGeo = new T.IcosahedronGeometry(1, 0);
+    if (ULTRA) {
+      crownGeo = new T.IcosahedronGeometry(1, 3);
+      const q = crownGeo.attributes.position, v = V();
+      for (let i = 0; i < q.count; i++) {
+        v.fromBufferAttribute(q, i);
+        v.multiplyScalar(1 + 0.17 * Math.sin(v.x * 7.1 + v.y * 3.3) * Math.sin(v.y * 6.7 + v.z * 2.9) * Math.sin(v.z * 7.7 + v.x * 4.1) + 0.09 * Math.sin(v.x * 17 + 1) * Math.sin(v.y * 19) * Math.sin(v.z * 15 + 2));
+        q.setXYZ(i, v.x, v.y, v.z);
+      }
+      crownGeo.computeVertexNormals();
+    }
+    const outCrowns = new T.InstancedMesh(crownGeo, standard(0xffffff, 0.97), treeCount * crownsPerTree);
     for (let i = 0; i < treeCount; i++) {
       const a = (i / treeCount) * TAU + rand(-0.12, 0.12);
       const rad = rand(15.0, 27.0);
@@ -778,15 +833,69 @@
         dummy.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3);
         dummy.scale.set(rand(1.0, 2.2), rand(0.85, 1.75), rand(1.0, 2.2));
         dummy.updateMatrix();
-        outCrowns.setMatrixAt(i * crownsPerTree + j, dummy.matrix);
-        outCrowns.setColorAt(i * crownsPerTree + j, linHSL(rand(0.21, 0.33), rand(0.28, 0.48) * (1 - far * 0.45), rand(0.15, 0.30) * (1 - far * 0.3)));
+        outCrowns.setMatrixAt(j * treeCount + i, dummy.matrix);  // por camada: reduzir .count mantém todas as árvores
+        outCrowns.setColorAt(j * treeCount + i, linHSL(rand(0.21, 0.33), rand(0.28, 0.48) * (1 - far * 0.45), rand(0.15, 0.30) * (1 - far * 0.3)));
       }
     }
+    outCrowns.count = treeCount * pick4(4, 5, 7, 7);
     outside.add(outTrunks, outCrowns);
 
+    // ultra: mais duas faixas de mata, arbustos, touceiras de capim e duas linhas de morros na névoa
+    const horizon = new T.Group(); outside.add(horizon);
+    const hills = [];
+    if (ULTRA) {
+      const farN = 170, farTrunks = new T.InstancedMesh(new T.CylinderGeometry(0.08, 0.2, 5.0, 6), standard(0x4a3d30, 0.96), farN);
+      const farCrowns = new T.InstancedMesh(crownClusterGeo, standard(0xffffff, 0.97), farN * 5);
+      for (let i = 0; i < farN; i++) {
+        const a = xrand(0, TAU), rad = i < 70 ? xrand(24, 31) : xrand(30, 40), h = xrand(3.0, 7.4);
+        const x = Math.cos(a) * rad, z = Math.sin(a) * rad;
+        dummy.position.set(x, h * 0.5 - 1.3, z); dummy.rotation.set(0, xrand(0, 3), 0); dummy.scale.set(1, h / 5, 1); dummy.updateMatrix();
+        farTrunks.setMatrixAt(i, dummy.matrix);
+        const hue = xrand(0.21, 0.34), far = clamp((rad - 20) / 20, 0, 1);
+        for (let j = 0; j < 5; j++) {
+          dummy.position.set(x + xrand(-1.3, 1.3), h - 1.0 + xrand(-1.3, 1.1), z + xrand(-1.2, 1.2));
+          dummy.rotation.set(xrand(0, 3), xrand(0, 3), xrand(0, 3));
+          dummy.scale.set(xrand(0.8, 1.8), xrand(0.7, 1.5), xrand(0.8, 1.8)); dummy.updateMatrix();
+          farCrowns.setMatrixAt(i * 5 + j, dummy.matrix);
+          farCrowns.setColorAt(i * 5 + j, linHSL(hue + xrand(-0.02, 0.02), 0.36 * (1 - far * 0.45), xrand(0.17, 0.31)));
+        }
+      }
+      const bushN = 420, bushes = new T.InstancedMesh(crownGeo === crownClusterGeo ? crownClusterGeo : new T.IcosahedronGeometry(1, 1), standard(0xffffff, 0.97), bushN);
+      for (let i = 0; i < bushN; i++) {
+        const a = xrand(0, TAU), rad = xrand(14.6, 32), w = xrand(0.25, 0.85);
+        dummy.position.set(Math.cos(a) * rad, -1.3 + w * 0.3, Math.sin(a) * rad); dummy.rotation.set(0, xrand(0, 3), 0);
+        dummy.scale.set(w, w * xrand(0.55, 0.85), w); dummy.updateMatrix();
+        bushes.setMatrixAt(i, dummy.matrix);
+        bushes.setColorAt(i, linHSL(xrand(0.2, 0.33), xrand(0.3, 0.5), xrand(0.17, 0.32)));
+      }
+      const tuftN = 4200, tufts = new T.InstancedMesh(new T.ConeGeometry(0.05, 0.34, 3, 1, true), standard(0xffffff, 1, { side: T.DoubleSide }), tuftN);
+      for (let i = 0; i < tuftN; i++) {
+        const a = xrand(0, TAU), rad = xrand(14.3, 27), k = xrand(0.6, 1.5);
+        dummy.position.set(Math.cos(a) * rad, -1.3 + 0.16 * k, Math.sin(a) * rad); dummy.rotation.set(xrand(-0.3, 0.3), xrand(0, 3), xrand(-0.3, 0.3));
+        dummy.scale.set(k, k, k); dummy.updateMatrix();
+        tufts.setMatrixAt(i, dummy.matrix);
+        tufts.setColorAt(i, linHSL(xrand(0.19, 0.29), xrand(0.32, 0.52), xrand(0.25, 0.44)));
+      }
+      horizon.add(farTrunks, farCrowns, bushes, tufts);
+      // relevo: anéis com crista irregular; a cor segue a névoa da luz escolhida
+      [[43, 4.2, 0.34, 0.6], [52, 7.4, 0.17, 2.4]].forEach(([radius, height, tint, phase]) => {
+        const geo = new T.CylinderGeometry(radius, radius, 1, 220, 1, true), q = geo.attributes.position;
+        for (let i = 0; i < q.count; i++) {
+          if (q.getY(i) < 0) { q.setY(i, -1.4); continue; }
+          const a = Math.atan2(q.getZ(i), q.getX(i));
+          q.setY(i, -1.3 + height * (0.62 + 0.22 * Math.sin(a * 5 + phase) + 0.11 * Math.sin(a * 13 + phase * 3) + 0.05 * Math.sin(a * 41 + phase)));
+        }
+        const hill = new T.Mesh(geo, new T.MeshBasicMaterial({ side: T.BackSide, fog: false }));
+        hill.userData.tint = tint; hills.push(hill); horizon.add(hill);
+      });
+    }
+    const hillBase = linHex(0x33502f);
+    const tintHills = () => hills.forEach(h => h.material.color.copy(scene.fog.color).lerp(hillBase, h.userData.tint));
+    tintHills();
+
     // Floating warm sunlit greenhouse motes
-    const moteN = mobile ? 40 : 80, motePos = new Float32Array(moteN * 3);
-    for (let i = 0; i < moteN; i++) { motePos[i * 3] = rand(-4, 4); motePos[i * 3 + 1] = rand(0.3, 4.5); motePos[i * 3 + 2] = rand(-3.5, 3); }
+    const moteN = ULTRA ? 420 : 80, motePos = new Float32Array(moteN * 3);
+    for (let i = 0; i < moteN; i++) { const r = i < 80 ? rand : xrand; motePos[i * 3] = r(-4, 4); motePos[i * 3 + 1] = r(0.3, 4.5); motePos[i * 3 + 2] = r(-3.5, 3); }
     const moteGeo = new T.BufferGeometry(); moteGeo.setAttribute('position', new T.BufferAttribute(motePos, 3));
     const moteTex = canvasTex(64, (c, s) => {
       const g = c.createRadialGradient(32, 32, 1, 32, 32, 32);
@@ -816,7 +925,7 @@
 
     // Watering droplets
     let moisture = 45, watering = 0, spawn = 0, waterIndex = 0;
-    const waterN = mobile ? 60 : 100;
+    const waterN = pick4(50, 70, 100, 240), waterRate = pick4(28, 32, 36, 90);
     const waterMesh = new T.InstancedMesh(sphereGeo, new T.MeshPhysicalMaterial({ color: linHex(0xbcdedc), roughness: 0.12, metalness: 0.1, clearcoat: 1, transparent: true, opacity: 0.78, depthWrite: false }), waterN);
     waterMesh.frustumCulled = false; scene.add(waterMesh);
     const waterState = Array.from({ length: waterN }, () => ({ p: V(), v: V(), life: 0 }));
@@ -982,7 +1091,7 @@
 
     function resize() {
       const w = view.clientWidth, h = view.clientHeight;
-      camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix(); renderer.setSize(w, h);
+      camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix(); renderer.setPixelRatio(ratioFor(profile)); renderer.setSize(w, h);
       resizePost();
       if (activeCam) setCam(activeCam);
     }
@@ -1001,7 +1110,34 @@
       skyU.sunDir.value.copy(sun.position).normalize();
       skyU.top.value.copy(linHex(l.sky.top)); skyU.mid.value.copy(linHex(l.sky.mid)); skyU.hor.value.copy(linHex(l.sky.hor));
       renderer.toneMappingExposure = l.ex;
+      tintHills(); renderer.shadowMap.needsUpdate = true;
     }
+    function mergeStatic(group) {
+      group.updateMatrixWorld(true);
+      const lists = new Map();
+      group.children.forEach(m => {
+        if (!m.isMesh || m.isInstancedMesh || m.renderOrder !== 0 || m.userData.part) return;
+        const key = m.material.uuid + (m.castShadow ? 's' : '');
+        if (!lists.has(key)) lists.set(key, []);
+        lists.get(key).push(m);
+      });
+      lists.forEach(list => {
+        if (list.length < 2) return;
+        const parts = list.map(m => { const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); return g.applyMatrix4(m.matrix); });
+        const geo = new T.BufferGeometry();
+        ['position', 'normal', 'uv'].forEach(name => {
+          const size = parts[0].attributes[name].itemSize, data = new Float32Array(parts.reduce((n, g) => n + g.attributes[name].array.length, 0));
+          let at = 0; parts.forEach(g => { data.set(g.attributes[name].array, at); at += g.attributes[name].array.length; });
+          geo.setAttribute(name, new T.BufferAttribute(data, size));
+        });
+        const merged = new T.Mesh(geo, list[0].material); merged.castShadow = list[0].castShadow; merged.receiveShadow = true;
+        list.forEach(m => { group.remove(m); m.geometry.dispose(); });
+        parts.forEach(g => g.dispose());
+        group.add(merged);
+      });
+    }
+    if (NIVEL === 'leve' || NIVEL === 'medio') { mergeStatic(room); mergeStatic(bench); }
+
     const lightsSeen = new Set([0]);
     $('light').onchange = e => { setLight(+e.target.value); lightsSeen.add(+e.target.value); if (lightsSeen.size === 3 && window.__s3dKit) window.__s3dKit.goal('lights', '<b>Três luzes.</b> A bráctea muda de vermelho-vivo a carmim conforme a luz atravessa ou reflete.'); };
 
@@ -1037,20 +1173,32 @@
     }
     $('sound').onclick = toggleSound;
 
-    let profile = 'high', quality = 'auto', samples = 0, elapsed = 0, slow = 0, fast = 0;
+    let quality = 'auto', samples = 0, elapsed = 0, slow = 0, fast = 0, frameNo = 0;
+    const NOMES = { leve: 'Leve', medio: 'Média', alto: 'Alta', ultra: 'Ultra' };
+    const autoLevel = () => (window.S3D && window.S3D.nivel) || NIVEL;
     function applyQuality(p) {
-      profile = p; const high = p === 'high';
-      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, high ? 1.55 : 1));
+      profile = p; const high = p === 'alto' || p === 'ultra';
+      renderer.setPixelRatio(ratioFor(p));
       renderer.setSize(view.clientWidth, view.clientHeight);
-      sun.shadow.mapSize.set(high ? 2048 : 1024, high ? 2048 : 1024);
+      const sz = p === 'leve' ? 512 : p === 'medio' ? 1024 : p === 'alto' ? 2048 : 4096;
+      sun.shadow.mapSize.set(sz, sz);
       if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+      // no leve o mapa de sombra é refeito a cada 4 quadros
+      renderer.shadowMap.autoUpdate = p !== 'leve'; renderer.shadowMap.needsUpdate = true;
       room.traverse(o => { if (o.isMesh && !o.isInstancedMesh) o.castShadow = high && o.material !== glass; });
       post.on = high;
       resizePost();
-      $('stats').textContent = high ? 'Detalhes altos · sombras 2048 · pós-processamento' : 'Modo leve · sombras 1024';
+      horizon.visible = p === 'ultra';
+      moteGeo.setDrawRange(0, Math.min(moteN, p === 'leve' ? 30 : p === 'medio' ? 50 : p === 'alto' ? 80 : moteN));
+      leafDewInst.count = p === 'leve' ? Math.ceil(leafDew.length / 2) : leafDew.length;
+      $('stats').textContent = NOMES[p] + ' · sombras ' + sz + (high ? ' · pós-processamento' : '');
     }
-    applyQuality(mobile ? 'low' : 'high');
-    $('quality').onchange = e => { quality = e.target.value; slow = fast = 0; applyQuality(quality === 'auto' ? (mobile ? 'low' : 'high') : quality); };
+    // A escolha manual vale mais que a automática.
+    const chosen = () => quality === 'low' ? 'leve' : quality === 'high' ? (NIVEL === 'ultra' ? 'ultra' : 'alto') : autoLevel();
+    applyQuality(chosen());
+    $('quality').onchange = e => { quality = e.target.value; slow = fast = 0; applyQuality(chosen()); };
+    const onNivel = () => { if (quality === 'auto') { slow = fast = 0; applyQuality(autoLevel()); } };
+    window.addEventListener('s3d:nivel', onNivel);
 
     function resetAll() {
       wind = 0.25; bloom = 1; motion = !reduced; dew = true; showDew(); pressed('motion', motion);
@@ -1099,7 +1247,7 @@
         const t = 3.8 - watering, travel = Math.min(1, t / 0.6, watering / 0.65);
         can.position.set(-2.45 + 0.7 * travel, 1.0 * travel, -0.36); can.rotation.z = -0.42 * travel;
         if (t > 0.65 && watering > 0.65) {
-          spawn += dt * 36;
+          spawn += dt * waterRate;
           while (spawn >= 1) {
             spawn--;
             const d = waterState[waterIndex++ % waterN];
@@ -1114,23 +1262,25 @@
       for (let i = 0; i < waterN; i++) {
         let d = waterState[i];
         if (d.life > 0) { d.v.y -= 9.8 * dt; d.p.addScaledVector(d.v, dt); if (d.p.y <= 0.95) { d.life = 0; if (Math.hypot(d.p.x, d.p.z) < 0.94) landed++; } }
-        dummy.position.copy(d.p); dummy.rotation.set(0, 0, 0); dummy.scale.set(d.life ? 0.022 : 0, d.life ? 0.045 : 0, d.life ? 0.022 : 0); dummy.updateMatrix();
+        dummy.position.copy(d.p); dummy.rotation.set(0, 0, 0); const w = !d.life ? 0 : ULTRA ? 0.016 : 0.022; dummy.scale.set(w, w * 2.05, w); dummy.updateMatrix();
         waterMesh.setMatrixAt(i, dummy.matrix);
       }
       waterMesh.instanceMatrix.needsUpdate = true;
-      if (landed) setMoisture(moisture + landed * 0.23);
+      if (landed) setMoisture(moisture + landed * 0.23 * (36 / waterRate));  // mesma umidade final em qualquer nível
       if (audio && soundOn) audio.filter.frequency.value = 260 + wind * 700;
 
       post.time = time;
+      if (profile === 'leve' && ++frameNo % 4 === 0) renderer.shadowMap.needsUpdate = true;
       renderFrame();
       if (raw > 0 && raw < 0.5) { samples++; elapsed += raw; }
       if (elapsed >= 3) {
         const fps = samples / elapsed;
-        $('stats').textContent = (profile === 'high' ? 'Alta' : 'Leve') + ' · ' + Math.round(fps) + ' FPS nesta sessão';
+        $('stats').textContent = NOMES[profile] + ' · ' + Math.round(fps) + ' FPS nesta sessão';
         if (quality === 'auto') {
           slow = fps < 29 ? slow + 1 : 0; fast = fps > 54 ? fast + 1 : 0;
-          if (profile === 'high' && slow >= 2) { applyQuality('low'); slow = fast = 0; }
-          else if (!mobile && profile === 'low' && fast >= 6) { applyQuality('high'); slow = fast = 0; }
+          const at = ORDEM.indexOf(profile);
+          if (at > 0 && slow >= 2) { applyQuality(ORDEM[at - 1]); slow = fast = 0; }
+          else if (at < ORDEM.indexOf(autoLevel()) && fast >= 6) { applyQuality(ORDEM[at + 1]); slow = fast = 0; }
         }
         samples = 0; elapsed = 0;
       }
@@ -1148,7 +1298,7 @@
       view.removeEventListener('pointerdown', onDown); view.removeEventListener('pointermove', onMove);
       ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => view.removeEventListener(ev, endPointer));
       view.removeEventListener('wheel', onWheel); renderer.domElement.removeEventListener('keydown', onKey);
-      window.removeEventListener('resize', resize);
+      window.removeEventListener('resize', resize); window.removeEventListener('s3d:nivel', onNivel);
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       if (audio) try { audio.ctx.close(); } catch (e) {}
       const seen = new Set();

@@ -597,20 +597,34 @@
       // 2. RENDERER, SCENE & CAMERA SETUP
       // =========================================================
       const container = document.getElementById('canvas-container');
+      // Nível gráfico vindo do s3d-ajustes. Recursos fixos (geometria, texturas, extras) seguem NIVEL;
+      // o perfil abaixo (autoLevel / escolha manual) controla o que dá para trocar em tempo real.
+      const NIVEL = (window.S3D && window.S3D.nivel) || 'alto';
+      const LEVE = NIVEL === 'leve', ULTRA = NIVEL === 'ultra';
+      const narrow = matchMedia("(max-width: 700px), (pointer: coarse)").matches;
+      const PROFILES = {
+        leve:  { hq: false, sky: -1, dpr: .8,   shadow: 0,    leaf: .5, motes: 30,  canopy: 60,  rain: .35, birds: 4 },
+        medio: { hq: false, sky: 0,  dpr: narrow ? .9 : 1, shadow: narrow ? 0 : 1024, leaf: narrow ? .65 : .8, motes: narrow ? 45 : 70, canopy: narrow ? 100 : 130, rain: narrow ? .5 : .7, birds: 6 },
+        alto:  { hq: true,  sky: 1,  dpr: 1.25, shadow: 2048, leaf: 1,  motes: 110, canopy: 180, rain: 1, birds: 7 },
+        ultra: { hq: true,  sky: 2,  dpr: 2,    shadow: 4096, leaf: 1,  motes: 320, canopy: 520, rain: 1, birds: 7 }
+      };
+      const LEVELS = ['leve', 'medio', 'alto', 'ultra'];
+      let autoLevel = NIVEL;
+      let profile = PROFILES[autoLevel];
+      let highQuality = profile.hq;
       let renderer;
       try { renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        antialias: !LEVE,
         powerPreference: 'high-performance',
         alpha: false
       }); } catch(e) { document.getElementById('loader').textContent = 'WebGL indisponível. Ative a aceleração gráfica e recarregue.'; return; }
       container.addEventListener('webglcontextlost', e => { e.preventDefault(); const l=document.getElementById('loader'); l.classList.remove('hidden'); l.textContent='Contexto gráfico perdido. Recarregue a página.'; }, true);
-      let highQuality = !matchMedia("(max-width: 700px)").matches;
       let qualityMode = 0;
       let paused = matchMedia("(prefers-reduced-motion: reduce)").matches;
       let rainLevel = 0;
       let leafDensity = .85;
       const updatePixelRatio = () => {
-        const cap = highQuality ? 1.25 : 0.85;
+        const cap = profile.dpr;
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, cap));
       };
       updatePixelRatio();
@@ -771,7 +785,7 @@
         uCloudShadow: { value: activeMood.cloudShadow.clone() },
         uCloudDeep:   { value: activeMood.cloudDeep.clone() },
         uSunColor:    { value: activeMood.sunColor.clone() },
-        uQuality:     { value: highQuality ? 1.0 : 0.0 }
+        uQuality:     { value: profile.sky }
       };
 
       const skyVertexShader = `
@@ -871,7 +885,7 @@
            sky += uSunColor * smoothstep(0.99978, 0.99996, sunAmt) * (1.0-uCloudCover*0.6) * 1.2;
            if(dir.y > .04) {
              vec2 cir = dir.xz/(dir.y+.28)*vec2(3.4,14.0) + uCloudOffset*.3;
-             float veil = smoothstep(.50,.78,billowFbm(cir,3)) * smoothstep(.04,.42,dir.y);
+             float veil = smoothstep(.50,.78,billowFbm(cir, uQuality > 1.5 ? 5 : (uQuality > -0.5 ? 3 : 2))) * smoothstep(.04,.42,dir.y);
              sky=mix(sky,uCloudLit,veil*.31);
            }
 
@@ -881,15 +895,25 @@
             float curvedY = dir.y + 0.16;
             vec2 cloudUV = (dir.xz / curvedY) * 1.42;
 
-            int octaves = uQuality > 0.5 ? 4 : 3;
+            int octaves = uQuality > 1.5 ? 5 : (uQuality > 0.5 ? 4 : 3);
             float dens = cloudDensity(cloudUV, uCloudCover, octaves);
+
+            // Ultra: fine erosion that breaks up the cloud rims
+            if (uQuality > 1.5 && dens > 0.002) {
+              float fine = noise(cloudUV * 13.0 + uCloudOffset * 6.0) * 0.65 + noise(cloudUV * 29.0 + uCloudOffset * 11.0) * 0.35;
+              dens = clamp(dens + (fine - 0.5) * dens * (1.0 - dens) * 1.5, 0.0, 1.0);
+            }
 
             if (dens > 0.002) {
               // Directional self-shadow marching toward the sun
               vec2 sunStep = normalize(uSunDir.xz + vec2(0.0001)) * 0.13;
               float d1 = cloudDensity(cloudUV + sunStep * 0.85, uCloudCover, 3);
-              float d2 = cloudDensity(cloudUV + sunStep * 2.10, uCloudCover, 2);
-              float d3 = cloudDensity(cloudUV + sunStep * 3.80, uCloudCover, 2);
+              float d2 = d1 * 0.85;
+              float d3 = d1 * 0.6;
+              if (uQuality > -0.5) {
+                d2 = cloudDensity(cloudUV + sunStep * 2.10, uCloudCover, 2);
+                d3 = cloudDensity(cloudUV + sunStep * 3.80, uCloudCover, 2);
+              }
 
               float shadowOcc = clamp(d1 * 0.52 + d2 * 0.34 + d3 * 0.24, 0.0, 1.15);
 
@@ -967,8 +991,9 @@
       const sunLight = new THREE.DirectionalLight(activeMood.sunColor, activeMood.sunIntensity);
       sunLight.position.copy(activeMood.sunDir).multiplyScalar(28);
       sunLight.castShadow = true;
-      sunLight.shadow.mapSize.width = 2048;
-      sunLight.shadow.mapSize.height = 2048;
+      const shadowSize = Math.min(profile.shadow || 1024, renderer.capabilities.maxTextureSize);
+      sunLight.shadow.mapSize.width = shadowSize;
+      sunLight.shadow.mapSize.height = shadowSize;
       sunLight.shadow.camera.near = 4;
       sunLight.shadow.camera.far = 64;
       const d = 16;
@@ -998,12 +1023,14 @@
         const colorCanvas = document.createElement('canvas');
         const bumpCanvas = document.createElement('canvas');
         const roughCanvas = document.createElement('canvas');
-        colorCanvas.width = bumpCanvas.width = roughCanvas.width = size;
-        colorCanvas.height = bumpCanvas.height = roughCanvas.height = size;
+        const res = LEVE ? 512 : ULTRA ? 2048 : size;
+        colorCanvas.width = bumpCanvas.width = roughCanvas.width = res;
+        colorCanvas.height = bumpCanvas.height = roughCanvas.height = res;
 
         const cCtx = colorCanvas.getContext('2d');
         const bCtx = bumpCanvas.getContext('2d');
         const rCtx = roughCanvas.getContext('2d');
+        for (const ctx of [cCtx, bCtx, rCtx]) ctx.scale(res / size, res / size);
 
         // Base warm weathered bark brown
         cCtx.fillStyle = '#382c21';
@@ -1088,7 +1115,7 @@
           t.wrapT = THREE.RepeatWrapping;
           t.repeat.set(2, 6);
           if (isColor) t.encoding = THREE.sRGBEncoding;
-          t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+          t.anisotropy = Math.min(ULTRA ? 16 : LEVE ? 2 : 8, renderer.capabilities.getMaxAnisotropy());
           return t;
         };
 
@@ -1162,6 +1189,9 @@
 
       // Adds a smoothly tapered, organically gnarled tube along a 3D curve
       function addBranchTube(points, rStart, rEnd, tubularSegs, radialSegs, swayStart, swayEnd, phase, gnarlAmp, isTwig) {
+        const segK = ULTRA ? 1.6 : LEVE ? 0.75 : 1;
+        tubularSegs = Math.max(3, Math.round(tubularSegs * segK));
+        radialSegs = Math.max(3, Math.round(radialSegs * segK));
         const curve = new THREE.CatmullRomCurve3(points);
         const frames = curve.computeFrenetFrames(tubularSegs, false);
 
@@ -1464,47 +1494,59 @@
 
       // Individual curved leaves in a single indexed mesh, connected to twig samples.
       // UVs follow the midrib; a procedural texture draws branching venation.
-      const lc=document.createElement('canvas');lc.width=128;lc.height=256;const lx=lc.getContext('2d');
+      const lc=document.createElement('canvas');const lk=ULTRA?3:1;lc.width=128*lk;lc.height=256*lk;const lx=lc.getContext('2d');lx.scale(lk,lk);
       const lg=lx.createLinearGradient(0,0,128,0);lg.addColorStop(0,'#617f31');lg.addColorStop(.43,'#9db65c');lg.addColorStop(.5,'#c4cf82');lg.addColorStop(.56,'#6e983a');lg.addColorStop(1,'#375b25');lx.fillStyle=lg;lx.fillRect(0,0,128,256);
       lx.strokeStyle='rgba(225,235,163,.62)';lx.lineWidth=2;lx.beginPath();lx.moveTo(64,256);lx.quadraticCurveTo(62,135,64,0);lx.stroke();
       for(let i=0;i<13;i++){let y=22+i*17;for(let sign of [-1,1]){lx.lineWidth=.85;lx.beginPath();lx.moveTo(64,y+14);lx.quadraticCurveTo(64+sign*30,y+4,64+sign*65,y-28);lx.stroke();}}
       const lr=mulberry32(746123);for(let i=0;i<2800;i++){lx.fillStyle=lr()>.5?'rgba(25,46,14,.09)':'rgba(245,232,166,.13)';lx.fillRect(lr()*128,lr()*256,1+lr()*2,1+lr()*2);}
-      const leafTex=new THREE.CanvasTexture(lc);leafTex.encoding=THREE.sRGBEncoding;leafTex.anisotropy=4;
+      const leafTex=new THREE.CanvasTexture(lc);leafTex.encoding=THREE.sRGBEncoding;leafTex.anisotropy=ULTRA?12:4;
       const lp=[],lu=[],ls=[],li=[],lcol=[];const leafRand=mulberry32(55902);
       const L=(a,b)=>a+(b-a)*leafRand();
       const tmpColor=new THREE.Color();
       // Shuffle sites to keep spatially uniform density changes.
       for(let i=leafSites.length-1;i>0;i--){const j=Math.floor(leafRand()*(i+1));[leafSites[i],leafSites[j]]=[leafSites[j],leafSites[i]];}
       let made=0;const maxLeaves=7200;const rings=7;
+      function addLeaf(site,R){
+        const tangent=site.t.clone().add(new THREE.Vector3(R(-1,1),R(-.65,.55),R(-1,1))).normalize();
+        const side=new THREE.Vector3().crossVectors(tangent,new THREE.Vector3(R(-.5,.5),1,R(-.5,.5))).normalize();
+        if(side.lengthSq()<.01)side.set(1,0,0);
+        const normal=new THREE.Vector3().crossVectors(tangent,side).normalize();
+        const len=R(.18,.38),width=len*R(.25,.43),base=site.p.clone();
+        const col=tmpColor.setHSL(R(.17,.29),R(.32,.62),R(.55,.85));
+        const off=lp.length/3;
+        for(let k=0;k<rings;k++){
+          const t=k/(rings-1),w=Math.pow(Math.sin(t*Math.PI),.82)*width*(1+.045*Math.sin(k*3.1));
+          for(let m=-1;m<=1;m++){
+            const v=base.clone().addScaledVector(tangent,len*t).addScaledVector(side,w*m).addScaledVector(normal,len*(.14*Math.sin(t*Math.PI)-.12*t*t)-Math.abs(m)*w*.22);
+            lp.push(v.x,v.y,v.z);lu.push((m+1)/2,t);ls.push(Math.min(1,site.flex+t*.08),site.phase,1);lcol.push(col.r,col.g,col.b);
+          }
+          if(k<rings-1){for(let m=0;m<2;m++){const a=off+k*3+m;li.push(a,a+1,a+3,a+1,a+4,a+3);}}
+        }
+      }
+      const leafedSites=[];
       for(const site of leafSites){
         if(made>=maxLeaves)break;
         // Retain some open branches and sky gaps rather than a solid green mass.
         if(leafRand()<.24+.14*Math.sin(site.p.x*1.4+site.p.y*.5))continue;
+        leafedSites.push(site);
         for(let j=0;j<2&&made<maxLeaves;j++){
-          const tangent=site.t.clone().add(new THREE.Vector3(L(-1,1),L(-.65,.55),L(-1,1))).normalize();
-          const side=new THREE.Vector3().crossVectors(tangent,new THREE.Vector3(L(-.5,.5),1,L(-.5,.5))).normalize();
-          if(side.lengthSq()<.01)side.set(1,0,0);
-          const normal=new THREE.Vector3().crossVectors(tangent,side).normalize();
-          const len=L(.18,.38),width=len*L(.25,.43),base=site.p.clone();
-          const col=tmpColor.setHSL(L(.17,.29),L(.32,.62),L(.55,.85));
-          const off=lp.length/3;
-          for(let k=0;k<rings;k++){
-            const t=k/(rings-1),w=Math.pow(Math.sin(t*Math.PI),.82)*width*(1+.045*Math.sin(k*3.1));
-            for(let m=-1;m<=1;m++){
-              const v=base.clone().addScaledVector(tangent,len*t).addScaledVector(side,w*m).addScaledVector(normal,len*(.14*Math.sin(t*Math.PI)-.12*t*t)-Math.abs(m)*w*.22);
-              lp.push(v.x,v.y,v.z);lu.push((m+1)/2,t);ls.push(Math.min(1,site.flex+t*.08),site.phase,1);lcol.push(col.r,col.g,col.b);
-            }
-            if(k<rings-1){for(let m=0;m<2;m++){const a=off+k*3+m;li.push(a,a+1,a+3,a+1,a+4,a+3);}}
-          }
+          addLeaf(site,L);
           made++;
         }
       }
+      // Ultra: folhas extras nos mesmos ramos, com sorteio próprio e no fim do buffer.
+      let extraLeaves=0;
+      if(ULTRA){
+        const xr=mulberry32(90817),X=(a,b)=>a+(b-a)*xr();
+        for(let j=0;j<3&&extraLeaves<6500;j++)for(const site of leafedSites){if(extraLeaves>=6500)break;addLeaf(site,X);extraLeaves++;}
+      }
       const leafGeo=new THREE.BufferGeometry();leafGeo.setAttribute('position',new THREE.Float32BufferAttribute(lp,3));leafGeo.setAttribute('uv',new THREE.Float32BufferAttribute(lu,2));leafGeo.setAttribute('aSway',new THREE.Float32BufferAttribute(ls,3));leafGeo.setAttribute('color',new THREE.Float32BufferAttribute(lcol,3));leafGeo.setIndex(li);leafGeo.computeVertexNormals();leafGeo.computeBoundingSphere();
-      const leafMat=new THREE.MeshPhysicalMaterial({map:leafTex,vertexColors:true,side:THREE.DoubleSide,roughness:.74,metalness:0,sheen:new THREE.Color(0x98c44a),envMapIntensity:.7,emissive:0x46641b,emissiveIntensity:.15});
+      const leafParams={map:leafTex,vertexColors:true,side:THREE.DoubleSide,roughness:.74,metalness:0,envMapIntensity:.7,emissive:0x46641b,emissiveIntensity:.15};
+      const leafMat=LEVE?new THREE.MeshStandardMaterial(leafParams):new THREE.MeshPhysicalMaterial(Object.assign(leafParams,{sheen:new THREE.Color(0x98c44a)}));
       leafMat.onBeforeCompile=barkMaterial.onBeforeCompile;
       const foliage=new THREE.Mesh(leafGeo,leafMat);foliage.castShadow=true;foliage.receiveShadow=true;foliage.customDepthMaterial=windDepth;scene.add(foliage);
       const indicesPerLeaf=(rings-1)*12;
-      function applyLeafDensity(){leafGeo.setDrawRange(0,Math.floor(made*leafDensity*(highQuality?1:.7))*indicesPerLeaf);}
+      function applyLeafDensity(){leafGeo.setDrawRange(0,Math.floor((made+(profile===PROFILES.ultra?extraLeaves:0))*leafDensity*profile.leaf)*indicesPerLeaf);}
       applyLeafDensity();
 
       // Distant forest silhouette / atmospheric depth — sculpted rocky/organic crowns without flat mint spheres
@@ -1532,11 +1574,53 @@
       scene.fog=new THREE.FogExp2(0x8bb1bb,.017);
       const ground=new THREE.Mesh(new THREE.CircleGeometry(70,64),new THREE.MeshStandardMaterial({color:0x4d543a,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-12.1;scene.add(ground);
       // Floating canopy pollen/mist motes for atmospheric depth
-      const canopyMoteCount=180,canopyMotePos=new Float32Array(canopyMoteCount*3);
+      const canopyMoteCount=ULTRA?520:180,canopyMotePos=new Float32Array(canopyMoteCount*3);
       for(let i=0;i<canopyMoteCount;i++){const a=forestRnd()*Math.PI*2,r=2+forestRnd()*16;canopyMotePos[i*3]=Math.cos(a)*r;canopyMotePos[i*3+1]=-4+forestRnd()*12;canopyMotePos[i*3+2]=Math.sin(a)*r;}
       const canopyMoteGeo=new THREE.BufferGeometry();canopyMoteGeo.setAttribute('position',new THREE.Float32BufferAttribute(canopyMotePos,3));
       const canopyMotes=new THREE.Points(canopyMoteGeo,new THREE.PointsMaterial({color:0xfff4d6,size:0.09,transparent:true,opacity:0.42,depthWrite:false,blending:THREE.AdditiveBlending}));
       scene.add(canopyMotes);
+
+      // Ultra: horizonte mais rico (copas detalhadas, mais árvores e serras em camadas na névoa).
+      // Sorteio próprio, depois de tudo, para não alterar a composição original.
+      const horizonExtras = new THREE.Group(); scene.add(horizonExtras);
+      if (ULTRA) {
+        const xr = mulberry32(44117);
+        const detail = new THREE.IcosahedronGeometry(1, 3), dp = detail.attributes.position, v = new THREE.Vector3();
+        for (let i = 0; i < dp.count; i++) {
+          v.fromBufferAttribute(dp, i);
+          const k = 1 + Math.sin(v.x * 7.1 + v.y * 3.3) * 0.11 + Math.sin(v.y * 8.7 + v.z * 5.9) * 0.1 + Math.sin(v.z * 11.3 + v.x * 9.7) * 0.07;
+          v.multiplyScalar(k); dp.setXYZ(i, v.x, v.y, v.z);
+        }
+        detail.computeVertexNormals();
+        forestCrown.geometry.dispose(); forestCrown.geometry = detail;
+        const extraCount = 240;
+        const trunks = new THREE.InstancedMesh(forestTrunk.geometry, forestTrunk.material, extraCount);
+        const crowns = new THREE.InstancedMesh(detail, forestCrown.material, extraCount * 3);
+        for (let i = 0; i < extraCount; i++) {
+          const a = i / extraCount * Math.PI * 2 + xr() * 0.12, rad = 30 + xr() * 33, h = 5.5 + xr() * 9, x = Math.cos(a) * rad, z = Math.sin(a) * rad;
+          dummy.position.set(x, -12 + h / 2, z); dummy.scale.set(0.8, h, 0.8); dummy.rotation.set(0, a, 0); dummy.updateMatrix(); trunks.setMatrixAt(i, dummy.matrix);
+          for (let j = 0; j < 3; j++) {
+            dummy.position.set(x + (j - 1) * 0.9, -12 + h - 0.8 + j * 0.6, z + Math.sin(j * 2) * 0.9);
+            dummy.scale.set(1.3 + xr() * 1.4, 1.2 + xr() * 1.3, 1.4 + xr() * 1.4);
+            dummy.rotation.set(xr() * 3, a + j, xr() * 3); dummy.updateMatrix();
+            crowns.setMatrixAt(i * 3 + j, dummy.matrix);
+            crowns.setColorAt(i * 3 + j, fc.setHSL(0.26 + xr() * 0.12, 0.22 + xr() * 0.18, 0.14 + xr() * 0.14));
+          }
+        }
+        horizonExtras.add(trunks, crowns);
+        // [raio, altura média, amplitude, cor, fase]
+        for (const [radius, base, amp, color, phase] of [[68, 9, 3.2, 0x1f3326, 1.3], [86, 12.5, 4.5, 0x233a3c, 4.1], [106, 16, 6, 0x2b465a, 2.2]]) {
+          const n = 480, pos = [], idx = [];
+          for (let i = 0; i <= n; i++) {
+            const a = i / n * Math.PI * 2;
+            const top = -12 + base + amp * (0.55 * Math.sin(a * 5 + phase) + 0.3 * Math.sin(a * 13 + phase * 2.7) + 0.12 * Math.sin(a * 37 + phase) + 0.07 * Math.sin(a * 89));
+            pos.push(Math.cos(a) * radius, -13, Math.sin(a) * radius, Math.cos(a) * radius, top, Math.sin(a) * radius);
+            if (i < n) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+          }
+          const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+          horizonExtras.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide })));
+        }
+      }
 
       // A small flock with articulated wings, flying on individual smooth paths.
       const birds=[];const birdMat=new THREE.MeshStandardMaterial({color:0x333c40,roughness:.87,side:THREE.DoubleSide});
@@ -1544,14 +1628,14 @@
       const birdBodyGeo=new THREE.SphereGeometry(1,8,5);
       for(let i=0;i<7;i++){const b=new THREE.Group(),body=new THREE.Mesh(birdBodyGeo,birdMat);body.scale.set(.09,.075,.25);b.add(body);const left=new THREE.Mesh(wingGeo,birdMat),right=new THREE.Mesh(wingGeo,birdMat);right.scale.x=-1;b.add(left,right);b.scale.setScalar(.55+i*.025);scene.add(b);birds.push({b,left,right});}
       // Rain: bounded 3D line particles, with wind drift and gravity-like fall speed.
-      const rainCount=1100,rainPos=new Float32Array(rainCount*6),rainSeeds=new Float32Array(rainCount*3);const rainRandom=mulberry32(732);
+      const rainCount=ULTRA?2600:1100,rainPos=new Float32Array(rainCount*6),rainSeeds=new Float32Array(rainCount*3);const rainRandom=mulberry32(732);
       for(let i=0;i<rainCount;i++){rainSeeds[i*3]=(rainRandom()-.5)*24;rainSeeds[i*3+1]=rainRandom()*24;rainSeeds[i*3+2]=(rainRandom()-.5)*24;}
       const rainGeo=new THREE.BufferGeometry();rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3).setUsage(THREE.DynamicDrawUsage));const rainMat=new THREE.LineBasicMaterial({color:0xb9d5df,transparent:true,opacity:.45,depthWrite:false});const rain=new THREE.LineSegments(rainGeo,rainMat);rain.frustumCulled=false;rain.visible=false;scene.add(rain);
       function updateNature(t,dt,wind){
         scene.fog.color.copy(activeMood.skyHorizon);
-        for(let i=0;i<birds.length;i++){const o=birds[i],a=-1.45+t*.065+i*.065;const rad=28+i*.9;o.b.position.set(Math.cos(a)*rad,15.8+Math.sin(a*2+i*.22)*1.6+i*.27,Math.sin(a)*rad-8);o.b.rotation.y=Math.atan2(-Math.sin(a),Math.cos(a));const flap=Math.sin(t*5.1+i*.8)*.55;o.left.rotation.z=flap;o.right.rotation.z=-flap;o.b.visible=rainLevel<.55;}
+        for(let i=0;i<birds.length;i++){const o=birds[i],a=-1.45+t*.065+i*.065;const rad=28+i*.9;o.b.position.set(Math.cos(a)*rad,15.8+Math.sin(a*2+i*.22)*1.6+i*.27,Math.sin(a)*rad-8);o.b.rotation.y=Math.atan2(-Math.sin(a),Math.cos(a));const flap=Math.sin(t*5.1+i*.8)*.55;o.left.rotation.z=flap;o.right.rotation.z=-flap;o.b.visible=rainLevel<.55&&i<profile.birds;}
         rain.visible=rainLevel>.005;leafMat.roughness=.74-rainLevel*.36;barkMaterial.roughness=.92-rainLevel*.25;
-        if(rain.visible){const count=Math.floor(rainCount*rainLevel*(highQuality?1:.55));rainGeo.setDrawRange(0,count*2);rainMat.opacity=.22+rainLevel*.32;
+        if(rain.visible){const count=Math.floor((profile===PROFILES.ultra?rainCount:1100)*rainLevel*profile.rain);rainGeo.setDrawRange(0,count*2);rainMat.opacity=.22+rainLevel*.32;
           for(let i=0;i<count;i++){const q=i*3,k=i*6,x=((rainSeeds[q]+t*wind*1.4+12000)%24)-12+camera.position.x,y=((rainSeeds[q+1]-t*(9+(i%7)*.3)%24+24)%24)-10+camera.position.y,z=rainSeeds[q+2]+camera.position.z;rainPos[k]=x;rainPos[k+1]=y;rainPos[k+2]=z;rainPos[k+3]=x-wind*.11;rainPos[k+4]=y+.21+rainLevel*.12;rainPos[k+5]=z+.02;}
           rainGeo.attributes.position.needsUpdate=true;
         }
@@ -1561,7 +1645,7 @@
       // =========================================================
       // 8. SUBTLE SUNLIT ATMOSPHERIC POLLEN / DUST MOTES
       // =========================================================
-      const moteCount = 110;
+      const moteCount = ULTRA ? 320 : 110;
       const motePos = new Float32Array(moteCount * 3);
       const moteSeed = new Float32Array(moteCount * 3);
       for (let i = 0; i < moteCount; i++) {
@@ -1855,15 +1939,24 @@
 
       const btnQuality = document.getElementById('btn-quality');
       const qStatus=document.getElementById('quality-status');
-      function setQuality(v){highQuality=v;updatePixelRatio();skyUniforms.uQuality.value=v?1:0;sunLight.castShadow=v;applyLeafDensity();moteGeo.setDrawRange(0,v?moteCount:50);btnQuality.textContent='Qualidade: '+(qualityMode===0?'Auto':qualityMode===1?'Alta':'Leve');qStatus.textContent=(qualityMode===0?'Automático: ':'Manual: ')+(v?'detalhes altos':'modo econômico');}
-      btnQuality.addEventListener('click',()=>{qualityMode=(qualityMode+1)%3;setQuality(qualityMode===0?!matchMedia('(max-width:700px)').matches:qualityMode===1);});
+      // Auto segue o NIVEL do aparelho; Alta e Leve são escolhas manuais.
+      function setQuality(){
+        profile=PROFILES[qualityMode===0?autoLevel:qualityMode===1?(ULTRA?'ultra':'alto'):'leve'];
+        highQuality=profile.hq;updatePixelRatio();renderer.setSize(window.innerWidth,window.innerHeight);
+        skyUniforms.uQuality.value=profile.sky;sunLight.castShadow=profile.shadow>0;
+        const sh=sunLight.shadow,size=Math.min(profile.shadow,renderer.capabilities.maxTextureSize);
+        if(size&&sh.mapSize.x!==size){sh.mapSize.set(size,size);if(sh.map){sh.map.dispose();sh.map=null;}}
+        applyLeafDensity();moteGeo.setDrawRange(0,profile.motes);canopyMoteGeo.setDrawRange(0,profile.canopy);horizonExtras.visible=profile===PROFILES.ultra;
+        btnQuality.textContent='Qualidade: '+(qualityMode===0?'Auto':qualityMode===1?'Alta':'Leve');qStatus.textContent=(qualityMode===0?'Automático: ':'Manual: ')+(highQuality?'detalhes altos':'modo econômico');
+      }
+      btnQuality.addEventListener('click',()=>{qualityMode=(qualityMode+1)%3;setQuality();});
       document.getElementById('slider-leaves').addEventListener('input',e=>{leafDensity=Number(e.target.value)/100;document.getElementById('val-leaves').textContent=e.target.value+'%';applyLeafDensity();});
       document.getElementById('slider-rain').addEventListener('input',e=>{rainLevel=Number(e.target.value)/100;document.getElementById('val-rain').textContent=e.target.value+'%';});
       const pauseBtn=document.getElementById('btn-pause');function syncPause(){pauseBtn.setAttribute('aria-pressed',String(paused));pauseBtn.textContent=paused?'Retomar movimento':'Pausar movimento';}syncPause();pauseBtn.addEventListener('click',()=>{paused=!paused;syncPause();});document.getElementById('btn-gust').addEventListener('click',()=>{triggerGust();});
       document.getElementById('btn-photo').addEventListener('click',()=>{ if (window.__s3dKit) window.__s3dKit.photo(); });
-      setQuality(highQuality);
+      setQuality();
       let frameSum=0,frameCount=0,slowWindows=0,fastWindows=0;
-      function adapt(raw){if(qualityMode!==0||document.hidden||raw>.3)return;frameSum+=raw;frameCount++;if(frameSum<3)return;const avg=frameSum/frameCount;slowWindows=avg>.042?slowWindows+1:0;fastWindows=avg<.021?fastWindows+1:0;frameSum=0;frameCount=0;if(highQuality&&slowWindows>=2){setQuality(false);slowWindows=0;}else if(!highQuality&&fastWindows>=5&&!matchMedia('(max-width:700px)').matches){setQuality(true);fastWindows=0;}}
+      function adapt(raw){if(qualityMode!==0||document.hidden||raw>.3)return;frameSum+=raw;frameCount++;if(frameSum<3)return;const avg=frameSum/frameCount;slowWindows=avg>.042?slowWindows+1:0;fastWindows=avg<.021?fastWindows+1:0;frameSum=0;frameCount=0;const i=LEVELS.indexOf(autoLevel);if(i>0&&slowWindows>=2){autoLevel=LEVELS[i-1];setQuality();slowWindows=0;}else if(i<LEVELS.indexOf(NIVEL)&&fastWindows>=5){autoLevel=LEVELS[i+1];setQuality();fastWindows=0;}}
 
       const btnHideUi = document.getElementById('btn-hide-ui');
       function toggleUiHidden() {
@@ -2071,7 +2164,7 @@
           if (pp) audioCtx.suspend().catch(() => {});
           else if (audioEnabled && !hostMuted) audioCtx.resume().catch(() => {});
         },
-        applyQuality: (lvl) => { qualityMode = lvl === 'low' ? 2 : lvl === 'high' ? 1 : 0; setQuality(qualityMode === 0 ? !matchMedia('(max-width:700px)').matches : qualityMode === 1); },
+        applyQuality: (lvl) => { qualityMode = lvl === 'low' ? 2 : lvl === 'high' ? 1 : 0; setQuality(); },
         onReset: () => { applyCameraPreset('original'); const b = document.querySelector('[data-mood="afternoon"]'); if (b) b.click(); },
         qa: {
           // Domo do céu acompanha a câmera e as nuvens dependem só da direção -> sem paralaxe/deriva ao mover a câmera

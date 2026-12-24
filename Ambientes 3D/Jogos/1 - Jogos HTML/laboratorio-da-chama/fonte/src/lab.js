@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { fieldTexture, benchTexture } from './textures.js';
-import { CANDLE, FLAME } from './config.js';
+import { CANDLE, FLAME, NIVEL, seg } from './config.js';
 
 export const BENCH_R = 28;
 const std = (o) => new THREE.MeshStandardMaterial(o);
@@ -20,10 +20,10 @@ export function buildLab(scene, q) {
   const brushed = fieldTexture(512, 23, (u, v, f) => 55 + f(u * 0.08, v, 64) * 90 + f(u, v, 6) * 40);
 
   // ---------- bancada e sala ----------
-  const top = mesh(new THREE.CylinderGeometry(BENCH_R, BENCH_R, 1.2, 128), [std({ color: 0x15171a, roughness: .55, metalness: .3 }), std({ map: benchTexture(BENCH_R), roughness: .78, roughnessMap: grainRough, bumpMap: grainBump, bumpScale: 0.35, metalness: 0.02 }), std({ color: 0x08090a })], 0, -0.6, 0);
+  const top = mesh(new THREE.CylinderGeometry(BENCH_R, BENCH_R, 1.2, seg(128)), [std({ color: 0x15171a, roughness: .55, metalness: .3 }), std({ map: benchTexture(BENCH_R), roughness: .78, roughnessMap: grainRough, bumpMap: grainBump, bumpScale: 0.35, metalness: 0.02 }), std({ color: 0x08090a })], 0, -0.6, 0);
   top.receiveShadow = true; scene.add(top);
-  const rim = mesh(new THREE.TorusGeometry(BENCH_R + .15, .28, 10, 160), std({ color: 0x8a6d3f, metalness: .9, roughness: .42, roughnessMap: brushed }), 0, -.2, 0); rim.rotation.x = Math.PI / 2; scene.add(rim);
-  scene.add(mesh(new THREE.CylinderGeometry(5, 8, 36, 40), std({ color: 0x0b0c0e, roughness: .6, metalness: .4 }), 0, -19.2, 0));
+  const rim = mesh(new THREE.TorusGeometry(BENCH_R + .15, .28, seg(10), seg(160)), std({ color: 0x8a6d3f, metalness: .9, roughness: .42, roughnessMap: brushed }), 0, -.2, 0); rim.rotation.x = Math.PI / 2; scene.add(rim);
+  scene.add(mesh(new THREE.CylinderGeometry(5, 8, 36, seg(40)), std({ color: 0x0b0c0e, roughness: .6, metalness: .4 }), 0, -19.2, 0));
   const floor = mesh(new THREE.PlaneGeometry(500, 500), std({ color: 0x0a0b0d, roughness: .95 }), 0, -37, 0); floor.rotation.x = -Math.PI / 2; scene.add(floor);
   const plaster = fieldTexture(512, 41, (u, v, f) => { const k = 62 + f(u, v, 10) * 44; return [k * .9, k * .95, k]; }, true, 3);
   const wallMat = std({ map: plaster, roughness: .96, bumpMap: grainBump, bumpScale: .6, color: 0x8a93a0 });
@@ -33,7 +33,7 @@ export function buildLab(scene, q) {
   const dark = std({ color: 0x17120d, roughness: .7, bumpMap: grainBump, bumpScale: .4 });
   const shelf = new THREE.Group(); shelf.add(mesh(new THREE.BoxGeometry(64, 1.2, 8), dark, 20, 9, -57));
   const flaskPts = [[0, 0], [3.2, 0], [3.4, .5], [1.1, 5], [.9, 8], [1.25, 8.4]].map(([x, y]) => new THREE.Vector2(x, y));
-  const flaskGeo = new THREE.LatheGeometry(flaskPts, 32);
+  const flaskGeo = new THREE.LatheGeometry(flaskPts, seg(32));
   const flaskMat = new THREE.MeshPhysicalMaterial({ color: 0x6f8c96, roughness: .08, transparent: true, opacity: .3, side: THREE.DoubleSide, clearcoat: 1 });
   [[-2, 1], [8, .75], [15, 1.1], [34, .9], [43, 1.2]].forEach(([x, s]) => { const f = mesh(flaskGeo, flaskMat, x, 9.6, -56); f.scale.setScalar(s); shelf.add(f); });
   scene.add(shelf);
@@ -49,14 +49,14 @@ export function buildLab(scene, q) {
     s.vertexShader = 'varying float vWy;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWy = (modelMatrix*vec4(position,1.0)).y;');
     s.fragmentShader = 'varying float vWy; uniform float uSSS;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', `totalEmissiveRadiance *= uSSS*(0.42*exp(-max(${CANDLE.height.toFixed(1)}-vWy,0.0)/0.85)+0.012);`);
   };
-  const body = jitter(new THREE.CylinderGeometry(CANDLE.radius, CANDLE.radius * 1.03, CANDLE.height - .1, 72, 60, true), .022, 3);
+  const body = jitter(new THREE.CylinderGeometry(CANDLE.radius, CANDLE.radius * 1.03, CANDLE.height - .1, seg(72), seg(60), true), .022, 3);
   const pb = body.attributes.position;
   for (let i = 0; i < pb.count; i++) if (pb.getY(i) > (CANDLE.height - .1) / 2 - .01) { const a = Math.atan2(pb.getZ(i), pb.getX(i)); pb.setY(i, pb.getY(i) + .1 + .07 * Math.sin(a * 3 + 1) + .04 * Math.sin(a * 7)); }
   body.computeVertexNormals();
   candle.add(mesh(body, wax, 0, (CANDLE.height - .1) / 2, 0));
   const cup = [[0, -.32], [.35, -.3], [.65, -.22], [.88, -.02], [.99, .1], [1.055, .06]].map(([x, y]) => new THREE.Vector2(x, y));
-  candle.add(mesh(new THREE.LatheGeometry(cup, 72), wax, 0, CANDLE.height - .02, 0));
-  const pool = mesh(new THREE.CircleGeometry(.8, 64), new THREE.MeshPhysicalMaterial({ color: 0x9c6a2c, roughness: .04, transparent: true, opacity: .62, clearcoat: 1 }), 0, CANDLE.height - .13, 0); pool.rotation.x = -Math.PI / 2; candle.add(pool);
+  candle.add(mesh(new THREE.LatheGeometry(cup, seg(72)), wax, 0, CANDLE.height - .02, 0));
+  const pool = mesh(new THREE.CircleGeometry(.8, seg(64)), new THREE.MeshPhysicalMaterial({ color: 0x9c6a2c, roughness: .04, transparent: true, opacity: .62, clearcoat: 1 }), 0, CANDLE.height - .13, 0); pool.rotation.x = -Math.PI / 2; candle.add(pool);
   [[0.4, 2.1, .15], [2.6, 1.1, .11], [4.4, 3.2, .13]].forEach(([a, len, r]) => { // escorridos
     const x = Math.cos(a), z = Math.sin(a), R = CANDLE.radius;
     const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(x * R * .97, 7.03, z * R * .97), new THREE.Vector3(x * (R + .06), 7 - len * .4, z * (R + .06)), new THREE.Vector3(x * (R + .02) + .07, 7 - len, z * (R + .02))]);
@@ -77,7 +77,22 @@ export function buildLab(scene, q) {
   // castiçal torneado de latão
   const brass = std({ color: 0xb58a47, metalness: 1, roughness: .38, roughnessMap: brushed, bumpMap: grainBump, bumpScale: .05 });
   const holderPts = [[0, 0], [3.1, 0], [3.2, .18], [2.9, .38], [2.0, .46], [1.75, .62], [1.35, .66], [1.28, 1.05], [1.12, 1.1]].map(([x, y]) => new THREE.Vector2(x, y));
-  scene.add(shadowed(mesh(new THREE.LatheGeometry(holderPts, 72), brass)));
+  scene.add(shadowed(mesh(new THREE.LatheGeometry(holderPts, seg(72)), brass)));
+
+  // extras só no nível ultra: prateleiras ao fundo e poeira iluminada pela chama
+  let dust = null;
+  if (NIVEL === 'ultra') {
+    const shelfAt=(x,y,z,ry)=>{const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry;g.add(mesh(new THREE.BoxGeometry(46,1,7),dark));let s=41;const r=()=>(s=(s*16807)%2147483647)/2147483647;const bk=[0x3a1f1a,0x1c2b33,0x2f2a18,0x23182c].map(c=>std({color:c,roughness:.75}));let px=-21;while(px<21){if(r()<.55){const k=3+Math.floor(r()*5);for(let j=0;j<k&&px<21;j++){const w=.7+r()*.8,h=4+r()*3;g.add(mesh(new THREE.BoxGeometry(w,h,4.6),bk[Math.floor(r()*4)],px+w/2,.5+h/2,0));px+=w+.06;}px+=1;}else{const m=mesh(flaskGeo,flaskMat,px+3,.6,0);m.scale.setScalar(.55+r()*.6);g.add(m);px+=6.5;}}scene.add(g);};
+    shelfAt(14, 27, -58, 0); shelfAt(-46, 19, -58, 0); shelfAt(-68, 13, 6, Math.PI / 2);
+    const n = 1400, a = new Float32Array(n * 3); let s = 13; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let j = 0; j < n; j++) { a[j * 3] = (r() - .5) * 56; a[j * 3 + 1] = 1 + r() * 30; a[j * 3 + 2] = (r() - .5) * 56; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3));
+    dust = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: { uTime: { value: 0 }, uScale: { value: 600 }, uLit: { value: 1 } },
+      vertexShader: 'uniform float uTime,uScale,uLit;varying float vA;void main(){vec3 p=position;p.x+=sin(uTime*.11+position.y*.7)*1.3;p.y+=sin(uTime*.07+position.x*.9)*1.1;p.z+=cos(uTime*.09+position.x*.5)*1.3;vec4 mv=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;vec3 d=p-vec3(0.,9.5,0.);vA=uLit/(1.+dot(d,d)*.025)+.025;gl_PointSize=clamp(.07*uScale/max(-mv.z,.1),1.,9.);}',
+      fragmentShader: 'varying float vA;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;gl_FragColor=vec4(vec3(1.,.62,.3)*vA*(1.-r)*.55,1.);}',
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    dust.frustumCulled = false; dust.layers.set(3); scene.add(dust);
+  }
 
   // ---------- objetos de estudo (arrastáveis) ----------
   const items = [];
@@ -90,16 +105,16 @@ export function buildLab(scene, q) {
   const cubeRT = new THREE.WebGLCubeRenderTarget(q.cube, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
   const cubeCam = new THREE.CubeCamera(.2, 220, cubeRT); cubeCam.children.forEach(c => c.layers.enable(2)); scene.add(cubeCam);
   const sphereMat = std({ color: 0xd4b06a, metalness: 1, roughness: .09, envMap: cubeRT.texture, envMapIntensity: 1.15, roughnessMap: brushed });
-  const sphere = mesh(new THREE.SphereGeometry(2.5, 64, 48), sphereMat, 0, 3.15, 0);
+  const sphere = mesh(new THREE.SphereGeometry(2.5, seg(64), seg(48)), sphereMat, 0, 3.15, 0);
   addItem('esfera', 'Esfera de latão polido', G(sphere, mesh(new THREE.CylinderGeometry(1.25, 1.55, .65, 48), brass, 0, .325, 0)), -7.6, 3.4, 2.7);
   // vaso de cerâmica
   const vasePts = [[0, 0], [1.7, 0], [2.35, .9], [2.55, 2.5], [2.05, 4.1], [1.05, 5.2], [.95, 6.1], [1.3, 6.65], [1.15, 6.7], [.78, 6.1]].map(([x, y]) => new THREE.Vector2(x, y));
   const cer = fieldTexture(512, 77, (u, v, f) => { const k = f(u, v, 12), sp = f(u + .5, v, 64) > .73 ? -80 : 0; return [196 + k * 34 + sp, 184 + k * 32 + sp, 166 + k * 30 + sp]; }, true);
-  addItem('vaso', 'Vaso de cerâmica fosca', G(mesh(jitter(new THREE.LatheGeometry(vasePts, 72), .035, 9), std({ map: cer, roughness: .88, bumpMap: grainBump, bumpScale: .3, side: THREE.DoubleSide }))), 8.8, -3.6, 2.7);
+  addItem('vaso', 'Vaso de cerâmica fosca', G(mesh(jitter(new THREE.LatheGeometry(vasePts, seg(72)), .035, 9), std({ map: cer, roughness: .88, bumpMap: grainBump, bumpScale: .3, side: THREE.DoubleSide }))), 8.8, -3.6, 2.7);
   // frasco âmbar (transparência aproximada, sem cáusticas)
   const bottlePts = [[0, 0], [1.65, 0], [1.8, .3], [1.8, 4.7], [1.5, 5.5], [.65, 6.1], [.62, 7.3], [.8, 7.45], [.8, 7.7], [.55, 7.72]].map(([x, y]) => new THREE.Vector2(x, y));
   const glass = new THREE.MeshPhysicalMaterial({ color: 0xa5560f, roughness: .05, metalness: 0, transparent: true, opacity: .46, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false, envMap: cubeRT.texture, envMapIntensity: .5 });
-  addItem('frasco', 'Frasco de vidro âmbar', G(mesh(new THREE.LatheGeometry(bottlePts, 64), glass), mesh(new THREE.CylinderGeometry(.62, .56, .9, 32), std({ color: 0x6e4a2b, roughness: .95, bumpMap: grainBump, bumpScale: 1 }), 0, 8, 0)), 9.6, 6.6, 2);
+  addItem('frasco', 'Frasco de vidro âmbar', G(mesh(new THREE.LatheGeometry(bottlePts, seg(64)), glass), mesh(new THREE.CylinderGeometry(.62, .56, .9, 32), std({ color: 0x6e4a2b, roughness: .95, bumpMap: grainBump, bumpScale: 1 }), 0, 8, 0)), 9.6, 6.6, 2);
   // tela vazada: projeta um padrão de sombras
   const sh = new THREE.Shape(); sh.moveTo(-4, 0); sh.lineTo(4, 0); sh.lineTo(4, 8); sh.quadraticCurveTo(0, 11.6, -4, 8); sh.lineTo(-4, 0);
   for (let row = 0; row < 6; row++) for (let col = 0; col < 5; col++) { const x = -2.8 + col * 1.4 + (row % 2) * .35 - .17, y = 1.5 + row * 1.25; const h = new THREE.Path(); h.moveTo(x, y - .48); h.lineTo(x + .43, y); h.lineTo(x, y + .48); h.lineTo(x - .43, y); h.closePath(); sh.holes.push(h); }
@@ -111,7 +126,7 @@ export function buildLab(scene, q) {
   // gnômon
   addItem('haste', 'Haste de sombra', G(mesh(new THREE.CylinderGeometry(.18, .22, 10, 24), brass, 0, 5.5, 0), mesh(new THREE.SphereGeometry(.46, 24, 18), brass, 0, 10.6, 0), mesh(new THREE.CylinderGeometry(1.3, 1.5, .6, 40), dark, 0, .3, 0)), 4.6, 5.4, 1.6);
   // espelho plano vertical
-  const mirror = new Reflector(new THREE.PlaneGeometry(8.4, 12), { textureWidth: q.mirror, textureHeight: Math.round(q.mirror * 1.42), color: 0x8a8886, clipBias: .003 });
+  const mirror = new Reflector(new THREE.PlaneGeometry(8.4, 12), { textureWidth: q.mirror, textureHeight: Math.round(q.mirror * 1.42), color: 0x8a8886, clipBias: .003, multisample: NIVEL === 'leve' ? 0 : 4 });
   mirror.camera.layers.enable(2); mirror.position.set(0, 7.2, .2);
   const frame = new THREE.Group();
   for (const [w, h, x, y] of [[9.4, .5, 0, 13.45], [9.4, .5, 0, .95], [.5, 12, -4.45, 7.2], [.5, 12, 4.45, 7.2]]) frame.add(mesh(new RoundedBoxGeometry(w, h, .6, 3, .14), brass, x, y, 0));
@@ -169,7 +184,7 @@ export function buildLab(scene, q) {
   lux.add(bodyL, face, mesh(new THREE.CylinderGeometry(.18, .18, 3, 12), metal, 0, 1.5, 0), mesh(new THREE.CylinderGeometry(1.2, 1.4, .4, 32), metal, 0, .2, 0));
   shadowed(lux); addItem('fotometro', 'Fotômetro virtual', lux, -3.2, 10.5, 1.6, Math.atan2(3.2, -10.5));
 
-  return { items, blower, probe, bead, lux, luxFace: face, mirror, cubeCam, cubeRT, sphere, sphereGroup: sphere.parent, extraWicks, emberMat, sss, pool, vanePivot, strip, stripBase, vaneState, camProp: cam, textures: [grainRough, grainBump, brushed] };
+  return { dust, items, blower, probe, bead, lux, luxFace: face, mirror, cubeCam, cubeRT, sphere, sphereGroup: sphere.parent, extraWicks, emberMat, sss, pool, vanePivot, strip, stripBase, vaneState, camProp: cam, textures: [grainRough, grainBump, brushed] };
 }
 
 export function updateVane(lab, dt, w) {

@@ -5,13 +5,15 @@
 
 import * as THREE from 'three';
 
+const NIVEL = (typeof window !== 'undefined' && window.S3D && window.S3D.nivel) || 'alto';
+
 export class ParticleSystem {
   constructor(scene) {
     this.scene = scene;
     this.qualityScale = 1.0;
 
     // 1. Pólen e poeira suspensa dentro da estufa
-    this.pollenCount = 160;
+    this.pollenCount = NIVEL === 'ultra' ? 520 : 160;
     this.pollenGeo = new THREE.BufferGeometry();
     this.pollenPos = new Float32Array(this.pollenCount * 3);
     this.pollenSeed = new Float32Array(this.pollenCount);
@@ -33,7 +35,7 @@ export class ParticleSystem {
     this.scene.add(this.pollenPoints);
 
     // 2. Chuva externa e respingos
-    this.rainCount = 320;
+    this.rainCount = NIVEL === 'ultra' ? 1100 : 320;
     this.rainGeo = new THREE.BufferGeometry();
     this.rainPos = new Float32Array(this.rainCount * 3);
     for (let i = 0; i < this.rainCount; i++) {
@@ -54,7 +56,7 @@ export class ParticleSystem {
     this.scene.add(this.rainPoints);
 
     // 3. Névoa de irrigação (ativa quando irrigationActive === true)
-    this.mistCount = 120;
+    this.mistCount = NIVEL === 'ultra' ? 360 : 120;
     this.mistGeo = new THREE.BufferGeometry();
     this.mistPos = new Float32Array(this.mistCount * 3);
     for (let i = 0; i < this.mistCount; i++) {

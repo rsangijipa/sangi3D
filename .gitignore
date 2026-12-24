@@ -5,3 +5,10 @@ Launcher/publicacao/
 .claude/
 .git-antigo/
 *.zip
+
+# gerados pelo empacotamento
+android-app/www/
+android-app/fonts-cache/
+android-app/gradle.log
+android-app/*.apk
+desktop-app/dist/

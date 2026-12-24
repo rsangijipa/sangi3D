@@ -380,6 +380,18 @@
 
       let activeCamTransition = null;
 
+      // Nível gráfico vindo de s3d-ajustes.js (leve | medio | alto | ultra)
+      const NIVEL = (window.S3D && window.S3D.nivel) || 'alto';
+      const byNivel = (leve, medio, alto, ultra) => ({ leve, medio, alto, ultra })[NIVEL];
+      const TEX_K = byNivel(0.5, 1, 1, 2);
+
+      // Dimensiona o canvas pelo nível; o desenho continua nas coordenadas originais.
+      function sizeCanvas(canvas, w, h) {
+        canvas.width = w * TEX_K;
+        canvas.height = h * TEX_K;
+        canvas.getContext('2d').scale(TEX_K, TEX_K);
+      }
+
       // Deterministic pseudo-random helper for crisp reproducible textures
       function mulberry32(seed) {
         return function () {
@@ -400,8 +412,7 @@
         const cCol = document.createElement('canvas');
         const cBmp = document.createElement('canvas');
         const cRgh = document.createElement('canvas');
-        cCol.width = cBmp.width = cRgh.width = size;
-        cCol.height = cBmp.height = cRgh.height = size;
+        [cCol, cBmp, cRgh].forEach(c => sizeCanvas(c, size, size));
         const ctxC = cCol.getContext('2d');
         const ctxB = cBmp.getContext('2d');
         const ctxR = cRgh.getContext('2d');
@@ -507,8 +518,7 @@
         const size = 512;
         const cCol = document.createElement('canvas');
         const cBmp = document.createElement('canvas');
-        cCol.width = cBmp.width = size;
-        cCol.height = cBmp.height = size;
+        [cCol, cBmp].forEach(c => sizeCanvas(c, size, size));
         const ctxC = cCol.getContext('2d');
         const ctxB = cBmp.getContext('2d');
         const rand = mulberry32(202);
@@ -568,8 +578,7 @@
         const size = 512;
         const cCol = document.createElement('canvas');
         const cBmp = document.createElement('canvas');
-        cCol.width = cBmp.width = size;
-        cCol.height = cBmp.height = size;
+        [cCol, cBmp].forEach(c => sizeCanvas(c, size, size));
         const ctxC = cCol.getContext('2d');
         const ctxB = cBmp.getContext('2d');
         const rand = mulberry32(303);
@@ -611,8 +620,7 @@
         const cCol = document.createElement('canvas');
         const cRgh = document.createElement('canvas');
         const cBmp = document.createElement('canvas');
-        cCol.width = cRgh.width = cBmp.width = size;
-        cCol.height = cRgh.height = cBmp.height = size;
+        [cCol, cRgh, cBmp].forEach(c => sizeCanvas(c, size, size));
         const ctx = cCol.getContext('2d');
         const ctxR = cRgh.getContext('2d');
         const ctxB = cBmp.getContext('2d');
@@ -737,8 +745,7 @@
         const size = 1024;
         const cCol = document.createElement('canvas');
         const cBmp = document.createElement('canvas');
-        cCol.width = cBmp.width = size;
-        cCol.height = cBmp.height = size;
+        [cCol, cBmp].forEach(c => sizeCanvas(c, size, size));
         const ctx = cCol.getContext('2d');
         const ctxB = cBmp.getContext('2d');
 
@@ -843,8 +850,7 @@
         const cCol = document.createElement('canvas');
         const cBmp = document.createElement('canvas');
         const cRgh = document.createElement('canvas');
-        cCol.width = cBmp.width = cRgh.width = size;
-        cCol.height = cBmp.height = cRgh.height = size;
+        [cCol, cBmp, cRgh].forEach(c => sizeCanvas(c, size, size));
         const ctxC = cCol.getContext('2d');
         const ctxB = cBmp.getContext('2d');
         const ctxR = cRgh.getContext('2d');
@@ -1062,9 +1068,17 @@
       camera.position.set(...cameraPresets.photo.pos);
 
       const isMobZen = matchMedia('(max-width: 700px)').matches;
-      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      const renderer = new THREE.WebGLRenderer({ antialias: NIVEL !== 'leve', powerPreference: 'high-performance' });
       renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobZen ? 1.15 : 1.5));
+      // window.devicePixelRatio já vem limitado pelo nível
+      let gfxQuality = byNivel('eco', 'high', 'ultra', 'ultra');
+      function gfxPixelRatio(q) {
+        const dpr = window.devicePixelRatio || 1;
+        if (q === 'eco') return Math.min(dpr, 1);
+        if (q === 'high') return Math.min(dpr, NIVEL === 'medio' && isMobZen ? 1.15 : 1.5);
+        return Math.min(dpr, 2);
+      }
+      renderer.setPixelRatio(gfxPixelRatio(gfxQuality));
       renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.physicallyCorrectLights = true;
       renderer.shadowMap.enabled = true;
@@ -1275,9 +1289,9 @@
       const sunLight = new THREE.DirectionalLight(0xffa640, 5.4);
       sunLight.position.set(-10.0, 4.4, 1.4);
       sunLight.target.position.set(1.2, 0.0, 0.8);
-      sunLight.castShadow = true;
-      sunLight.shadow.mapSize.width = isMobZen ? 1024 : 1024;
-      sunLight.shadow.mapSize.height = isMobZen ? 1024 : 1024;
+      sunLight.castShadow = NIVEL !== 'leve';
+      sunLight.shadow.mapSize.width = byNivel(512, 512, 1024, 2048);
+      sunLight.shadow.mapSize.height = byNivel(512, 512, 1024, 2048);
       sunLight.shadow.camera.near = 1.5;
       sunLight.shadow.camera.far = 22;
       sunLight.shadow.camera.left = -7.2;
@@ -1318,6 +1332,14 @@
       const leftVotiveLight = new THREE.PointLight(0xff9933, 3.4, 3.8, 2.0);
       leftVotiveLight.position.set(-2.15, 0.45, -2.55);
       scene.add(leftVotiveLight);
+
+      // Menos luzes pontuais nos níveis fracos (os halos das chamas continuam)
+      if (NIVEL === 'leve' || NIVEL === 'medio') leftVotiveLight.visible = false;
+      if (NIVEL === 'leve') {
+        bowlFlameLight.visible = false;
+        fgCandleLight.visible = false;
+        ambientLight.intensity = 1.5;
+      }
 
       // ==========================================
       // 5. ROOM ARCHITECTURE, BEAMS & SUNSET SKY
@@ -1475,8 +1497,7 @@
 
       // Outside Golden Hour Sky + Atmospheric Tree Silhouettes
       const skyCanvas = document.createElement('canvas');
-      skyCanvas.width = 1024;
-      skyCanvas.height = 512;
+      sizeCanvas(skyCanvas, 1024, 512);
       const sCtx = skyCanvas.getContext('2d');
       const sGrad = sCtx.createLinearGradient(0, 0, 0, 512);
       sGrad.addColorStop(0.0, '#d97a32');
@@ -1516,6 +1537,103 @@
       skyBackdrop.position.set(-7.6, 3.3, 2.0);
       skyBackdrop.rotation.y = Math.PI / 2;
       scene.add(skyBackdrop);
+
+      // Horizonte extra (só no ultra): serras, pinheiros, copas, névoa e folhas ao vento
+      const horizonGroup = new THREE.Group();
+      const horizonLeaves = [];
+      let horizonTrees = null, horizonLeafMesh = null;
+      if (NIVEL === 'ultra') {
+        const hr = mulberry32(909);
+        const addLayer = (x, order, draw) => {
+          const c = document.createElement('canvas');
+          sizeCanvas(c, 1024, 580);
+          draw(c.getContext('2d'));
+          const tex = new THREE.CanvasTexture(c);
+          tex.encoding = THREE.sRGBEncoding;
+          const m = new THREE.Mesh(
+            new THREE.PlaneGeometry(12.0, 6.8),
+            new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })
+          );
+          m.position.set(x, 3.3, 2.0);
+          m.rotation.y = Math.PI / 2;
+          m.renderOrder = order;
+          horizonGroup.add(m);
+          return m;
+        };
+        const cy = (y) => (6.7 - y) / 6.8 * 580; // altura no mundo -> pixel do canvas
+        const ridge = (g, base, amp, phase, color) => {
+          g.fillStyle = color;
+          g.beginPath();
+          g.moveTo(0, 580);
+          for (let x = 0; x <= 1024; x += 8) {
+            g.lineTo(x, cy(base + Math.sin(x * 0.009 + phase) * amp + Math.sin(x * 0.027 + phase * 2) * amp * 0.45 + (hr() - 0.5) * 0.025));
+          }
+          g.lineTo(1024, 580);
+          g.closePath();
+          g.fill();
+        };
+        const mist = (g, y, alpha) => {
+          const gr = g.createLinearGradient(0, cy(y + 0.45), 0, cy(y - 0.45));
+          gr.addColorStop(0, 'rgba(255, 214, 150, 0)');
+          gr.addColorStop(0.5, `rgba(255, 214, 150, ${alpha})`);
+          gr.addColorStop(1, 'rgba(255, 214, 150, 0)');
+          g.fillStyle = gr;
+          g.fillRect(0, cy(y + 0.45), 1024, cy(y - 0.45) - cy(y + 0.45));
+        };
+        addLayer(-7.45, -6, (g) => {
+          ridge(g, 2.35, 0.26, 0.6, 'rgba(176, 104, 74, 0.42)');
+          ridge(g, 2.02, 0.22, 2.9, 'rgba(142, 82, 56, 0.55)');
+          mist(g, 1.85, 0.42);
+        });
+        addLayer(-7.0, -5, (g) => {
+          ridge(g, 1.72, 0.15, 4.4, 'rgba(104, 62, 36, 0.82)');
+          g.fillStyle = 'rgba(92, 54, 31, 0.9)';
+          for (let i = 0; i < 260; i++) {
+            const x = hr() * 1024, base = cy(1.5 + hr() * 0.3), h = 14 + hr() * 30;
+            for (let k = 0; k < 4; k++) {
+              const w = h * (0.34 - k * 0.06), yy = base - h * k * 0.22;
+              g.beginPath();
+              g.moveTo(x - w, yy); g.lineTo(x, yy - h * 0.36); g.lineTo(x + w, yy);
+              g.fill();
+            }
+          }
+          mist(g, 1.45, 0.34);
+        });
+        horizonTrees = addLayer(-6.3, -4, (g) => {
+          ridge(g, 1.32, 0.08, 1.7, 'rgba(66, 38, 20, 0.94)');
+          for (let i = 0; i < 11; i++) {
+            const x = 30 + i * 96 + (hr() - 0.5) * 50;
+            const top = cy(1.55 + hr() * (i % 4 === 0 ? 1.35 : 0.5));
+            const rad = 30 + hr() * 34;
+            g.strokeStyle = 'rgba(48, 27, 14, 0.95)';
+            g.lineWidth = 5 + hr() * 4;
+            g.beginPath();
+            g.moveTo(x, cy(1.15));
+            g.quadraticCurveTo(x + (hr() - 0.5) * 40, (cy(1.15) + top) / 2, x, top);
+            g.stroke();
+            for (let l = 0; l < 420; l++) {
+              const a = hr() * Math.PI * 2, d = Math.sqrt(hr()) * rad;
+              g.fillStyle = hr() > 0.82 ? 'rgba(176, 92, 34, 0.9)' : 'rgba(58, 33, 17, 0.92)';
+              g.beginPath();
+              g.ellipse(x + Math.cos(a) * d * 1.25, top + Math.sin(a) * d * 0.72, 4.2, 2.1, hr() * Math.PI, 0, Math.PI * 2);
+              g.fill();
+            }
+          }
+        });
+
+        const count = 90;
+        horizonLeafMesh = new THREE.InstancedMesh(
+          new THREE.PlaneGeometry(0.07, 0.04),
+          new THREE.MeshBasicMaterial({ color: 0xb8601f, side: THREE.DoubleSide }),
+          count
+        );
+        horizonLeafMesh.frustumCulled = false;
+        for (let i = 0; i < count; i++) {
+          horizonLeaves.push({ x: -5.3 - hr() * 0.85, y: hr() * 4.6, z: -0.8 + hr() * 5.8, v: 0.12 + hr() * 0.22, ph: hr() * 6.28 });
+        }
+        horizonGroup.add(horizonLeafMesh);
+        scene.add(horizonGroup);
+      }
 
       // ==========================================
       // 5.2 VOLUMETRIC GOD RAYS (CUSTOM GLSL SHADER)
@@ -1582,6 +1700,7 @@
         ray1.rotation.z = Math.PI / 2 + rc.pitch;
         ray1.rotation.y = rc.yaw;
         godRayGroup.add(ray1);
+        if (NIVEL === 'leve') return;
 
         const ray2 = ray1.clone();
         ray2.rotation.x = Math.PI * 0.28;
@@ -1614,7 +1733,7 @@
       // 6. CENTER MANDALA TAPESTRY & ALTAR CREDENZA
       // ==========================================
       const mandalaMaps = createMandalaTapestryMaps();
-      const tapestryGeo = new THREE.PlaneGeometry(4.45, 4.35, 32, 32);
+      const tapestryGeo = new THREE.PlaneGeometry(4.45, 4.35, byNivel(16, 24, 32, 64), byNivel(16, 24, 32, 64));
       const tPos = tapestryGeo.attributes.position;
       for (let i = 0; i < tPos.count; i++) {
         const vx = tPos.getX(i);
@@ -1733,7 +1852,7 @@
         new THREE.Vector2(0.44, 0.19),
         new THREE.Vector2(0.0, 0.19)
       ];
-      const pedestal = new THREE.Mesh(new THREE.LatheGeometry(throneProfile, 36), buddhaBronzeMat);
+      const pedestal = new THREE.Mesh(new THREE.LatheGeometry(throneProfile, byNivel(24, 30, 36, 72)), buddhaBronzeMat);
       pedestal.castShadow = true;
       pedestal.receiveShadow = true;
       buddhaGroup.add(pedestal);
@@ -1768,7 +1887,7 @@
         new THREE.Vector2(0.18, 0.88),
         new THREE.Vector2(0.09, 0.92)
       ];
-      const torso = new THREE.Mesh(new THREE.LatheGeometry(torsoProfile, 28), buddhaBronzeMat);
+      const torso = new THREE.Mesh(new THREE.LatheGeometry(torsoProfile, byNivel(20, 24, 28, 56)), buddhaBronzeMat);
       torso.scale.set(1.12, 1.0, 0.78);
       torso.castShadow = true;
       torso.userData = buddhaGroup.userData;
@@ -1814,7 +1933,7 @@
       neck.position.set(0, 0.95, -0.01);
       buddhaGroup.add(neck);
 
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 32, 24), buddhaBronzeMat);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, byNivel(24, 28, 32, 48), byNivel(18, 20, 24, 36)), buddhaBronzeMat);
       head.scale.set(0.90, 1.13, 0.96);
       head.position.set(0, 1.12, 0.0);
       head.castShadow = true;
@@ -2027,7 +2146,7 @@
         new THREE.Vector2(0.10, 0.04),
         new THREE.Vector2(0.0, 0.04)
       ];
-      const singingBowl = new THREE.Mesh(new THREE.LatheGeometry(bowlProfile, 40), brassMat);
+      const singingBowl = new THREE.Mesh(new THREE.LatheGeometry(bowlProfile, byNivel(28, 32, 40, 72)), brassMat);
       singingBowl.position.y = 0.015;
       singingBowl.castShadow = true;
       singingBowl.receiveShadow = true;
@@ -2300,7 +2419,7 @@
         uDensity: { value: 1.0 },
         uBreeze: { value: 1.0 }
       };
-      const ribbonGeo = new THREE.PlaneGeometry(0.28, 1.65, 12, 64);
+      const ribbonGeo = new THREE.PlaneGeometry(0.28, 1.65, byNivel(6, 8, 12, 20), byNivel(32, 48, 64, 96));
       ribbonGeo.translate(0, 0.825, 0);
 
       const ribbonMat = new THREE.ShaderMaterial({
@@ -2357,7 +2476,7 @@
 
       // Layer B: Soft diffusing volumetric smoke puffs
       const smokePuffs = [];
-      const SMOKE_COUNT = 28;
+      const SMOKE_COUNT = byNivel(14, 20, 28, 56);
       for (let i = 0; i < SMOKE_COUNT; i++) {
         const mat = new THREE.SpriteMaterial({
           map: smokeTex,
@@ -2412,7 +2531,7 @@
           clearcoatRoughness: 0.85
         });
 
-        const bodyGeo = new THREE.SphereGeometry(0.48, 40, 28);
+        const bodyGeo = new THREE.SphereGeometry(0.48, byNivel(24, 32, 40, 64), byNivel(16, 22, 28, 44));
         const pos = bodyGeo.attributes.position;
         for (let i = 0; i < pos.count; i++) {
           const px = pos.getX(i);
@@ -2456,7 +2575,7 @@
 
       // Square Beige Linen Floor Pillow with pinched corners & subtle creases
       function createBeigePillow(x, z, rotY = 0) {
-        const geo = new THREE.BoxGeometry(0.84, 0.25, 0.84, 22, 10, 22);
+        const geo = new THREE.BoxGeometry(0.84, 0.25, 0.84, byNivel(12, 16, 22, 36), byNivel(6, 8, 10, 14), byNivel(12, 16, 22, 36));
         const pos = geo.attributes.position;
         for (let i = 0; i < pos.count; i++) {
           const px = pos.getX(i);
@@ -2737,6 +2856,7 @@
       const stemMat = new THREE.MeshStandardMaterial({ color: 0x2a4a22, roughness: 0.65 });
 
       function createHangingVine(x, yTop, z, length = 3.2, leafCount = 26) {
+        leafCount = Math.round(leafCount * byNivel(0.75, 1, 1, 1.5));
         const vineGroup = new THREE.Group();
         vineGroup.position.set(x, yTop, z);
 
@@ -2870,7 +2990,7 @@
       // ==========================================
       // 15. GOLDEN SUNLIGHT DUST MOTES
       // ==========================================
-      const dustCount = 190;
+      const dustCount = byNivel(70, 120, 190, 700);
       const dustGeo = new THREE.BufferGeometry();
       const dustPositions = new Float32Array(dustCount * 3);
       for (let i = 0; i < dustCount; i++) {
@@ -2890,6 +3010,26 @@
       });
       const dustParticles = new THREE.Points(dustGeo, dustMat);
       scene.add(dustParticles);
+
+      // Poeira fina extra no facho de sol da janela (só no ultra)
+      let fineDust = null;
+      if (NIVEL === 'ultra') {
+        const fr = mulberry32(911);
+        const fp = new Float32Array(1400 * 3);
+        for (let i = 0; i < 1400; i++) {
+          const u = fr();
+          fp[i * 3] = -4.5 + u * 5.0;
+          fp[i * 3 + 1] = Math.max(0.1, 3.4 - u * 3.0 + (fr() - 0.5) * 1.6);
+          fp[i * 3 + 2] = 0.3 + fr() * 3.4 + u * 0.4;
+        }
+        const fg = new THREE.BufferGeometry();
+        fg.setAttribute('position', new THREE.BufferAttribute(fp, 3));
+        const fm = dustMat.clone();
+        fm.size = 0.026;
+        fm.opacity = 0.42;
+        fineDust = new THREE.Points(fg, fm);
+        scene.add(fineDust);
+      }
 
       // ==========================================
       // 16. SPATIAL WEB AUDIO (DRONE, BREEZE & BOWL)
@@ -3056,28 +3196,27 @@
 
       // Adaptive Quality Selector
       const qualBtns = document.querySelectorAll('.qual-btn');
+      let qualManual = false;
+      function setGfx(q, auto) {
+        qualBtns.forEach(b => b.classList.toggle('active', b.getAttribute('data-quality') === q));
+        gfxQuality = q;
+        state.quality = q;
+        renderer.setPixelRatio(gfxPixelRatio(q));
+        const full = q !== 'eco';
+        sunLight.castShadow = full && !(auto && NIVEL === 'leve');
+        // no automático do nível leve os raios ficam (mesma composição); no Eco manual somem
+        godRayGroup.visible = full || auto;
+        horizonGroup.visible = full;
+      }
       qualBtns.forEach(btn => {
         btn.addEventListener('click', () => {
-          qualBtns.forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
           const q = btn.getAttribute('data-quality');
-          state.quality = q;
-          if (q === 'eco') {
-            renderer.setPixelRatio(1);
-            sunLight.castShadow = false;
-            godRayGroup.visible = false;
-          } else if (q === 'high') {
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-            sunLight.castShadow = true;
-            godRayGroup.visible = true;
-          } else {
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-            sunLight.castShadow = true;
-            godRayGroup.visible = true;
-          }
+          qualManual = true;
+          setGfx(q, false);
           showToast(`✨ Qualidade gráfica ajustada para ${q.toUpperCase()}`);
         });
       });
+      setGfx(gfxQuality, true);
 
       document.getElementById('btn-bowl-strike').addEventListener('click', strikeSingingBowl);
       document.getElementById('btn-audio-toggle').addEventListener('click', toggleAmbientAudio);
@@ -3163,6 +3302,7 @@
       const onResize = () => {
         camera.aspect = window.innerWidth / window.innerHeight;
         camera.updateProjectionMatrix();
+        renderer.setPixelRatio(gfxPixelRatio(gfxQuality));
         renderer.setSize(window.innerWidth, window.innerHeight);
       };
       window.addEventListener('resize', onResize);
@@ -3266,8 +3406,14 @@
         audio: () => ({ ctx: audioCtx, out: ambientGain }),
         setPaused: setZenPaused,
         applyQuality: (lvl) => {
-          const b = document.querySelector('.qual-btn[data-quality="' + (lvl === 'low' ? 'eco' : lvl === 'balanced' ? 'high' : 'ultra') + '"]');
-          if (b && !b.classList.contains('active')) b.click();
+          const sel = document.querySelector('select.s3dk-select[aria-label="Qualidade gráfica"]');
+          const q = lvl === 'low' ? 'eco' : lvl === 'balanced' ? 'high' : 'ultra';
+          if (sel && sel.value !== 'auto') { qualManual = false; setGfx(q, false); return; }
+          if (qualManual) return;
+          // automático: segue o nível do aparelho; o kit só pode reduzir se os quadros caírem
+          const rank = { eco: 0, high: 1, ultra: 2 };
+          const base = byNivel('eco', 'high', 'ultra', 'ultra');
+          setGfx(rank[q] < rank[base] ? q : base, true);
         },
         onReset: () => resetZen(),
         qa: {
@@ -3301,6 +3447,7 @@
       let fpsTimer = 0;
       const fpsBadge = document.getElementById('fps-badge');
       const breathStatus = document.getElementById('breath-status');
+      const leafDummy = new THREE.Object3D();
 
       renderer.render(scene, camera);
       const loadingEl = document.getElementById('loading-screen');
@@ -3363,7 +3510,7 @@
 
           const fadeIn = Math.min(lifeRatio * 4.2, 1.0);
           const fadeOut = Math.pow(1.0 - lifeRatio, 1.6);
-          p.mat.opacity = fadeIn * fadeOut * 0.28 * state.smokeDensity;
+          p.mat.opacity = fadeIn * fadeOut * 0.28 * state.smokeDensity * Math.min(1, 28 / SMOKE_COUNT + 0.15);
         });
 
         emberTip.material.color.setHSL(0.04, 1.0, 0.48 + Math.sin(t * 6.5) * 0.12);
@@ -3438,6 +3585,20 @@
           dPos[i * 3] += Math.cos(t * 0.38 + i) * 0.0005 * bStr;
         }
         dustGeo.attributes.position.needsUpdate = true;
+
+        if (fineDust) fineDust.position.set(Math.sin(t * 0.11) * 0.08, Math.sin(t * 0.23) * 0.06, Math.cos(t * 0.17) * 0.08 * bStr);
+        if (horizonLeafMesh && horizonGroup.visible) {
+          horizonTrees.position.z = 2.0 + Math.sin(t * 0.7) * 0.012 * bStr;
+          horizonLeaves.forEach((l, i) => {
+            l.y -= l.v * dt;
+            if (l.y < 0.8) l.y += 4.6;
+            leafDummy.position.set(l.x, l.y, l.z + Math.sin(t * 0.8 + l.ph) * 0.22 * bStr);
+            leafDummy.rotation.set(t * 1.3 + l.ph, t * 0.9 + l.ph, l.ph);
+            leafDummy.updateMatrix();
+            horizonLeafMesh.setMatrixAt(i, leafDummy.matrix);
+          });
+          horizonLeafMesh.instanceMatrix.needsUpdate = true;
+        }
 
         renderer.render(scene, camera);
       }

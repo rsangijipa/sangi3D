@@ -6,32 +6,40 @@
 
 import * as THREE from 'three';
 
+const NIVEL = (typeof window !== 'undefined' && window.S3D && window.S3D.nivel) || 'alto';
+const LEVE = NIVEL === 'leve';
+const ULTRA = NIVEL === 'ultra';
+
 export class WaterSystem {
   constructor(scene, texLib) {
     this.group = new THREE.Group();
     scene.add(this.group);
 
     // Textura normal/ondulação procedural dinâmica
-    const size = 128;
+    const size = ULTRA ? 256 : 128;
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = size;
     this.rippleCanvas = canvas;
     this.rippleCtx = canvas.getContext('2d');
+    this.rippleCtx.scale(size / 128, size / 128);
     this.rippleTex = new THREE.CanvasTexture(canvas);
     this.rippleTex.wrapS = this.rippleTex.wrapT = THREE.RepeatWrapping;
 
-    this.waterMat = new THREE.MeshPhysicalMaterial({
+    const waterParams = {
       color: 0x4b7d7c,
       roughness: 0.08,
       metalness: 0.12,
-      transmission: 0.35,
       transparent: true,
       opacity: 0.86,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.06,
       bumpMap: this.rippleTex,
       bumpScale: 0.018
-    });
+    };
+    // Transmissão exige um passe extra de render: só em alto e ultra
+    if (!LEVE) Object.assign(waterParams, { clearcoat: 1.0, clearcoatRoughness: 0.06 });
+    if (ULTRA || NIVEL === 'alto') waterParams.transmission = 0.35;
+    this.waterMat = LEVE
+      ? new THREE.MeshStandardMaterial(waterParams)
+      : new THREE.MeshPhysicalMaterial(waterParams);
 
     const stoneMat = new THREE.MeshStandardMaterial({
       color: 0x7c7b6e,
@@ -51,14 +59,14 @@ export class WaterSystem {
     });
 
     // Bacia da fonte e espelho d'água ao norte do eixo central (z = -4.2)
-    const rimGeo = new THREE.CylinderGeometry(1.02, 1.12, 0.36, 20);
+    const rimGeo = new THREE.CylinderGeometry(1.02, 1.12, 0.36, ULTRA ? 56 : LEVE ? 14 : 20);
     const rim = new THREE.Mesh(rimGeo, wetStoneMat);
     rim.position.set(0, 0.18, -4.2);
     rim.castShadow = true;
     rim.receiveShadow = true;
     this.group.add(rim);
 
-    const waterPool = new THREE.Mesh(new THREE.CircleGeometry(0.92, 24), this.waterMat);
+    const waterPool = new THREE.Mesh(new THREE.CircleGeometry(0.92, ULTRA ? 64 : LEVE ? 16 : 24), this.waterMat);
     waterPool.rotation.x = -Math.PI / 2;
     waterPool.position.set(0, 0.33, -4.2);
     waterPool.receiveShadow = true;
@@ -96,7 +104,7 @@ export class WaterSystem {
     this.group.add(stream);
 
     // Pedras com musgo ao redor da fonte
-    const rockGeo = new THREE.DodecahedronGeometry(0.22, 1);
+    const rockGeo = new THREE.DodecahedronGeometry(0.22, ULTRA ? 3 : LEVE ? 0 : 1);
     const rockOffsets = [
       [-0.85, 0.14, -4.75, 1.3],
       [0.88, 0.12, -4.65, 1.1],
@@ -120,7 +128,7 @@ export class WaterSystem {
     if (time - this.lastDraw > 0.055) {
       this.lastDraw = time;
       const ctx = this.rippleCtx;
-      const s = 128;
+      const s = 128; // coordenadas lógicas; o contexto já está escalado
       ctx.fillStyle = '#808080';
       ctx.fillRect(0, 0, s, s);
       for (let i = 0; i < 4; i++) {

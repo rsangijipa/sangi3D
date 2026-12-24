@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SCENE_SEED, StructureId } from '../types/botany';
+import { ResolvedQuality, SCENE_SEED, StructureId } from '../types/botany';
 import { clamp01, SeededRandom, smoothstep } from './prng';
 import { SceneTextureLibrary } from './textures';
 import {
@@ -23,6 +23,7 @@ export interface BeanPlantRig {
     selected: StructureId | null,
     isolate: boolean,
   ) => void;
+  setDetail: (hairCount: number) => void;
   dispose: () => void;
 }
 
@@ -167,10 +168,10 @@ class DynamicTaperedTube {
  * Creates one fleshy plano-convex bean cotyledon half (real kidney silhouette + thickness).
  * Placed so local origin is near the embryonic attachment margin, extending along +X/-X and +Y/-Y.
  */
-function createCotyledonHalfGeometry(side: -1 | 1): THREE.BufferGeometry {
+function createCotyledonHalfGeometry(side: -1 | 1, detail = 1): THREE.BufferGeometry {
   // Build a parametric closed grid (u along bean length, v across width, front/back thickness)
-  const uSegs = 20;
-  const vSegs = 12;
+  const uSegs = Math.round(20 * detail);
+  const vSegs = Math.round(12 * detail);
   const geo = new THREE.SphereGeometry(1, uSegs, vSegs);
   const pos = geo.attributes.position;
 
@@ -202,9 +203,9 @@ function createCotyledonHalfGeometry(side: -1 | 1): THREE.BufferGeometry {
 /**
  * Creates one half-shell of the Phaseolus vulgaris seed coat (testa) with real wall thickness.
  */
-function createTestaValveGeometry(side: -1 | 1): THREE.BufferGeometry {
+function createTestaValveGeometry(side: -1 | 1, detail = 1): THREE.BufferGeometry {
   // Outer shell + inner thickness shell via Lathe/Sphere offset extrusion
-  const geo = new THREE.SphereGeometry(1, 22, 14, 0, Math.PI * 2, 0, Math.PI);
+  const geo = new THREE.SphereGeometry(1, Math.round(22 * detail), Math.round(14 * detail), 0, Math.PI * 2, 0, Math.PI);
   const pos = geo.attributes.position;
 
   for (let i = 0; i < pos.count; i++) {
@@ -232,9 +233,9 @@ function createTestaValveGeometry(side: -1 | 1): THREE.BufferGeometry {
 /**
  * Creates a thick, organically cambered cordate/ovate primary leaf blade (real 3D thickness, never a zero-thickness plane).
  */
-function createCordateLeafGeometry(): THREE.BufferGeometry {
-  const uSegs = 16; // across width (-1..1)
-  const vSegs = 20; // base (0) to apex (1)
+function createCordateLeafGeometry(detail = 1): THREE.BufferGeometry {
+  const uSegs = Math.round(16 * detail); // across width (-1..1)
+  const vSegs = Math.round(20 * detail); // base (0) to apex (1)
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
@@ -340,7 +341,11 @@ function createCordateLeafGeometry(): THREE.BufferGeometry {
 export function createBeanPlant(
   textures: SceneTextureLibrary,
   hairCount: number,
+  tier: ResolvedQuality = 'alta',
 ): BeanPlantRig {
+  const detail = tier === 'ultra' ? 2 : tier === 'baixa' ? 0.7 : 1;
+  const radial = (n: number) => Math.round(n * (tier === 'ultra' ? 1.7 : tier === 'baixa' ? 0.7 : 1));
+  const maxHairs = Math.max(620, hairCount);
   const rootGroup = new THREE.Group();
   rootGroup.name = 'PlantaFeijao';
 
@@ -382,8 +387,8 @@ export function createBeanPlant(
   });
   disposables.push(cotMat);
 
-  const cotGeoL = createCotyledonHalfGeometry(-1);
-  const cotGeoR = createCotyledonHalfGeometry(1);
+  const cotGeoL = createCotyledonHalfGeometry(-1, detail);
+  const cotGeoR = createCotyledonHalfGeometry(1, detail);
   disposables.push(cotGeoL, cotGeoR);
 
   const cotPivotL = new THREE.Group();
@@ -422,8 +427,8 @@ export function createBeanPlant(
   });
   disposables.push(testaMat, hilumMat);
 
-  const testaGeoL = createTestaValveGeometry(-1);
-  const testaGeoR = createTestaValveGeometry(1);
+  const testaGeoL = createTestaValveGeometry(-1, detail);
+  const testaGeoR = createTestaValveGeometry(1, detail);
   const testaMeshL = new THREE.Mesh(testaGeoL, testaMat);
   const testaMeshR = new THREE.Mesh(testaGeoR, testaMat);
   testaMeshL.castShadow = true;
@@ -451,7 +456,7 @@ export function createBeanPlant(
   // ------------------------------------------------------------------
   // 3. RADICLE (Primary Taproot with Ridges & Root Cap)
   // ------------------------------------------------------------------
-  const radicleTube = new DynamicTaperedTube(RADICLE_SEGMENTS, 12, 0.075, 6);
+  const radicleTube = new DynamicTaperedTube(RADICLE_SEGMENTS, radial(12), 0.075, 6);
   const radicleMat = new THREE.MeshPhysicalMaterial({
     map: textures.root.map,
     normalMap: textures.root.normalMap,
@@ -484,7 +489,7 @@ export function createBeanPlant(
   disposables.push(lateralMat);
 
   for (let l = 0; l < LATERAL_ROOT_COUNT; l++) {
-    const tube = new DynamicTaperedTube(LATERAL_SEGMENTS, 8, 0.06, 4);
+    const tube = new DynamicTaperedTube(LATERAL_SEGMENTS, radial(8), 0.06, 4);
     const mesh = new THREE.Mesh(tube.geometry, lateralMat);
     mesh.castShadow = false;
     mesh.receiveShadow = true;
@@ -498,7 +503,7 @@ export function createBeanPlant(
   // ------------------------------------------------------------------
   // 5. ROOT HAIRS (Instanced Piliferous Zone Filaments)
   // ------------------------------------------------------------------
-  const hairGeo = new THREE.ConeGeometry(0.011, 0.32, 5, 1);
+  const hairGeo = new THREE.ConeGeometry(0.011, 0.32, tier === 'baixa' ? 3 : 5, 1);
   // Pivot hair at base (y = 0) extending along +Y
   hairGeo.translate(0, 0.16, 0);
   const hairMat = new THREE.MeshPhysicalMaterial({
@@ -511,7 +516,8 @@ export function createBeanPlant(
     emissive: 0x26241b,
     emissiveIntensity: 0.18,
   });
-  const hairInstanced = new THREE.InstancedMesh(hairGeo, hairMat, hairCount);
+  const hairInstanced = new THREE.InstancedMesh(hairGeo, hairMat, maxHairs);
+  hairInstanced.count = hairCount;
   hairInstanced.frustumCulled = false;
   hairInstanced.userData.noAO = true;
   rootGroup.add(hairInstanced);
@@ -520,7 +526,7 @@ export function createBeanPlant(
 
   // Pre-seed deterministic hair layout descriptors (0..1 along piliferous zone)
   const hairRng = new SeededRandom(SCENE_SEED + 303);
-  const hairSpecs = Array.from({ length: hairCount }, () => ({
+  const hairSpecs = Array.from({ length: maxHairs }, () => ({
     zoneU: hairRng.next(), // normalized position within piliferous zone
     angle: hairRng.range(0, Math.PI * 2),
     tilt: hairRng.range(-0.35, 0.25),
@@ -531,7 +537,7 @@ export function createBeanPlant(
   // ------------------------------------------------------------------
   // 6. HYPOCOTYL & EPICOTYL STEM
   // ------------------------------------------------------------------
-  const hypocotylTube = new DynamicTaperedTube(HYPOCOTYL_SEGMENTS, 12, 0.045, 5);
+  const hypocotylTube = new DynamicTaperedTube(HYPOCOTYL_SEGMENTS, radial(12), 0.045, 5);
   const stemMat = new THREE.MeshStandardMaterial({
     map: textures.root.map,
     normalMap: textures.root.normalMap,
@@ -547,7 +553,7 @@ export function createBeanPlant(
   disposables.push(hypocotylTube, stemMat);
 
   // Epicotyl shoot connecting cotyledon node to primary leaf node
-  const epiGeo = new THREE.CylinderGeometry(0.055, 0.075, 1.0, 10);
+  const epiGeo = new THREE.CylinderGeometry(0.055, 0.075, 1.0, radial(10));
   epiGeo.translate(0, 0.5, 0);
   const epicotylMesh = new THREE.Mesh(epiGeo, stemMat);
   epicotylMesh.castShadow = true;
@@ -575,7 +581,7 @@ export function createBeanPlant(
   });
   disposables.push(leafMat);
 
-  const leafBladeGeo = createCordateLeafGeometry();
+  const leafBladeGeo = createCordateLeafGeometry(detail);
   const petioleGeo = new THREE.CylinderGeometry(0.024, 0.036, 0.48, 8);
   petioleGeo.rotateX(Math.PI / 2);
   petioleGeo.translate(0, 0, 0.24);
@@ -684,7 +690,7 @@ export function createBeanPlant(
     const showHairs = radActive && zoneSpan > 0.15;
     hairInstanced.visible = showHairs;
     if (showHairs) {
-      for (let i = 0; i < hairCount; i++) {
+      for (let i = 0; i < hairInstanced.count; i++) {
         const spec = hairSpecs[i];
         const distAlong = state.rootHairZoneStart + spec.zoneU * zoneSpan;
         const fracTotal = clamp01(distAlong / Math.max(0.01, state.radicleLength));
@@ -816,6 +822,9 @@ export function createBeanPlant(
     inspectableMeshes,
     update,
     setVisualHighlight,
+    setDetail: (count: number) => {
+      hairInstanced.count = Math.min(count, maxHairs);
+    },
     dispose: () => {
       for (const d of disposables) d.dispose();
     },

@@ -1,0 +1,4 @@
+// Servidor de teste que imita o do Capacitor: sem rewrites; endereço sem extensão cai no index.html.
+const http=require('http'),fs=require('fs'),path=require('path');const root=path.join(__dirname,'www');
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.wasm':'application/wasm','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2','.glb':'model/gltf-binary'};
+http.createServer((q,r)=>{let p=decodeURIComponent(new URL(q.url,'http://x').pathname);if(!path.basename(p).includes('.')||p==='/')p='/index.html';const f=path.join(root,p);if(!f.startsWith(root)||!fs.existsSync(f)){console.log('404',p);r.writeHead(404);return r.end()}r.writeHead(200,{'Content-Type':types[path.extname(f).toLowerCase()]||'application/octet-stream'});fs.createReadStream(f).pipe(r)}).listen(4780,'127.0.0.1');

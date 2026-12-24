@@ -303,6 +303,8 @@
       transform: translateX(-50%) translateY(0);
     }
 
+    /* Níveis leve/médio: o desfoque sobre o WebGL pesa muito em celular. */
+    html.s3d-sem-blur * { backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
     .scene-mark { position:fixed; top:22px; left:24px; z-index:25; display:grid; gap:4px; pointer-events:none; text-shadow:0 2px 18px rgba(0,0,0,.7); }
     .scene-mark strong { color:rgba(246,239,226,.94); font:500 12px/1.2 Georgia,serif; letter-spacing:.19em; text-transform:uppercase; }
     .scene-mark span { color:rgba(226,220,208,.58); font-size:9px; letter-spacing:.15em; text-transform:uppercase; }
@@ -556,6 +558,15 @@
         curtainsOpen: false,
         radioOn: false
       };
+
+      /* =========================================================
+         NÍVEL GRÁFICO (window.S3D.nivel, definido por s3d-ajustes.js)
+         ========================================================= */
+      const NIVEL = (window.S3D && window.S3D.nivel) || 'alto';
+      const LEVE = NIVEL === 'leve', MEDIO = NIVEL === 'medio', ULTRA = NIVEL === 'ultra';
+      if (LEVE || MEDIO) document.documentElement.classList.add('s3d-sem-blur');
+      const TEX_SCALE = LEVE ? 0.5 : ULTRA ? 2 : 1;
+      const BOKEH_TAPS = LEVE ? 6 : MEDIO ? 8 : ULTRA ? 20 : 12;
 
       /* =========================================================
          DOM REFERENCES & HUD INTERACTIVITY
@@ -919,9 +930,10 @@
          ========================================================= */
       function createWoodTexture() {
         const c = document.createElement('canvas');
-        c.width = 512;
-        c.height = 512;
+        c.width = 512 * TEX_SCALE;
+        c.height = 512 * TEX_SCALE;
         const ctx = c.getContext('2d');
+        ctx.scale(TEX_SCALE, TEX_SCALE);
         ctx.fillStyle = '#231c18';
         ctx.fillRect(0, 0, 512, 512);
 
@@ -951,12 +963,13 @@
 
       function createPlasterTexture() {
         const c = document.createElement('canvas');
-        c.width = 256;
-        c.height = 256;
+        const size = ULTRA ? 512 : LEVE ? 128 : 256;
+        c.width = size;
+        c.height = size;
         const ctx = c.getContext('2d');
         ctx.fillStyle = '#1b1d22';
-        ctx.fillRect(0, 0, 256, 256);
-        const img = ctx.getImageData(0, 0, 256, 256);
+        ctx.fillRect(0, 0, size, size);
+        const img = ctx.getImageData(0, 0, size, size);
         const d = img.data;
         for (let i = 0; i < d.length; i += 4) {
           const n = (Math.random() - 0.5) * 14;
@@ -975,9 +988,10 @@
 
       function createImperfectionTexture() {
         const c = document.createElement('canvas');
-        c.width = 512;
-        c.height = 512;
+        c.width = 512 * TEX_SCALE;
+        c.height = 512 * TEX_SCALE;
         const ctx = c.getContext('2d');
+        ctx.scale(TEX_SCALE, TEX_SCALE);
         ctx.fillStyle = '#000000';
         ctx.fillRect(0, 0, 512, 512);
 
@@ -1024,35 +1038,38 @@
          DYNAMIC WATER DROPLET, COALESCENCE, TRAIL & CONDENSATION SIM
          ========================================================= */
       class RainGlassSimulation {
-        constructor(size = 512) {
+        constructor(size = 512, scale = 1) {
           this.size = size;
 
           // 1. Droplet Normal + Height map (R=nx, G=ny, B=height)
           this.dropCanvas = document.createElement('canvas');
-          this.dropCanvas.width = size;
-          this.dropCanvas.height = size;
+          this.dropCanvas.width = size * scale;
+          this.dropCanvas.height = size * scale;
           this.dropCtx = this.dropCanvas.getContext('2d');
+          this.dropCtx.setTransform(scale, 0, 0, scale, 0, 0);
           this.dropTexture = new THREE.CanvasTexture(this.dropCanvas);
           this.dropTexture.minFilter = THREE.LinearFilter;
           this.dropTexture.magFilter = THREE.LinearFilter;
 
           // 2. Moisture / Condensation map (R=fog density, G=wet trail sheen)
           this.fogCanvas = document.createElement('canvas');
-          this.fogCanvas.width = size;
-          this.fogCanvas.height = size;
+          this.fogCanvas.width = size * scale;
+          this.fogCanvas.height = size * scale;
           this.fogCtx = this.fogCanvas.getContext('2d');
+          this.fogCtx.setTransform(scale, 0, 0, scale, 0, 0);
           this.fogTexture = new THREE.CanvasTexture(this.fogCanvas);
           this.fogTexture.minFilter = THREE.LinearFilter;
           this.fogTexture.magFilter = THREE.LinearFilter;
 
           // Pre-rendered droplet normal stamps (round & elongated teardrop)
-          this.roundStamp = this.createDropletStamp(64, false);
-          this.teardropStamp = this.createDropletStamp(64, true);
+          const stampDim = scale > 1 ? 128 : 64;
+          this.roundStamp = this.createDropletStamp(stampDim, false);
+          this.teardropStamp = this.createDropletStamp(stampDim, true);
 
           this.drops = [];
           this.trailBeads = [];
-          this.maxDrops = 320;
-          this.maxTrailBeads = 420;
+          this.maxDrops = LEVE ? 180 : MEDIO ? 240 : ULTRA ? 560 : 320;
+          this.maxTrailBeads = LEVE ? 140 : MEDIO ? 260 : ULTRA ? 1100 : 420;
           this.spawnAccumulator = 0;
 
           this.initCondensation(0.68);
@@ -1248,7 +1265,7 @@
           }
 
           // 2. Spawn new raindrops on the glass
-          const spawnRate = 6 + Math.pow(intensity, 1.35) * 85;
+          const spawnRate = (6 + Math.pow(intensity, 1.35) * 85) * (LEVE ? 0.65 : MEDIO ? 0.85 : ULTRA ? 1.5 : 1);
           this.spawnAccumulator += dt * spawnRate;
           while (this.spawnAccumulator >= 1.0) {
             this.spawnAccumulator -= 1.0;
@@ -1413,7 +1430,7 @@
          (Exterior 3D World -> Offscreen RT -> Optical Glass Shader)
          ========================================================= */
       const renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        antialias: !LEVE,
         powerPreference: 'high-performance'
       });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -1424,7 +1441,8 @@
       container.appendChild(renderer.domElement);
 
       // Offscreen RenderTarget for the exterior 3D landscape (refracted by glass shader)
-      const exteriorRT = new THREE.WebGLRenderTarget(1024, 1024, {
+      const rtSize = LEVE ? 512 : MEDIO ? 768 : ULTRA ? 2048 : 1024;
+      const exteriorRT = new THREE.WebGLRenderTarget(rtSize, rtSize, {
         minFilter: THREE.LinearFilter,
         magFilter: THREE.LinearFilter,
         format: THREE.RGBAFormat
@@ -1484,7 +1502,7 @@
           float fbm(vec2 p) {
             float v = 0.0;
             float a = 0.5;
-            for (int i = 0; i < 4; i++) {
+            for (int i = 0; i < ${ULTRA ? 6 : LEVE ? 3 : 4}; i++) {
               v += a * noise(p);
               p = p * 2.04 + vec2(13.1, 7.7);
               a *= 0.5;
@@ -1513,15 +1531,16 @@
           }
         `
       });
-      const skyDome = new THREE.Mesh(new THREE.SphereGeometry(95, 32, 20), skyMat);
+      const skyDome = new THREE.Mesh(new THREE.SphereGeometry(95, ULTRA ? 64 : 32, ULTRA ? 40 : 20), skyMat);
       exteriorScene.add(skyDome);
 
       // Distant silhouetted rolling hills
       function createHillLayer(zPos, yBase, heightScale, colorHex, seed) {
         const shape = new THREE.Shape();
         shape.moveTo(-45, -18);
-        for (let i = 0; i <= 60; i++) {
-          const x = -45 + (i / 60) * 90;
+        const steps = ULTRA ? 180 : 60;
+        for (let i = 0; i <= steps; i++) {
+          const x = -45 + (i / steps) * 90;
           const h = yBase
             + Math.sin(x * 0.11 + seed) * heightScale
             + Math.sin(x * 0.27 + seed * 2.1) * heightScale * 0.45
@@ -1677,7 +1696,7 @@
         garden.add(stone);
       }
       for (let i = 0; i < 5; i++) {
-        const pond = new THREE.Mesh(new THREE.CircleGeometry(0.55 + Math.random() * 0.58, 28), puddleMat);
+        const pond = new THREE.Mesh(new THREE.CircleGeometry(0.55 + Math.random() * 0.58, ULTRA ? 56 : LEVE ? 18 : 28), puddleMat);
         pond.rotation.x = -Math.PI / 2;
         pond.position.set(-5 + Math.random() * 10, -4.985, -5.8 - Math.random() * 3.5);
         pond.scale.set(1.5 + Math.random() * 1.6, 0.6 + Math.random(), 1);
@@ -1874,8 +1893,9 @@
       }
 
       // 3D Falling Rain Streaks outside the window
-      const rainCount = 750;
-      let rainBudget = 420;
+      const rainCount = ULTRA ? 2400 : 750;
+      const rainBudgetFor = (quality) => quality === 'economico' ? 240 : quality === 'equilibrado' ? 420 : quality === 'alto' ? 590 : (ULTRA ? 2200 : 750);
+      let rainBudget = LEVE ? 180 : MEDIO ? 300 : ULTRA ? 2200 : 420;
       const rainGeo = new THREE.BufferGeometry();
       const rainPos = new Float32Array(rainCount * 6); // 2 vertices per streak
       const rainMeta = [];
@@ -1902,6 +1922,178 @@
       });
       const rainLines = new THREE.LineSegments(rainGeo, rainMat);
       exteriorScene.add(rainLines);
+
+      /* ---------------------------------------------------------
+         AJUSTES POR NÍVEL NO EXTERIOR (depois de todos os sorteios da composição)
+         --------------------------------------------------------- */
+      if (LEVE || MEDIO) {
+        const keep = LEVE ? 26 : 34;
+        bokehLights.forEach((b, i) => { b.sprite.visible = i < keep; });
+        const step = LEVE ? 2 : 4;
+        fieldPlants.children.forEach((m, i) => { m.visible = i % step !== step - 1; });
+        lakeEnvironment.children.forEach((m, i) => { m.visible = i === 0 || i % step !== 0; });
+      }
+
+      let updateUltra = null;
+      if (ULTRA) {
+        const dummy = new THREE.Object3D();
+        const rnd = (min, max) => min + Math.random() * (max - min);
+        function scatter(parent, geometry, material, count, place) {
+          const mesh = new THREE.InstancedMesh(geometry, material, count);
+          for (let i = 0; i < count; i++) {
+            dummy.position.set(0, 0, 0);
+            dummy.rotation.set(0, 0, 0);
+            dummy.scale.set(1, 1, 1);
+            place(dummy, i);
+            dummy.updateMatrix();
+            mesh.setMatrixAt(i, dummy.matrix);
+          }
+          mesh.frustumCulled = false;
+          parent.add(mesh);
+          return mesh;
+        }
+
+        // Camadas de relevo mais distantes, com linhas de árvores nas cristas
+        const ridge = (x, yBase, amp, seed) => yBase
+          + Math.sin(x * 0.11 + seed) * amp
+          + Math.sin(x * 0.27 + seed * 2.1) * amp * 0.45
+          + Math.cos(x * 0.05 + seed * 0.7) * amp * 0.6;
+        const horizonGroup = new THREE.Group();
+        const farthestHills = createHillLayer(-66, 1.1, 2.1, 0x141d2c, 8.9);
+        farthestHills.scale.x = 1.45;
+        const farRidgeMat = new THREE.MeshBasicMaterial({ color: 0x0b111c });
+        const midRidgeMat = new THREE.MeshBasicMaterial({ color: 0x080d15 });
+        const pine = new THREE.ConeGeometry(0.34, 1.3, 6);
+        horizonGroup.add(farthestHills);
+        [[-47.8, -1.2, 2.4, 1.3, farRidgeMat, 420], [-31.8, -2.5, 1.8, 4.7, midRidgeMat, 300]].forEach(([z, yBase, amp, seed, mat, count]) => {
+          scatter(horizonGroup, pine, mat, count, (o, i) => {
+            const x = -44 + (i / count) * 88 + rnd(-0.12, 0.12);
+            const size = rnd(0.45, 1.15);
+            o.position.set(x, ridge(x, yBase, amp, seed) + size * 0.4, z);
+            o.scale.setScalar(size);
+          });
+        });
+        exteriorScene.add(horizonGroup);
+
+        // Névoa em camadas de distância
+        const mistCanvas = document.createElement('canvas');
+        mistCanvas.width = 512;
+        mistCanvas.height = 128;
+        const mistCtx = mistCanvas.getContext('2d');
+        for (let i = 0; i < 70; i++) {
+          const x = rnd(70, 442), y = rnd(52, 76), r = rnd(24, 50);
+          const g = mistCtx.createRadialGradient(x, y, 0, x, y, r);
+          g.addColorStop(0, 'rgba(255,255,255,0.16)');
+          g.addColorStop(1, 'rgba(255,255,255,0)');
+          mistCtx.fillStyle = g;
+          mistCtx.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+        const mistTex = new THREE.CanvasTexture(mistCanvas);
+        const mists = [[-56, 1.0, 96, 8], [-39, -1.8, 72, 6], [-27.5, -3.6, 54, 4]].map(([z, y, w, h], i) => {
+          const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: mistTex, transparent: true, opacity: 0.2, depthWrite: false }));
+          mesh.position.set(0, y, z);
+          exteriorScene.add(mesh);
+          return { mesh, phase: i * 2.1 };
+        });
+
+        // Segunda linha de árvores (usa os materiais da paisagem, acompanha a paleta)
+        const crownGeo = new THREE.IcosahedronGeometry(1, 2);
+        const spots = Array.from({ length: 34 }, (_, i) => ({ x: -26 + i * 1.6 + rnd(-0.6, 0.6), z: rnd(-31, -18), h: rnd(2.6, 5.6) }));
+        scatter(exteriorTrees, new THREE.CylinderGeometry(0.1, 0.2, 1, 7), trunkMat, spots.length, (o, i) => {
+          const t = spots[i];
+          o.position.set(t.x, -5 + t.h * 0.5, t.z);
+          o.scale.y = t.h;
+        });
+        canopyMats.forEach((material, m) => {
+          scatter(exteriorTrees, crownGeo, material, spots.length * 3, (o, i) => {
+            const t = spots[(i + m) % spots.length];
+            o.position.set(t.x + rnd(-0.9, 0.9), -5 + t.h + rnd(-1.2, 0.5), t.z + rnd(-0.6, 0.6));
+            o.scale.setScalar(rnd(0.4, 0.95));
+          });
+        });
+
+        // Campo, lago e cidade mais densos
+        const blade = new THREE.ConeGeometry(0.03, 1, 4);
+        grassMats.forEach((material, m) => {
+          scatter(fieldPlants, blade, material, 320, (o) => {
+            o.position.set(rnd(-14, 14), -4.85 + rnd(0, 0.15), rnd(-19, -5.5));
+            o.rotation.z = rnd(-0.2, 0.2);
+            o.scale.y = rnd(0.3, 0.9);
+          });
+          if (m < 2) scatter(lakeEnvironment, blade, material, 110, (o) => {
+            o.position.set(rnd(-17, 17), -4.55, rnd(-13, -10));
+            o.rotation.z = rnd(-0.08, 0.08);
+            o.scale.y = rnd(0.7, 1.9);
+          });
+        });
+        const farCity = cityMaterials[0];
+        const towers = Array.from({ length: 28 }, (_, i) => ({ x: -36 + i * 2.7 + rnd(-0.7, 0.7), w: rnd(1.1, 2.2), h: rnd(4, 11) }));
+        scatter(cityBlocks, new THREE.BoxGeometry(1, 1, 1), farCity, towers.length, (o, i) => {
+          const t = towers[i];
+          o.position.set(t.x, -4.95 + t.h * 0.5, -42);
+          o.scale.set(t.w, t.h, 1);
+        });
+        scatter(cityBlocks, new THREE.PlaneGeometry(0.16, 0.24), litWindowMat, 240, (o, i) => {
+          const t = towers[i % towers.length];
+          o.position.set(t.x + rnd(-0.35, 0.35) * t.w, -4.95 + rnd(0.15, 0.93) * t.h, -41.45);
+        });
+        const farPeakMat = new THREE.MeshStandardMaterial({ color: 0x39464d, roughness: 0.97, flatShading: true });
+        scatter(mountainRange, new THREE.ConeGeometry(1, 1, 11, 4), farPeakMat, 13, (o, i) => {
+          const h = rnd(7, 13);
+          o.position.set(-42 + i * 7 + rnd(-2, 2), -4.9 + h * 0.5, rnd(-52, -45));
+          o.scale.set(rnd(4, 7), h, 4);
+        });
+
+        // Pequenas luzes distantes no horizonte
+        const farLightCount = 170;
+        const farLightPos = new Float32Array(farLightCount * 3);
+        for (let i = 0; i < farLightCount; i++) {
+          farLightPos.set([rnd(-38, 38), rnd(-4.6, -1.6), rnd(-30, -28)], i * 3);
+        }
+        const farLightGeo = new THREE.BufferGeometry();
+        farLightGeo.setAttribute('position', new THREE.BufferAttribute(farLightPos, 3));
+        const farLightMat = new THREE.PointsMaterial({ color: 0xffc98a, size: 0.14, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false });
+        exteriorScene.add(new THREE.Points(farLightGeo, farLightMat));
+
+        // Respingos da chuva no chão e na rua
+        const splashCount = 900;
+        const splashPos = new Float32Array(splashCount * 3);
+        const splashes = Array.from({ length: splashCount }, () => ({ life: Math.random(), x: rnd(-13, 13), z: rnd(-16, -4.5) }));
+        const splashGeo = new THREE.BufferGeometry();
+        splashGeo.setAttribute('position', new THREE.BufferAttribute(splashPos, 3));
+        const splashMat = new THREE.PointsMaterial({ color: 0xbfd3e6, size: 0.055, transparent: true, opacity: 0.4, depthWrite: false });
+        const splashPoints = new THREE.Points(splashGeo, splashMat);
+        splashPoints.frustumCulled = false;
+        exteriorScene.add(splashPoints);
+
+        updateUltra = (dt, elapsed, bokehVisibility) => {
+          const horizon = skyUniforms.uHorizonColor.value;
+          horizonGroup.visible = state.landscape !== 'cidade';
+          farthestHills.material.color.setRGB(horizon[0], horizon[1], horizon[2]).multiplyScalar(0.68);
+          farRidgeMat.color.copy(farHills.material.color);
+          midRidgeMat.color.copy(midHills.material.color);
+          mists.forEach(({ mesh, phase }) => {
+            mesh.position.x = Math.sin(elapsed * 0.035 + phase) * 6;
+            mesh.material.color.setRGB(horizon[0], horizon[1], horizon[2]).multiplyScalar(1.25);
+            mesh.material.opacity = state.weather === 'fog' ? 0.55 : 0.22;
+          });
+          farLightMat.opacity = 0.7 * bokehVisibility;
+          const amount = Math.floor(splashCount * state.intensity);
+          for (let i = 0; i < splashCount; i++) {
+            const p = splashes[i];
+            p.life += dt * 3.2;
+            if (p.life >= 1) {
+              p.life %= 1;
+              p.x = rnd(-13, 13);
+              p.z = rnd(-16, -4.5);
+            }
+            splashPos[i * 3] = p.x;
+            splashPos[i * 3 + 1] = i < amount ? -4.95 + Math.sin(p.life * Math.PI) * 0.14 : -99;
+            splashPos[i * 3 + 2] = p.z;
+          }
+          splashGeo.attributes.position.needsUpdate = true;
+        };
+      }
 
       /* ---------------------------------------------------------
          SCENE B: INTERIOR ROOM, ARCHITECTURAL WINDOW & OPTICAL GLASS
@@ -2387,7 +2579,7 @@
       /* ---------------------------------------------------------
          OPTICAL RAIN GLASS SHADER (Refraction, Bokeh DOF, Condensation, Reflections)
          --------------------------------------------------------- */
-      const waterSim = new RainGlassSimulation(512);
+      const waterSim = new RainGlassSimulation(512, LEVE ? 0.5 : ULTRA ? 2 : 1);
 
       const glassUniforms = {
         uExteriorTex: { value: exteriorRT.texture },
@@ -2441,7 +2633,7 @@
           varying vec3 vWorldNormal;
           varying vec4 vScreenPos;
 
-          // 12-tap Golden-Angle Bokeh Blur for realistic optical depth-of-field & frosted condensation
+          // 12-tap Golden-Angle Bokeh Blur (quantidade de amostras varia com o nível gráfico) for realistic optical depth-of-field & frosted condensation
           vec3 sampleBokeh(sampler2D tex, vec2 uv, float radius) {
             if (radius < 0.0005) return texture2D(tex, uv).rgb;
             vec3 acc = vec3(0.0);
@@ -2450,9 +2642,9 @@
             vec2 scale = vec2(radius / aspect, radius);
 
             // Golden angle spiral offsets
-            for (int i = 0; i < 12; i++) {
+            for (int i = 0; i < ${BOKEH_TAPS}; i++) {
               float fi = float(i);
-              float r = sqrt((fi + 0.5) / 12.0);
+              float r = sqrt((fi + 0.5) / ${BOKEH_TAPS}.0);
               float a = fi * 2.3999632;
               vec2 off = vec2(cos(a), sin(a)) * r * scale;
               vec3 s = texture2D(tex, clamp(uv + off, 0.002, 0.998)).rgb;
@@ -2500,10 +2692,18 @@
             vec2 refractOffset = -dropN * (0.048 + dropH * 0.035);
             // Chromatic dispersion at droplet edges
             float dropBlur = mix(0.004, 0.018, uFocus);
-            vec3 refrR = sampleBokeh(uExteriorTex, clamp(screenUV + refractOffset * 1.06, 0.002, 0.998), dropBlur);
-            vec3 refrG = sampleBokeh(uExteriorTex, clamp(screenUV + refractOffset,        0.002, 0.998), dropBlur);
-            vec3 refrB = sampleBokeh(uExteriorTex, clamp(screenUV + refractOffset * 0.94, 0.002, 0.998), dropBlur);
-            vec3 dropRefracted = vec3(refrR.r, refrG.g, refrB.b) * 1.12;
+            vec3 dropRefracted = vec3(0.0);
+            // Fora das gotas o resultado não aparece: não amostrar economiza a maior parte do custo.
+            if (dropMask > 0.0) {
+${LEVE ? `
+              dropRefracted = sampleBokeh(uExteriorTex, clamp(screenUV + refractOffset, 0.002, 0.998), dropBlur) * 1.12;
+` : `
+              vec3 refrR = sampleBokeh(uExteriorTex, clamp(screenUV + refractOffset * 1.06, 0.002, 0.998), dropBlur);
+              vec3 refrG = sampleBokeh(uExteriorTex, clamp(screenUV + refractOffset,        0.002, 0.998), dropBlur);
+              vec3 refrB = sampleBokeh(uExteriorTex, clamp(screenUV + refractOffset * 0.94, 0.002, 0.998), dropBlur);
+              dropRefracted = vec3(refrR.r, refrG.g, refrB.b) * 1.12;
+`}
+            }
 
             // Subtle meniscus darkening at upper rim and bright caustic at lower rim
             float rimShade = smoothstep(0.12, 0.65, length(dropN));
@@ -2707,13 +2907,34 @@
         wakeHUD();
       });
 
+      // Automático: o perfil segue o nível do aparelho; a escolha manual passa a valer.
+      let manualQuality = false;
+      function pixelRatioCap() {
+        if (!manualQuality) {
+          const level = (window.S3D && window.S3D.nivel) || NIVEL;
+          if (level === 'leve') return 1;
+          if (level === 'medio') return 1.15;
+          if (level === 'ultra') return 2;
+          return 1.35;
+        }
+        return state.quality === 'economico' ? 1 : state.quality === 'equilibrado' ? 1.35 : state.quality === 'alto' ? 1.7 : 2;
+      }
+      function applyAutoQuality(level) {
+        if (manualQuality) return;
+        state.quality = level === 'leve' ? 'economico' : level === 'ultra' ? 'cinema' : 'equilibrado';
+        document.getElementById('quality-select').value = state.quality;
+        rainBudget = level === 'leve' ? 180 : level === 'medio' ? 300 : rainBudgetFor(state.quality);
+      }
+      applyAutoQuality(NIVEL);
+      window.addEventListener('s3d:nivel', (event) => applyAutoQuality(event.detail));
+
       document.getElementById('quality-select').addEventListener('change', (event) => {
         state.quality = event.target.value;
         autoQuality = false;
-        const dpr = state.quality === 'economico' ? 1 : state.quality === 'equilibrado' ? 1.35 : state.quality === 'alto' ? 1.7 : 2;
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dpr, window.innerWidth < 700 ? 1.5 : 2));
+        manualQuality = true;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioCap(), window.innerWidth < 700 ? 1.5 : 2));
         rainMat.opacity = state.quality === 'economico' ? 0.19 : 0.28;
-        rainBudget = state.quality === 'economico' ? 240 : state.quality === 'equilibrado' ? 420 : state.quality === 'alto' ? 590 : 750;
+        rainBudget = rainBudgetFor(state.quality);
         showToast('Perfil gráfico: ' + event.target.options[event.target.selectedIndex].text);
       });
 
@@ -3034,8 +3255,7 @@
         exteriorCamera.position.z = mainCamera.position.z;
         exteriorCamera.updateProjectionMatrix();
 
-        const qualityCap = state.quality === 'economico' ? 1 : state.quality === 'equilibrado' ? 1.35 : state.quality === 'alto' ? 1.7 : 2;
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, qualityCap, w < 700 ? 1.5 : 2));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioCap(), w < 700 ? 1.5 : 2));
         renderer.setSize(w, h);
         glassUniforms.uResolution.value.set(w, h);
       }
@@ -3051,6 +3271,9 @@
       let qualitySample = 0;
       let qualitySampleFrames = 0;
       let autoQuality = false;
+
+      let simPending = 0;
+      let frameIndex = 0;
 
       function animate() {
         requestAnimationFrame(animate);
@@ -3214,7 +3437,13 @@
         rAttr.needsUpdate = true;
 
         // Update droplet, coalescence, sliding & condensation simulation
-        waterSim.update(dt, state.intensity, state.currentWind, preset.fogRate);
+        frameIndex++;
+        simPending += dt;
+        if (!LEVE || simPending >= 0.032) {
+          waterSim.update(Math.min(simPending, 0.05), state.intensity, state.currentWind, preset.fogRate);
+          simPending = 0;
+        }
+        if (updateUltra) updateUltra(dt, elapsed, bokehVisibility);
 
         // Decay finger wipe velocity & update procedural audio
         state.drawVelocity *= Math.pow(0.02, dt);
@@ -3238,7 +3467,7 @@
         const currentCamera = state.exteriorView ? exteriorCamera : mainCamera;
 
         // Pass 1: Render 3D exterior landscape into offscreen target
-        if (!state.exteriorView) {
+        if (!state.exteriorView && (!LEVE || frameIndex % 2 === 1)) {
           renderer.setRenderTarget(exteriorRT);
           renderer.render(exteriorScene, exteriorCamera);
         }
@@ -3259,7 +3488,7 @@
         plasterTex.dispose();
         imperfectionTex.dispose();
         bokehTex.dispose();
-        waterSim.roundStamp.dispose();
+        waterSim.roundStamp.dispose?.(); // é um canvas: não tem dispose
         disposeScene(mainScene);
         disposeScene(exteriorScene);
         if ('speechSynthesis' in window) window.speechSynthesis.cancel();

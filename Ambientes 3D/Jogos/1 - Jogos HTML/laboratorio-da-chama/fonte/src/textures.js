@@ -1,8 +1,10 @@
 // Microtexturas procedurais reproduzíveis (semente fixa).
 import * as THREE from 'three';
+import { TEX_SCALE } from './config.js';
 function rng(s) { return () => (s = (s * 48271) % 2147483647) / 2147483647; }
 function grid(seed, n) { const r = rng(seed), g = new Float32Array(n * n); for (let i = 0; i < g.length; i++) g[i] = r(); return (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy); const at = (a, b) => g[((b % n + n) % n) * n + ((a % n + n) % n)]; const top = at(xi, yi) + (at(xi + 1, yi) - at(xi, yi)) * sx, bot = at(xi, yi + 1) + (at(xi + 1, yi + 1) - at(xi, yi + 1)) * sx; return top + (bot - top) * sy; }; }
 export function fieldTexture(size, seed, fn, color = false, repeat = 1) {
+  size = Math.round(size * TEX_SCALE);
   const c = document.createElement('canvas'); c.width = c.height = size;
   const ctx = c.getContext('2d'), img = ctx.createImageData(size, size), n = grid(seed, 64);
   const fbm = (u, v, f) => (n(u * f, v * f) * .55 + n(u * f * 2, v * f * 2) * .3 + n(u * f * 4, v * f * 4) * .15);
@@ -18,8 +20,8 @@ export function fieldTexture(size, seed, fn, color = false, repeat = 1) {
 }
 // Tampo de ardósia com escala radial em centímetros gravada.
 export function benchTexture(R) {
-  const size = 2048, c = document.createElement('canvas'); c.width = c.height = size;
-  const ctx = c.getContext('2d');
+  const size = 2048, c = document.createElement('canvas'); c.width = c.height = size * TEX_SCALE;
+  const ctx = c.getContext('2d'); ctx.scale(TEX_SCALE, TEX_SCALE);
   const base = fieldTexture(512, 17, (u, v, f) => { const a = f(u, v, 8), b = f(u + .37, v + .11, 32), s = f(u, v, 64); const k = 44 + a * 30 + (b - .5) * 18 + (s > .72 ? 12 : 0); return [k * .96, k, k * 1.05]; });
   ctx.drawImage(base.image, 0, 0, size, size); base.dispose();
   const r = rng(99);

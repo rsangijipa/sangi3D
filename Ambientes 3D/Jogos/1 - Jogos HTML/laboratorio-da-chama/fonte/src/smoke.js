@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { NOISE } from './glsl.js';
 import { FLAME } from './config.js';
 
-const MAX = 1600, STRIDE = 6; // x,y,z,idade,vida,tipo (0 fuligem, 1 vapor de cera)
+const MAX = 4000, STRIDE = 6; // x,y,z,idade,vida,tipo (0 fuligem, 1 vapor de cera)
 export class Smoke {
   constructor(uniforms) {
     this.data = new Float32Array(MAX * STRIDE); this.n = 0; this.cap = MAX; this.acc = 0; this.tmp = new THREE.Vector3(); this.seed = 1;
@@ -11,15 +11,15 @@ export class Smoke {
     this.aInfo = new THREE.BufferAttribute(new Float32Array(MAX * 3), 3).setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('position', this.aPos); g.setAttribute('info', this.aInfo);
     const mat = new THREE.ShaderMaterial({
-      uniforms: { uDepth: uniforms.uDepth, uRes: uniforms.uRes, uScale: { value: 600 }, uLightPos: { value: new THREE.Vector3() }, uLight: { value: 1 }, uSchl: { value: 0 } },
+      uniforms: { uDepth: uniforms.uDepth, uRes: uniforms.uRes, uScale: { value: 600 }, uLightPos: { value: new THREE.Vector3() }, uLight: { value: 1 }, uSchl: { value: 0 }, uFine: { value: 1 }, uDens: { value: 1 } },
       transparent: true, depthWrite: false, depthTest: false,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-      vertexShader: /* glsl */`attribute vec3 info; varying vec3 vInfo; varying vec3 vW; uniform float uScale;
+      vertexShader: /* glsl */`attribute vec3 info; varying vec3 vInfo; varying vec3 vW; uniform float uScale, uFine;
       void main(){ vInfo=info; vW=position; vec4 mv = viewMatrix*vec4(position,1.0); gl_Position=projectionMatrix*mv;
         float k = info.x/max(info.y,0.01);
         float size = info.z > 0.5 ? 0.1 + info.x*0.34 + k*0.55 : 0.18 + info.x*0.85;
-        gl_PointSize = clamp(size*uScale/max(-mv.z,0.1), 1.0, 150.0); }`,
-      fragmentShader: /* glsl */`varying vec3 vInfo; varying vec3 vW; uniform sampler2D uDepth; uniform vec2 uRes; uniform vec3 uLightPos; uniform float uLight, uSchl;
+        gl_PointSize = clamp(size*uFine*uScale/max(-mv.z,0.1), 1.0, 150.0); }`,
+      fragmentShader: /* glsl */`varying vec3 vInfo; varying vec3 vW; uniform sampler2D uDepth; uniform vec2 uRes; uniform vec3 uLightPos; uniform float uLight, uSchl, uDens;
       ${NOISE}
       void main(){
         if(texture2D(uDepth, gl_FragCoord.xy/uRes).x < gl_FragCoord.z) discard;
@@ -28,7 +28,7 @@ export class Smoke {
         float soft = pow(1.0-d,1.6) * (0.55+0.9*vnoise(vec3(c*4.0, vInfo.x*1.7+vInfo.y*9.0)));
         float fade = smoothstep(0.0,0.06,k)*(1.0-smoothstep(0.35,1.0,k));
         float vapor = step(0.5,vInfo.z);
-        float a = soft*fade*mix(0.055, 0.15*(1.0-0.55*smoothstep(0.1,2.5,vInfo.x)), vapor);
+        float a = soft*fade*mix(0.055, 0.15*(1.0-0.55*smoothstep(0.1,2.5,vInfo.x)), vapor)*uDens;
         float dist = distance(vW,uLightPos);
         vec3 warm = vec3(1.0,0.5,0.18)*uLight*2.2/(1.0+dist*dist*0.09);
         vec3 albedo = mix(vec3(0.07,0.065,0.06), vec3(0.62,0.66,0.72), vapor);
@@ -50,7 +50,7 @@ export class Smoke {
     let rate = 0, type = 0;
     if (sim.alive) rate = Math.max(0, sim.turb - 0.24) * 130 + (sim.bundle ? 16 : 0);
     else if (sim.outAge < 14) { type = 1; rate = 210 * Math.exp(-sim.outAge / 6); }
-    this.acc += rate * dt * (this.cap / MAX * 0.6 + 0.4);
+    this.acc += rate * dt * (this.cap / 1600 * 0.6 + 0.4);
     while (this.acc >= 1) {
       this.acc -= 1;
       if (type === 0) { sim.axis(1.02 + this.rnd() * 0.1, p); this.spawn(p.x + (this.rnd() - .5) * .18, p.y, p.z + (this.rnd() - .5) * .18, 1.7 + this.rnd() * 1.3, 0); }

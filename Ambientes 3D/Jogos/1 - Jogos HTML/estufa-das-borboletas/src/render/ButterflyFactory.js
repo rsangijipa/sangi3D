@@ -10,6 +10,10 @@
 import * as THREE from 'three';
 import { BUTTERFLY_SPECIES } from '../data/species.js';
 
+const NIVEL = (typeof window !== 'undefined' && window.S3D && window.S3D.nivel) || 'alto';
+const ULTRA = NIVEL === 'ultra';
+const LEVE = NIVEL === 'leve';
+
 export class ButterflyFactory {
   constructor(scene, texLib) {
     this.scene = scene;
@@ -20,8 +24,8 @@ export class ButterflyFactory {
     // Geometria com subdivisões para flexão e torção das asas durante o voo
     this.foreWingGeo = this.createWingGeo(0.24, 0.22, 'fore');
     this.hindWingGeo = this.createWingGeo(0.20, 0.20, 'hind');
-    this.sphereGeo = new THREE.SphereGeometry(1, 10, 8);
-    this.cylGeo = new THREE.CylinderGeometry(1, 1, 1, 8);
+    this.sphereGeo = new THREE.SphereGeometry(1, ULTRA ? 20 : LEVE ? 7 : 10, ULTRA ? 16 : LEVE ? 5 : 8);
+    this.cylGeo = new THREE.CylinderGeometry(1, 1, 1, ULTRA ? 14 : LEVE ? 5 : 8);
     this.disposables.push(this.foreWingGeo, this.hindWingGeo, this.sphereGeo, this.cylGeo);
 
     this.bodyMat = new THREE.MeshStandardMaterial({ color: 0x221f1c, roughness: 0.78 });
@@ -30,7 +34,7 @@ export class ButterflyFactory {
   }
 
   createWingGeo(w, h, part) {
-    const geo = new THREE.PlaneGeometry(w, h, 5, 4);
+    const geo = new THREE.PlaneGeometry(w, h, ULTRA ? 16 : 5, ULTRA ? 12 : 4);
     // Desloca pivô para a inserção anatômica no tórax
     geo.translate(w * 0.48, part === 'fore' ? h * 0.14 : -h * 0.22, 0);
     const pos = geo.attributes.position;
