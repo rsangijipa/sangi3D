@@ -58,7 +58,8 @@ const $=id=>document.getElementById(id);
 const {W,H}=CFG, U=W/10, D=30;
 let renderer;
 try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){$('err').style.display='block';throw e}
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.autoClear=false;
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.autoClear=false;
 document.body.prepend(renderer.domElement);
 // pixel da foto + profundidade -> mundo, preservando a projeção na vista inicial
 const P=(x,y,z=0)=>{const k=(D-z)/D;return new THREE.Vector3((x-W/2)/U*k,(H/2-y)/U*k,z)};

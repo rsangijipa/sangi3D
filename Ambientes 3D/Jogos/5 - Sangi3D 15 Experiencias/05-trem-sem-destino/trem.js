@@ -61,17 +61,23 @@ const sway = { y: 0, vy: 0, x: 0, vx: 0 };
 
 // ---------------------------------------------------------------- renderer
 const canvas = $('view');
+const coarsePointer = window.matchMedia && window.matchMedia('(pointer:coarse)').matches;
+const requestedQuality = window.__SANGI_QUALITY__ ? String(window.__SANGI_QUALITY__).toUpperCase() : '';
+const initialQuality = requestedQuality === 'LOW' || requestedQuality === 'BALANCED' || requestedQuality === 'HIGH'
+  ? requestedQuality
+  : (coarsePointer ? 'LOW' : 'BALANCED');
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: initialQuality !== 'LOW', powerPreference: 'high-performance', preserveDrawingBuffer: false });
 } catch (err) {
   $('loading').textContent = 'WebGL indisponível neste navegador.';
   throw err;
 }
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.NoToneMapping;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = true;
 const maxAniso = renderer.capabilities.getMaxAnisotropy();
 $('backend').textContent = 'WebGL2 · Three.js r' + THREE.REVISION;
@@ -1155,10 +1161,10 @@ sun.target.position.set(-23, 1, 0);
 const post = { rtScene: null, rtA: null, rtB: null, rtRays: null, quad: null, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), bloom: true, godRays: true };
 const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const SAFE = `vec3 safe3(vec3 c){ if(!(c.r==c.r) || !(c.g==c.g) || !(c.b==c.b)) return vec3(0.0); return clamp(c, vec3(0.0), vec3(60000.0)); }`;
-const brightMat = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, uTh: { value: 0.9 } }, vertexShader: VERT, depthTest: false, depthWrite: false,
+const brightMat = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, uTh: { value: 0.9 } }, vertexShader: VERT, depthTest: false, depthWrite: false, toneMapped: false,
   fragmentShader: `uniform sampler2D tDiffuse; uniform float uTh; varying vec2 vUv; ${SAFE}
     void main(){ vec3 c = safe3(texture2D(tDiffuse, vUv).rgb); float l = dot(c, vec3(0.2126,0.7152,0.0722)); float k = max(l-uTh, 0.0)/max(l, 1e-4); gl_FragColor = vec4(min(c*k, vec3(24.0)), 1.0); }` });
-const blurMat = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, uDir: { value: new THREE.Vector2() } }, vertexShader: VERT, depthTest: false, depthWrite: false,
+const blurMat = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }, uDir: { value: new THREE.Vector2() } }, vertexShader: VERT, depthTest: false, depthWrite: false, toneMapped: false,
   fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uDir; varying vec2 vUv; ${SAFE}
     void main(){ vec3 s = safe3(texture2D(tDiffuse, vUv).rgb)*0.227;
       s += safe3(texture2D(tDiffuse, vUv+uDir*1.385).rgb)*0.316; s += safe3(texture2D(tDiffuse, vUv-uDir*1.385).rgb)*0.316;
@@ -1166,7 +1172,7 @@ const blurMat = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null }
        gl_FragColor = vec4(s, 1.0); }` });
 const radialMat = new THREE.ShaderMaterial({
   uniforms: { tDiffuse: { value: null }, uSunPos: { value: new THREE.Vector2(.5, .5) }, uIntensity: { value: 0 }, uColor: { value: new THREE.Color(1, .82, .58) } },
-  vertexShader: VERT, depthTest: false, depthWrite: false,
+  vertexShader: VERT, depthTest: false, depthWrite: false, toneMapped: false,
   fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uSunPos; uniform float uIntensity; uniform vec3 uColor; varying vec2 vUv; ${SAFE}
     void main(){ vec2 delta=(uSunPos-vUv)*(.92/36.); vec2 uv=vUv; float decay=1.; float rays=0.;
       for(int i=0;i<36;i++){ uv+=delta; vec3 c=safe3(texture2D(tDiffuse,clamp(uv,vec2(0.),vec2(1.))).rgb); float lum=dot(c,vec3(.2126,.7152,.0722));
@@ -1174,7 +1180,7 @@ const radialMat = new THREE.ShaderMaterial({
       gl_FragColor=vec4(uColor*rays*(uIntensity/36.),1.); }` });
 const compMat = new THREE.ShaderMaterial({
   uniforms: { tScene: { value: null }, tBloom: { value: null }, tRays: { value: null }, uBloom: { value: 0.6 }, uRays: { value: 0 }, uExposure: { value: 1 }, uTime: { value: 0 }, uVig: { value: 0.32 }, uRes: { value: new THREE.Vector2(1, 1) }, uDark: { value: 0 } },
-  vertexShader: VERT, depthTest: false, depthWrite: false,
+  vertexShader: VERT, depthTest: false, depthWrite: false, toneMapped: false,
   fragmentShader: `uniform sampler2D tScene, tBloom, tRays; uniform float uBloom, uRays, uExposure, uTime, uVig, uDark; uniform vec2 uRes; varying vec2 vUv; ${SAFE}
     vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
@@ -1242,6 +1248,8 @@ function applyQuality(q) {
   resolutionBudget.scale = 1; resolutionBudget.slow = resolutionBudget.fast = 0;
   const Q = QUALITY[state.quality];
   renderer.shadowMap.enabled = Q.shadow; sun.castShadow = Q.shadow;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
   sun.shadow.mapSize.set(Q.map[0], Q.map[1]); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
   post.bloom = Q.bloom; post.godRays = Q.rays;
   scene.traverse((o) => { if (o.material && o.material.needsUpdate !== undefined && o.isMesh) o.material.needsUpdate = true; });
@@ -1871,8 +1879,7 @@ buildVestibule(0); buildVestibule(1);
 buildGround(); buildSea(); buildFar(); buildFlora(); buildTrack(); buildTunnel(); buildStation(); buildRain(); buildEnv();
 train.traverse((o) => { if (o.isMesh && o.castShadow) shadowCasters.push(o); });
 initWeather(); applyRoute(0); bindUI(); updateSpeed(); state.v = state.vTarget;
-const coarse = window.matchMedia && window.matchMedia('(pointer:coarse)').matches;
-applyQuality(window.__SANGI_QUALITY__ && QUALITY[String(window.__SANGI_QUALITY__).toUpperCase()] ? String(window.__SANGI_QUALITY__).toUpperCase() : (coarse ? 'LOW' : 'BALANCED'));
+applyQuality(QUALITY[initialQuality] ? initialQuality : (coarsePointer ? 'LOW' : 'BALANCED'));
 camPose.pos.set(player.pos.x, 1.62, 0);
 updateCarUI(); updateTeaUI(); drawBoard();
 window.__trem = { scene, renderer, state, player, seats, snapWeather: initWeather, applyRoute, tunnel, station, requestRoute, setWeather, sitAt, stand, teaStep, setPaused, sfx };
